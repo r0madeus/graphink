@@ -51,6 +51,18 @@ class MarkdownNoteParser {
     unicode: true,
   );
 
+  /// Splits [rawContent] into its raw YAML frontmatter header (including
+  /// delimiters and trailing newline, or empty string if absent) and the clean
+  /// Markdown body.
+  static (String frontmatterBlock, String body) splitFrontmatter(
+    String rawContent,
+  ) {
+    final cleaned = _stripBom(rawContent);
+    final match = _frontmatterPattern.firstMatch(cleaned);
+    if (match == null) return ('', cleaned);
+    return (cleaned.substring(0, match.end), cleaned.substring(match.end));
+  }
+
   /// Normalizes a note title, alias, or link target for lookup.
   static String normalizeKey(String raw) {
     final trimmed = raw.trim();

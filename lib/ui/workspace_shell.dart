@@ -36,6 +36,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   bool _mobileSearchOpen = false;
   bool _appliedInitialPhoneDrawerState = false;
+  bool _isDrawerExpanded = false;
 
   @override
   void dispose() {
@@ -651,7 +652,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (tier == _LayoutTier.phone) {
       return LayoutBuilder(
         builder: (context, constraints) {
-          final sheetHeight = (constraints.maxHeight * 0.64).clamp(240.0, 620.0);
+          final factor = _isDrawerExpanded ? 0.90 : 0.64;
+          final sheetHeight =
+              (constraints.maxHeight * factor).clamp(240.0, constraints.maxHeight);
           return Stack(
             children: [
               Positioned.fill(child: GraphCanvas(controller: controller)),
@@ -673,6 +676,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   child: NoteDrawer(
                     controller: controller,
                     isBottomSheet: true,
+                    isExpanded: _isDrawerExpanded,
+                    onToggleExpand: () => setState(
+                      () => _isDrawerExpanded = !_isDrawerExpanded,
+                    ),
                   ),
                 ),
               ],
@@ -702,7 +709,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               right: 0,
               child: NoteDrawer(
                 controller: controller,
-                width: 340,
+                width: _isDrawerExpanded ? 480 : 340,
+                isExpanded: _isDrawerExpanded,
+                onToggleExpand: () => setState(
+                  () => _isDrawerExpanded = !_isDrawerExpanded,
+                ),
               ),
             ),
           ],
@@ -713,7 +724,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     return Row(
       children: [
         Expanded(child: GraphCanvas(controller: controller)),
-        if (controller.isDrawerOpen) NoteDrawer(controller: controller),
+        if (controller.isDrawerOpen)
+          NoteDrawer(
+            controller: controller,
+            width: _isDrawerExpanded ? 560 : 368,
+            isExpanded: _isDrawerExpanded,
+            onToggleExpand: () => setState(
+              () => _isDrawerExpanded = !_isDrawerExpanded,
+            ),
+          ),
       ],
     );
   }

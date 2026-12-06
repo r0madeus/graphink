@@ -322,8 +322,12 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   /// Persists edited Markdown content for the selected note and refreshes the
-  /// graph immediately.
-  Future<void> saveSelectedNote(String updatedContent) async {
+  /// graph immediately. When [exitEditMode] is false (used by auto-save), the
+  /// user remains in edit mode without losing focus.
+  Future<void> saveSelectedNote(
+    String updatedContent, {
+    bool exitEditMode = true,
+  }) async {
     final note = selectedNode?.note;
     if (note == null) return;
 
@@ -347,7 +351,9 @@ class WorkspaceController extends ChangeNotifier {
       ),
     );
     _selectedNodeId = updatedNote.id;
-    _isEditing = false;
+    if (exitEditMode) {
+      _isEditing = false;
+    }
     notifyListeners();
   }
 

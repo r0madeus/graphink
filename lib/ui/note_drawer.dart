@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../graph/graph_models.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import '../vault/markdown_parser.dart';
 
 /// Right-hand (desktop/tablet) or bottom-sheet (phone) reading and
 /// quick-edit drawer for the selected concept node.
@@ -18,12 +20,16 @@ class NoteDrawer extends StatefulWidget {
     required this.controller,
     this.width = 368,
     this.isBottomSheet = false,
+    this.isExpanded = false,
+    this.onToggleExpand,
     super.key,
   });
 
   final WorkspaceController controller;
   final double? width;
   final bool isBottomSheet;
+  final bool isExpanded;
+  final VoidCallback? onToggleExpand;
 
   @override
   State<NoteDrawer> createState() => _NoteDrawerState();
@@ -35,9 +41,18 @@ class _NoteDrawerState extends State<NoteDrawer> {
       TextEditingController(text: 'basis');
   final TextEditingController _relationTargetController =
       TextEditingController();
+
   String? _loadedNoteId;
+  String _preservedFrontmatter = '';
+  bool _showRawFrontmatter = false;
   bool _isSaving = false;
+  bool _hasUnsavedChanges = false;
   bool _isAddingRelation = false;
+  Timer? _autoSaveTimer;
+
+  // Active `[[query` autocomplete state in editor.
+  int? _wikilinkStartOffset;
+  String _wikilinkQuery = '';
 
   static const List<String> _presetRelationTypes = <String>[
     'parent',
@@ -60,6 +75,8 @@ class _NoteDrawerState extends State<NoteDrawer> {
   @override
   void initState() {
     super.initState();
+    _editorController.addListener(_onEditorChanged);
+    _relationTargetController.addListener(_onRelationTargetChanged);
     _syncEditorText();
   }
 
@@ -71,6 +88,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
 
   @override
   void dispose() {
+    _autoSaveTimer?.cancel();
+    _editorController.removeListener(_onEditorChanged);
+    _relationTargetController.removeListener(_onRelationTargetChanged);
     _editorController.dispose();
     _relationTypeController.dispose();
     _relationTargetController.dispose();
@@ -82,19 +102,172 @@ class _NoteDrawerState extends State<NoteDrawer> {
     final note = node?.note;
     if (note == null) {
       _loadedNoteId = null;
+      _preservedFrontmatter = '';
+      _hasUnsavedChanges = false;
       return;
     }
-    if (_loadedNoteId != note.id || !widget.controller.isEditing) {
+
+    final noteChanged = _loadedNoteId != note.id;
+    if (noteChanged || !widget.controller.isEditing) {
+      _autoSaveTimer?.cancel();
       _loadedNoteId = note.id;
-      _editorController.text = note.rawContent;
+      final (fm, body) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
+      _preservedFrontmatter = fm;
+      final nextText = _showRawFrontmatter ? note.rawContent : body;
+      if (_editorController.text != nextText) {
+        _editorController.value = TextEditingValue(
+          text: nextText,
+          selection: TextSelection.collapsed(offset: nextText.length),
+        );
+      }
+      _hasUnsavedChanges = false;
+      _wikilinkStartOffset = null;
+      _wikilinkQuery = '';
     }
   }
 
-  Future<void> _saveEdit() async {
+  String _composeFullDocument() {
+    if (_showRawFrontmatter) return _editorController.text;
+    return '$_preservedFrontmatter${_editorController.text}';
+  }
+
+  void _onEditorChanged() {
+    if (!widget.controller.isEditing) return;
+
+    // 1. Detect active unclosed `[[query` at cursor for live autocomplete.
+    final text = _editorController.text;
+    final sel = _editorController.selection;
+    int? nextStart;
+    String nextQuery = '';
+
+    if (sel.isValid && sel.isCollapsed && sel.baseOffset <= text.length) {
+      final cursor = sel.baseOffset;
+      final before = text.substring(0, cursor);
+      final openIdx = before.lastIndexOf('[[');
+      if (openIdx != -1) {
+        final afterOpen = before.substring(openIdx + 2);
+        if (!afterOpen.contains(']]') &&
+            !afterOpen.contains('\n') &&
+            !afterOpen.contains('\r')) {
+          nextStart = openIdx;
+          nextQuery = afterOpen;
+        }
+      }
+    }
+
+    final note = widget.controller.selectedNode?.note;
+    final dirty = note != null && _composeFullDocument() != note.rawContent;
+
+    if (dirty) {
+      _autoSaveTimer?.cancel();
+      _autoSaveTimer = Timer(const Duration(milliseconds: 900), () {
+        if (mounted && widget.controller.isEditing && _hasUnsavedChanges) {
+          _saveEdit(exitEditMode: false);
+        }
+      });
+    }
+
+    if (nextStart != _wikilinkStartOffset ||
+        nextQuery != _wikilinkQuery ||
+        dirty != _hasUnsavedChanges) {
+      setState(() {
+        _wikilinkStartOffset = nextStart;
+        _wikilinkQuery = nextQuery;
+        _hasUnsavedChanges = dirty;
+      });
+    }
+  }
+
+  void _onRelationTargetChanged() {
+    if (_isAddingRelation && mounted) {
+      setState(() {});
+    }
+  }
+
+  List<GraphNode> _matchingConcepts(String query, {int limit = 6}) {
+    final currentId = widget.controller.selectedNodeId;
+    final q = query.trim().toLowerCase();
+    final candidates = widget.controller.graph.nodes.values
+        .where((n) => n.id != currentId)
+        .toList(growable: false);
+
+    if (q.isEmpty) {
+      candidates.sort((a, b) => b.degree.compareTo(a.degree));
+      return candidates.take(limit).toList(growable: false);
+    }
+
+    final prefix = <GraphNode>[];
+    final contains = <GraphNode>[];
+    for (final node in candidates) {
+      final lower = node.label.toLowerCase();
+      if (lower.startsWith(q)) {
+        prefix.add(node);
+      } else if (lower.contains(q)) {
+        contains.add(node);
+      }
+    }
+    return <GraphNode>[...prefix, ...contains].take(limit).toList(growable: false);
+  }
+
+  void _applyWikilinkSuggestion(GraphNode target) {
+    final start = _wikilinkStartOffset;
+    final sel = _editorController.selection;
+    if (start == null || !sel.isValid) return;
+
+    final text = _editorController.text;
+    final cursor = sel.baseOffset.clamp(start, text.length);
+    final replacement = '[[${target.label}]]';
+    final updated = text.replaceRange(start, cursor, replacement);
+    final nextCursor = start + replacement.length;
+
+    _editorController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: nextCursor),
+    );
+  }
+
+  void _insertSnippet(String snippet, {int cursorOffsetFromEnd = 0}) {
+    final text = _editorController.text;
+    final sel = _editorController.selection;
+    final start = sel.isValid ? sel.start.clamp(0, text.length) : text.length;
+    final end = sel.isValid ? sel.end.clamp(0, text.length) : text.length;
+
+    final updated = text.replaceRange(start, end, snippet);
+    final nextCursor =
+        (start + snippet.length - cursorOffsetFromEnd).clamp(0, updated.length);
+
+    _editorController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: nextCursor),
+    );
+  }
+
+  void _toggleRawFrontmatter() {
+    final fullDoc = _composeFullDocument();
+    final (fm, body) = MarkdownNoteParser.splitFrontmatter(fullDoc);
+    setState(() {
+      _preservedFrontmatter = fm;
+      _showRawFrontmatter = !_showRawFrontmatter;
+      final nextText = _showRawFrontmatter ? fullDoc : body;
+      _editorController.value = TextEditingValue(
+        text: nextText,
+        selection: TextSelection.collapsed(offset: nextText.length),
+      );
+    });
+  }
+
+  Future<void> _saveEdit({bool exitEditMode = true}) async {
     if (_isSaving) return;
+    _autoSaveTimer?.cancel();
     setState(() => _isSaving = true);
     try {
-      await widget.controller.saveSelectedNote(_editorController.text);
+      await widget.controller.saveSelectedNote(
+        _composeFullDocument(),
+        exitEditMode: exitEditMode,
+      );
+      if (mounted) {
+        setState(() => _hasUnsavedChanges = false);
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -260,9 +433,8 @@ class _NoteDrawerState extends State<NoteDrawer> {
                   color: AppTokens.elevated,
                   borderRadius: BorderRadius.circular(AppTokens.radiusXs),
                   border: Border.all(
-                    color: node.isGhost
-                        ? AppTokens.signalRec
-                        : AppTokens.border,
+                    color:
+                        node.isGhost ? AppTokens.signalRec : AppTokens.border,
                     width: 1,
                   ),
                 ),
@@ -291,18 +463,43 @@ class _NoteDrawerState extends State<NoteDrawer> {
                   ),
                 ),
               ),
+              if (widget.onToggleExpand != null) ...[
+                const SizedBox(width: AppTokens.space1),
+                Tooltip(
+                  message: widget.isExpanded ? 'Restore size' : 'Expand editor',
+                  child: InkWell(
+                    onTap: widget.onToggleExpand,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTokens.space1),
+                      child: Icon(
+                        widget.isExpanded
+                            ? LucideIcons.minimize2
+                            : LucideIcons.maximize2,
+                        size: 14,
+                        color: AppTokens.inkSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               if (node.note != null) ...[
                 const SizedBox(width: AppTokens.space2),
                 if (controller.isEditing)
                   FilledButton.icon(
-                    onPressed: _isSaving ? null : _saveEdit,
+                    onPressed: _isSaving ? null : () => _saveEdit(),
                     icon: const Icon(LucideIcons.check, size: 13),
                     label: Text(_isSaving ? 'Saving…' : 'Save'),
                   )
                 else
                   OutlinedButton.icon(
                     onPressed: () {
-                      _editorController.text = node.note!.rawContent;
+                      final (fm, body) = MarkdownNoteParser.splitFrontmatter(
+                        node.note!.rawContent,
+                      );
+                      _preservedFrontmatter = fm;
+                      _editorController.text =
+                          _showRawFrontmatter ? node.note!.rawContent : body;
+                      _hasUnsavedChanges = false;
                       controller.setEditing(true);
                     },
                     icon: const Icon(LucideIcons.pencil, size: 13),
@@ -396,37 +593,114 @@ class _NoteDrawerState extends State<NoteDrawer> {
   }
 
   Widget _buildEditor() {
+    final suggestions = _wikilinkStartOffset != null
+        ? _matchingConcepts(_wikilinkQuery)
+        : const <GraphNode>[];
+
+    final statusLabel = _isSaving
+        ? 'SAVING…'
+        : (_hasUnsavedChanges ? 'UNSAVED' : 'SAVED');
+    final statusColor = _hasUnsavedChanges
+        ? AppTokens.statusWarn
+        : AppTokens.statusOk;
+
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.keyS, control: true):
-            _saveEdit,
-        const SingleActivator(LogicalKeyboardKey.keyS, meta: true): _saveEdit,
+        const SingleActivator(LogicalKeyboardKey.keyS, control: true): () =>
+            _saveEdit(exitEditMode: false),
+        const SingleActivator(LogicalKeyboardKey.keyS, meta: true): () =>
+            _saveEdit(exitEditMode: false),
       },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Editor status & YAML toggle bar
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AppTokens.space4,
-              vertical: AppTokens.space2,
+              vertical: AppTokens.space1,
             ),
             color: AppTokens.canvas,
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    'MARKDOWN SOURCE',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(
-                      size: AppTokens.textKicker,
-                      color: AppTokens.inkMuted,
-                    ),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'MARKDOWN SOURCE',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.mono(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.inkMuted,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.space2),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius:
+                              BorderRadius.circular(AppTokens.radiusXs),
+                          border: Border.all(
+                            color: statusColor.withValues(alpha: 0.5),
+                            width: 1,
+                          ),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: AppTheme.mono(size: 9, color: statusColor),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: AppTokens.space2),
+                Tooltip(
+                  message: _showRawFrontmatter
+                      ? 'Hide YAML frontmatter'
+                      : 'Edit raw YAML frontmatter',
+                  child: InkWell(
+                    onTap: _toggleRawFrontmatter,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _showRawFrontmatter
+                            ? AppTokens.elevated
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                        border: Border.all(
+                          color: _showRawFrontmatter
+                              ? AppTokens.borderStrong
+                              : AppTokens.border,
+                          width: 1,
+                        ),
+                      ),
+                      child: Text(
+                        'YAML',
+                        style: AppTheme.mono(
+                          size: 10,
+                          color: _showRawFrontmatter
+                              ? AppTokens.inkPrimary
+                              : AppTokens.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space1),
                 TextButton(
-                  onPressed: () => widget.controller.setEditing(false),
+                  onPressed: () {
+                    _autoSaveTimer?.cancel();
+                    widget.controller.setEditing(false);
+                  },
                   child: Text(
                     'Cancel',
                     style: AppTheme.ui(
@@ -439,6 +713,102 @@ class _NoteDrawerState extends State<NoteDrawer> {
             ),
           ),
           const Divider(),
+
+          // Quick-insert formatting & link toolbar (ideal for mobile & desktop)
+          Container(
+            height: 36,
+            color: AppTokens.surface,
+            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                _EditorToolChip(
+                  label: '[[Link]]',
+                  onTap: () => _insertSnippet('[['),
+                ),
+                _EditorToolChip(
+                  label: 'basis::',
+                  onTap: () => _insertSnippet('basis:: [['),
+                ),
+                _EditorToolChip(
+                  label: 'exception::',
+                  isSignal: true,
+                  onTap: () => _insertSnippet('exception:: [['),
+                ),
+                _EditorToolChip(
+                  label: 'H2',
+                  onTap: () => _insertSnippet('## '),
+                ),
+                _EditorToolChip(
+                  label: 'List',
+                  onTap: () => _insertSnippet('- '),
+                ),
+                _EditorToolChip(
+                  label: 'Bold',
+                  onTap: () => _insertSnippet('****', cursorOffsetFromEnd: 2),
+                ),
+              ],
+            ),
+          ),
+
+          // Live `[[` wikilink autocomplete strip
+          if (suggestions.isNotEmpty) ...[
+            const Divider(),
+            Container(
+              height: 38,
+              color: AppTokens.elevated,
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  Center(
+                    child: Text(
+                      'LINK →',
+                      style: AppTheme.mono(
+                        size: 10,
+                        color: AppTokens.signalRec,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  for (final node in suggestions)
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppTokens.space2),
+                      child: Center(
+                        child: InkWell(
+                          onTap: () => _applyWikilinkSuggestion(node),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppTokens.space2,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTokens.canvas,
+                              borderRadius:
+                                  BorderRadius.circular(AppTokens.radiusXs),
+                              border: Border.all(
+                                color: AppTokens.borderStrong,
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
+                              node.label,
+                              style: AppTheme.ui(
+                                size: AppTokens.textMeta,
+                                weight: FontWeight.w500,
+                                color: AppTokens.inkPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+
+          const Divider(),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(AppTokens.space3),
@@ -447,11 +817,13 @@ class _NoteDrawerState extends State<NoteDrawer> {
                 maxLines: null,
                 expands: true,
                 textAlignVertical: TextAlignVertical.top,
-                style: AppTheme.mono(
+                style: AppTheme.ui(
                   size: AppTokens.textBody,
                   color: AppTokens.inkPrimary,
+                  height: 1.6,
                 ),
                 decoration: const InputDecoration(
+                  hintText: 'Write note… Type [[ to link a concept',
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
@@ -572,6 +944,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
   }
 
   Widget _buildQuickRelationForm(GraphNode node) {
+    final targetSuggestions =
+        _matchingConcepts(_relationTargetController.text, limit: 5);
+
     return Container(
       padding: const EdgeInsets.all(AppTokens.space3),
       decoration: BoxDecoration(
@@ -658,6 +1033,45 @@ class _NoteDrawerState extends State<NoteDrawer> {
               ),
             ],
           ),
+          if (targetSuggestions.isNotEmpty) ...[
+            const SizedBox(height: AppTokens.space2),
+            Wrap(
+              spacing: AppTokens.space1,
+              runSpacing: AppTokens.space1,
+              children: targetSuggestions
+                  .map(
+                    (candidate) => InkWell(
+                      onTap: () {
+                        _relationTargetController.text = candidate.label;
+                        _submitQuickRelation(node);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTokens.surface,
+                          borderRadius:
+                              BorderRadius.circular(AppTokens.radiusXs),
+                          border: Border.all(
+                            color: AppTokens.border,
+                            width: 1,
+                          ),
+                        ),
+                        child: Text(
+                          candidate.label,
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.inkSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+          ],
         ],
       ),
     );
@@ -811,6 +1225,50 @@ class _NoteDrawerState extends State<NoteDrawer> {
         listBullet: AppTheme.ui(
           size: AppTokens.textBody,
           color: AppTokens.inkSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+class _EditorToolChip extends StatelessWidget {
+  const _EditorToolChip({
+    required this.label,
+    required this.onTap,
+    this.isSignal = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool isSignal;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: AppTokens.space1),
+      child: Center(
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppTokens.canvas,
+              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+              border: Border.all(
+                color: isSignal
+                    ? AppTokens.signalRec.withValues(alpha: 0.6)
+                    : AppTokens.border,
+                width: 1,
+              ),
+            ),
+            child: Text(
+              label,
+              style: AppTheme.mono(
+                size: 10,
+                color: isSignal ? AppTokens.signalRec : AppTokens.inkSecondary,
+              ),
+            ),
+          ),
         ),
       ),
     );

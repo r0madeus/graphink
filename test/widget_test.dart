@@ -281,5 +281,45 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NoteDrawer), findsNothing);
     });
+
+    testWidgets('hides YAML frontmatter in editor, triggers [[ autocomplete, and auto-saves', (
+      WidgetTester tester,
+    ) async {
+      final controller = WorkspaceController();
+      addTearDown(controller.dispose);
+
+      await pumpDesktopApp(tester, controller: controller);
+
+      // Expand drawer width via header toggle.
+      await tester.tap(find.byTooltip('Expand editor'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Restore size'), findsOneWidget);
+
+      // Enter edit mode: YAML frontmatter should be hidden by default.
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+
+      final editorField = find.byType(TextField).last;
+      final initialText =
+          tester.widget<TextField>(editorField).controller!.text;
+      expect(initialText.startsWith('---'), isFalse);
+
+      // Quick-insert `[[` triggers live concept autocomplete strip.
+      await tester.tap(find.text('[[Link]]'));
+      await tester.pumpAndSettle();
+      expect(find.text('LINK →'), findsOneWidget);
+
+      // Auto-save fires after 900ms debounce while staying in edit mode and
+      // preserving original YAML frontmatter.
+      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pumpAndSettle();
+
+      expect(controller.isEditing, isTrue);
+      expect(find.text('SAVED'), findsOneWidget);
+      expect(
+        controller.selectedNode!.note!.rawContent.startsWith('---'),
+        isTrue,
+      );
+    });
   });
 }
