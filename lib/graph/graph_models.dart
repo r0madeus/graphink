@@ -71,6 +71,7 @@ class GraphEdge {
     required this.targetId,
     required this.category,
     this.rawType,
+    this.note,
   });
 
   final String id;
@@ -81,7 +82,27 @@ class GraphEdge {
   /// Original relation label declared by the user (null for untyped wikilinks).
   final String? rawType;
 
+  /// Optional short qualification/condition explaining why the relation holds.
+  final String? note;
+
   String get displayLabel => rawType ?? 'link';
+
+  /// Human-readable label when viewing this edge from its target node's
+  /// perspective (incoming direction) so readers do not have to invert arrows
+  /// mentally.
+  String get inverseDisplayLabel {
+    if (rawType == null || rawType!.isEmpty) return 'linked from';
+    return switch (category) {
+      RelationCategory.parent => 'sub-concept',
+      RelationCategory.child => 'parent of',
+      RelationCategory.basis => 'supports',
+      RelationCategory.cause => 'effect of',
+      RelationCategory.exception => 'limits',
+      RelationCategory.contrast => 'contrasts with',
+      RelationCategory.custom => '← $rawType',
+      RelationCategory.untyped => 'linked from',
+    };
+  }
 }
 
 /// Immutable indexed graph built from a [VaultSnapshot].
@@ -92,6 +113,7 @@ class GraphIndex {
     required this.outgoing,
     required this.incoming,
     required this.relationTypes,
+    this.tags = const <String>[],
   });
 
   static const GraphIndex empty = GraphIndex(
@@ -100,6 +122,7 @@ class GraphIndex {
     outgoing: <String, List<GraphEdge>>{},
     incoming: <String, List<GraphEdge>>{},
     relationTypes: <String>[],
+    tags: <String>[],
   );
 
   final Map<String, GraphNode> nodes;
@@ -109,6 +132,9 @@ class GraphIndex {
 
   /// Distinct normalized relation type labels present in this vault.
   final List<String> relationTypes;
+
+  /// Distinct normalized tags across all notes for context slicing.
+  final List<String> tags;
 
   int get nodeCount => nodes.length;
   int get edgeCount => edges.length;

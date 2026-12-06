@@ -41,6 +41,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
       TextEditingController(text: 'basis');
   final TextEditingController _relationTargetController =
       TextEditingController();
+  final TextEditingController _relationNoteController = TextEditingController();
 
   String? _loadedNoteId;
   String _preservedFrontmatter = '';
@@ -95,6 +96,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
     _editorController.dispose();
     _relationTypeController.dispose();
     _relationTargetController.dispose();
+    _relationNoteController.dispose();
     super.dispose();
   }
 
@@ -580,14 +582,17 @@ class _NoteDrawerState extends State<NoteDrawer> {
   Future<void> _submitQuickRelation(GraphNode node) async {
     final type = _relationTypeController.text.trim();
     final target = _relationTargetController.text.trim();
+    final note = _relationNoteController.text.trim();
     if (type.isEmpty || target.isEmpty) return;
 
     await widget.controller.addTypedRelation(
       sourceId: node.id,
       relationType: type,
       targetTitle: target,
+      note: note.isEmpty ? null : note,
     );
     _relationTargetController.clear();
+    _relationNoteController.clear();
     if (mounted) {
       setState(() => _isAddingRelation = false);
     }
@@ -940,6 +945,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
                           ? '••••••'
                           : (controller.graph.nodes[edge.targetId]?.label ??
                               edge.targetId),
+                      qualificationNote: controller.isEdgeLabelHidden(edge.id)
+                          ? null
+                          : edge.note,
                       isSignal: edge.category.isSignal,
                       onTap: () => controller.selectNode(edge.targetId),
                       onRetype: (newType) =>
@@ -951,11 +959,14 @@ class _NoteDrawerState extends State<NoteDrawer> {
                       directionIcon: LucideIcons.arrowDownLeft,
                       relationLabel: controller.isEdgeLabelHidden(edge.id)
                           ? '[ ??? ]'
-                          : edge.displayLabel,
+                          : edge.inverseDisplayLabel,
                       targetLabel: controller.isNodeLabelHidden(edge.sourceId)
                           ? '••••••'
                           : (controller.graph.nodes[edge.sourceId]?.label ??
                               edge.sourceId),
+                      qualificationNote: controller.isEdgeLabelHidden(edge.id)
+                          ? null
+                          : edge.note,
                       isSignal: edge.category.isSignal,
                       onTap: () => controller.selectNode(edge.sourceId),
                     ),
@@ -1062,6 +1073,15 @@ class _NoteDrawerState extends State<NoteDrawer> {
                 child: const Icon(LucideIcons.check, size: 14),
               ),
             ],
+          ),
+          const SizedBox(height: AppTokens.space2),
+          TextField(
+            controller: _relationNoteController,
+            style: AppTheme.ui(size: AppTokens.textKicker),
+            decoration: const InputDecoration(
+              hintText: 'Condition / why (optional)',
+            ),
+            onSubmitted: (_) => _submitQuickRelation(node),
           ),
           if (targetSuggestions.isNotEmpty) ...[
             const SizedBox(height: AppTokens.space2),
@@ -1312,6 +1332,7 @@ class _RelationRow extends StatelessWidget {
     required this.targetLabel,
     required this.isSignal,
     required this.onTap,
+    this.qualificationNote,
     this.onRetype,
     this.onRemove,
   });
@@ -1319,6 +1340,7 @@ class _RelationRow extends StatelessWidget {
   final IconData directionIcon;
   final String relationLabel;
   final String targetLabel;
+  final String? qualificationNote;
   final bool isSignal;
   final VoidCallback onTap;
   final ValueChanged<String>? onRetype;
@@ -1347,89 +1369,112 @@ class _RelationRow extends StatelessWidget {
             bottom: BorderSide(color: AppTokens.border, width: 1),
           ),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(
-              directionIcon,
-              size: 13,
-              color: isSignal ? AppTokens.signalRec : AppTokens.inkMuted,
-            ),
-            const SizedBox(width: AppTokens.space2),
-            Text(
-              relationLabel,
-              style: AppTheme.mono(
-                size: AppTokens.textKicker,
-                color: isSignal ? AppTokens.signalRec : AppTokens.inkSecondary,
-              ),
-            ),
-            const SizedBox(width: AppTokens.space2),
-            Expanded(
-              child: Text(
-                targetLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: AppTheme.ui(
-                  size: AppTokens.textMeta,
-                  weight: FontWeight.w500,
-                  color: AppTokens.inkPrimary,
+            Row(
+              children: [
+                Icon(
+                  directionIcon,
+                  size: 13,
+                  color: isSignal ? AppTokens.signalRec : AppTokens.inkMuted,
                 ),
-              ),
-            ),
-            if (onRemove != null || onRetype != null) ...[
-              const SizedBox(width: AppTokens.space1),
-              PopupMenuButton<String>(
-                tooltip: 'Edit or remove relation',
-                color: AppTokens.overlay,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                  side: const BorderSide(
-                    color: AppTokens.borderStrong,
-                    width: 1,
+                const SizedBox(width: AppTokens.space2),
+                Text(
+                  relationLabel,
+                  style: AppTheme.mono(
+                    size: AppTokens.textKicker,
+                    color: isSignal
+                        ? AppTokens.signalRec
+                        : AppTokens.inkSecondary,
                   ),
                 ),
-                onSelected: (value) {
-                  if (value == '__remove__') {
-                    onRemove?.call();
-                  } else {
-                    onRetype?.call(value);
-                  }
-                },
-                itemBuilder: (context) => <PopupMenuEntry<String>>[
-                  if (onRetype != null)
-                    for (final type in _retypeChoices)
-                      PopupMenuItem<String>(
-                        value: type,
-                        height: 30,
-                        child: Text(
-                          'type → $type',
-                          style: AppTheme.mono(
-                            size: AppTokens.textKicker,
-                            color: AppTokens.inkPrimary,
-                          ),
-                        ),
-                      ),
-                  if (onRetype != null && onRemove != null)
-                    const PopupMenuDivider(height: 1),
-                  if (onRemove != null)
-                    PopupMenuItem<String>(
-                      value: '__remove__',
-                      height: 30,
-                      child: Text(
-                        'Remove relation',
-                        style: AppTheme.mono(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.signalRec,
-                        ),
+                const SizedBox(width: AppTokens.space2),
+                Expanded(
+                  child: Text(
+                    targetLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      weight: FontWeight.w500,
+                      color: AppTokens.inkPrimary,
+                    ),
+                  ),
+                ),
+                if (onRemove != null || onRetype != null) ...[
+                  const SizedBox(width: AppTokens.space1),
+                  PopupMenuButton<String>(
+                    tooltip: 'Edit or remove relation',
+                    color: AppTokens.overlay,
+                    padding: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                      side: const BorderSide(
+                        color: AppTokens.borderStrong,
+                        width: 1,
                       ),
                     ),
+                    onSelected: (value) {
+                      if (value == '__remove__') {
+                        onRemove?.call();
+                      } else {
+                        onRetype?.call(value);
+                      }
+                    },
+                    itemBuilder: (context) => <PopupMenuEntry<String>>[
+                      if (onRetype != null)
+                        for (final type in _retypeChoices)
+                          PopupMenuItem<String>(
+                            value: type,
+                            height: 30,
+                            child: Text(
+                              'type → $type',
+                              style: AppTheme.mono(
+                                size: AppTokens.textKicker,
+                                color: AppTokens.inkPrimary,
+                              ),
+                            ),
+                          ),
+                      if (onRetype != null && onRemove != null)
+                        const PopupMenuDivider(height: 1),
+                      if (onRemove != null)
+                        PopupMenuItem<String>(
+                          value: '__remove__',
+                          height: 30,
+                          child: Text(
+                            'Remove relation',
+                            style: AppTheme.mono(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.signalRec,
+                            ),
+                          ),
+                        ),
+                    ],
+                    child: const Padding(
+                      padding: EdgeInsets.all(2),
+                      child: Icon(
+                        LucideIcons.ellipsisVertical,
+                        size: 13,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
+                  ),
                 ],
-                child: const Padding(
-                  padding: EdgeInsets.all(2),
-                  child: Icon(
-                    LucideIcons.ellipsisVertical,
-                    size: 13,
+              ],
+            ),
+            if (qualificationNote != null &&
+                qualificationNote!.trim().isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Padding(
+                padding: const EdgeInsets.only(left: 21),
+                child: Text(
+                  '— $qualificationNote',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
                     color: AppTokens.inkMuted,
                   ),
                 ),

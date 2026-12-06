@@ -46,7 +46,7 @@ relations:
 
 Supreme legal norm establishing state organs, competences, and protected individual rights.
 
-exception:: [[State of Emergency]]
+exception:: [[State of Emergency]] — temporary suspension only; core rights remain intact
 ''',
       'Statute.md': '''---
 title: Statute
@@ -64,7 +64,7 @@ relations:
 General, abstract, and permanent rule enacted by the legislature.
 
 basis:: [[Constitution]]
-exception:: [[Executive Decree]]
+exception:: [[Executive Decree]] — limited strictly to executive subject matter
 ''',
       'Regulation.md': '''---
 title: Regulation
@@ -96,7 +96,7 @@ relations:
 
 Protected spheres of individual autonomy. Restrictions require a valid [[Statute]] and must respect proportionality.
 
-exception:: [[State of Emergency]]
+exception:: [[State of Emergency]] — strictly proportionate to the crisis
 cause:: [[Proportionality]]
 ''',
       'State of Emergency.md': '''---

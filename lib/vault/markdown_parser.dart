@@ -133,14 +133,21 @@ class MarkdownNoteParser {
       }
     }
 
-    // 4. Line-level Dataview typed fields: `type:: [[A]], [[B]]`
+    // 4. Line-level Dataview typed fields: `type:: [[A]], [[B]] — condition`
     for (final match in _lineTypedFieldPattern.allMatches(maskedBody)) {
       final type = match.group(1)?.trim();
       final valueSlice = match.group(2) ?? '';
       final valueStart = match.end - valueSlice.length;
       if (type == null || type.isEmpty || valueSlice.isEmpty) continue;
 
-      for (final linkMatch in _wikilinkPattern.allMatches(valueSlice)) {
+      final linkMatches = _wikilinkPattern.allMatches(valueSlice).toList();
+      if (linkMatches.isEmpty) continue;
+
+      final trailingNote = _extractTrailingNote(
+        valueSlice.substring(linkMatches.last.end),
+      );
+
+      for (final linkMatch in linkMatches) {
         final absStart = valueStart + linkMatch.start;
         final absEnd = valueStart + linkMatch.end;
         if (_isWithinConsumed(absStart, absEnd, consumedSpans)) continue;
@@ -148,6 +155,7 @@ class MarkdownNoteParser {
         final parsed = _parseWikilinkInner(
           linkMatch.group(1) ?? '',
           type: type,
+          note: trailingNote,
           origin: RelationOrigin.inlineTyped,
         );
         if (parsed != null) {
@@ -290,10 +298,20 @@ class MarkdownNoteParser {
     return trimmed;
   }
 
+  static String? _extractTrailingNote(String trailing) {
+    final trimmed = trailing.trim();
+    if (trimmed.isEmpty) return null;
+    final match = RegExp(r'^(?:—|--|;|\|)\s*(.+)$').firstMatch(trimmed);
+    if (match == null) return null;
+    final note = match.group(1)?.trim();
+    return (note == null || note.isEmpty) ? null : note;
+  }
+
   static RawRelation? _parseWikilinkInner(
     String inner, {
     required String? type,
     required RelationOrigin origin,
+    String? note,
   }) {
     final trimmed = inner.trim();
     if (trimmed.isEmpty) return null;
@@ -333,6 +351,7 @@ class MarkdownNoteParser {
       type: type,
       alias: alias,
       heading: heading,
+      note: note,
       origin: origin,
     );
   }

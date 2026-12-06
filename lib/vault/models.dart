@@ -13,6 +13,7 @@ class RawRelation {
     this.type,
     this.alias,
     this.heading,
+    this.note,
   });
 
   /// Target note name or relative path without brackets (e.g. `Normlar Hiyerarşisi`).
@@ -28,6 +29,10 @@ class RawRelation {
   /// Optional heading fragment from `[[Target#Heading]]`.
   final String? heading;
 
+  /// Optional short qualification/condition explaining why the relation holds
+  /// (parsed from trailing `— note`, `-- note`, or `; note`).
+  final String? note;
+
   /// Where in the note this relation was declared.
   final RelationOrigin origin;
 
@@ -39,11 +44,12 @@ class RawRelation {
             type == other.type &&
             alias == other.alias &&
             heading == other.heading &&
+            note == other.note &&
             origin == other.origin;
   }
 
   @override
-  int get hashCode => Object.hash(target, type, alias, heading, origin);
+  int get hashCode => Object.hash(target, type, alias, heading, note, origin);
 }
 
 /// A parsed local Markdown note from a vault.

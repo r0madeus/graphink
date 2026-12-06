@@ -544,6 +544,7 @@ class _GraphCanvasState extends State<GraphCanvas>
                           linkingSourceId: _linkingSourceId,
                           linkingCursorWorld: _linkingCursorWorld,
                           searchMatches: searchMatches,
+                          contextTaggedIds: controller.contextTaggedNodeIds,
                           isNodeLabelHidden: controller.isNodeLabelHidden,
                           isEdgeLabelHidden: controller.isEdgeLabelHidden,
                         ),
@@ -778,6 +779,7 @@ class _GraphCanvasPainter extends CustomPainter {
     required this.linkingSourceId,
     required this.linkingCursorWorld,
     required this.searchMatches,
+    required this.contextTaggedIds,
     required this.isNodeLabelHidden,
     required this.isEdgeLabelHidden,
   });
@@ -794,6 +796,7 @@ class _GraphCanvasPainter extends CustomPainter {
   final String? linkingSourceId;
   final Offset? linkingCursorWorld;
   final Set<String> searchMatches;
+  final Set<String> contextTaggedIds;
   final bool Function(String nodeId) isNodeLabelHidden;
   final bool Function(String edgeId) isEdgeLabelHidden;
 
@@ -926,11 +929,14 @@ class _GraphCanvasPainter extends CustomPainter {
       final isHovered = entry.key == hoveredNodeId;
       final isSearchMatch = searchMatches.contains(entry.key);
       final isNeighbor = focusNeighbors.contains(entry.key);
-      final isDimmed = activeFocusId != null &&
-          !isSelected &&
-          !isHovered &&
-          !isNeighbor &&
-          !isSearchMatch;
+      final isOutsideContextSlice = contextTaggedIds.isNotEmpty &&
+          !contextTaggedIds.contains(entry.key);
+      final isDimmed = isOutsideContextSlice ||
+          (activeFocusId != null &&
+              !isSelected &&
+              !isHovered &&
+              !isNeighbor &&
+              !isSearchMatch);
 
       _paintNode(
         canvas: canvas,

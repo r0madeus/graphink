@@ -116,13 +116,14 @@ class GraphBuilder {
     }
 
     final ghostLabels = <String, String>{};
-    final edges = <GraphEdge>[];
-    final seenEdgeKeys = <String>{};
+    final edgesByKey = <String, GraphEdge>{};
     final relationTypes = <String>{};
+    final allTags = <String>{};
     final inDegrees = <String, int>{};
     final outDegrees = <String, int>{};
 
     for (final note in snapshot.notes) {
+      allTags.addAll(note.tags);
       for (final rel in note.relations) {
         final targetId = resolveTargetId(rel.target);
         if (targetId == note.id) continue; // Ignore self-loops.
@@ -133,7 +134,24 @@ class GraphBuilder {
 
         final normalizedType = rel.type?.trim();
         final edgeKey = '${note.id}->$targetId:${normalizedType ?? ''}';
-        if (!seenEdgeKeys.add(edgeKey)) continue;
+        final existing = edgesByKey[edgeKey];
+        if (existing != null) {
+          // If the duplicate carries a qualification note and the existing edge
+          // did not (e.g. frontmatter + qualified inline), upgrade it in place.
+          if ((existing.note == null || existing.note!.isEmpty) &&
+              rel.note != null &&
+              rel.note!.isNotEmpty) {
+            edgesByKey[edgeKey] = GraphEdge(
+              id: existing.id,
+              sourceId: existing.sourceId,
+              targetId: existing.targetId,
+              category: existing.category,
+              rawType: existing.rawType,
+              note: rel.note,
+            );
+          }
+          continue;
+        }
 
         final category = classifyRelation(normalizedType);
         final edge = GraphEdge(
@@ -142,8 +160,9 @@ class GraphBuilder {
           targetId: targetId,
           category: category,
           rawType: normalizedType,
+          note: rel.note,
         );
-        edges.add(edge);
+        edgesByKey[edgeKey] = edge;
         if (normalizedType != null && normalizedType.isNotEmpty) {
           relationTypes.add(normalizedType);
         }
@@ -152,6 +171,8 @@ class GraphBuilder {
         inDegrees[targetId] = (inDegrees[targetId] ?? 0) + 1;
       }
     }
+
+    final edges = edgesByKey.values.toList(growable: false);
 
     final nodes = <String, GraphNode>{};
     for (final note in snapshot.notes) {
@@ -184,6 +205,7 @@ class GraphBuilder {
     }
 
     final sortedTypes = relationTypes.toList(growable: false)..sort();
+    final sortedTags = allTags.toList(growable: false)..sort();
 
     return GraphIndex(
       nodes: nodes,
@@ -191,6 +213,7 @@ class GraphBuilder {
       outgoing: outgoing,
       incoming: incoming,
       relationTypes: sortedTypes,
+      tags: sortedTags,
     );
   }
 }

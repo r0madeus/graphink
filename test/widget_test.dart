@@ -377,5 +377,35 @@ void main() {
       );
       expect(stillPresent, isFalse);
     });
+
+    testWidgets('supports edge qualification notes, inverse labels, and #tag context slicing', (
+      WidgetTester tester,
+    ) async {
+      final controller = WorkspaceController();
+      addTearDown(controller.dispose);
+
+      await pumpDesktopApp(tester, controller: controller);
+
+      // Verify SampleVault parsed trailing edge qualification notes cleanly.
+      final constitutionEdge = controller.graph.edges.firstWhere(
+        (e) => e.rawType == 'exception' && e.note != null,
+      );
+      expect(constitutionEdge.note, contains('core rights'));
+      expect(constitutionEdge.inverseDisplayLabel, 'limits');
+
+      // Filter by #administrative context tag chip in the filter bar.
+      final totalEdges = controller.visibleEdges.length;
+      await tester.tap(find.text('#administrative'));
+      await tester.pumpAndSettle();
+
+      expect(controller.activeTag, 'administrative');
+      expect(controller.visibleEdges.length, lessThan(totalEdges));
+
+      // Tapping again clears the context slice.
+      await tester.tap(find.text('#administrative'));
+      await tester.pumpAndSettle();
+      expect(controller.activeTag, isNull);
+      expect(controller.visibleEdges.length, totalEdges);
+    });
   });
 }

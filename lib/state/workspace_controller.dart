@@ -56,6 +56,7 @@ class WorkspaceController extends ChangeNotifier {
   GraphViewMode _viewMode = GraphViewMode.network;
   String? _selectedNodeId;
   final Set<String> _activeRelationTypes = <String>{};
+  String? _activeTag;
   bool _showUntypedLinks = true;
   OcclusionMode _occlusionMode = OcclusionMode.off;
   final Set<String> _revealedNodeIds = <String>{};
@@ -75,6 +76,7 @@ class WorkspaceController extends ChangeNotifier {
   String? get selectedNodeId => _selectedNodeId;
   Set<String> get activeRelationTypes =>
       Set<String>.unmodifiable(_activeRelationTypes);
+  String? get activeTag => _activeTag;
   bool get showUntypedLinks => _showUntypedLinks;
   OcclusionMode get occlusionMode => _occlusionMode;
   Set<String> get revealedNodeIds => Set<String>.unmodifiable(_revealedNodeIds);
@@ -107,12 +109,41 @@ class WorkspaceController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void toggleTagFilter(String tag) {
+    _activeTag = _activeTag == tag ? null : tag;
+    notifyListeners();
+  }
+
+  void clearTagFilter() {
+    if (_activeTag == null) return;
+    _activeTag = null;
+    notifyListeners();
+  }
+
   GraphNode? get selectedNode =>
       _selectedNodeId == null ? null : _graph.nodes[_selectedNodeId];
 
-  /// Returns edges passing the active relation-type and untyped-link filters.
+  /// Returns node IDs matching the active context tag slice (empty when no
+  /// tag slice is active).
+  Set<String> get contextTaggedNodeIds {
+    final tag = _activeTag;
+    if (tag == null) return const <String>{};
+    return _graph.nodes.values
+        .where((node) => node.tags.contains(tag))
+        .map((node) => node.id)
+        .toSet();
+  }
+
+  /// Returns edges passing the active relation-type, untyped-link, and
+  /// optional context-tag slice filters.
   List<GraphEdge> get visibleEdges {
+    final taggedIds = contextTaggedNodeIds;
     return _graph.edges.where((edge) {
+      if (taggedIds.isNotEmpty &&
+          !taggedIds.contains(edge.sourceId) &&
+          !taggedIds.contains(edge.targetId)) {
+        return false;
+      }
       if (edge.rawType == null) {
         return _showUntypedLinks && _activeRelationTypes.isEmpty;
       }
@@ -467,22 +498,27 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  /// Appends a Dataview-compatible inline typed relation (`type:: [[Target]]`)
-  /// to [sourceId] and immediately persists + re-indexes the graph.
+  /// Appends a Dataview-compatible inline typed relation
+  /// (`type:: [[Target]]` or `type:: [[Target]] — condition`) to [sourceId]
+  /// and immediately persists + re-indexes the graph.
   Future<void> addTypedRelation({
     required String sourceId,
     required String relationType,
     required String targetTitle,
+    String? note,
   }) async {
     final node = _graph.nodes[sourceId];
-    final note = node?.note;
+    final targetDoc = node?.note;
     final cleanType = relationType.trim().replaceAll(RegExp(r'\s+'), '_');
     final cleanTarget = targetTitle.trim();
-    if (note == null || cleanType.isEmpty || cleanTarget.isEmpty) return;
+    final cleanNote = note?.trim();
+    if (targetDoc == null || cleanType.isEmpty || cleanTarget.isEmpty) return;
 
-    final existing = note.rawContent;
+    final existing = targetDoc.rawContent;
     final separator = existing.endsWith('\n') ? '' : '\n';
-    final updated = '$existing$separator$cleanType:: [[$cleanTarget]]\n';
+    final suffix =
+        (cleanNote != null && cleanNote.isNotEmpty) ? ' — $cleanNote' : '';
+    final updated = '$existing$separator$cleanType:: [[$cleanTarget]]$suffix\n';
 
     _selectedNodeId = sourceId;
     await saveSelectedNote(updated);

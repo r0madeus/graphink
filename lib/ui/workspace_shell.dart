@@ -706,6 +706,32 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             isSelected: controller.showUntypedLinks && activeTypes.isEmpty,
             onTap: controller.toggleUntypedLinks,
           ),
+          if (controller.graph.tags.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space2,
+                vertical: 8,
+              ),
+              child: Container(width: 1, color: AppTokens.border),
+            ),
+            Center(
+              child: Text(
+                'CONTEXT',
+                style: AppTheme.mono(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkMuted,
+                  letterSpacing: 0.8,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppTokens.space2),
+            for (final tag in controller.graph.tags)
+              _FilterChip(
+                label: '#$tag',
+                isSelected: controller.activeTag == tag,
+                onTap: () => controller.toggleTagFilter(tag),
+              ),
+          ],
         ],
       ),
     );
