@@ -1,5 +1,176 @@
 package com.r0madeus.graphink
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterActivity() {
+    companion object {
+        private const val STORAGE_CHANNEL = "com.r0madeus.graphink/storage"
+        private const val REQUEST_MANAGE_STORAGE_CODE = 4201
+        private const val REQUEST_LEGACY_STORAGE_CODE = 4202
+    }
+
+    private var pendingPermissionResult: MethodChannel.Result? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            STORAGE_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "hasStoragePermission" -> {
+                    result.success(hasAllFilesPermission())
+                }
+
+                "requestStoragePermission" -> {
+                    if (hasAllFilesPermission()) {
+                        result.success(true)
+                        return@setMethodCallHandler
+                    }
+                    requestAllFilesPermission(result)
+                }
+
+                "resolveTreeUriToPath" -> {
+                    val rawUri = call.argument<String>("uri")
+                    if (rawUri.isNullOrBlank()) {
+                        result.success(null)
+                    } else {
+                        result.success(resolveTreeUriToPath(rawUri))
+                    }
+                }
+
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun hasAllFilesPermission(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return Environment.isExternalStorageManager()
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val readGranted = checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+            val writeGranted = checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+            return readGranted && writeGranted
+        }
+        return true
+    }
+
+    @Suppress("DEPRECATION")
+    private fun requestAllFilesPermission(result: MethodChannel.Result) {
+        pendingPermissionResult?.success(false)
+        pendingPermissionResult = result
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val appIntent = Intent(
+                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.parse("package:$packageName"),
+            )
+            try {
+                startActivityForResult(appIntent, REQUEST_MANAGE_STORAGE_CODE)
+            } catch (_: Exception) {
+                try {
+                    val fallbackIntent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                    startActivityForResult(fallbackIntent, REQUEST_MANAGE_STORAGE_CODE)
+                } catch (_: Exception) {
+                    pendingPermissionResult = null
+                    result.success(false)
+                }
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            requestPermissions(
+                arrayOf(
+                    Manifest.permission.READ_EXTERNAL_STORAGE,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                ),
+                REQUEST_LEGACY_STORAGE_CODE,
+            )
+        } else {
+            pendingPermissionResult = null
+            result.success(true)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_MANAGE_STORAGE_CODE) {
+            val pending = pendingPermissionResult
+            pendingPermissionResult = null
+            pending?.success(hasAllFilesPermission())
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_LEGACY_STORAGE_CODE) {
+            val pending = pendingPermissionResult
+            pendingPermissionResult = null
+            pending?.success(hasAllFilesPermission())
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun resolveTreeUriToPath(rawUri: String): String {
+        if (!rawUri.startsWith("content://")) {
+            return rawUri
+        }
+
+        val parsedUri = Uri.parse(rawUri)
+        val treeDocId = try {
+            DocumentsContract.getTreeDocumentId(parsedUri)
+        } catch (_: Exception) {
+            val treeMarker = "/tree/"
+            val idx = rawUri.indexOf(treeMarker)
+            if (idx == -1) return rawUri
+            var segment = rawUri.substring(idx + treeMarker.length)
+            val docIdx = segment.indexOf("/document/")
+            if (docIdx != -1) segment = segment.substring(0, docIdx)
+            Uri.decode(segment)
+        }
+
+        if (treeDocId.isNullOrBlank()) {
+            return rawUri
+        }
+
+        if (treeDocId.startsWith("raw:")) {
+            val rawPath = treeDocId.removePrefix("raw:")
+            return if (rawPath.isNotEmpty()) rawPath else rawUri
+        }
+
+        val colonIndex = treeDocId.indexOf(':')
+        if (colonIndex == -1) {
+            return rawUri
+        }
+
+        val volumeId = treeDocId.substring(0, colonIndex)
+        val relativePath = treeDocId.substring(colonIndex + 1).trim('/')
+        val primaryRoot = Environment.getExternalStorageDirectory().absolutePath
+
+        val basePath = when {
+            volumeId.equals("primary", ignoreCase = true) -> primaryRoot
+            volumeId.equals("home", ignoreCase = true) -> "$primaryRoot/Documents"
+            volumeId.isNotEmpty() -> "/storage/$volumeId"
+            else -> return rawUri
+        }
+
+        return if (relativePath.isEmpty()) basePath else "$basePath/$relativePath"
+    }
+}

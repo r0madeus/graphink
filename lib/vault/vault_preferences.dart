@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
-/// Lightweight pure-Dart JSON preferences store for Graphink.
+/// Lightweight JSON preferences store for Graphink.
 ///
 /// Persists user settings (such as the last opened vault path) to the
-/// platform-standard configuration directory without extra pub dependencies.
+/// platform-standard configuration directory. Uses `path_provider` on
+/// Android/iOS and falls back gracefully to desktop environment paths.
 class VaultPreferences {
   const VaultPreferences({this.fileOverride});
 
@@ -16,8 +19,8 @@ class VaultPreferences {
 
   final File? fileOverride;
 
-  /// Resolves the preferences file path for the current platform, or returns
-  /// the injected test override when provided.
+  /// Resolves the preferences file path synchronously for desktop platforms,
+  /// or returns the injected test override when provided.
   File? resolveFile({
     Map<String, String>? environment,
     String? operatingSystem,
@@ -71,10 +74,30 @@ class VaultPreferences {
     return null;
   }
 
+  /// Resolves the preferences file asynchronously, using `path_provider`'s
+  /// application support directory on Android/iOS and falling back gracefully
+  /// to [resolveFile] on desktop or when platform plugins are unavailable.
+  Future<File?> _resolveFileAsync() async {
+    if (fileOverride != null) return fileOverride;
+
+    if (Platform.isAndroid || Platform.isIOS) {
+      try {
+        final supportDir = await getApplicationSupportDirectory();
+        return File(p.join(supportDir.path, _prefsFileName));
+      } on MissingPluginException {
+        // Fall through to desktop/env resolution in headless unit tests.
+      } catch (_) {
+        // Fall through gracefully if path_provider fails.
+      }
+    }
+
+    return resolveFile();
+  }
+
   /// Loads the last opened vault path, or returns `null` if unavailable,
   /// unset, or if the backing file is unreadable/corrupt.
   Future<String?> loadLastVaultPath() async {
-    final file = resolveFile();
+    final file = await _resolveFileAsync();
     if (file == null) return null;
 
     try {
@@ -99,7 +122,7 @@ class VaultPreferences {
   /// `null` or blank. Swallows I/O errors gracefully so sandboxes/tests never
   /// crash.
   Future<void> saveLastVaultPath(String? path) async {
-    final file = resolveFile();
+    final file = await _resolveFileAsync();
     if (file == null) return;
 
     try {

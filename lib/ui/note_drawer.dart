@@ -53,6 +53,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
   // Active `[[query` autocomplete state in editor.
   int? _wikilinkStartOffset;
   String _wikilinkQuery = '';
+  int _activeSuggestionIndex = 0;
 
   static const List<String> _presetRelationTypes = <String>[
     'parent',
@@ -604,12 +605,32 @@ class _NoteDrawerState extends State<NoteDrawer> {
         ? AppTokens.statusWarn
         : AppTokens.statusOk;
 
+    final clampedIndex = suggestions.isEmpty
+        ? 0
+        : _activeSuggestionIndex.clamp(0, suggestions.length - 1);
+
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.keyS, control: true): () =>
             _saveEdit(exitEditMode: false),
         const SingleActivator(LogicalKeyboardKey.keyS, meta: true): () =>
             _saveEdit(exitEditMode: false),
+        if (suggestions.isNotEmpty) ...{
+          const SingleActivator(LogicalKeyboardKey.tab): () {
+            _applyWikilinkSuggestion(suggestions[clampedIndex]);
+          },
+          const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true): () {
+            setState(() {
+              _activeSuggestionIndex = (clampedIndex + 1) % suggestions.length;
+            });
+          },
+          const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () {
+            setState(() {
+              _activeSuggestionIndex =
+                  (clampedIndex - 1 + suggestions.length) % suggestions.length;
+            });
+          },
+        },
       },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -771,32 +792,38 @@ class _NoteDrawerState extends State<NoteDrawer> {
                     ),
                   ),
                   const SizedBox(width: AppTokens.space2),
-                  for (final node in suggestions)
+                  for (var i = 0; i < suggestions.length; i++)
                     Padding(
                       padding: const EdgeInsets.only(right: AppTokens.space2),
                       child: Center(
                         child: InkWell(
-                          onTap: () => _applyWikilinkSuggestion(node),
+                          onTap: () => _applyWikilinkSuggestion(suggestions[i]),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppTokens.space2,
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: AppTokens.canvas,
+                              color: i == clampedIndex
+                                  ? AppTokens.accentPrimary
+                                  : AppTokens.canvas,
                               borderRadius:
                                   BorderRadius.circular(AppTokens.radiusXs),
                               border: Border.all(
-                                color: AppTokens.borderStrong,
+                                color: i == clampedIndex
+                                    ? AppTokens.accentPrimary
+                                    : AppTokens.borderStrong,
                                 width: 1,
                               ),
                             ),
                             child: Text(
-                              node.label,
+                              suggestions[i].label,
                               style: AppTheme.ui(
                                 size: AppTokens.textMeta,
                                 weight: FontWeight.w500,
-                                color: AppTokens.inkPrimary,
+                                color: i == clampedIndex
+                                    ? AppTokens.accentOnPrimary
+                                    : AppTokens.inkPrimary,
                               ),
                             ),
                           ),
@@ -915,6 +942,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
                               edge.targetId),
                       isSignal: edge.category.isSignal,
                       onTap: () => controller.selectNode(edge.targetId),
+                      onRetype: (newType) =>
+                          controller.retypeRelation(edge, newType),
+                      onRemove: () => controller.removeRelation(edge),
                     ),
                   for (final edge in incoming)
                     _RelationRow(
@@ -1282,6 +1312,8 @@ class _RelationRow extends StatelessWidget {
     required this.targetLabel,
     required this.isSignal,
     required this.onTap,
+    this.onRetype,
+    this.onRemove,
   });
 
   final IconData directionIcon;
@@ -1289,6 +1321,17 @@ class _RelationRow extends StatelessWidget {
   final String targetLabel;
   final bool isSignal;
   final VoidCallback onTap;
+  final ValueChanged<String>? onRetype;
+  final VoidCallback? onRemove;
+
+  static const List<String> _retypeChoices = <String>[
+    'parent',
+    'child',
+    'basis',
+    'cause',
+    'exception',
+    'contrast',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -1333,6 +1376,65 @@ class _RelationRow extends StatelessWidget {
                 ),
               ),
             ),
+            if (onRemove != null || onRetype != null) ...[
+              const SizedBox(width: AppTokens.space1),
+              PopupMenuButton<String>(
+                tooltip: 'Edit or remove relation',
+                color: AppTokens.overlay,
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                  side: const BorderSide(
+                    color: AppTokens.borderStrong,
+                    width: 1,
+                  ),
+                ),
+                onSelected: (value) {
+                  if (value == '__remove__') {
+                    onRemove?.call();
+                  } else {
+                    onRetype?.call(value);
+                  }
+                },
+                itemBuilder: (context) => <PopupMenuEntry<String>>[
+                  if (onRetype != null)
+                    for (final type in _retypeChoices)
+                      PopupMenuItem<String>(
+                        value: type,
+                        height: 30,
+                        child: Text(
+                          'type → $type',
+                          style: AppTheme.mono(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.inkPrimary,
+                          ),
+                        ),
+                      ),
+                  if (onRetype != null && onRemove != null)
+                    const PopupMenuDivider(height: 1),
+                  if (onRemove != null)
+                    PopupMenuItem<String>(
+                      value: '__remove__',
+                      height: 30,
+                      child: Text(
+                        'Remove relation',
+                        style: AppTheme.mono(
+                          size: AppTokens.textKicker,
+                          color: AppTokens.signalRec,
+                        ),
+                      ),
+                    ),
+                ],
+                child: const Padding(
+                  padding: EdgeInsets.all(2),
+                  child: Icon(
+                    LucideIcons.ellipsisVertical,
+                    size: 13,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

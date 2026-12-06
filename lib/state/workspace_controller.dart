@@ -64,6 +64,8 @@ class WorkspaceController extends ChangeNotifier {
   bool _isDrawerOpen = true;
   bool _isEditing = false;
   int _fitRequestCount = 0;
+  int _lensDepth = 1;
+  bool _isLinkMode = false;
 
   VaultSnapshot get snapshot => _snapshot;
   GraphIndex get graph => _graph;
@@ -81,9 +83,27 @@ class WorkspaceController extends ChangeNotifier {
   bool get isDrawerOpen => _isDrawerOpen;
   bool get isEditing => _isEditing;
   int get fitRequestCount => _fitRequestCount;
+  int get lensDepth => _lensDepth;
+  bool get isLinkMode => _isLinkMode;
 
   void requestFitToView() {
     _fitRequestCount++;
+    notifyListeners();
+  }
+
+  void toggleLensDepth() {
+    _lensDepth = _lensDepth == 1 ? 2 : 1;
+    notifyListeners();
+  }
+
+  void toggleLinkMode() {
+    _isLinkMode = !_isLinkMode;
+    notifyListeners();
+  }
+
+  void setLinkMode(bool value) {
+    if (_isLinkMode == value) return;
+    _isLinkMode = value;
     notifyListeners();
   }
 
@@ -466,6 +486,92 @@ class WorkspaceController extends ChangeNotifier {
 
     _selectedNodeId = sourceId;
     await saveSelectedNote(updated);
+  }
+
+  /// Removes an outgoing [edge] from its source note (matching inline typed
+  /// lines, frontmatter relation list entries, or inline wikilinks) and
+  /// immediately persists + re-indexes the graph.
+  Future<void> removeRelation(GraphEdge edge) async {
+    final sourceNode = _graph.nodes[edge.sourceId];
+    final targetNode = _graph.nodes[edge.targetId];
+    final note = sourceNode?.note;
+    if (note == null) return;
+
+    final targetNames = <String>{
+      if (targetNode != null) targetNode.label,
+      if (targetNode?.note != null)
+        p.basenameWithoutExtension(targetNode!.note!.relativePath),
+      if (targetNode?.note != null) ...targetNode!.note!.aliases,
+    }.map((s) => s.toLowerCase()).toSet();
+
+    final lines = note.rawContent.split('\n');
+    final kept = <String>[];
+    var removedAny = false;
+
+    for (final line in lines) {
+      final lower = line.toLowerCase();
+      final mentionsTarget = targetNames.any(
+        (t) =>
+            lower.contains('[[$t]]') ||
+            lower.contains('[[$t|') ||
+            lower.contains('[[$t#') ||
+            (edge.rawType != null &&
+                line.trimLeft().startsWith('- ') &&
+                lower.contains(t)),
+      );
+
+      if (mentionsTarget) {
+        if (edge.rawType != null) {
+          final typeLower = edge.rawType!.toLowerCase();
+          // Match inline Dataview line (`type:: [[Target]]`) or YAML item.
+          final isInlineTyped = lower.contains('$typeLower::');
+          final isYamlBullet = line.trimLeft().startsWith('- ');
+          if (isInlineTyped || isYamlBullet) {
+            removedAny = true;
+            continue;
+          }
+        } else {
+          // Untyped link: remove bracketed wikilink reference while keeping prose.
+          var updatedLine = line;
+          for (final t in targetNames) {
+            final escaped = RegExp.escape(t);
+            updatedLine = updatedLine.replaceAll(
+              RegExp(r'\[\[' + escaped + r'(?:[#|][^\]]*)?\]\]',
+                  caseSensitive: false),
+              '',
+            );
+          }
+          if (updatedLine != line) {
+            removedAny = true;
+            if (updatedLine.trim().isNotEmpty) {
+              kept.add(updatedLine);
+            }
+            continue;
+          }
+        }
+      }
+      kept.add(line);
+    }
+
+    if (!removedAny) return;
+    _selectedNodeId = edge.sourceId;
+    await saveSelectedNote(kept.join('\n'), exitEditMode: !_isEditing);
+  }
+
+  /// Changes the semantic relation type of an outgoing [edge] in place.
+  Future<void> retypeRelation(GraphEdge edge, String newType) async {
+    final cleanType = newType.trim().replaceAll(RegExp(r'\s+'), '_');
+    if (cleanType.isEmpty || cleanType == edge.rawType) return;
+
+    final targetNode = _graph.nodes[edge.targetId];
+    if (targetNode == null) return;
+
+    await removeRelation(edge);
+    await addTypedRelation(
+      sourceId: edge.sourceId,
+      relationType: cleanType,
+      targetTitle: targetNode.label,
+    );
   }
 
   @override

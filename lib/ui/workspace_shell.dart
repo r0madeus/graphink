@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import '../vault/mobile_vault_storage.dart';
 import 'graph_canvas.dart';
 import 'note_drawer.dart';
 
@@ -60,11 +61,13 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   }
 
   Future<void> _pickVaultFolder() async {
+    await MobileVaultStorage.ensureStorageAccess();
     final selectedDir = await getDirectoryPath(
       confirmButtonText: 'Open Vault',
     );
     if (selectedDir != null && selectedDir.isNotEmpty) {
-      await widget.controller.openVaultDirectory(selectedDir);
+      final resolved = await MobileVaultStorage.resolveVaultPath(selectedDir);
+      await widget.controller.openVaultDirectory(resolved);
     }
   }
 
@@ -134,6 +137,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             },
             const SingleActivator(LogicalKeyboardKey.keyR): () {
               if (!_isTypingInTextField) controller.cycleOcclusionMode();
+            },
+            const SingleActivator(LogicalKeyboardKey.keyL): () {
+              if (!_isTypingInTextField) controller.toggleLinkMode();
             },
             const SingleActivator(LogicalKeyboardKey.space): () {
               if (!_isTypingInTextField) {
@@ -499,6 +505,35 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
           const SizedBox(width: AppTokens.space2),
 
+          // Direct canvas link mode toggle (L)
+          Tooltip(
+            message: controller.isLinkMode
+                ? 'Exit link mode (L)'
+                : 'Drag node → node to link (L)',
+            child: OutlinedButton(
+              onPressed: controller.toggleLinkMode,
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space2,
+                  vertical: AppTokens.space2,
+                ),
+                minimumSize: const Size(34, 34),
+                side: BorderSide(
+                  color: controller.isLinkMode
+                      ? AppTokens.signalRec
+                      : AppTokens.border,
+                  width: 1,
+                ),
+                foregroundColor: controller.isLinkMode
+                    ? AppTokens.signalRec
+                    : AppTokens.inkPrimary,
+              ),
+              child: const Icon(LucideIcons.link2, size: 14),
+            ),
+          ),
+
+          const SizedBox(width: AppTokens.space2),
+
           // Drawer toggle
           Tooltip(
             message: controller.isDrawerOpen
@@ -542,6 +577,14 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               onTap: () => controller.setViewMode(
                 isLens ? GraphViewMode.network : GraphViewMode.lens,
               ),
+            ),
+          ),
+          Expanded(
+            child: _PhoneBottomAction(
+              icon: LucideIcons.link2,
+              label: 'Link',
+              isSignal: controller.isLinkMode,
+              onTap: controller.toggleLinkMode,
             ),
           ),
           Expanded(
@@ -673,12 +716,26 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   right: 0,
                   bottom: 0,
                   height: sheetHeight,
-                  child: NoteDrawer(
-                    controller: controller,
-                    isBottomSheet: true,
-                    isExpanded: _isDrawerExpanded,
-                    onToggleExpand: () => setState(
-                      () => _isDrawerExpanded = !_isDrawerExpanded,
+                  child: GestureDetector(
+                    onVerticalDragEnd: (details) {
+                      final vy = details.primaryVelocity ?? 0;
+                      if (vy > 280) {
+                        if (_isDrawerExpanded) {
+                          setState(() => _isDrawerExpanded = false);
+                        } else {
+                          controller.toggleDrawer();
+                        }
+                      } else if (vy < -280 && !_isDrawerExpanded) {
+                        setState(() => _isDrawerExpanded = true);
+                      }
+                    },
+                    child: NoteDrawer(
+                      controller: controller,
+                      isBottomSheet: true,
+                      isExpanded: _isDrawerExpanded,
+                      onToggleExpand: () => setState(
+                        () => _isDrawerExpanded = !_isDrawerExpanded,
+                      ),
                     ),
                   ),
                 ),
@@ -707,12 +764,19 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               top: 0,
               bottom: 0,
               right: 0,
-              child: NoteDrawer(
-                controller: controller,
-                width: _isDrawerExpanded ? 480 : 340,
-                isExpanded: _isDrawerExpanded,
-                onToggleExpand: () => setState(
-                  () => _isDrawerExpanded = !_isDrawerExpanded,
+              child: GestureDetector(
+                onHorizontalDragEnd: (details) {
+                  if ((details.primaryVelocity ?? 0) > 260) {
+                    controller.toggleDrawer();
+                  }
+                },
+                child: NoteDrawer(
+                  controller: controller,
+                  width: _isDrawerExpanded ? 480 : 340,
+                  isExpanded: _isDrawerExpanded,
+                  onToggleExpand: () => setState(
+                    () => _isDrawerExpanded = !_isDrawerExpanded,
+                  ),
                 ),
               ),
             ),

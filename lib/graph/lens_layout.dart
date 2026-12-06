@@ -19,12 +19,16 @@ class ContextLensLayout {
   static const double _columnOffsetX = 270.0;
   static const double _horizontalSpacing = 175.0;
   static const double _verticalSpacing = 105.0;
+  static const double _secondHopBaseRadius = 440.0;
+  static const double _secondHopMinArcSpacing = 96.0;
 
-  /// Computes world coordinates for the focused [centerId] and its 1-hop
-  /// neighbors. Nodes outside the 1-hop neighborhood are omitted from the map.
+  /// Computes world coordinates for the focused [centerId] and its 1-hop (or
+  /// 2-hop when [depth] >= 2) neighbors. Nodes outside the requested depth are
+  /// omitted from the map.
   Map<String, Offset> compute({
     required GraphIndex graph,
     required String centerId,
+    int depth = 1,
   }) {
     if (!graph.nodes.containsKey(centerId)) {
       return const <String, Offset>{};
@@ -39,7 +43,11 @@ class ContextLensLayout {
     final outerBucket = <String>[];
     final assigned = <String>{centerId};
 
-    void assignToBucket(String neighborId, RelationCategory category, bool isOutgoing) {
+    void assignToBucket(
+      String neighborId,
+      RelationCategory category,
+      bool isOutgoing,
+    ) {
       if (!assigned.add(neighborId)) return;
 
       switch (category) {
@@ -110,6 +118,138 @@ class ContextLensLayout {
       }
     }
 
+    if (depth >= 2) {
+      _layoutSecondHop(
+        graph: graph,
+        oneHopIds: <String>[
+          ...topBucket,
+          ...bottomBucket,
+          ...leftBucket,
+          ...rightBucket,
+          ...outerBucket,
+        ],
+        assigned: assigned,
+        positions: positions,
+      );
+    }
+
     return positions;
+  }
+
+  void _layoutSecondHop({
+    required GraphIndex graph,
+    required List<String> oneHopIds,
+    required Set<String> assigned,
+    required Map<String, Offset> positions,
+  }) {
+    final childrenByParent = <String, List<String>>{};
+    var totalSecondHop = 0;
+
+    for (final parentId in oneHopIds) {
+      final children = <String>[];
+      for (final edge in graph.outgoing[parentId] ?? const <GraphEdge>[]) {
+        if (assigned.add(edge.targetId)) {
+          children.add(edge.targetId);
+        }
+      }
+      for (final edge in graph.incoming[parentId] ?? const <GraphEdge>[]) {
+        if (assigned.add(edge.sourceId)) {
+          children.add(edge.sourceId);
+        }
+      }
+      if (children.isNotEmpty) {
+        childrenByParent[parentId] = children;
+        totalSecondHop += children.length;
+      }
+    }
+
+    if (totalSecondHop == 0) return;
+
+    const twoPi = 2 * math.pi;
+    final radius = math.max(
+      _secondHopBaseRadius,
+      (totalSecondHop * _secondHopMinArcSpacing) / twoPi,
+    );
+    final minAngleGap = math.min(
+      _secondHopMinArcSpacing / radius,
+      (twoPi / totalSecondHop) * 0.999,
+    );
+
+    final entries = <({String id, double desiredAngle})>[];
+    for (final entry in childrenByParent.entries) {
+      final parentPos = positions[entry.key] ?? Offset.zero;
+      final parentAngle = math.atan2(parentPos.dy, parentPos.dx);
+      final children = entry.value;
+      for (var i = 0; i < children.length; i++) {
+        final fanOffset = (i - (children.length - 1) / 2.0) * minAngleGap;
+        entries.add((
+          id: children[i],
+          desiredAngle: _normalizeAngle(parentAngle + fanOffset),
+        ));
+      }
+    }
+
+    entries.sort((a, b) {
+      final cmp = a.desiredAngle.compareTo(b.desiredAngle);
+      return cmp != 0 ? cmp : a.id.compareTo(b.id);
+    });
+
+    final angles = <double>[for (final e in entries) e.desiredAngle];
+    final count = angles.length;
+
+    if (count > 1) {
+      // Symmetrically relax crowded angular pairs on the circle while keeping
+      // nodes close to their 1-hop parent's radial direction.
+      for (var pass = 0; pass < 12; pass++) {
+        var moved = false;
+        for (var i = 0; i < count; i++) {
+          final next = (i + 1) % count;
+          final gap = next == 0
+              ? (angles[0] + twoPi - angles[i])
+              : (angles[next] - angles[i]);
+          if (gap < minAngleGap) {
+            final push = (minAngleGap - gap) * 0.5;
+            angles[i] -= push;
+            if (next == 0) {
+              angles[0] += push;
+            } else {
+              angles[next] += push;
+            }
+            moved = true;
+          }
+        }
+        if (!moved) break;
+      }
+
+      // Guarantee strict non-overlapping separation in case of tight clusters.
+      for (var i = 1; i < count; i++) {
+        if (angles[i] - angles[i - 1] < minAngleGap) {
+          angles[i] = angles[i - 1] + minAngleGap;
+        }
+      }
+      final wrapGap = angles[0] + twoPi - angles[count - 1];
+      if (wrapGap < minAngleGap) {
+        final start = angles[0];
+        final step = twoPi / count;
+        for (var i = 0; i < count; i++) {
+          angles[i] = start + i * step;
+        }
+      }
+    }
+
+    for (var i = 0; i < count; i++) {
+      final angle = angles[i];
+      positions[entries[i].id] = Offset(
+        radius * math.cos(angle),
+        radius * math.sin(angle),
+      );
+    }
+  }
+
+  static double _normalizeAngle(double radians) {
+    const twoPi = 2 * math.pi;
+    var normalized = radians % twoPi;
+    if (normalized < 0) normalized += twoPi;
+    return normalized;
   }
 }

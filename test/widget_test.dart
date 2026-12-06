@@ -321,5 +321,61 @@ void main() {
         isTrue,
       );
     });
+
+    testWidgets('toggles 1-HOP/2-HOP in Context Lens, Link mode, and removes/retypes relations', (
+      WidgetTester tester,
+    ) async {
+      final controller = WorkspaceController();
+      addTearDown(controller.dispose);
+
+      await pumpDesktopApp(tester, controller: controller);
+
+      // Switch to Context Lens and toggle 1-HOP -> 2-HOP.
+      await tester.tap(find.text('Context Lens'));
+      await tester.pumpAndSettle();
+      expect(find.text('1-HOP'), findsOneWidget);
+
+      await tester.tap(find.text('1-HOP'));
+      await tester.pumpAndSettle();
+      expect(controller.lensDepth, 2);
+      expect(find.text('2-HOP'), findsOneWidget);
+
+      // Toggle Link Mode via top bar button.
+      await tester.tap(find.byTooltip('Drag node → node to link (L)'));
+      await tester.pumpAndSettle();
+      expect(controller.isLinkMode, isTrue);
+      expect(find.text('LINK MODE · DRAG NODE → NODE'), findsOneWidget);
+
+      // Add, retype, and remove an outgoing relation cleanly.
+      final sourceId = controller.selectedNodeId!;
+      await controller.addTypedRelation(
+        sourceId: sourceId,
+        relationType: 'basis',
+        targetTitle: 'Social Contract',
+      );
+      await tester.pumpAndSettle();
+
+      final addedEdge = controller.graph.outgoing[sourceId]!.firstWhere(
+        (e) =>
+            controller.graph.nodes[e.targetId]?.label == 'Social Contract' &&
+            e.rawType == 'basis',
+      );
+
+      await controller.retypeRelation(addedEdge, 'exception');
+      await tester.pumpAndSettle();
+      final retypedEdge = controller.graph.outgoing[sourceId]!.firstWhere(
+        (e) =>
+            controller.graph.nodes[e.targetId]?.label == 'Social Contract' &&
+            e.rawType == 'exception',
+      );
+      expect(retypedEdge.rawType, 'exception');
+
+      await controller.removeRelation(retypedEdge);
+      await tester.pumpAndSettle();
+      final stillPresent = controller.graph.outgoing[sourceId]!.any(
+        (e) => controller.graph.nodes[e.targetId]?.label == 'Social Contract',
+      );
+      expect(stillPresent, isFalse);
+    });
   });
 }

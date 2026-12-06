@@ -245,5 +245,102 @@ contrast:: [[Opposite Concept]]
       // Unknown center returns an empty map.
       expect(lens.compute(graph: graph, centerId: 'nonexistent'), isEmpty);
     });
+
+    test('places 2-hop neighbors on non-overlapping outer ring near 1-hop parents', () {
+      const parser = MarkdownNoteParser();
+      const builder = GraphBuilder();
+      const lens = ContextLensLayout();
+      final now = DateTime.utc(2026, 12, 6);
+
+      NoteDocument makeNote(String name, String content) {
+        return parser.parse(
+          rawContent: content,
+          relativePath: '$name.md',
+          absolutePath: '',
+          modifiedAt: now,
+        );
+      }
+
+      final notes = <NoteDocument>[
+        makeNote(
+          'Center',
+          '''
+parent:: [[Upper Concept]]
+basis:: [[Foundation]]
+exception:: [[Special Exception]]
+''',
+        ),
+        makeNote(
+          'Upper Concept',
+          '''
+parent:: [[Grandparent A]]
+parent:: [[Grandparent B]]
+parent:: [[Grandparent C]]
+''',
+        ),
+        makeNote('Foundation', 'basis:: [[Deep Basis]]'),
+        makeNote('Special Exception', 'contrast:: [[Far Contrast]]'),
+        makeNote('Grandparent A', 'parent:: [[Third Hop Node]]'),
+        makeNote('Grandparent B', '# Grandparent B'),
+        makeNote('Grandparent C', '# Grandparent C'),
+        makeNote('Deep Basis', '# Deep Basis'),
+        makeNote('Far Contrast', '# Far Contrast'),
+        makeNote('Third Hop Node', '# Third Hop Node'),
+      ];
+
+      final graph = builder.build(
+        VaultSnapshot(
+          rootPath: '',
+          name: '2-Hop Lens Vault',
+          notes: notes,
+          scannedAt: now,
+        ),
+      );
+
+      final depth1 = lens.compute(graph: graph, centerId: 'center', depth: 1);
+      final depth2 = lens.compute(graph: graph, centerId: 'center', depth: 2);
+
+      // Depth 1 preserves all 1-hop positions and omits 2-hop nodes.
+      expect(depth1.containsKey('grandparent a'), isFalse);
+      for (final entry in depth1.entries) {
+        expect(depth2[entry.key], entry.value);
+      }
+
+      // Depth 2 includes 2-hop nodes and omits 3-hop nodes.
+      const secondHopIds = <String>[
+        'grandparent a',
+        'grandparent b',
+        'grandparent c',
+        'deep basis',
+        'far contrast',
+      ];
+      for (final id in secondHopIds) {
+        expect(depth2.containsKey(id), isTrue, reason: 'Missing 2-hop node $id');
+        final pos = depth2[id]!;
+        expect(pos.distance, closeTo(440.0, 1.0));
+      }
+      expect(depth2.containsKey('third hop node'), isFalse);
+
+      // 2-hop nodes stay radially aligned with their 1-hop parent's quadrant.
+      expect(depth2['grandparent a']!.dy, lessThan(0));
+      expect(depth2['grandparent b']!.dy, lessThan(0));
+      expect(depth2['grandparent c']!.dy, lessThan(0));
+      expect(depth2['deep basis']!.dx, lessThan(0));
+      expect(depth2['far contrast']!.dx, greaterThan(0));
+
+      // No two 2-hop nodes overlap.
+      for (var i = 0; i < secondHopIds.length; i++) {
+        for (var j = i + 1; j < secondHopIds.length; j++) {
+          final dist =
+              (depth2[secondHopIds[i]]! - depth2[secondHopIds[j]]!).distance;
+          expect(
+            dist,
+            greaterThan(80.0),
+            reason:
+                '${secondHopIds[i]} and ${secondHopIds[j]} are too close ($dist)',
+          );
+        }
+      }
+    });
   });
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../graph/force_layout.dart';
@@ -15,10 +16,10 @@ import '../theme/app_tokens.dart';
 /// Custom Matrix4 + CustomPainter concept graph canvas.
 ///
 /// Supports:
-/// - Cursor-centered mouse wheel zoom and pinch zoom
-/// - Canvas panning and individual node dragging
-/// - Network (force-directed) and Context Lens (deterministic layered) modes
-/// - Monochrome + REC edge stroke encoding, directed arrows, and recall masking
+/// - Cursor-centered mouse wheel zoom and simultaneous pinch-zoom + pan
+/// - Canvas panning, node dragging, and direct node-to-node linking
+/// - Network (force-directed) and Context Lens (1-hop / 2-hop layered) modes
+/// - Multi-edge curve separation, Monochrome + REC strokes, and recall masking
 class GraphCanvas extends StatefulWidget {
   const GraphCanvas({
     required this.controller,
@@ -48,10 +49,14 @@ class _GraphCanvasState extends State<GraphCanvas>
   GraphIndex? _lastGraph;
   GraphViewMode? _lastViewMode;
   String? _lastLensCenterId;
+  int _lastLensDepth = 1;
   int _lastFitRequestCount = 0;
 
   String? _hoveredNodeId;
   String? _draggedNodeId;
+  String? _linkingSourceId;
+  String? _linkingTargetId;
+  Offset? _linkingCursorWorld;
   Offset? _lastFocalPoint;
   double _scaleStartZoom = 1.0;
 
@@ -104,6 +109,8 @@ class _GraphCanvasState extends State<GraphCanvas>
     final modeChanged = _lastViewMode != controller.viewMode;
     final lensCenterChanged = controller.viewMode == GraphViewMode.lens &&
         _lastLensCenterId != controller.selectedNodeId;
+    final lensDepthChanged = controller.viewMode == GraphViewMode.lens &&
+        _lastLensDepth != controller.lensDepth;
 
     if (graphChanged) {
       _lastGraph = controller.graph;
@@ -120,10 +127,15 @@ class _GraphCanvasState extends State<GraphCanvas>
       _stopTicker();
       final centerId = controller.selectedNodeId;
       _lastLensCenterId = centerId;
+      _lastLensDepth = controller.lensDepth;
       _activePositions = centerId == null
           ? const <String, Offset>{}
-          : _lensLayout.compute(graph: controller.graph, centerId: centerId);
-      if (modeChanged || lensCenterChanged || graphChanged) {
+          : _lensLayout.compute(
+              graph: controller.graph,
+              centerId: centerId,
+              depth: controller.lensDepth,
+            );
+      if (modeChanged || lensCenterChanged || lensDepthChanged || graphChanged) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _fitToView();
         });
@@ -258,13 +270,26 @@ class _GraphCanvasState extends State<GraphCanvas>
     }
   }
 
+  bool get _shouldLinkOnDrag =>
+      widget.controller.isLinkMode || HardwareKeyboard.instance.isShiftPressed;
+
   void _handleScaleStart(ScaleStartDetails details) {
     _lastFocalPoint = details.localFocalPoint;
     _scaleStartZoom = _scale;
-    if (details.pointerCount == 1 &&
-        widget.controller.viewMode == GraphViewMode.network) {
+    if (details.pointerCount == 1) {
       final hitId = _hitTestNode(details.localFocalPoint);
-      if (hitId != null) {
+      if (hitId != null && _shouldLinkOnDrag) {
+        final node = widget.controller.graph.nodes[hitId];
+        if (node != null && !node.isGhost) {
+          setState(() {
+            _linkingSourceId = hitId;
+            _linkingTargetId = null;
+            _linkingCursorWorld = _screenToWorld(details.localFocalPoint);
+          });
+          return;
+        }
+      }
+      if (hitId != null && widget.controller.viewMode == GraphViewMode.network) {
         _draggedNodeId = hitId;
         _forceLayout.pinNode(hitId, _screenToWorld(details.localFocalPoint));
         _startTicker();
@@ -273,6 +298,19 @@ class _GraphCanvasState extends State<GraphCanvas>
   }
 
   void _handleScaleUpdate(ScaleUpdateDetails details) {
+    if (_linkingSourceId != null && details.pointerCount == 1) {
+      final worldPos = _screenToWorld(details.localFocalPoint);
+      final hitTarget = _hitTestNode(details.localFocalPoint);
+      setState(() {
+        _linkingCursorWorld = worldPos;
+        _linkingTargetId =
+            (hitTarget != null && hitTarget != _linkingSourceId)
+                ? hitTarget
+                : null;
+      });
+      return;
+    }
+
     if (_draggedNodeId != null && details.pointerCount == 1) {
       final worldPos = _screenToWorld(details.localFocalPoint);
       _forceLayout.pinNode(_draggedNodeId!, worldPos);
@@ -313,11 +351,117 @@ class _GraphCanvasState extends State<GraphCanvas>
   }
 
   void _handleScaleEnd(ScaleEndDetails details) {
+    if (_linkingSourceId != null) {
+      final sourceId = _linkingSourceId!;
+      final targetId = _linkingTargetId;
+      setState(() {
+        _linkingSourceId = null;
+        _linkingTargetId = null;
+        _linkingCursorWorld = null;
+      });
+      if (targetId != null && targetId != sourceId) {
+        _promptLinkRelationType(sourceId, targetId);
+      }
+      _lastFocalPoint = null;
+      return;
+    }
+
     if (_draggedNodeId != null) {
       _forceLayout.unpinNode();
       _draggedNodeId = null;
     }
     _lastFocalPoint = null;
+  }
+
+  Future<void> _promptLinkRelationType(String sourceId, String targetId) async {
+    final source = widget.controller.graph.nodes[sourceId];
+    final target = widget.controller.graph.nodes[targetId];
+    if (source == null || target == null) return;
+
+    const presets = <String>[
+      'parent',
+      'child',
+      'basis',
+      'cause',
+      'exception',
+      'contrast',
+    ];
+
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: AppTokens.overlay,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: Padding(
+              padding: const EdgeInsets.all(AppTokens.space4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'CONNECT CONCEPTS',
+                    style: AppTheme.mono(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkMuted,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space2),
+                  Text(
+                    '${source.label} → ${target.label}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textBody,
+                      weight: FontWeight.w600,
+                      color: AppTokens.inkPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space3),
+                  Wrap(
+                    spacing: AppTokens.space2,
+                    runSpacing: AppTokens.space2,
+                    children: presets.map((type) {
+                      final isSignal =
+                          type == 'exception' || type == 'contrast';
+                      return OutlinedButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(type),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                            color: isSignal
+                                ? AppTokens.signalRec
+                                : AppTokens.borderStrong,
+                            width: 1,
+                          ),
+                          foregroundColor: isSignal
+                              ? AppTokens.signalRec
+                              : AppTokens.inkPrimary,
+                        ),
+                        child: Text(type),
+                      );
+                    }).toList(growable: false),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (chosen != null && chosen.isNotEmpty) {
+      await widget.controller.addTypedRelation(
+        sourceId: sourceId,
+        relationType: chosen,
+        targetTitle: target.label,
+      );
+    }
   }
 
   void _handleTapUp(TapUpDetails details) {
@@ -396,7 +540,9 @@ class _GraphCanvasState extends State<GraphCanvas>
                           scale: _scale,
                           viewMode: controller.viewMode,
                           selectedNodeId: controller.selectedNodeId,
-                          hoveredNodeId: _hoveredNodeId,
+                          hoveredNodeId: _linkingTargetId ?? _hoveredNodeId,
+                          linkingSourceId: _linkingSourceId,
+                          linkingCursorWorld: _linkingCursorWorld,
                           searchMatches: searchMatches,
                           isNodeLabelHidden: controller.isNodeLabelHidden,
                           isEdgeLabelHidden: controller.isEdgeLabelHidden,
@@ -462,53 +608,118 @@ class _GraphCanvasState extends State<GraphCanvas>
               ),
             ),
 
-            // Top-left Context Lens mode indicator (ellipsis-safe on phones)
-            if (controller.viewMode == GraphViewMode.lens &&
-                controller.selectedNode != null)
+            // Top-left Context Lens (with 1-HOP / 2-HOP toggle) or Link Mode indicator
+            if ((controller.viewMode == GraphViewMode.lens &&
+                    controller.selectedNode != null) ||
+                controller.isLinkMode)
               Positioned(
                 left: AppTokens.space4,
                 right: AppTokens.space4,
                 top: AppTokens.space4,
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppTokens.space3,
-                      vertical: AppTokens.space2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTokens.surface,
-                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                      border:
-                          Border.all(color: AppTokens.borderStrong, width: 1),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: AppTokens.signalRec,
-                            shape: BoxShape.circle,
+                child: Wrap(
+                  spacing: AppTokens.space2,
+                  runSpacing: AppTokens.space2,
+                  children: [
+                    if (controller.viewMode == GraphViewMode.lens &&
+                        controller.selectedNode != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.space3,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTokens.surface,
+                          borderRadius:
+                              BorderRadius.circular(AppTokens.radiusXs),
+                          border: Border.all(
+                            color: AppTokens.borderStrong,
+                            width: 1,
                           ),
                         ),
-                        const SizedBox(width: AppTokens.space2),
-                        Flexible(
-                          child: Text(
-                            'CONTEXT LENS · ${controller.selectedNode!.label.toUpperCase()}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.mono(
-                              size: AppTokens.textKicker,
-                              color: AppTokens.inkPrimary,
-                              letterSpacing: 0.6,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: AppTokens.signalRec,
+                                shape: BoxShape.circle,
+                              ),
                             ),
+                            const SizedBox(width: AppTokens.space2),
+                            Flexible(
+                              child: Text(
+                                'CONTEXT LENS · ${controller.selectedNode!.label.toUpperCase()}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.mono(
+                                  size: AppTokens.textKicker,
+                                  color: AppTokens.inkPrimary,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppTokens.space2),
+                            InkWell(
+                              onTap: controller.toggleLensDepth,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: controller.lensDepth == 2
+                                      ? AppTokens.accentPrimary
+                                      : AppTokens.canvas,
+                                  borderRadius:
+                                      BorderRadius.circular(AppTokens.radiusXs),
+                                  border: Border.all(
+                                    color: controller.lensDepth == 2
+                                        ? AppTokens.accentPrimary
+                                        : AppTokens.borderStrong,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Text(
+                                  '${controller.lensDepth}-HOP',
+                                  style: AppTheme.mono(
+                                    size: 10,
+                                    color: controller.lensDepth == 2
+                                        ? AppTokens.accentOnPrimary
+                                        : AppTokens.inkSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (controller.isLinkMode)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.space3,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTokens.surface,
+                          borderRadius:
+                              BorderRadius.circular(AppTokens.radiusXs),
+                          border: Border.all(
+                            color: AppTokens.signalRec,
+                            width: 1,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+                        child: Text(
+                          'LINK MODE · DRAG NODE → NODE',
+                          style: AppTheme.mono(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.signalRec,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
           ],
@@ -564,6 +775,8 @@ class _GraphCanvasPainter extends CustomPainter {
     required this.viewMode,
     required this.selectedNodeId,
     required this.hoveredNodeId,
+    required this.linkingSourceId,
+    required this.linkingCursorWorld,
     required this.searchMatches,
     required this.isNodeLabelHidden,
     required this.isEdgeLabelHidden,
@@ -578,6 +791,8 @@ class _GraphCanvasPainter extends CustomPainter {
   final GraphViewMode viewMode;
   final String? selectedNodeId;
   final String? hoveredNodeId;
+  final String? linkingSourceId;
+  final Offset? linkingCursorWorld;
   final Set<String> searchMatches;
   final bool Function(String nodeId) isNodeLabelHidden;
   final bool Function(String edgeId) isEdgeLabelHidden;
@@ -613,10 +828,31 @@ class _GraphCanvasPainter extends CustomPainter {
         ? const <String>{}
         : graph.neighborsOf(activeFocusId);
 
-    // Detect bidirectional pairs so opposing arrows curve cleanly apart.
-    final pairSet = <String>{};
+    // Group edges by unordered node pair so parallel same-direction AND
+    // bidirectional edges fan out cleanly without overlapping arrows or labels.
+    final edgeGroups = <String, List<GraphEdge>>{};
     for (final edge in visibleEdges) {
-      pairSet.add('${edge.sourceId}|${edge.targetId}');
+      final a = edge.sourceId;
+      final b = edge.targetId;
+      final key = a.compareTo(b) <= 0 ? '$a|$b' : '$b|$a';
+      edgeGroups.putIfAbsent(key, () => <GraphEdge>[]).add(edge);
+    }
+
+    final curveOffsets = <String, double>{};
+    for (final group in edgeGroups.values) {
+      if (group.length == 1) {
+        curveOffsets[group.first.id] = 0.0;
+        continue;
+      }
+      final count = group.length;
+      for (var i = 0; i < count; i++) {
+        final centered = i - (count - 1) / 2.0;
+        final edge = group[i];
+        // Flip sign when edge runs reverse to canonical pair order so opposing
+        // arrows curve outward cleanly on opposite sides.
+        final sign = edge.sourceId.compareTo(edge.targetId) <= 0 ? 1.0 : -1.0;
+        curveOffsets[edge.id] = centered * 32.0 * sign;
+      }
     }
 
     // 3. Paint directed edges with stroke style, arrowheads, and labels.
@@ -636,8 +872,6 @@ class _GraphCanvasPainter extends CustomPainter {
       final isConnectedToFocus = activeFocusId != null &&
           (edge.sourceId == activeFocusId || edge.targetId == activeFocusId);
       final isDimmed = activeFocusId != null && !isConnectedToFocus;
-      final isBidirectional =
-          pairSet.contains('${edge.targetId}|${edge.sourceId}');
 
       _paintEdge(
         canvas: canvas,
@@ -648,8 +882,38 @@ class _GraphCanvasPainter extends CustomPainter {
         targetRadius: _nodeRadius(targetNode),
         isHighlighted: isConnectedToFocus,
         isDimmed: isDimmed,
-        curveOffset: isBidirectional ? 22.0 : 0.0,
+        curveOffset: curveOffsets[edge.id] ?? 0.0,
       );
+    }
+
+    // 3b. Direct canvas link drag preview arrow (REC dashed signal).
+    if (linkingSourceId != null && linkingCursorWorld != null) {
+      final sourcePos = positions[linkingSourceId!];
+      final sourceNode = graph.nodes[linkingSourceId!];
+      if (sourcePos != null && sourceNode != null) {
+        final targetSnap =
+            hoveredNodeId != null && hoveredNodeId != linkingSourceId
+                ? positions[hoveredNodeId!]
+                : null;
+        final endPos = targetSnap ?? linkingCursorWorld!;
+        final delta = endPos - sourcePos;
+        if (delta.distance > _nodeRadius(sourceNode) + 8) {
+          final dir = delta / delta.distance;
+          final p0 = sourcePos + dir * (_nodeRadius(sourceNode) + 3);
+          final previewPaint = Paint()
+            ..color = AppTokens.signalRec
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8;
+          _drawStyledSegment(
+            canvas,
+            p0,
+            endPos,
+            EdgeStrokeStyle.dashed,
+            previewPaint,
+          );
+          _drawArrowhead(canvas, endPos, dir, AppTokens.signalRec, 8.5);
+        }
+      }
     }
 
     // 4. Paint concept nodes and labels (viewport culled).
