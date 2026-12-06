@@ -233,14 +233,17 @@ class _GraphCanvasState extends State<GraphCanvas>
     return (10.0 + math.min(node.degree, 12) * 1.1).clamp(10.0, 22.0);
   }
 
+  bool get _isCompactViewport => _viewportSize.width > 0 && _viewportSize.width < 600;
+
   String? _hitTestNode(Offset screenPoint) {
     final worldPoint = _screenToWorld(screenPoint);
     final graph = widget.controller.graph;
+    final touchPadding = _isCompactViewport ? 18.0 : 9.0;
     // Check in reverse paint order so topmost nodes win hits.
     for (final entry in _activePositions.entries.toList().reversed) {
       final node = graph.nodes[entry.key];
       if (node == null) continue;
-      final hitRadius = _nodeRadius(node) + (8.0 / _scale);
+      final hitRadius = _nodeRadius(node) + (touchPadding / _scale);
       if ((worldPoint - entry.value).distance <= hitRadius) {
         return entry.key;
       }
@@ -278,10 +281,19 @@ class _GraphCanvasState extends State<GraphCanvas>
       return;
     }
 
+    // Release node drag if user adds a second finger for pinch-zoom.
+    if (_draggedNodeId != null && details.pointerCount > 1) {
+      _forceLayout.unpinNode();
+      _draggedNodeId = null;
+    }
+
+    final previousFocal = _lastFocalPoint ?? details.localFocalPoint;
+    final panDelta = details.localFocalPoint - previousFocal;
+
     if (details.scale != 1.0) {
       final targetScale =
           (_scaleStartZoom * details.scale).clamp(_minScale, _maxScale);
-      final worldBefore = _screenToWorld(details.localFocalPoint);
+      final worldBefore = _screenToWorld(previousFocal);
       setState(() {
         _scale = targetScale;
         _translation = details.localFocalPoint - worldBefore * _scale;
@@ -291,10 +303,9 @@ class _GraphCanvasState extends State<GraphCanvas>
       return;
     }
 
-    if (_lastFocalPoint != null) {
-      final delta = details.localFocalPoint - _lastFocalPoint!;
+    if (panDelta != Offset.zero) {
       setState(() {
-        _translation += delta;
+        _translation += panDelta;
         _rebuildCamera();
       });
     }
@@ -451,43 +462,52 @@ class _GraphCanvasState extends State<GraphCanvas>
               ),
             ),
 
-            // Top-left Context Lens mode indicator
+            // Top-left Context Lens mode indicator (ellipsis-safe on phones)
             if (controller.viewMode == GraphViewMode.lens &&
                 controller.selectedNode != null)
               Positioned(
                 left: AppTokens.space4,
+                right: AppTokens.space4,
                 top: AppTokens.space4,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space3,
-                    vertical: AppTokens.space2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTokens.surface,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                    border: Border.all(color: AppTokens.borderStrong, width: 1),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          color: AppTokens.signalRec,
-                          shape: BoxShape.circle,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space3,
+                      vertical: AppTokens.space2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTokens.surface,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                      border:
+                          Border.all(color: AppTokens.borderStrong, width: 1),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            color: AppTokens.signalRec,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppTokens.space2),
-                      Text(
-                        'CONTEXT LENS · ${controller.selectedNode!.label.toUpperCase()}',
-                        style: AppTheme.mono(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.inkPrimary,
-                          letterSpacing: 0.6,
+                        const SizedBox(width: AppTokens.space2),
+                        Flexible(
+                          child: Text(
+                            'CONTEXT LENS · ${controller.selectedNode!.label.toUpperCase()}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.mono(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.inkPrimary,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

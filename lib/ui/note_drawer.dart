@@ -11,14 +11,19 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 
-/// Right-hand reading and quick-edit drawer for the selected concept node.
+/// Right-hand (desktop/tablet) or bottom-sheet (phone) reading and
+/// quick-edit drawer for the selected concept node.
 class NoteDrawer extends StatefulWidget {
   const NoteDrawer({
     required this.controller,
+    this.width = 368,
+    this.isBottomSheet = false,
     super.key,
   });
 
   final WorkspaceController controller;
+  final double? width;
+  final bool isBottomSheet;
 
   @override
   State<NoteDrawer> createState() => _NoteDrawerState();
@@ -148,26 +153,49 @@ class _NoteDrawerState extends State<NoteDrawer> {
     final node = controller.selectedNode;
 
     return Container(
-      width: 368,
-      decoration: const BoxDecoration(
+      width: widget.isBottomSheet ? double.infinity : widget.width,
+      decoration: BoxDecoration(
         color: AppTokens.surface,
-        border: Border(
-          left: BorderSide(color: AppTokens.border, width: 1),
-        ),
+        border: widget.isBottomSheet
+            ? const Border(
+                top: BorderSide(color: AppTokens.borderStrong, width: 1),
+              )
+            : const Border(
+                left: BorderSide(color: AppTokens.border, width: 1),
+              ),
       ),
-      child: node == null
-          ? _buildEmptySelection()
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeader(node, controller),
-                const Divider(),
-                if (controller.isEditing && node.note != null)
-                  Expanded(child: _buildEditor())
-                else
-                  Expanded(child: _buildReader(node, controller)),
-              ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.isBottomSheet)
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: AppTokens.space2),
+                width: 36,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: AppTokens.borderStrong,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                ),
+              ),
             ),
+          Expanded(
+            child: node == null
+                ? _buildEmptySelection()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildHeader(node, controller),
+                      const Divider(),
+                      if (controller.isEditing && node.note != null)
+                        Expanded(child: _buildEditor())
+                      else
+                        Expanded(child: _buildReader(node, controller)),
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 

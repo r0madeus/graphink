@@ -206,5 +206,80 @@ void main() {
       expect(controller.graph.edgeCount, greaterThan(initialEdges));
       expect(controller.graph.findNodeByQuery('Natural Law'), isNotNull);
     });
+
+    testWidgets('renders phone layout (360x740) with bottom bar and bottom-sheet drawer without overflow', (
+      WidgetTester tester,
+    ) async {
+      final controller = WorkspaceController();
+      addTearDown(controller.dispose);
+
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(GraphinkApp(controller: controller));
+      await tester.pumpAndSettle();
+
+      // Phone starts with drawer closed so full graph canvas is visible.
+      expect(controller.isDrawerOpen, isFalse);
+      expect(find.byType(NoteDrawer), findsNothing);
+
+      // Bottom instrument bar controls are present.
+      expect(find.text('Network'), findsOneWidget);
+      expect(find.text('Recall'), findsOneWidget);
+      expect(find.text('Note'), findsOneWidget);
+      expect(find.text('Fit'), findsOneWidget);
+
+      // Toggle Lens mode via bottom bar.
+      await tester.tap(find.text('Network'));
+      await tester.pumpAndSettle();
+      expect(controller.viewMode, GraphViewMode.lens);
+      expect(find.text('Lens'), findsOneWidget);
+
+      // Open Note bottom sheet via bottom bar.
+      await tester.tap(find.text('Note'));
+      await tester.pumpAndSettle();
+      expect(controller.isDrawerOpen, isTrue);
+      expect(find.byType(NoteDrawer), findsOneWidget);
+
+      // Expand inline phone search bar and close it.
+      await tester.tap(find.byTooltip('Search concepts'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Close search'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close search'));
+      await tester.pumpAndSettle();
+      expect(find.text('GRAPHINK'), findsOneWidget);
+    });
+
+    testWidgets('renders tablet layout (768x1024) with compact top bar and overlay drawer without overflow', (
+      WidgetTester tester,
+    ) async {
+      final controller = WorkspaceController();
+      addTearDown(controller.dispose);
+
+      tester.view.physicalSize = const Size(768, 1024);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(GraphinkApp(controller: controller));
+      await tester.pumpAndSettle();
+
+      expect(find.text('GRAPHINK'), findsOneWidget);
+      expect(find.text('Vault'), findsOneWidget);
+      expect(find.text('Net'), findsOneWidget);
+      expect(find.text('Lens'), findsOneWidget);
+      expect(find.byType(NoteDrawer), findsOneWidget);
+
+      // Toggle drawer closed via top bar icon.
+      await tester.tap(find.byTooltip('Hide note drawer'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NoteDrawer), findsNothing);
+    });
   });
 }

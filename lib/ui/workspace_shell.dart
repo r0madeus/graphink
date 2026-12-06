@@ -9,7 +9,15 @@ import '../theme/app_tokens.dart';
 import 'graph_canvas.dart';
 import 'note_drawer.dart';
 
-/// Main Graphink instrument workspace shell.
+/// Responsive form-factor tier for Graphink's workspace shell.
+enum _LayoutTier {
+  phone,
+  tablet,
+  desktop,
+}
+
+/// Main Graphink instrument workspace shell supporting phone, tablet, and
+/// desktop form factors in the Monochrome + REC design language.
 class WorkspaceShell extends StatefulWidget {
   const WorkspaceShell({
     required this.controller,
@@ -26,11 +34,20 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
 
+  bool _mobileSearchOpen = false;
+  bool _appliedInitialPhoneDrawerState = false;
+
   @override
   void dispose() {
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  _LayoutTier _tierForWidth(double width) {
+    if (width < 600) return _LayoutTier.phone;
+    if (width < 960) return _LayoutTier.tablet;
+    return _LayoutTier.desktop;
   }
 
   bool get _isTypingInTextField {
@@ -61,11 +78,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     }
   }
 
-  String _occlusionLabel(OcclusionMode mode) => switch (mode) {
-        OcclusionMode.off => 'Recall: Off',
-        OcclusionMode.nodeLabels => 'Recall: Nodes',
-        OcclusionMode.relationLabels => 'Recall: Edges',
-        OcclusionMode.both => 'Recall: All',
+  String _occlusionLabel(OcclusionMode mode, {bool compact = false}) =>
+      switch (mode) {
+        OcclusionMode.off => compact ? 'Recall' : 'Recall: Off',
+        OcclusionMode.nodeLabels => compact ? 'Nodes' : 'Recall: Nodes',
+        OcclusionMode.relationLabels => compact ? 'Edges' : 'Recall: Edges',
+        OcclusionMode.both => compact ? 'All' : 'Recall: All',
       };
 
   @override
@@ -74,14 +92,34 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       listenable: widget.controller,
       builder: (context, _) {
         final controller = widget.controller;
-        final isNarrow = MediaQuery.sizeOf(context).width < 920;
+        final size = MediaQuery.sizeOf(context);
+        final tier = _tierForWidth(size.width);
+
+        // On phones, start with the drawer closed so the concept graph fills
+        // the screen immediately; tapping a node or the Note tab opens it.
+        if (tier == _LayoutTier.phone && !_appliedInitialPhoneDrawerState) {
+          _appliedInitialPhoneDrawerState = true;
+          if (controller.isDrawerOpen) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && controller.isDrawerOpen) {
+                controller.toggleDrawer();
+              }
+            });
+          }
+        }
 
         return CallbackShortcuts(
           bindings: <ShortcutActivator, VoidCallback>{
             const SingleActivator(LogicalKeyboardKey.keyK, control: true): () {
+              if (tier == _LayoutTier.phone && !_mobileSearchOpen) {
+                setState(() => _mobileSearchOpen = true);
+              }
               _searchFocusNode.requestFocus();
             },
             const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () {
+              if (tier == _LayoutTier.phone && !_mobileSearchOpen) {
+                setState(() => _mobileSearchOpen = true);
+              }
               _searchFocusNode.requestFocus();
             },
             const SingleActivator(LogicalKeyboardKey.keyN, control: true): () {
@@ -108,10 +146,16 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             const SingleActivator(LogicalKeyboardKey.escape): () {
               if (controller.isEditing) {
                 controller.setEditing(false);
-              } else if (controller.searchQuery.isNotEmpty) {
+              } else if (_mobileSearchOpen || controller.searchQuery.isNotEmpty) {
                 _searchController.clear();
                 controller.setSearchQuery('');
                 _searchFocusNode.unfocus();
+                if (_mobileSearchOpen) {
+                  setState(() => _mobileSearchOpen = false);
+                }
+              } else if (tier != _LayoutTier.desktop &&
+                  controller.isDrawerOpen) {
+                controller.toggleDrawer();
               } else if (controller.selectedNodeId != null) {
                 controller.selectNode(null, openDrawer: false);
               }
@@ -124,17 +168,26 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               body: SafeArea(
                 child: Column(
                   children: [
-                    _buildTopBar(controller, isNarrow: isNarrow),
+                    if (tier == _LayoutTier.phone)
+                      _buildPhoneTopBar(controller)
+                    else
+                      _buildDesktopTabletTopBar(
+                        controller,
+                        isTablet: tier == _LayoutTier.tablet,
+                      ),
                     const Divider(),
                     if (controller.graph.relationTypes.isNotEmpty) ...[
                       _buildFilterBar(controller),
                       const Divider(),
                     ],
                     Expanded(
-                      child: _buildBody(controller, isNarrow: isNarrow),
+                      child: _buildBody(controller, tier: tier),
                     ),
                     const Divider(),
-                    _buildStatusBar(controller),
+                    if (tier == _LayoutTier.phone)
+                      _buildPhoneBottomBar(controller)
+                    else
+                      _buildStatusBar(controller),
                   ],
                 ),
               ),
@@ -145,16 +198,121 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
-  Widget _buildTopBar(
+  Widget _buildPhoneTopBar(WorkspaceController controller) {
+    if (_mobileSearchOpen) {
+      return Container(
+        height: 52,
+        color: AppTokens.surface,
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                autofocus: true,
+                onChanged: controller.setSearchQuery,
+                style: AppTheme.ui(size: AppTokens.textBody),
+                decoration: const InputDecoration(
+                  hintText: 'Search concepts or #tags…',
+                  prefixIcon: Icon(
+                    LucideIcons.search,
+                    size: 15,
+                    color: AppTokens.inkMuted,
+                  ),
+                  prefixIconConstraints: BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 34,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppTokens.space2),
+            _MobileIconButton(
+              icon: LucideIcons.x,
+              tooltip: 'Close search',
+              onPressed: () {
+                _searchController.clear();
+                controller.setSearchQuery('');
+                setState(() => _mobileSearchOpen = false);
+              },
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      height: 52,
+      color: AppTokens.surface,
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              color: AppTokens.signalRec,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: AppTokens.space2),
+          Expanded(
+            child: Text(
+              'GRAPHINK',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.mono(
+                size: AppTokens.textMeta,
+                weight: FontWeight.w700,
+                color: AppTokens.inkPrimary,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ),
+          _MobileIconButton(
+            icon: LucideIcons.search,
+            tooltip: 'Search concepts',
+            isHighlighted: controller.searchQuery.isNotEmpty,
+            onPressed: () {
+              setState(() => _mobileSearchOpen = true);
+            },
+          ),
+          const SizedBox(width: AppTokens.space1),
+          _MobileIconButton(
+            icon: LucideIcons.filePlus,
+            tooltip: 'New concept note',
+            onPressed: controller.isLoading ? null : _showNewNoteDialog,
+          ),
+          const SizedBox(width: AppTokens.space1),
+          FilledButton(
+            onPressed: controller.isLoading ? null : _pickVaultFolder,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space3,
+                vertical: AppTokens.space2,
+              ),
+              minimumSize: const Size(44, 36),
+            ),
+            child: const Icon(LucideIcons.folderOpen, size: 15),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDesktopTabletTopBar(
     WorkspaceController controller, {
-    required bool isNarrow,
+    required bool isTablet,
   }) {
     final isRecallActive = controller.occlusionMode != OcclusionMode.off;
 
     return Container(
       height: 52,
       color: AppTokens.surface,
-      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),
+      padding: EdgeInsets.symmetric(
+        horizontal: isTablet ? AppTokens.space3 : AppTokens.space4,
+      ),
       child: Row(
         children: [
           // Brand mark
@@ -176,24 +334,36 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               letterSpacing: 1.2,
             ),
           ),
-          const SizedBox(width: AppTokens.space4),
+          SizedBox(width: isTablet ? AppTokens.space3 : AppTokens.space4),
 
           // Primary action: Open Vault folder (single primary button on screen)
           FilledButton.icon(
             onPressed: controller.isLoading ? null : _pickVaultFolder,
             icon: const Icon(LucideIcons.folderOpen, size: 14),
-            label: Text(isNarrow ? 'Vault' : 'Open Vault'),
+            label: Text(isTablet ? 'Vault' : 'Open Vault'),
           ),
           const SizedBox(width: AppTokens.space2),
 
           // New concept note button (outlined)
           Tooltip(
             message: 'New concept note (Ctrl+N)',
-            child: OutlinedButton.icon(
-              onPressed: controller.isLoading ? null : _showNewNoteDialog,
-              icon: const Icon(LucideIcons.filePlus, size: 14),
-              label: Text(isNarrow ? 'New' : 'New Note'),
-            ),
+            child: isTablet
+                ? OutlinedButton(
+                    onPressed: controller.isLoading ? null : _showNewNoteDialog,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space2,
+                        vertical: AppTokens.space2,
+                      ),
+                      minimumSize: const Size(36, 36),
+                    ),
+                    child: const Icon(LucideIcons.filePlus, size: 14),
+                  )
+                : OutlinedButton.icon(
+                    onPressed: controller.isLoading ? null : _showNewNoteDialog,
+                    icon: const Icon(LucideIcons.filePlus, size: 14),
+                    label: const Text('New Note'),
+                  ),
           ),
           if (!controller.snapshot.isSample) ...[
             const SizedBox(width: AppTokens.space2),
@@ -227,7 +397,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 onChanged: controller.setSearchQuery,
                 style: AppTheme.ui(size: AppTokens.textMeta),
                 decoration: InputDecoration(
-                  hintText: 'Search concepts or #tags… (Ctrl+K)',
+                  hintText: isTablet
+                      ? 'Search…'
+                      : 'Search concepts or #tags… (Ctrl+K)',
                   prefixIcon: const Icon(
                     LucideIcons.search,
                     size: 14,
@@ -268,14 +440,14 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _ModeSegment(
-                  label: isNarrow ? 'Net' : 'Network',
+                  label: isTablet ? 'Net' : 'Network',
                   icon: LucideIcons.network,
                   isActive: controller.viewMode == GraphViewMode.network,
                   onTap: () => controller.setViewMode(GraphViewMode.network),
                 ),
                 Container(width: 1, height: 28, color: AppTokens.border),
                 _ModeSegment(
-                  label: isNarrow ? 'Lens' : 'Context Lens',
+                  label: isTablet ? 'Lens' : 'Context Lens',
                   icon: LucideIcons.focus,
                   isActive: controller.viewMode == GraphViewMode.lens,
                   onTap: () => controller.setViewMode(GraphViewMode.lens),
@@ -301,10 +473,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               isRecallActive ? LucideIcons.eyeOff : LucideIcons.eye,
               size: 14,
             ),
-            label: Text(_occlusionLabel(controller.occlusionMode)),
+            label: Text(
+              _occlusionLabel(controller.occlusionMode, compact: isTablet),
+            ),
           ),
 
-          if (isRecallActive) ...[
+          if (isRecallActive && !isTablet) ...[
             const SizedBox(width: AppTokens.space1),
             Tooltip(
               message: 'Reveal all hidden labels',
@@ -342,6 +516,54 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     : AppTokens.surface,
               ),
               child: const Icon(LucideIcons.panelRight, size: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPhoneBottomBar(WorkspaceController controller) {
+    final isLens = controller.viewMode == GraphViewMode.lens;
+    final isRecallActive = controller.occlusionMode != OcclusionMode.off;
+
+    return Container(
+      height: 56,
+      color: AppTokens.surface,
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+      child: Row(
+        children: [
+          Expanded(
+            child: _PhoneBottomAction(
+              icon: isLens ? LucideIcons.focus : LucideIcons.network,
+              label: isLens ? 'Lens' : 'Network',
+              isActive: isLens,
+              onTap: () => controller.setViewMode(
+                isLens ? GraphViewMode.network : GraphViewMode.lens,
+              ),
+            ),
+          ),
+          Expanded(
+            child: _PhoneBottomAction(
+              icon: isRecallActive ? LucideIcons.eyeOff : LucideIcons.eye,
+              label: _occlusionLabel(controller.occlusionMode, compact: true),
+              isSignal: isRecallActive,
+              onTap: controller.cycleOcclusionMode,
+            ),
+          ),
+          Expanded(
+            child: _PhoneBottomAction(
+              icon: LucideIcons.fileText,
+              label: 'Note',
+              isActive: controller.isDrawerOpen,
+              onTap: controller.toggleDrawer,
+            ),
+          ),
+          Expanded(
+            child: _PhoneBottomAction(
+              icon: LucideIcons.maximize2,
+              label: 'Fit',
+              onTap: controller.requestFitToView,
             ),
           ),
         ],
@@ -394,7 +616,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   Widget _buildBody(
     WorkspaceController controller, {
-    required bool isNarrow,
+    required _LayoutTier tier,
   }) {
     if (controller.isLoading) {
       return _buildStateBox(
@@ -426,17 +648,64 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       );
     }
 
-    if (isNarrow) {
+    if (tier == _LayoutTier.phone) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final sheetHeight = (constraints.maxHeight * 0.64).clamp(240.0, 620.0);
+          return Stack(
+            children: [
+              Positioned.fill(child: GraphCanvas(controller: controller)),
+              if (controller.isDrawerOpen) ...[
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: controller.toggleDrawer,
+                    child: ColoredBox(
+                      color: AppTokens.canvas.withValues(alpha: 0.55),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: sheetHeight,
+                  child: NoteDrawer(
+                    controller: controller,
+                    isBottomSheet: true,
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
+      );
+    }
+
+    if (tier == _LayoutTier.tablet) {
       return Stack(
         children: [
           Positioned.fill(child: GraphCanvas(controller: controller)),
-          if (controller.isDrawerOpen)
+          if (controller.isDrawerOpen) ...[
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: controller.toggleDrawer,
+                child: ColoredBox(
+                  color: AppTokens.canvas.withValues(alpha: 0.45),
+                ),
+              ),
+            ),
             Positioned(
               top: 0,
               bottom: 0,
               right: 0,
-              child: NoteDrawer(controller: controller),
+              child: NoteDrawer(
+                controller: controller,
+                width: 340,
+              ),
             ),
+          ],
         ],
       );
     }
@@ -458,42 +727,45 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     VoidCallback? onAction,
   }) {
     return Center(
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 420),
-        padding: const EdgeInsets.all(AppTokens.space6),
-        decoration: BoxDecoration(
-          color: AppTokens.surface,
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          border: Border.all(
-            color: isError ? AppTokens.signalRec : AppTokens.border,
-            width: 1,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTokens.space4),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 420),
+          padding: const EdgeInsets.all(AppTokens.space6),
+          decoration: BoxDecoration(
+            color: AppTokens.surface,
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            border: Border.all(
+              color: isError ? AppTokens.signalRec : AppTokens.border,
+              width: 1,
+            ),
           ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: isError ? AppTokens.signalRec : AppTokens.inkSecondary,
-            ),
-            const SizedBox(height: AppTokens.space3),
-            Text(title, style: AppTheme.heading(size: AppTokens.textSection)),
-            const SizedBox(height: AppTokens.space2),
-            Text(
-              detail,
-              style: AppTheme.ui(
-                size: AppTokens.textMeta,
-                color: AppTokens.inkSecondary,
-                height: 1.45,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                icon,
+                size: 20,
+                color: isError ? AppTokens.signalRec : AppTokens.inkSecondary,
               ),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppTokens.space4),
-              OutlinedButton(onPressed: onAction, child: Text(actionLabel)),
+              const SizedBox(height: AppTokens.space3),
+              Text(title, style: AppTheme.heading(size: AppTokens.textSection)),
+              const SizedBox(height: AppTokens.space2),
+              Text(
+                detail,
+                style: AppTheme.ui(
+                  size: AppTokens.textMeta,
+                  color: AppTokens.inkSecondary,
+                  height: 1.45,
+                ),
+              ),
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: AppTokens.space4),
+                OutlinedButton(onPressed: onAction, child: Text(actionLabel)),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -530,6 +802,86 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MobileIconButton extends StatelessWidget {
+  const _MobileIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.isHighlighted = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final bool isHighlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(38, 36),
+          side: BorderSide(
+            color: isHighlighted ? AppTokens.signalRec : AppTokens.border,
+            width: 1,
+          ),
+        ),
+        child: Icon(
+          icon,
+          size: 15,
+          color: isHighlighted ? AppTokens.signalRec : AppTokens.inkPrimary,
+        ),
+      ),
+    );
+  }
+}
+
+class _PhoneBottomAction extends StatelessWidget {
+  const _PhoneBottomAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.isActive = false,
+    this.isSignal = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool isActive;
+  final bool isSignal;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isSignal
+        ? AppTokens.signalRec
+        : (isActive ? AppTokens.inkPrimary : AppTokens.inkSecondary);
+
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 48,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.mono(size: 10, color: color),
+            ),
+          ],
+        ),
       ),
     );
   }
