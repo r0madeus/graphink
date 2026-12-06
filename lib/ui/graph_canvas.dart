@@ -9,6 +9,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../graph/force_layout.dart';
 import '../graph/graph_models.dart';
 import '../graph/lens_layout.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/relation_labels.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
@@ -18,6 +20,7 @@ import '../theme/app_tokens.dart';
 /// glides repaint at 60/120fps without rebuilding the widget tree.
 class _CanvasRenderState extends ChangeNotifier {
   GraphIndex? graph;
+  AppLocalizations? l10n;
   List<GraphEdge> visibleEdges = const <GraphEdge>[];
   Map<String, Offset> positions = const <String, Offset>{};
   Matrix4 camera = Matrix4.identity();
@@ -526,6 +529,8 @@ class _GraphCanvasState extends State<GraphCanvas>
       'contrast',
     ];
 
+    final l10n = AppLocalizations.of(context)!;
+
     final chosen = await showDialog<String>(
       context: context,
       builder: (dialogContext) {
@@ -544,11 +549,11 @@ class _GraphCanvasState extends State<GraphCanvas>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'CONNECT CONCEPTS',
-                    style: AppTheme.mono(
+                    l10n.connectDialogTitle,
+                    style: AppTheme.ui(
                       size: AppTokens.textKicker,
+                      weight: FontWeight.w500,
                       color: AppTokens.inkMuted,
-                      letterSpacing: 0.8,
                     ),
                   ),
                   const SizedBox(height: AppTokens.space2),
@@ -582,7 +587,7 @@ class _GraphCanvasState extends State<GraphCanvas>
                               ? AppTokens.signalRec
                               : AppTokens.inkPrimary,
                         ),
-                        child: Text(type),
+                        child: Text(localizedRelationLabel(l10n, type)),
                       );
                     }).toList(growable: false),
                   ),
@@ -621,6 +626,11 @@ class _GraphCanvasState extends State<GraphCanvas>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    if (_renderState.l10n != l10n) {
+      _renderState.l10n = l10n;
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final nextSize = constraints.biggest;
@@ -695,7 +705,7 @@ class _GraphCanvasState extends State<GraphCanvas>
                   children: [
                     _CanvasControlButton(
                       icon: LucideIcons.plus,
-                      tooltip: 'Zoom in',
+                      tooltip: l10n.zoomInTooltip,
                       onPressed: () => _zoomAt(
                         Offset(
                           _viewportSize.width / 2,
@@ -707,7 +717,7 @@ class _GraphCanvasState extends State<GraphCanvas>
                     const _ControlDivider(),
                     _CanvasControlButton(
                       icon: LucideIcons.minus,
-                      tooltip: 'Zoom out',
+                      tooltip: l10n.zoomOutTooltip,
                       onPressed: () => _zoomAt(
                         Offset(
                           _viewportSize.width / 2,
@@ -719,7 +729,7 @@ class _GraphCanvasState extends State<GraphCanvas>
                     const _ControlDivider(),
                     _CanvasControlButton(
                       icon: LucideIcons.maximize2,
-                      tooltip: 'Fit to view (F)',
+                      tooltip: l10n.fitViewTooltip,
                       onPressed: () => _fitToView(animate: true),
                     ),
                     const _ControlDivider(),
@@ -963,6 +973,7 @@ class _GraphCanvasPainter extends CustomPainter {
   }
 
   void _paintLensGuides(Canvas canvas) {
+    final l10n = state.l10n;
     final guidePaint = Paint()
       ..color = AppTokens.border.withValues(alpha: 0.45)
       ..style = PaintingStyle.stroke
@@ -971,12 +982,24 @@ class _GraphCanvasPainter extends CustomPainter {
     canvas.drawLine(const Offset(-380, 0), const Offset(380, 0), guidePaint);
     canvas.drawLine(const Offset(0, -250), const Offset(0, 250), guidePaint);
 
-    _drawWorldLabel(canvas, 'UPPER CONCEPTS', const Offset(0, -252));
-    _drawWorldLabel(canvas, 'SUB-CONCEPTS', const Offset(0, 248));
-    _drawWorldLabel(canvas, 'BASIS / CAUSE', const Offset(-290, -145));
     _drawWorldLabel(
       canvas,
-      'EXCEPTION / CONTRAST',
+      l10n?.guideBroader ?? 'Broader',
+      const Offset(0, -252),
+    );
+    _drawWorldLabel(
+      canvas,
+      l10n?.guideNarrower ?? 'Narrower',
+      const Offset(0, 248),
+    );
+    _drawWorldLabel(
+      canvas,
+      l10n?.guideBasisCause ?? 'Basis & cause',
+      const Offset(-290, -145),
+    );
+    _drawWorldLabel(
+      canvas,
+      l10n?.guideExceptionContrast ?? 'Exception & contrast',
       const Offset(290, -145),
       color: AppTokens.signalRec.withValues(alpha: 0.8),
     );
@@ -991,10 +1014,10 @@ class _GraphCanvasPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: text,
-        style: AppTheme.mono(
+        style: AppTheme.ui(
           size: AppTokens.textKicker,
+          weight: FontWeight.w500,
           color: color,
-          letterSpacing: 1.0,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -1068,7 +1091,7 @@ class _GraphCanvasPainter extends CustomPainter {
     );
 
     // Keep ambient graph calm: show edge relation labels only on focused edges,
-    // in Context Lens mode, when zoomed very close, or during edge Recall.
+    // in Focus mode, when zoomed very close, or during link Study mode.
     final hidden = state.isEdgeLabelHidden(edge.id);
     final showLabel = edge.rawType != null &&
         !isDimmed &&
@@ -1078,7 +1101,12 @@ class _GraphCanvasPainter extends CustomPainter {
             hidden);
 
     if (showLabel) {
-      final labelText = hidden ? '[ ??? ]' : edge.displayLabel;
+      final l10n = state.l10n;
+      final labelText = hidden
+          ? '[ ??? ]'
+          : (l10n != null && edge.rawType != null
+              ? localizedRelationLabel(l10n, edge.rawType!)
+              : edge.displayLabel);
       final labelPoint = curveOffset == 0
           ? Offset((p0.dx + p2.dx) / 2, (p0.dy + p2.dy) / 2)
           : Offset(
@@ -1089,8 +1117,9 @@ class _GraphCanvasPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: labelText,
-          style: AppTheme.mono(
-            size: 9.5,
+          style: AppTheme.ui(
+            size: 10,
+            weight: FontWeight.w500,
             color: hidden || edge.category.isSignal
                 ? AppTokens.signalRec
                 : (isHighlighted

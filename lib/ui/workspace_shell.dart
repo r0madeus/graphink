@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../l10n/app_localizations.dart';
+import '../l10n/relation_labels.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
@@ -23,17 +25,16 @@ enum _VaultMenuAction {
   openVault,
   reloadVault,
   loadDemo,
+  languageSystem,
+  languageTurkish,
+  languageEnglish,
   checkUpdates,
 }
 
 /// Calm, full-bleed Obsidian-inspired workspace shell in Monochrome + REC.
 ///
 /// The concept graph fills 100% of the viewport, framed only by minimal
-/// floating controls:
-/// - Top-left: Vault menu + inline concept search
-/// - Top-right: New Note, Display & Filters popover (closed by default), Note Drawer
-/// - Bottom-left: Minimal camera zoom/fit controls (inside [GraphCanvas])
-/// - Bottom-right: Quiet node/edge counter (+ REC update dot when available)
+/// floating controls with localized, human-friendly terminology.
 class WorkspaceShell extends StatefulWidget {
   const WorkspaceShell({
     required this.controller,
@@ -118,9 +119,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   }
 
   Future<void> _pickVaultFolder() async {
+    final l10n = AppLocalizations.of(context)!;
     await MobileVaultStorage.ensureStorageAccess();
     final selectedDir = await getDirectoryPath(
-      confirmButtonText: 'Open Vault',
+      confirmButtonText: l10n.openFolder,
     );
     if (selectedDir != null && selectedDir.isNotEmpty) {
       final resolved = await MobileVaultStorage.resolveVaultPath(selectedDir);
@@ -139,11 +141,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     }
   }
 
-  String _occlusionLabel(OcclusionMode mode) => switch (mode) {
-        OcclusionMode.off => 'Recall: Off',
-        OcclusionMode.nodeLabels => 'Recall: Nodes',
-        OcclusionMode.relationLabels => 'Recall: Edges',
-        OcclusionMode.both => 'Recall: All',
+  String _studyModeLabel(AppLocalizations l10n, OcclusionMode mode) =>
+      switch (mode) {
+        OcclusionMode.off => l10n.studyModeOff,
+        OcclusionMode.nodeLabels => l10n.studyModeHideTitles,
+        OcclusionMode.relationLabels => l10n.studyModeHideLinks,
+        OcclusionMode.both => l10n.studyModeHideAll,
       };
 
   bool _hasActiveFilterOrMode(WorkspaceController controller) {
@@ -157,6 +160,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
@@ -227,7 +232,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             child: Scaffold(
               backgroundColor: AppTokens.canvas,
               body: SafeArea(
-                child: _buildRootLayout(controller, tier: tier),
+                child: _buildRootLayout(controller, l10n: l10n, tier: tier),
               ),
             ),
           ),
@@ -238,9 +243,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   Widget _buildRootLayout(
     WorkspaceController controller, {
+    required AppLocalizations l10n,
     required _LayoutTier tier,
   }) {
-    final canvasStage = _buildCanvasStage(controller, tier: tier);
+    final canvasStage = _buildCanvasStage(controller, l10n: l10n, tier: tier);
 
     if (tier == _LayoutTier.desktop) {
       return Row(
@@ -354,6 +360,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   Widget _buildCanvasStage(
     WorkspaceController controller, {
+    required AppLocalizations l10n,
     required _LayoutTier tier,
   }) {
     final isPhone = tier == _LayoutTier.phone;
@@ -362,33 +369,30 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       builder: (context, constraints) {
         return Stack(
           children: [
-            // 1. Full-bleed graph canvas (or loading/error/empty state).
             Positioned.fill(
-              child: _buildCanvasContent(controller),
+              child: _buildCanvasContent(controller, l10n: l10n),
             ),
 
-            // 2. Floating top controls (minimal Obsidian-style pills).
             if (isPhone && _mobileSearchOpen)
               Positioned(
                 left: AppTokens.space3,
                 right: AppTokens.space3,
                 top: AppTokens.space3,
-                child: _buildPhoneSearchPill(controller),
+                child: _buildPhoneSearchPill(controller, l10n: l10n),
               )
             else ...[
               Positioned(
                 left: isPhone ? AppTokens.space3 : AppTokens.space4,
                 top: isPhone ? AppTokens.space3 : AppTokens.space4,
-                child: _buildTopLeftPill(controller, tier: tier),
+                child: _buildTopLeftPill(controller, l10n: l10n, tier: tier),
               ),
               Positioned(
                 right: isPhone ? AppTokens.space3 : AppTokens.space4,
                 top: isPhone ? AppTokens.space3 : AppTokens.space4,
-                child: _buildTopRightPill(controller),
+                child: _buildTopRightPill(controller, l10n: l10n),
               ),
             ],
 
-            // 3. Active mode pills (only visible in Context Lens or Link Mode).
             if ((controller.viewMode == GraphViewMode.lens &&
                     controller.selectedNode != null) ||
                 controller.isLinkMode)
@@ -396,10 +400,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 left: isPhone ? AppTokens.space3 : AppTokens.space4,
                 right: isPhone ? AppTokens.space3 : AppTokens.space4,
                 top: isPhone ? 58 : 62,
-                child: _buildActiveModeBadges(controller),
+                child: _buildActiveModeBadges(controller, l10n: l10n),
               ),
 
-            // 4. Floating Display & Filters popover (closed by default).
             if (_isFiltersOpen)
               Positioned(
                 right: isPhone ? AppTokens.space3 : AppTokens.space4,
@@ -412,16 +415,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                         : 292,
                     maxHeight: (constraints.maxHeight - 104).clamp(160.0, 520.0),
                   ),
-                  child: _buildFiltersPopover(controller),
+                  child: _buildFiltersPopover(controller, l10n: l10n),
                 ),
               ),
 
-            // 5. Quiet bottom-right graph stats + update indicator (desktop/tablet).
             if (!isPhone && controller.graph.nodeCount > 0)
               Positioned(
                 right: AppTokens.space4,
                 bottom: AppTokens.space4,
-                child: _buildBottomRightPill(controller),
+                child: _buildBottomRightPill(controller, l10n: l10n),
               ),
           ],
         );
@@ -429,22 +431,25 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
-  Widget _buildCanvasContent(WorkspaceController controller) {
+  Widget _buildCanvasContent(
+    WorkspaceController controller, {
+    required AppLocalizations l10n,
+  }) {
     if (controller.isLoading) {
       return _buildStateBox(
         icon: LucideIcons.loaderCircle,
-        title: 'Indexing vault…',
-        detail: 'Parsing Markdown notes and resolving typed relations.',
+        title: l10n.loadingTitle,
+        detail: l10n.loadingDetail,
       );
     }
 
     if (controller.errorMessage != null) {
       return _buildStateBox(
         icon: LucideIcons.triangleAlert,
-        title: 'Vault error',
+        title: l10n.errorTitle,
         detail: controller.errorMessage!,
         isError: true,
-        actionLabel: 'Load Demo Vault',
+        actionLabel: l10n.loadDemoNotes,
         onAction: controller.loadSampleVault,
       );
     }
@@ -452,10 +457,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (controller.graph.nodeCount == 0) {
       return _buildStateBox(
         icon: LucideIcons.fileQuestion,
-        title: 'No Markdown notes found',
-        detail:
-            'This directory does not contain any .md files. Open another Obsidian vault or inspect the demo vault.',
-        actionLabel: 'Load Demo Vault',
+        title: l10n.emptyTitle,
+        detail: l10n.emptyDetail,
+        actionLabel: l10n.loadDemoNotes,
         onAction: controller.loadSampleVault,
       );
     }
@@ -465,10 +469,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   Widget _buildTopLeftPill(
     WorkspaceController controller, {
+    required AppLocalizations l10n,
     required _LayoutTier tier,
   }) {
     final isPhone = tier == _LayoutTier.phone;
     final hasUpdate = _availableUpdate?.hasUpdate == true;
+    final currentLocaleCode = controller.locale?.languageCode;
 
     return Container(
       height: 38,
@@ -481,7 +487,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         mainAxisSize: MainAxisSize.min,
         children: [
           PopupMenuButton<_VaultMenuAction>(
-            tooltip: 'Vault & app menu',
+            tooltip: l10n.menuTooltip,
             offset: const Offset(0, 42),
             color: AppTokens.overlay,
             shape: RoundedRectangleBorder(
@@ -496,6 +502,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   controller.reloadCurrentVault();
                 case _VaultMenuAction.loadDemo:
                   controller.loadSampleVault();
+                case _VaultMenuAction.languageSystem:
+                  controller.setLocale(null);
+                case _VaultMenuAction.languageTurkish:
+                  controller.setLocale(const Locale('tr'));
+                case _VaultMenuAction.languageEnglish:
+                  controller.setLocale(const Locale('en'));
                 case _VaultMenuAction.checkUpdates:
                   _openUpdateDialog();
               }
@@ -508,8 +520,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   controller.snapshot.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.mono(
+                  style: AppTheme.ui(
                     size: AppTokens.textKicker,
+                    weight: FontWeight.w500,
                     color: AppTokens.inkMuted,
                   ),
                 ),
@@ -527,7 +540,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     ),
                     const SizedBox(width: AppTokens.space2),
                     Text(
-                      'Open Vault…',
+                      l10n.openFolder,
                       style: AppTheme.ui(size: AppTokens.textMeta),
                     ),
                   ],
@@ -546,7 +559,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                       ),
                       const SizedBox(width: AppTokens.space2),
                       Text(
-                        'Reload Vault',
+                        l10n.reloadFolder,
                         style: AppTheme.ui(size: AppTokens.textMeta),
                       ),
                     ],
@@ -564,13 +577,40 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                       ),
                       const SizedBox(width: AppTokens.space2),
                       Text(
-                        'Load Demo Vault',
+                        l10n.loadDemoNotes,
                         style: AppTheme.ui(size: AppTokens.textMeta),
                       ),
                     ],
                   ),
                 ),
               ],
+              const PopupMenuDivider(height: 1),
+              PopupMenuItem<_VaultMenuAction>(
+                enabled: false,
+                height: 26,
+                child: Text(
+                  l10n.language,
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
+              ),
+              _buildLanguageMenuItem(
+                value: _VaultMenuAction.languageSystem,
+                label: l10n.languageSystem,
+                selected: currentLocaleCode == null,
+              ),
+              _buildLanguageMenuItem(
+                value: _VaultMenuAction.languageTurkish,
+                label: l10n.languageTurkish,
+                selected: currentLocaleCode == 'tr',
+              ),
+              _buildLanguageMenuItem(
+                value: _VaultMenuAction.languageEnglish,
+                label: l10n.languageEnglish,
+                selected: currentLocaleCode == 'en',
+              ),
               const PopupMenuDivider(height: 1),
               PopupMenuItem<_VaultMenuAction>(
                 value: _VaultMenuAction.checkUpdates,
@@ -587,8 +627,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     const SizedBox(width: AppTokens.space2),
                     Text(
                       hasUpdate
-                          ? 'Update (${_availableUpdate!.release!.tagName})'
-                          : 'Check for Updates',
+                          ? l10n.updateAvailableTag(
+                              _availableUpdate!.release!.tagName,
+                            )
+                          : l10n.checkForUpdates,
                       style: AppTheme.ui(
                         size: AppTokens.textMeta,
                         color: hasUpdate
@@ -615,12 +657,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   ),
                   const SizedBox(width: AppTokens.space2),
                   Text(
-                    'GRAPHINK',
-                    style: AppTheme.mono(
-                      size: AppTokens.textKicker,
-                      weight: FontWeight.w700,
+                    l10n.appTitle,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      weight: FontWeight.w600,
                       color: AppTokens.inkPrimary,
-                      letterSpacing: 1.1,
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -637,7 +678,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           if (isPhone)
             _FloatingIconAction(
               icon: LucideIcons.search,
-              tooltip: 'Search concepts',
+              tooltip: l10n.searchTooltip,
               isHighlighted: controller.searchQuery.isNotEmpty,
               onPressed: () {
                 setState(() => _mobileSearchOpen = true);
@@ -653,7 +694,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 onChanged: controller.setSearchQuery,
                 style: AppTheme.ui(size: AppTokens.textMeta),
                 decoration: InputDecoration(
-                  hintText: 'Search… (Ctrl+K)',
+                  hintText: l10n.searchHintShortcut,
                   hintStyle: AppTheme.ui(
                     size: AppTokens.textMeta,
                     color: AppTokens.inkMuted,
@@ -701,7 +742,44 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
-  Widget _buildPhoneSearchPill(WorkspaceController controller) {
+  PopupMenuItem<_VaultMenuAction> _buildLanguageMenuItem({
+    required _VaultMenuAction value,
+    required String label,
+    required bool selected,
+  }) {
+    return PopupMenuItem<_VaultMenuAction>(
+      value: value,
+      height: 32,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 14,
+            child: selected
+                ? const Icon(
+                    LucideIcons.check,
+                    size: 13,
+                    color: AppTokens.inkPrimary,
+                  )
+                : null,
+          ),
+          const SizedBox(width: AppTokens.space2),
+          Text(
+            label,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              weight: selected ? FontWeight.w600 : FontWeight.w400,
+              color: selected ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPhoneSearchPill(
+    WorkspaceController controller, {
+    required AppLocalizations l10n,
+  }) {
     return Container(
       height: 40,
       decoration: BoxDecoration(
@@ -721,8 +799,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               autofocus: true,
               onChanged: controller.setSearchQuery,
               style: AppTheme.ui(size: AppTokens.textMeta),
-              decoration: const InputDecoration(
-                hintText: 'Search concepts or #tags…',
+              decoration: InputDecoration(
+                hintText: l10n.searchHint,
                 filled: false,
                 isDense: true,
                 border: InputBorder.none,
@@ -733,7 +811,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           ),
           _FloatingIconAction(
             icon: LucideIcons.x,
-            tooltip: 'Close search',
+            tooltip: l10n.closeSearchTooltip,
             onPressed: () {
               _searchController.clear();
               controller.setSearchQuery('');
@@ -745,7 +823,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
-  Widget _buildTopRightPill(WorkspaceController controller) {
+  Widget _buildTopRightPill(
+    WorkspaceController controller, {
+    required AppLocalizations l10n,
+  }) {
     final hasActiveFilters = _hasActiveFilterOrMode(controller);
 
     return Container(
@@ -760,13 +841,13 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         children: [
           _FloatingIconAction(
             icon: LucideIcons.filePlus,
-            tooltip: 'New concept note (Ctrl+N)',
+            tooltip: l10n.newNoteTooltip,
             onPressed: controller.isLoading ? null : _showNewNoteDialog,
           ),
           Container(width: 1, height: 22, color: AppTokens.border),
           _FloatingIconAction(
             icon: LucideIcons.slidersHorizontal,
-            tooltip: 'Display & filters',
+            tooltip: l10n.viewAndFiltersTooltip,
             isActive: _isFiltersOpen,
             showSignalDot: hasActiveFilters,
             onPressed: () => setState(() => _isFiltersOpen = !_isFiltersOpen),
@@ -775,8 +856,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           _FloatingIconAction(
             icon: LucideIcons.panelRight,
             tooltip: controller.isDrawerOpen
-                ? 'Hide note drawer'
-                : 'Show note drawer',
+                ? l10n.hideNotePanelTooltip
+                : l10n.showNotePanelTooltip,
             isActive: controller.isDrawerOpen,
             onPressed: controller.toggleDrawer,
           ),
@@ -785,7 +866,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
-  Widget _buildActiveModeBadges(WorkspaceController controller) {
+  Widget _buildActiveModeBadges(
+    WorkspaceController controller, {
+    required AppLocalizations l10n,
+  }) {
     return Wrap(
       spacing: AppTokens.space2,
       runSpacing: AppTokens.space2,
@@ -816,13 +900,13 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 const SizedBox(width: AppTokens.space2),
                 Flexible(
                   child: Text(
-                    'CONTEXT LENS · ${controller.selectedNode!.label.toUpperCase()}',
+                    l10n.focusBadge(controller.selectedNode!.label),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(
+                    style: AppTheme.ui(
                       size: AppTokens.textKicker,
+                      weight: FontWeight.w500,
                       color: AppTokens.inkPrimary,
-                      letterSpacing: 0.6,
                     ),
                   ),
                 ),
@@ -831,7 +915,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   onTap: controller.toggleLensDepth,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
+                      horizontal: 7,
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
@@ -847,9 +931,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                       ),
                     ),
                     child: Text(
-                      '${controller.lensDepth}-HOP',
-                      style: AppTheme.mono(
-                        size: 10,
+                      controller.lensDepth == 2
+                          ? l10n.focusDepthWide
+                          : l10n.focusDepthNear,
+                      style: AppTheme.ui(
+                        size: 11,
+                        weight: FontWeight.w500,
                         color: controller.lensDepth == 2
                             ? AppTokens.accentOnPrimary
                             : AppTokens.inkSecondary,
@@ -884,11 +971,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'LINK MODE · DRAG NODE → NODE',
-                  style: AppTheme.mono(
+                  l10n.connectModeBanner,
+                  style: AppTheme.ui(
                     size: AppTokens.textKicker,
+                    weight: FontWeight.w500,
                     color: AppTokens.signalRec,
-                    letterSpacing: 0.6,
                   ),
                 ),
                 const SizedBox(width: AppTokens.space2),
@@ -907,7 +994,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
-  Widget _buildFiltersPopover(WorkspaceController controller) {
+  Widget _buildFiltersPopover(
+    WorkspaceController controller, {
+    required AppLocalizations l10n,
+  }) {
     final isRecallActive = controller.occlusionMode != OcclusionMode.off;
     final activeTypes = controller.activeRelationTypes;
     final allActive = activeTypes.isEmpty && controller.showUntypedLinks;
@@ -927,11 +1017,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             Row(
               children: [
                 Text(
-                  'DISPLAY & FILTERS',
-                  style: AppTheme.mono(
-                    size: AppTokens.textKicker,
-                    color: AppTokens.inkMuted,
-                    letterSpacing: 0.9,
+                  l10n.viewAndFiltersTitle,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    weight: FontWeight.w600,
+                    color: AppTokens.inkPrimary,
                   ),
                 ),
                 const Spacer(),
@@ -947,7 +1037,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             ),
             const SizedBox(height: AppTokens.space3),
 
-            // View mode segment
+            // View mode segment: All vs Focus
             Container(
               decoration: BoxDecoration(
                 color: AppTokens.canvas,
@@ -958,7 +1048,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 children: [
                   Expanded(
                     child: _ModeSegment(
-                      label: 'Network',
+                      label: l10n.viewAll,
                       icon: LucideIcons.network,
                       isActive: controller.viewMode == GraphViewMode.network,
                       onTap: () =>
@@ -968,7 +1058,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   Container(width: 1, height: 28, color: AppTokens.border),
                   Expanded(
                     child: _ModeSegment(
-                      label: 'Context Lens',
+                      label: l10n.viewFocus,
                       icon: LucideIcons.focus,
                       isActive: controller.viewMode == GraphViewMode.lens,
                       onTap: () => controller.setViewMode(GraphViewMode.lens),
@@ -980,7 +1070,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
             const SizedBox(height: AppTokens.space3),
 
-            // Recall & Link tools
+            // Study mode & Connect tools
             Row(
               children: [
                 Expanded(
@@ -1006,7 +1096,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                       size: 13,
                     ),
                     label: Text(
-                      _occlusionLabel(controller.occlusionMode),
+                      _studyModeLabel(l10n, controller.occlusionMode),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1015,7 +1105,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 if (isRecallActive) ...[
                   const SizedBox(width: AppTokens.space2),
                   Tooltip(
-                    message: 'Reveal all hidden labels',
+                    message: l10n.revealAllTooltip,
                     child: OutlinedButton(
                       onPressed: controller.revealAll,
                       style: OutlinedButton.styleFrom(
@@ -1054,22 +1144,22 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               icon: const Icon(LucideIcons.link2, size: 13),
               label: Text(
                 controller.isLinkMode
-                    ? 'Exit Link Mode (L)'
-                    : 'Drag Node → Node Link (L)',
+                    ? l10n.exitConnectNotesAction
+                    : l10n.connectNotesAction,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
 
-            // Relations filter chips
+            // Links filter chips
             if (controller.graph.relationTypes.isNotEmpty) ...[
               const SizedBox(height: AppTokens.space4),
               Text(
-                'RELATIONS',
-                style: AppTheme.mono(
+                l10n.linksSection,
+                style: AppTheme.ui(
                   size: AppTokens.textKicker,
+                  weight: FontWeight.w500,
                   color: AppTokens.inkMuted,
-                  letterSpacing: 0.8,
                 ),
               ),
               const SizedBox(height: AppTokens.space2),
@@ -1078,18 +1168,18 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 runSpacing: AppTokens.space2,
                 children: [
                   _FilterChip(
-                    label: 'all',
+                    label: l10n.filterAll,
                     isSelected: allActive,
                     onTap: controller.clearRelationFilters,
                   ),
                   for (final type in controller.graph.relationTypes)
                     _FilterChip(
-                      label: type,
+                      label: localizedRelationLabel(l10n, type),
                       isSelected: activeTypes.contains(type),
                       onTap: () => controller.toggleRelationType(type),
                     ),
                   _FilterChip(
-                    label: 'untyped',
+                    label: l10n.filterPlainLinks,
                     isSelected:
                         controller.showUntypedLinks && activeTypes.isEmpty,
                     onTap: controller.toggleUntypedLinks,
@@ -1098,15 +1188,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               ),
             ],
 
-            // Context #tag slice chips
+            // Tags slice chips
             if (controller.graph.tags.isNotEmpty) ...[
               const SizedBox(height: AppTokens.space4),
               Text(
-                'CONTEXT',
-                style: AppTheme.mono(
+                l10n.tagsSection,
+                style: AppTheme.ui(
                   size: AppTokens.textKicker,
+                  weight: FontWeight.w500,
                   color: AppTokens.inkMuted,
-                  letterSpacing: 0.8,
                 ),
               ),
               const SizedBox(height: AppTokens.space2),
@@ -1129,7 +1219,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
-  Widget _buildBottomRightPill(WorkspaceController controller) {
+  Widget _buildBottomRightPill(
+    WorkspaceController controller, {
+    required AppLocalizations l10n,
+  }) {
     final visibleEdgeCount = controller.visibleEdges.length;
     final hasUpdate = _availableUpdate?.hasUpdate == true;
 
@@ -1153,8 +1246,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '${controller.graph.nodeCount} nodes · $visibleEdgeCount edges',
-              style: AppTheme.mono(
+              l10n.statsSummary(controller.graph.nodeCount, visibleEdgeCount),
+              style: AppTheme.ui(
                 size: AppTokens.textKicker,
                 color: AppTokens.inkMuted,
               ),
@@ -1378,8 +1471,9 @@ class _FilterChip extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: AppTheme.mono(
+          style: AppTheme.ui(
             size: AppTokens.textKicker,
+            weight: isSelected ? FontWeight.w500 : FontWeight.w400,
             color: isSelected
                 ? AppTokens.accentOnPrimary
                 : AppTokens.inkSecondary,
@@ -1408,6 +1502,8 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Dialog(
       backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
@@ -1423,11 +1519,11 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'NEW CONCEPT NOTE',
-                style: AppTheme.mono(
-                  size: AppTokens.textKicker,
-                  color: AppTokens.inkMuted,
-                  letterSpacing: 0.8,
+                l10n.newNoteDialogTitle,
+                style: AppTheme.ui(
+                  size: AppTokens.textBody,
+                  weight: FontWeight.w600,
+                  color: AppTokens.inkPrimary,
                 ),
               ),
               const SizedBox(height: AppTokens.space3),
@@ -1435,8 +1531,8 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
                 controller: _titleController,
                 autofocus: true,
                 style: AppTheme.ui(size: AppTokens.textBody),
-                decoration: const InputDecoration(
-                  hintText: 'Concept title (e.g. Separation of Powers)',
+                decoration: InputDecoration(
+                  hintText: l10n.newNoteHint,
                 ),
                 onSubmitted: (value) => Navigator.of(context).pop(value),
               ),
@@ -1446,13 +1542,13 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
                 children: [
                   OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
+                    child: Text(l10n.cancel),
                   ),
                   const SizedBox(width: AppTokens.space2),
                   FilledButton(
                     onPressed: () =>
                         Navigator.of(context).pop(_titleController.text),
-                    child: const Text('Create'),
+                    child: Text(l10n.create),
                   ),
                 ],
               ),

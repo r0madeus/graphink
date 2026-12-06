@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../graph/graph_builder.dart';
@@ -67,6 +67,7 @@ class WorkspaceController extends ChangeNotifier {
   int _fitRequestCount = 0;
   int _lensDepth = 1;
   bool _isLinkMode = false;
+  Locale? _locale;
 
   VaultSnapshot get snapshot => _snapshot;
   GraphIndex get graph => _graph;
@@ -87,6 +88,14 @@ class WorkspaceController extends ChangeNotifier {
   int get fitRequestCount => _fitRequestCount;
   int get lensDepth => _lensDepth;
   bool get isLinkMode => _isLinkMode;
+  Locale? get locale => _locale;
+
+  Future<void> setLocale(Locale? locale) async {
+    if (_locale == locale) return;
+    _locale = locale;
+    notifyListeners();
+    await preferences.saveLocaleCode(locale?.languageCode);
+  }
 
   void requestFitToView() {
     _fitRequestCount++;
@@ -210,8 +219,14 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  /// Restores the last opened local vault directory if it still exists on disk.
+  /// Restores the saved locale and last opened local vault directory if it
+  /// still exists on disk.
   Future<void> restoreLastVault() async {
+    final savedLocale = await preferences.loadLocaleCode();
+    if (savedLocale != null && savedLocale.isNotEmpty) {
+      _locale = Locale(savedLocale);
+      notifyListeners();
+    }
     final lastPath = await preferences.loadLastVaultPath();
     if (lastPath == null || lastPath.isEmpty) return;
     if (!Directory(lastPath).existsSync()) return;

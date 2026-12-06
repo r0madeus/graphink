@@ -16,6 +16,7 @@ class VaultPreferences {
   static const String _appDirName = 'graphink';
   static const String _prefsFileName = 'prefs.json';
   static const String _lastVaultPathKey = 'lastVaultPath';
+  static const String _localeKey = 'locale';
 
   final File? fileOverride;
 
@@ -146,6 +147,63 @@ class VaultPreferences {
         data.remove(_lastVaultPathKey);
       } else {
         data[_lastVaultPathKey] = normalized;
+      }
+
+      await file.parent.create(recursive: true);
+      const encoder = JsonEncoder.withIndent('  ');
+      await file.writeAsString('${encoder.convert(data)}\n');
+    } catch (_) {
+      // Ignore I/O failures in read-only or sandboxed environments.
+    }
+  }
+
+  /// Loads the saved UI language code (e.g. `'tr'` or `'en'`), or `null` for
+  /// system default.
+  Future<String?> loadLocaleCode() async {
+    final file = await _resolveFileAsync();
+    if (file == null) return null;
+
+    try {
+      if (!await file.exists()) return null;
+      final raw = await file.readAsString();
+      if (raw.trim().isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return null;
+      final value = decoded[_localeKey];
+      if (value is! String) return null;
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Persists the preferred UI language code, or clears it for system default.
+  Future<void> saveLocaleCode(String? languageCode) async {
+    final file = await _resolveFileAsync();
+    if (file == null) return;
+
+    try {
+      final data = <String, dynamic>{};
+      if (await file.exists()) {
+        try {
+          final existingRaw = await file.readAsString();
+          if (existingRaw.trim().isNotEmpty) {
+            final decoded = jsonDecode(existingRaw);
+            if (decoded is Map<String, dynamic>) {
+              data.addAll(decoded);
+            }
+          }
+        } catch (_) {
+          // Recover cleanly from corrupt JSON.
+        }
+      }
+
+      final normalized = languageCode?.trim();
+      if (normalized == null || normalized.isEmpty) {
+        data.remove(_localeKey);
+      } else {
+        data[_localeKey] = normalized;
       }
 
       await file.parent.create(recursive: true);

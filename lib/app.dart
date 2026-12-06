@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'l10n/app_localizations.dart';
 import 'state/workspace_controller.dart';
 import 'theme/app_theme.dart';
 import 'ui/workspace_shell.dart';
@@ -8,10 +10,14 @@ import 'ui/workspace_shell.dart';
 class GraphinkApp extends StatefulWidget {
   const GraphinkApp({
     this.controller,
+    this.locale,
     super.key,
   });
 
   final WorkspaceController? controller;
+
+  /// Optional locale override (useful for tests).
+  final Locale? locale;
 
   @override
   State<GraphinkApp> createState() => _GraphinkAppState();
@@ -41,14 +47,27 @@ class _GraphinkAppState extends State<GraphinkApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Graphink',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark(),
-      home: WorkspaceShell(
-        controller: _controller,
-        autoCheckUpdates: _ownsController,
-      ),
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Graphink',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark(),
+          locale: widget.locale ?? _controller.locale,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: WorkspaceShell(
+            controller: _controller,
+            autoCheckUpdates: _ownsController,
+          ),
+        );
+      },
     );
   }
 }

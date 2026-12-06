@@ -8,6 +8,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
 import '../graph/graph_models.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/relation_labels.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
@@ -376,84 +378,62 @@ class _NoteDrawerState extends State<NoteDrawer> {
   }
 
   Widget _buildEmptySelection() {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppTokens.space6),
-        child: Container(
-          padding: const EdgeInsets.all(AppTokens.space4),
-          decoration: BoxDecoration(
-            color: AppTokens.canvas,
-            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-            border: Border.all(color: AppTokens.border, width: 1),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                LucideIcons.compass,
-                size: 20,
-                color: AppTokens.inkMuted,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              LucideIcons.compass,
+              size: 20,
+              color: AppTokens.inkMuted,
+            ),
+            const SizedBox(height: AppTokens.space3),
+            Text(
+              l10n.noNoteSelected,
+              textAlign: TextAlign.center,
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: AppTokens.inkSecondary,
+                height: 1.45,
               ),
-              const SizedBox(height: AppTokens.space3),
-              Text(
-                'No concept selected',
-                style: AppTheme.heading(size: AppTokens.textSection),
-              ),
-              const SizedBox(height: AppTokens.space2),
-              Text(
-                'Click a node to inspect its note and typed relations, or double-click to enter Context Lens.',
-                textAlign: TextAlign.center,
-                style: AppTheme.ui(
-                  size: AppTokens.textMeta,
-                  color: AppTokens.inkSecondary,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildHeader(GraphNode node, WorkspaceController controller) {
+    final l10n = AppLocalizations.of(context)!;
     final hidden = controller.isNodeLabelHidden(node.id);
     final displayTitle = hidden ? '••••••' : node.label;
 
     return Padding(
-      padding: const EdgeInsets.all(AppTokens.space4),
+      padding: const EdgeInsets.fromLTRB(
+        AppTokens.space4,
+        AppTokens.space3,
+        AppTokens.space3,
+        AppTokens.space3,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space2,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTokens.elevated,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                  border: Border.all(
-                    color:
-                        node.isGhost ? AppTokens.signalRec : AppTokens.border,
-                    width: 1,
-                  ),
-                ),
+              Expanded(
                 child: Text(
-                  node.isGhost ? 'GHOST NODE' : 'CONCEPT',
-                  style: AppTheme.mono(
-                    size: AppTokens.textKicker,
-                    color: node.isGhost
-                        ? AppTokens.signalRec
-                        : AppTokens.inkSecondary,
-                  ),
+                  displayTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.heading(size: AppTokens.textPageTitle),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: AppTokens.space2),
               Tooltip(
-                message: 'Focus in Context Lens',
+                message: l10n.focusNoteTooltip,
                 child: InkWell(
                   onTap: () => controller.focusNodeInLens(node.id),
                   child: const Padding(
@@ -461,7 +441,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
                     child: Icon(
                       LucideIcons.focus,
                       size: 15,
-                      color: AppTokens.inkPrimary,
+                      color: AppTokens.inkSecondary,
                     ),
                   ),
                 ),
@@ -469,7 +449,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
               if (widget.onToggleExpand != null) ...[
                 const SizedBox(width: AppTokens.space1),
                 Tooltip(
-                  message: widget.isExpanded ? 'Restore size' : 'Expand editor',
+                  message: widget.isExpanded
+                      ? l10n.restorePanelTooltip
+                      : l10n.expandPanelTooltip,
                   child: InkWell(
                     onTap: widget.onToggleExpand,
                     child: Padding(
@@ -491,7 +473,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
                   FilledButton.icon(
                     onPressed: _isSaving ? null : () => _saveEdit(),
                     icon: const Icon(LucideIcons.check, size: 13),
-                    label: Text(_isSaving ? 'Saving…' : 'Save'),
+                    label: Text(_isSaving ? l10n.savingLabel : l10n.save),
                   )
                 else
                   OutlinedButton.icon(
@@ -506,12 +488,12 @@ class _NoteDrawerState extends State<NoteDrawer> {
                       controller.setEditing(true);
                     },
                     icon: const Icon(LucideIcons.pencil, size: 13),
-                    label: const Text('Edit'),
+                    label: Text(l10n.edit),
                   ),
               ],
               const SizedBox(width: AppTokens.space1),
               Tooltip(
-                message: 'Close drawer',
+                message: l10n.close,
                 child: InkWell(
                   onTap: controller.toggleDrawer,
                   child: const Padding(
@@ -526,25 +508,6 @@ class _NoteDrawerState extends State<NoteDrawer> {
               ),
             ],
           ),
-          const SizedBox(height: AppTokens.space3),
-          Text(
-            displayTitle,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTheme.heading(size: AppTokens.textPageTitle),
-          ),
-          if (node.note != null) ...[
-            const SizedBox(height: AppTokens.space1),
-            Text(
-              node.note!.relativePath,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.mono(
-                size: AppTokens.textKicker,
-                color: AppTokens.inkMuted,
-              ),
-            ),
-          ],
           if (node.tags.isNotEmpty) ...[
             const SizedBox(height: AppTokens.space2),
             Wrap(
@@ -564,9 +527,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
                       ),
                       child: Text(
                         '#$tag',
-                        style: AppTheme.mono(
+                        style: AppTheme.ui(
                           size: AppTokens.textKicker,
-                          color: AppTokens.inkSecondary,
+                          color: AppTokens.inkMuted,
                         ),
                       ),
                     ),
@@ -599,13 +562,14 @@ class _NoteDrawerState extends State<NoteDrawer> {
   }
 
   Widget _buildEditor() {
+    final l10n = AppLocalizations.of(context)!;
     final suggestions = _wikilinkStartOffset != null
         ? _matchingConcepts(_wikilinkQuery)
         : const <GraphNode>[];
 
     final statusLabel = _isSaving
-        ? 'SAVING…'
-        : (_hasUnsavedChanges ? 'UNSAVED' : 'SAVED');
+        ? l10n.savingLabel
+        : (_hasUnsavedChanges ? l10n.unsavedLabel : l10n.savedLabel);
     final statusColor = _hasUnsavedChanges
         ? AppTokens.statusWarn
         : AppTokens.statusOk;
@@ -640,7 +604,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Editor status & YAML toggle bar
+          // Calm editor status bar
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AppTokens.space4,
@@ -649,74 +613,38 @@ class _NoteDrawerState extends State<NoteDrawer> {
             color: AppTokens.canvas,
             child: Row(
               children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'MARKDOWN SOURCE',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTheme.mono(
-                            size: AppTokens.textKicker,
-                            color: AppTokens.inkMuted,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppTokens.space2),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius:
-                              BorderRadius.circular(AppTokens.radiusXs),
-                          border: Border.all(
-                            color: statusColor.withValues(alpha: 0.5),
-                            width: 1,
-                          ),
-                        ),
-                        child: Text(
-                          statusLabel,
-                          style: AppTheme.mono(size: 9, color: statusColor),
-                        ),
-                      ),
-                    ],
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: statusColor,
+                    shape: BoxShape.circle,
                   ),
                 ),
                 const SizedBox(width: AppTokens.space2),
+                Expanded(
+                  child: Text(
+                    statusLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: statusColor,
+                    ),
+                  ),
+                ),
                 Tooltip(
-                  message: _showRawFrontmatter
-                      ? 'Hide YAML frontmatter'
-                      : 'Edit raw YAML frontmatter',
+                  message: l10n.advancedFrontmatterTooltip,
                   child: InkWell(
                     onTap: _toggleRawFrontmatter,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        LucideIcons.code2,
+                        size: 13,
                         color: _showRawFrontmatter
-                            ? AppTokens.elevated
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                        border: Border.all(
-                          color: _showRawFrontmatter
-                              ? AppTokens.borderStrong
-                              : AppTokens.border,
-                          width: 1,
-                        ),
-                      ),
-                      child: Text(
-                        'YAML',
-                        style: AppTheme.mono(
-                          size: 10,
-                          color: _showRawFrontmatter
-                              ? AppTokens.inkPrimary
-                              : AppTokens.inkMuted,
-                        ),
+                            ? AppTokens.inkPrimary
+                            : AppTokens.inkMuted,
                       ),
                     ),
                   ),
@@ -728,7 +656,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
                     widget.controller.setEditing(false);
                   },
                   child: Text(
-                    'Cancel',
+                    l10n.cancel,
                     style: AppTheme.ui(
                       size: AppTokens.textMeta,
                       color: AppTokens.inkSecondary,
@@ -740,7 +668,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
           ),
           const Divider(),
 
-          // Quick-insert formatting & link toolbar (ideal for mobile & desktop)
+          // Quick-insert formatting & link toolbar
           Container(
             height: 36,
             color: AppTokens.surface,
@@ -749,15 +677,15 @@ class _NoteDrawerState extends State<NoteDrawer> {
               scrollDirection: Axis.horizontal,
               children: [
                 _EditorToolChip(
-                  label: '[[Link]]',
+                  label: l10n.quickLinkButton,
                   onTap: () => _insertSnippet('[['),
                 ),
                 _EditorToolChip(
-                  label: 'basis::',
+                  label: l10n.relBasis,
                   onTap: () => _insertSnippet('basis:: [['),
                 ),
                 _EditorToolChip(
-                  label: 'exception::',
+                  label: l10n.relException,
                   isSignal: true,
                   onTap: () => _insertSnippet('exception:: [['),
                 ),
@@ -766,11 +694,11 @@ class _NoteDrawerState extends State<NoteDrawer> {
                   onTap: () => _insertSnippet('## '),
                 ),
                 _EditorToolChip(
-                  label: 'List',
+                  label: '•',
                   onTap: () => _insertSnippet('- '),
                 ),
                 _EditorToolChip(
-                  label: 'Bold',
+                  label: 'B',
                   onTap: () => _insertSnippet('****', cursorOffsetFromEnd: 2),
                 ),
               ],
@@ -789,9 +717,10 @@ class _NoteDrawerState extends State<NoteDrawer> {
                 children: [
                   Center(
                     child: Text(
-                      'LINK →',
-                      style: AppTheme.mono(
-                        size: 10,
+                      l10n.linkSuggestionsPrefix,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        weight: FontWeight.w600,
                         color: AppTokens.signalRec,
                       ),
                     ),
@@ -854,14 +783,14 @@ class _NoteDrawerState extends State<NoteDrawer> {
                   color: AppTokens.inkPrimary,
                   height: 1.6,
                 ),
-                decoration: const InputDecoration(
-                  hintText: 'Write note… Type [[ to link a concept',
+                decoration: InputDecoration(
+                  hintText: l10n.emptyNoteBody,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
                   fillColor: AppTokens.canvas,
                   filled: true,
-                  contentPadding: EdgeInsets.all(AppTokens.space3),
+                  contentPadding: const EdgeInsets.all(AppTokens.space3),
                 ),
               ),
             ),
@@ -872,119 +801,142 @@ class _NoteDrawerState extends State<NoteDrawer> {
   }
 
   Widget _buildReader(GraphNode node, WorkspaceController controller) {
+    final l10n = AppLocalizations.of(context)!;
     final outgoing = controller.graph.outgoing[node.id] ?? const <GraphEdge>[];
     final incoming = controller.graph.incoming[node.id] ?? const <GraphEdge>[];
+    final totalConnections = outgoing.length + incoming.length;
 
     return ListView(
       padding: const EdgeInsets.all(AppTokens.space4),
       children: [
-        if (!node.isGhost || outgoing.isNotEmpty || incoming.isNotEmpty) ...[
-          Row(
-            children: [
-              Text(
-                'RELATIONS (${outgoing.length + incoming.length})',
-                style: AppTheme.mono(
-                  size: AppTokens.textKicker,
-                  color: AppTokens.inkMuted,
-                  letterSpacing: 0.8,
+        // 1. Note body FIRST — calm, readable, immediate.
+        if (node.isGhost)
+          _buildGhostCard(node, controller, l10n)
+        else
+          _buildMarkdownContent(node, controller, l10n),
+
+        const SizedBox(height: AppTokens.space6),
+        const Divider(),
+        const SizedBox(height: AppTokens.space4),
+
+        // 2. Single clean Connections section below the note.
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.connectionsTitle(totalConnections),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.ui(
+                  size: AppTokens.textMeta,
+                  weight: FontWeight.w600,
+                  color: AppTokens.inkSecondary,
                 ),
-              ),
-              const Spacer(),
-              if (!node.isGhost)
-                InkWell(
-                  onTap: () =>
-                      setState(() => _isAddingRelation = !_isAddingRelation),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppTokens.space1,
-                      vertical: 2,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _isAddingRelation ? LucideIcons.x : LucideIcons.plus,
-                          size: 12,
-                          color: AppTokens.inkSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          _isAddingRelation ? 'Close' : 'Add',
-                          style: AppTheme.mono(
-                            size: AppTokens.textKicker,
-                            color: AppTokens.inkSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppTokens.space2),
-          if (_isAddingRelation && !node.isGhost) ...[
-            _buildQuickRelationForm(node),
-            const SizedBox(height: AppTokens.space2),
-          ],
-          if (outgoing.isNotEmpty || incoming.isNotEmpty) ...[
-            Container(
-              decoration: BoxDecoration(
-                color: AppTokens.canvas,
-                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                border: Border.all(color: AppTokens.border, width: 1),
-              ),
-              child: Column(
-                children: [
-                  for (final edge in outgoing)
-                    _RelationRow(
-                      directionIcon: LucideIcons.arrowUpRight,
-                      relationLabel: controller.isEdgeLabelHidden(edge.id)
-                          ? '[ ??? ]'
-                          : edge.displayLabel,
-                      targetLabel: controller.isNodeLabelHidden(edge.targetId)
-                          ? '••••••'
-                          : (controller.graph.nodes[edge.targetId]?.label ??
-                              edge.targetId),
-                      qualificationNote: controller.isEdgeLabelHidden(edge.id)
-                          ? null
-                          : edge.note,
-                      isSignal: edge.category.isSignal,
-                      onTap: () => controller.selectNode(edge.targetId),
-                      onRetype: (newType) =>
-                          controller.retypeRelation(edge, newType),
-                      onRemove: () => controller.removeRelation(edge),
-                    ),
-                  for (final edge in incoming)
-                    _RelationRow(
-                      directionIcon: LucideIcons.arrowDownLeft,
-                      relationLabel: controller.isEdgeLabelHidden(edge.id)
-                          ? '[ ??? ]'
-                          : edge.inverseDisplayLabel,
-                      targetLabel: controller.isNodeLabelHidden(edge.sourceId)
-                          ? '••••••'
-                          : (controller.graph.nodes[edge.sourceId]?.label ??
-                              edge.sourceId),
-                      qualificationNote: controller.isEdgeLabelHidden(edge.id)
-                          ? null
-                          : edge.note,
-                      isSignal: edge.category.isSignal,
-                      onTap: () => controller.selectNode(edge.sourceId),
-                    ),
-                ],
               ),
             ),
+            const SizedBox(width: AppTokens.space2),
+            if (!node.isGhost)
+              InkWell(
+                onTap: () =>
+                    setState(() => _isAddingRelation = !_isAddingRelation),
+                borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space2,
+                    vertical: 3,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _isAddingRelation ? LucideIcons.x : LucideIcons.plus,
+                        size: 13,
+                        color: AppTokens.inkSecondary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _isAddingRelation ? l10n.close : l10n.addLink,
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          weight: FontWeight.w500,
+                          color: AppTokens.inkSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
-          const SizedBox(height: AppTokens.space4),
+        ),
+        const SizedBox(height: AppTokens.space2),
+        if (_isAddingRelation && !node.isGhost) ...[
+          _buildQuickRelationForm(node, l10n),
+          const SizedBox(height: AppTokens.space3),
         ],
-        if (node.isGhost)
-          _buildGhostCard(node, controller)
+        if (totalConnections == 0)
+          Text(
+            l10n.noConnectionsYet,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              color: AppTokens.inkMuted,
+            ),
+          )
         else
-          _buildMarkdownContent(node, controller),
+          Container(
+            decoration: BoxDecoration(
+              color: AppTokens.canvas,
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              border: Border.all(color: AppTokens.border, width: 1),
+            ),
+            child: Column(
+              children: [
+                for (final edge in outgoing)
+                  _RelationRow(
+                    directionIcon: LucideIcons.arrowUpRight,
+                    relationLabel: controller.isEdgeLabelHidden(edge.id)
+                        ? '[ ??? ]'
+                        : (edge.rawType != null
+                            ? localizedRelationLabel(l10n, edge.rawType!)
+                            : edge.displayLabel),
+                    targetLabel: controller.isNodeLabelHidden(edge.targetId)
+                        ? '••••••'
+                        : (controller.graph.nodes[edge.targetId]?.label ??
+                            edge.targetId),
+                    qualificationNote: controller.isEdgeLabelHidden(edge.id)
+                        ? null
+                        : edge.note,
+                    isSignal: edge.category.isSignal,
+                    onTap: () => controller.selectNode(edge.targetId),
+                    onRetype: (newType) =>
+                        controller.retypeRelation(edge, newType),
+                    onRemove: () => controller.removeRelation(edge),
+                  ),
+                for (final edge in incoming)
+                  _RelationRow(
+                    directionIcon: LucideIcons.arrowDownLeft,
+                    relationLabel: controller.isEdgeLabelHidden(edge.id)
+                        ? '[ ??? ]'
+                        : (edge.rawType != null
+                            ? localizedRelationLabel(l10n, edge.rawType!)
+                            : edge.inverseDisplayLabel),
+                    targetLabel: controller.isNodeLabelHidden(edge.sourceId)
+                        ? '••••••'
+                        : (controller.graph.nodes[edge.sourceId]?.label ??
+                            edge.sourceId),
+                    qualificationNote: controller.isEdgeLabelHidden(edge.id)
+                        ? null
+                        : edge.note,
+                    isSignal: edge.category.isSignal,
+                    onTap: () => controller.selectNode(edge.sourceId),
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }
 
-  Widget _buildQuickRelationForm(GraphNode node) {
+  Widget _buildQuickRelationForm(GraphNode node, AppLocalizations l10n) {
     final targetSuggestions =
         _matchingConcepts(_relationTargetController.text, limit: 5);
 
@@ -1009,8 +961,8 @@ class _NoteDrawerState extends State<NoteDrawer> {
                 },
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
+                    horizontal: 7,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
                     color: selected
@@ -1025,9 +977,10 @@ class _NoteDrawerState extends State<NoteDrawer> {
                     ),
                   ),
                   child: Text(
-                    preset,
-                    style: AppTheme.mono(
+                    localizedRelationLabel(l10n, preset),
+                    style: AppTheme.ui(
                       size: AppTokens.textKicker,
+                      weight: selected ? FontWeight.w500 : FontWeight.w400,
                       color: selected
                           ? AppTokens.accentOnPrimary
                           : AppTokens.inkSecondary,
@@ -1040,23 +993,11 @@ class _NoteDrawerState extends State<NoteDrawer> {
           const SizedBox(height: AppTokens.space2),
           Row(
             children: [
-              SizedBox(
-                width: 96,
-                child: TextField(
-                  controller: _relationTypeController,
-                  style: AppTheme.mono(
-                    size: AppTokens.textMeta,
-                    color: AppTokens.inkPrimary,
-                  ),
-                  decoration: const InputDecoration(hintText: 'type'),
-                ),
-              ),
-              const SizedBox(width: AppTokens.space2),
               Expanded(
                 child: TextField(
                   controller: _relationTargetController,
                   style: AppTheme.ui(size: AppTokens.textMeta),
-                  decoration: const InputDecoration(hintText: 'Target concept'),
+                  decoration: InputDecoration(hintText: l10n.targetNoteHint),
                   onSubmitted: (_) => _submitQuickRelation(node),
                 ),
               ),
@@ -1078,8 +1019,8 @@ class _NoteDrawerState extends State<NoteDrawer> {
           TextField(
             controller: _relationNoteController,
             style: AppTheme.ui(size: AppTokens.textKicker),
-            decoration: const InputDecoration(
-              hintText: 'Condition / why (optional)',
+            decoration: InputDecoration(
+              hintText: l10n.optionalConditionHint,
             ),
             onSubmitted: (_) => _submitQuickRelation(node),
           ),
@@ -1097,8 +1038,8 @@ class _NoteDrawerState extends State<NoteDrawer> {
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
+                          horizontal: 7,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
                           color: AppTokens.surface,
@@ -1127,7 +1068,11 @@ class _NoteDrawerState extends State<NoteDrawer> {
     );
   }
 
-  Widget _buildGhostCard(GraphNode node, WorkspaceController controller) {
+  Widget _buildGhostCard(
+    GraphNode node,
+    WorkspaceController controller,
+    AppLocalizations l10n,
+  ) {
     return Container(
       padding: const EdgeInsets.all(AppTokens.space4),
       decoration: BoxDecoration(
@@ -1139,16 +1084,11 @@ class _NoteDrawerState extends State<NoteDrawer> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Unresolved wikilink',
-            style: AppTheme.heading(size: AppTokens.textSection),
-          ),
-          const SizedBox(height: AppTokens.space2),
-          Text(
-            'Referenced by other notes, but no local Markdown file exists yet.',
+            l10n.missingNoteBanner,
             style: AppTheme.ui(
               size: AppTokens.textMeta,
               color: AppTokens.inkSecondary,
-              height: 1.4,
+              height: 1.45,
             ),
           ),
           if (!controller.snapshot.isSample) ...[
@@ -1156,7 +1096,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
             FilledButton.icon(
               onPressed: () => controller.createNoteForGhost(node.id),
               icon: const Icon(LucideIcons.filePlus, size: 14),
-              label: const Text('Create note file'),
+              label: Text(l10n.createNoteButton),
             ),
           ],
         ],
@@ -1164,15 +1104,30 @@ class _NoteDrawerState extends State<NoteDrawer> {
     );
   }
 
-  Widget _buildMarkdownContent(GraphNode node, WorkspaceController controller) {
+  Widget _buildMarkdownContent(
+    GraphNode node,
+    WorkspaceController controller,
+    AppLocalizations l10n,
+  ) {
     final note = node.note!;
     final prepared = _prepareMarkdownForReading(
       note.body,
       controller.snapshot.rootPath,
     );
 
+    if (prepared.trim().isEmpty) {
+      return Text(
+        l10n.emptyNoteBody,
+        style: AppTheme.ui(
+          size: AppTokens.textMeta,
+          color: AppTokens.inkMuted,
+          height: 1.5,
+        ),
+      );
+    }
+
     return MarkdownBody(
-      data: prepared.trim().isEmpty ? '_Empty note._' : prepared,
+      data: prepared,
       selectable: true,
       onTapLink: (text, href, title) {
         if (href != null && href.startsWith('graphink://note/')) {
@@ -1361,6 +1316,7 @@ class _RelationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -1386,8 +1342,9 @@ class _RelationRow extends StatelessWidget {
                 const SizedBox(width: AppTokens.space2),
                 Text(
                   relationLabel,
-                  style: AppTheme.mono(
+                  style: AppTheme.ui(
                     size: AppTokens.textKicker,
+                    weight: FontWeight.w500,
                     color: isSignal
                         ? AppTokens.signalRec
                         : AppTokens.inkSecondary,
@@ -1410,7 +1367,7 @@ class _RelationRow extends StatelessWidget {
                 if (onRemove != null || onRetype != null) ...[
                   const SizedBox(width: AppTokens.space1),
                   PopupMenuButton<String>(
-                    tooltip: 'Edit or remove relation',
+                    tooltip: l10n.changeLinkTypeTooltip,
                     color: AppTokens.overlay,
                     padding: EdgeInsets.zero,
                     shape: RoundedRectangleBorder(
@@ -1434,8 +1391,8 @@ class _RelationRow extends StatelessWidget {
                             value: type,
                             height: 30,
                             child: Text(
-                              'type → $type',
-                              style: AppTheme.mono(
+                              localizedRelationLabel(l10n, type),
+                              style: AppTheme.ui(
                                 size: AppTokens.textKicker,
                                 color: AppTokens.inkPrimary,
                               ),
@@ -1448,8 +1405,8 @@ class _RelationRow extends StatelessWidget {
                           value: '__remove__',
                           height: 30,
                           child: Text(
-                            'Remove relation',
-                            style: AppTheme.mono(
+                            l10n.removeLinkTooltip,
+                            style: AppTheme.ui(
                               size: AppTokens.textKicker,
                               color: AppTokens.signalRec,
                             ),
