@@ -18,30 +18,51 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openDisplayPopover(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Display & filters'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openNoteDrawer(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Show note drawer'));
+    await tester.pumpAndSettle();
+  }
+
   group('GraphinkApp widget tests', () {
-    testWidgets('renders demo vault and displays top bar controls', (
+    testWidgets('opens calm full-bleed canvas with floating pills and vault menu', (
       WidgetTester tester,
     ) async {
       await pumpDesktopApp(tester);
 
       expect(find.text('GRAPHINK'), findsOneWidget);
-      expect(find.text('Open Vault'), findsOneWidget);
-      expect(find.text('Network'), findsOneWidget);
-      expect(find.text('Context Lens'), findsOneWidget);
-      expect(find.text('Recall: Off'), findsOneWidget);
-      expect(
-        find.text('Demo Vault · Constitutional Concepts'),
-        findsOneWidget,
-      );
-      expect(find.byType(NoteDrawer), findsOneWidget);
+      expect(find.byTooltip('New concept note (Ctrl+N)'), findsOneWidget);
+      expect(find.byTooltip('Display & filters'), findsOneWidget);
+      expect(find.byTooltip('Show note drawer'), findsOneWidget);
+      expect(find.textContaining('nodes ·'), findsOneWidget);
+
+      // Drawer and Display popover start closed so the graph fills the screen.
+      expect(find.byType(NoteDrawer), findsNothing);
+      expect(find.text('DISPLAY & FILTERS'), findsNothing);
+
+      // Vault menu opens on tapping GRAPHINK pill.
+      await tester.tap(find.text('GRAPHINK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Demo Vault · Constitutional Concepts'), findsOneWidget);
+      expect(find.text('Open Vault…'), findsOneWidget);
+      expect(find.text('Check for Updates'), findsOneWidget);
     });
 
-    testWidgets('switches to Context Lens mode', (WidgetTester tester) async {
+    testWidgets('switches to Context Lens mode from Display & Filters popover', (
+      WidgetTester tester,
+    ) async {
       final controller = WorkspaceController();
       addTearDown(controller.dispose);
 
       await pumpDesktopApp(tester, controller: controller);
       expect(controller.viewMode, GraphViewMode.network);
+
+      await openDisplayPopover(tester);
+      expect(find.text('DISPLAY & FILTERS'), findsOneWidget);
 
       await tester.tap(find.text('Context Lens'));
       await tester.pumpAndSettle();
@@ -50,13 +71,15 @@ void main() {
       expect(find.textContaining('CONTEXT LENS ·'), findsOneWidget);
     });
 
-    testWidgets('cycles Recall mode and masks concept labels', (
+    testWidgets('cycles Recall mode and masks concept labels in drawer', (
       WidgetTester tester,
     ) async {
       final controller = WorkspaceController();
       addTearDown(controller.dispose);
 
       await pumpDesktopApp(tester, controller: controller);
+      await openNoteDrawer(tester);
+      await openDisplayPopover(tester);
       expect(controller.occlusionMode, OcclusionMode.off);
 
       // Off -> Nodes
@@ -90,7 +113,9 @@ void main() {
       expect(find.text('Recall: Off'), findsOneWidget);
     });
 
-    testWidgets('toggles relation filter chips', (WidgetTester tester) async {
+    testWidgets('toggles relation filter chips inside Display & Filters popover', (
+      WidgetTester tester,
+    ) async {
       final controller = WorkspaceController();
       addTearDown(controller.dispose);
 
@@ -98,7 +123,8 @@ void main() {
       final totalEdges = controller.graph.edgeCount;
       expect(controller.visibleEdges.length, totalEdges);
 
-      // Tap the `exception` chip in the filter bar (first matching chip).
+      await openDisplayPopover(tester);
+
       final exceptionChip = find.text('exception').first;
       await tester.tap(exceptionChip);
       await tester.pumpAndSettle();
@@ -110,7 +136,6 @@ void main() {
         isTrue,
       );
 
-      // Tap `all` chip to clear filters.
       await tester.tap(find.text('all'));
       await tester.pumpAndSettle();
 
@@ -125,8 +150,13 @@ void main() {
       addTearDown(controller.dispose);
 
       await pumpDesktopApp(tester, controller: controller);
-      expect(find.byType(NoteDrawer), findsOneWidget);
+      expect(find.byType(NoteDrawer), findsNothing);
       expect(controller.isEditing, isFalse);
+
+      // Open note drawer.
+      await openNoteDrawer(tester);
+      expect(controller.isDrawerOpen, isTrue);
+      expect(find.byType(NoteDrawer), findsOneWidget);
 
       // Enter edit mode.
       await tester.tap(find.text('Edit'));
@@ -144,19 +174,12 @@ void main() {
       expect(controller.isEditing, isFalse);
       expect(find.text('Edit'), findsOneWidget);
 
-      // Close note drawer via top bar toggle tooltip.
+      // Close note drawer via floating toggle.
       await tester.tap(find.byTooltip('Hide note drawer'));
       await tester.pumpAndSettle();
 
       expect(controller.isDrawerOpen, isFalse);
       expect(find.byType(NoteDrawer), findsNothing);
-
-      // Re-open note drawer.
-      await tester.tap(find.byTooltip('Show note drawer'));
-      await tester.pumpAndSettle();
-
-      expect(controller.isDrawerOpen, isTrue);
-      expect(find.byType(NoteDrawer), findsOneWidget);
     });
 
     testWidgets('creates a new concept note via New Note dialog', (
@@ -168,7 +191,7 @@ void main() {
       await pumpDesktopApp(tester, controller: controller);
       final initialNodes = controller.graph.nodeCount;
 
-      await tester.tap(find.text('New Note'));
+      await tester.tap(find.byTooltip('New concept note (Ctrl+N)'));
       await tester.pumpAndSettle();
 
       expect(find.text('NEW CONCEPT NOTE'), findsOneWidget);
@@ -181,6 +204,7 @@ void main() {
 
       expect(controller.graph.nodeCount, initialNodes + 1);
       expect(controller.selectedNode?.label, 'Separation of Powers');
+      expect(controller.isDrawerOpen, isTrue);
       expect(controller.isEditing, isTrue);
     });
 
@@ -191,6 +215,7 @@ void main() {
       addTearDown(controller.dispose);
 
       await pumpDesktopApp(tester, controller: controller);
+      await openNoteDrawer(tester);
       final initialEdges = controller.graph.edgeCount;
 
       await tester.tap(find.text('Add'));
@@ -207,7 +232,7 @@ void main() {
       expect(controller.graph.findNodeByQuery('Natural Law'), isNotNull);
     });
 
-    testWidgets('renders phone layout (360x740) with bottom bar and bottom-sheet drawer without overflow', (
+    testWidgets('renders phone layout (360x740) with floating pills and bottom-sheet drawer without overflow', (
       WidgetTester tester,
     ) async {
       final controller = WorkspaceController();
@@ -223,29 +248,26 @@ void main() {
       await tester.pumpWidget(GraphinkApp(controller: controller));
       await tester.pumpAndSettle();
 
-      // Phone starts with drawer closed so full graph canvas is visible.
       expect(controller.isDrawerOpen, isFalse);
       expect(find.byType(NoteDrawer), findsNothing);
+      expect(find.text('GRAPHINK'), findsOneWidget);
 
-      // Bottom instrument bar controls are present.
-      expect(find.text('Network'), findsOneWidget);
-      expect(find.text('Recall'), findsOneWidget);
-      expect(find.text('Note'), findsOneWidget);
-      expect(find.text('Fit'), findsOneWidget);
-
-      // Toggle Lens mode via bottom bar.
-      await tester.tap(find.text('Network'));
+      // Open Display & Filters popover on phone and switch to Lens.
+      await openDisplayPopover(tester);
+      await tester.tap(find.text('Context Lens'));
       await tester.pumpAndSettle();
       expect(controller.viewMode, GraphViewMode.lens);
-      expect(find.text('Lens'), findsOneWidget);
 
-      // Open Note bottom sheet via bottom bar.
-      await tester.tap(find.text('Note'));
+      // Close popover and open Note bottom sheet.
+      await tester.tap(find.byTooltip('Display & filters'));
       await tester.pumpAndSettle();
+      await openNoteDrawer(tester);
       expect(controller.isDrawerOpen, isTrue);
       expect(find.byType(NoteDrawer), findsOneWidget);
 
-      // Expand inline phone search bar and close it.
+      // Close drawer, expand inline phone search bar, and close it.
+      controller.toggleDrawer();
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Search concepts'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Close search'), findsOneWidget);
@@ -254,7 +276,7 @@ void main() {
       expect(find.text('GRAPHINK'), findsOneWidget);
     });
 
-    testWidgets('renders tablet layout (768x1024) with compact top bar and overlay drawer without overflow', (
+    testWidgets('renders tablet layout (768x1024) with floating pills and overlay drawer without overflow', (
       WidgetTester tester,
     ) async {
       final controller = WorkspaceController();
@@ -271,13 +293,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('GRAPHINK'), findsOneWidget);
-      expect(find.text('Vault'), findsOneWidget);
-      expect(find.text('Net'), findsOneWidget);
-      expect(find.text('Lens'), findsOneWidget);
+      expect(find.byType(NoteDrawer), findsNothing);
+
+      // Open overlay drawer via floating icon and close it.
+      await openNoteDrawer(tester);
       expect(find.byType(NoteDrawer), findsOneWidget);
 
-      // Toggle drawer closed via top bar icon.
-      await tester.tap(find.byTooltip('Hide note drawer'));
+      controller.toggleDrawer();
       await tester.pumpAndSettle();
       expect(find.byType(NoteDrawer), findsNothing);
     });
@@ -289,6 +311,7 @@ void main() {
       addTearDown(controller.dispose);
 
       await pumpDesktopApp(tester, controller: controller);
+      await openNoteDrawer(tester);
 
       // Expand drawer width via header toggle.
       await tester.tap(find.byTooltip('Expand editor'));
@@ -329,6 +352,7 @@ void main() {
       addTearDown(controller.dispose);
 
       await pumpDesktopApp(tester, controller: controller);
+      await openDisplayPopover(tester);
 
       // Switch to Context Lens and toggle 1-HOP -> 2-HOP.
       await tester.tap(find.text('Context Lens'));
@@ -340,8 +364,8 @@ void main() {
       expect(controller.lensDepth, 2);
       expect(find.text('2-HOP'), findsOneWidget);
 
-      // Toggle Link Mode via top bar button.
-      await tester.tap(find.byTooltip('Drag node → node to link (L)'));
+      // Toggle Link Mode via popover button.
+      await tester.tap(find.text('Drag Node → Node Link (L)'));
       await tester.pumpAndSettle();
       expect(controller.isLinkMode, isTrue);
       expect(find.text('LINK MODE · DRAG NODE → NODE'), findsOneWidget);
@@ -393,7 +417,8 @@ void main() {
       expect(constitutionEdge.note, contains('core rights'));
       expect(constitutionEdge.inverseDisplayLabel, 'limits');
 
-      // Filter by #administrative context tag chip in the filter bar.
+      // Filter by #administrative context tag chip inside Display & Filters popover.
+      await openDisplayPopover(tester);
       final totalEdges = controller.visibleEdges.length;
       await tester.tap(find.text('#administrative'));
       await tester.pumpAndSettle();

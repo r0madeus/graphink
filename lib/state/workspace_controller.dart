@@ -62,7 +62,7 @@ class WorkspaceController extends ChangeNotifier {
   final Set<String> _revealedNodeIds = <String>{};
   final Set<String> _revealedEdgeIds = <String>{};
   String _searchQuery = '';
-  bool _isDrawerOpen = true;
+  bool _isDrawerOpen = false;
   bool _isEditing = false;
   int _fitRequestCount = 0;
   int _lensDepth = 1;

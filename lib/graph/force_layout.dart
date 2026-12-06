@@ -4,12 +4,19 @@ import 'dart:ui';
 
 import 'graph_models.dart';
 
-/// Pure Dart force-directed layout engine backed by [Float64List] buffers.
+/// Pure Dart elastic force-directed layout engine backed by [Float64List] buffers.
 ///
-/// Automatically cools down and marks itself [isSettled] when kinetic energy
-/// drops below the threshold so idle graphs consume zero CPU.
+/// Tuned for an Obsidian-like fluid feel:
+/// - Soft-core repulsion prevents jitter when nodes pass near each other
+/// - Full-strength interactive springs pull neighbors smoothly during node drag
+/// - Uses an O(N log N) Barnes-Hut quadtree for graphs larger than 64 nodes
+/// - Automatically cools and sleeps (`isSettled == true`) when idle
 class ForceLayoutEngine {
   ForceLayoutEngine();
+
+  static const int _barnesHutThreshold = 64;
+  static const double _barnesHutTheta = 0.75;
+  static const int _maxQuadDepth = 16;
 
   final List<String> _nodeIds = <String>[];
   final Map<String, int> _indexById = <String, int>{};
@@ -56,8 +63,7 @@ class ForceLayoutEngine {
         _x[i] = prev.dx;
         _y[i] = prev.dy;
       } else {
-        // Deterministic Vogel spiral avoids random jumpiness across runs.
-        final radius = 48.0 * math.sqrt(i + 1);
+        final radius = 44.0 * math.sqrt(i + 1);
         final angle = i * goldenAngle;
         _x[i] = radius * math.cos(angle);
         _y[i] = radius * math.sin(angle);
@@ -94,7 +100,7 @@ class ForceLayoutEngine {
     return map;
   }
 
-  /// Pins a node while the user drags it and gently re-heats neighbors.
+  /// Pins a node while the user drags it and keeps the web elastic & responsive.
   void pinNode(String nodeId, Offset position) {
     final i = _indexById[nodeId];
     if (i == null) return;
@@ -103,16 +109,17 @@ class ForceLayoutEngine {
     _y[i] = position.dy;
     _vx[i] = 0;
     _vy[i] = 0;
-    reheat(0.35);
+    reheat(0.85);
   }
 
-  /// Releases the currently pinned node.
+  /// Releases the currently pinned node and lets the web glide smoothly to rest.
   void unpinNode() {
     _pinnedIndex = null;
+    reheat(0.45);
   }
 
   /// Re-heats the simulation so nodes smoothly settle after interaction.
-  void reheat([double alpha = 0.5]) {
+  void reheat([double alpha = 0.65]) {
     if (_nodeIds.length <= 1) return;
     if (alpha > _alpha) _alpha = alpha;
     _isSettled = false;
@@ -126,28 +133,59 @@ class ForceLayoutEngine {
       return false;
     }
 
-    const repulsionStrength = 26000.0;
-    const springRestLength = 150.0;
-    const springStiffness = 0.045;
-    const centerGravity = 0.014;
-    const damping = 0.82;
-    const maxSpeed = 28.0;
+    // Keep forces lively during interactive node dragging (Obsidian-like web).
+    final isDragging = _pinnedIndex != null;
+    final effectiveAlpha = isDragging ? math.max(_alpha, 0.72) : _alpha;
 
-    // 1. Coulomb repulsion: exact pairwise for small graphs, O(N log N)
-    // Barnes-Hut quadtree approximation for larger graphs.
+    const repulsionStrength = 22000.0;
+    const softCoreSq = 480.0;
+    const springRestLength = 135.0;
+    const springStiffness = 0.055;
+    const centerGravity = 0.012;
+    const damping = 0.85;
+    const maxSpeed = 24.0;
+
+    // 1. Repulsion: exact pairwise for small graphs, Barnes-Hut for N > 64.
     if (n <= _barnesHutThreshold) {
-      _applyPairwiseRepulsion(n, repulsionStrength);
+      for (var i = 0; i < n; i++) {
+        final xi = _x[i];
+        final yi = _y[i];
+        for (var j = i + 1; j < n; j++) {
+          var dx = xi - _x[j];
+          var dy = yi - _y[j];
+          var distSq = dx * dx + dy * dy;
+          if (distSq < 1.0) {
+            dx = 0.5;
+            dy = -0.5;
+            distSq = 1.0;
+          }
+          final dist = math.sqrt(distSq);
+          final force =
+              (repulsionStrength / (distSq + softCoreSq)) * effectiveAlpha;
+          final fx = (dx / dist) * force;
+          final fy = (dy / dist) * force;
+
+          _vx[i] += fx;
+          _vy[i] += fy;
+          _vx[j] -= fx;
+          _vy[j] -= fy;
+        }
+      }
     } else {
-      _applyBarnesHutRepulsion(n, repulsionStrength);
+      final root = _buildQuadtree(n);
+      final repulsionScale = repulsionStrength * effectiveAlpha;
+      for (var i = 0; i < n; i++) {
+        _applyBarnesHutForce(root, i, repulsionScale, softCoreSq);
+      }
     }
 
-    // 2. Hooke spring attraction along edges.
+    // 2. Elastic Hooke spring attraction along edges.
     for (final (s, t) in _edgePairs) {
       final dx = _x[t] - _x[s];
       final dy = _y[t] - _y[s];
       final dist = math.sqrt(dx * dx + dy * dy).clamp(1.0, double.infinity);
       final displacement = dist - springRestLength;
-      final force = displacement * springStiffness * _alpha;
+      final force = displacement * springStiffness * effectiveAlpha;
       final fx = (dx / dist) * force;
       final fy = (dy / dist) * force;
 
@@ -166,8 +204,8 @@ class ForceLayoutEngine {
         continue;
       }
 
-      _vx[i] = (_vx[i] - _x[i] * centerGravity * _alpha) * damping;
-      _vy[i] = (_vy[i] - _y[i] * centerGravity * _alpha) * damping;
+      _vx[i] = (_vx[i] - _x[i] * centerGravity * effectiveAlpha) * damping;
+      _vy[i] = (_vy[i] - _y[i] * centerGravity * effectiveAlpha) * damping;
 
       final speed = math.sqrt(_vx[i] * _vx[i] + _vy[i] * _vy[i]);
       if (speed > maxSpeed) {
@@ -181,45 +219,19 @@ class ForceLayoutEngine {
       totalEnergy += _vx[i] * _vx[i] + _vy[i] * _vy[i];
     }
 
-    _alpha *= 0.985;
-    if (_alpha < 0.012 || (totalEnergy / n) < 0.015) {
+    if (isDragging) {
+      return true;
+    }
+
+    _alpha *= 0.988;
+    if (_alpha < 0.008 || (totalEnergy / n) < 0.008) {
       _isSettled = true;
       return false;
     }
     return true;
   }
 
-  static const int _barnesHutThreshold = 64;
-  static const double _barnesHutTheta = 0.75;
-  static const double _barnesHutThetaSq = _barnesHutTheta * _barnesHutTheta;
-
-  void _applyPairwiseRepulsion(int n, double repulsionStrength) {
-    for (var i = 0; i < n; i++) {
-      final xi = _x[i];
-      final yi = _y[i];
-      for (var j = i + 1; j < n; j++) {
-        var dx = xi - _x[j];
-        var dy = yi - _y[j];
-        var distSq = dx * dx + dy * dy;
-        if (distSq < 1.0) {
-          dx = 0.5;
-          dy = -0.5;
-          distSq = 1.0;
-        }
-        final dist = math.sqrt(distSq);
-        final force = (repulsionStrength / distSq) * _alpha;
-        final fx = (dx / dist) * force;
-        final fy = (dy / dist) * force;
-
-        _vx[i] += fx;
-        _vy[i] += fy;
-        _vx[j] -= fx;
-        _vy[j] -= fy;
-      }
-    }
-  }
-
-  void _applyBarnesHutRepulsion(int n, double repulsionStrength) {
+  _QuadNode _buildQuadtree(int n) {
     var minX = _x[0];
     var maxX = _x[0];
     var minY = _y[0];
@@ -233,84 +245,129 @@ class ForceLayoutEngine {
       if (yi > maxY) maxY = yi;
     }
 
-    final cx = (minX + maxX) * 0.5;
-    final cy = (minY + maxY) * 0.5;
     final span = math.max(maxX - minX, maxY - minY);
-    final halfSize = math.max(span * 0.5, 0.5) + 1.0;
+    final halfSize = math.max(span * 0.5 + 1.0, 1.0);
+    final root = _QuadNode(
+      cx: (minX + maxX) * 0.5,
+      cy: (minY + maxY) * 0.5,
+      halfSize: halfSize,
+    );
 
-    final root = _QuadNode(cx, cy, halfSize, 0);
     for (var i = 0; i < n; i++) {
-      root.insert(i, _x[i], _y[i], _x, _y);
+      _insertIntoQuad(root, i, _x[i], _y[i], 0);
     }
-
-    final alphaStrength = repulsionStrength * _alpha;
-    for (var i = 0; i < n; i++) {
-      _accumulateQuadRepulsion(root, i, _x[i], _y[i], alphaStrength);
-    }
+    return root;
   }
 
-  void _accumulateQuadRepulsion(
-    _QuadNode quad,
+  void _insertIntoQuad(
+    _QuadNode node,
     int bodyIndex,
-    double xi,
-    double yi,
-    double alphaStrength,
+    double bx,
+    double by,
+    int depth,
   ) {
-    if (quad.mass <= 0.0) return;
+    if (node.mass == 0) {
+      node.mass = 1;
+      node.comX = bx;
+      node.comY = by;
+      node.bodyIndex = bodyIndex;
+      return;
+    }
 
-    if (!quad.isInternal) {
-      if (quad.bodyIndex == bodyIndex) return;
+    final newMass = node.mass + 1;
+    node.comX = (node.comX * node.mass + bx) / newMass;
+    node.comY = (node.comY * node.mass + by) / newMass;
+    node.mass = newMass;
 
-      var effMass = quad.mass;
-      if (quad.bodyIndex < 0 && quad.contains(xi, yi)) {
-        effMass -= 1.0;
-        if (effMass <= 0.0) return;
+    if (depth >= _maxQuadDepth) {
+      node.bodyIndex = -1;
+      return;
+    }
+
+    if (node.isLeaf) {
+      final existingIdx = node.bodyIndex;
+      if (existingIdx >= 0) {
+        final ex = _x[existingIdx];
+        final ey = _y[existingIdx];
+        if ((ex - bx).abs() < 1e-6 && (ey - by).abs() < 1e-6) {
+          node.bodyIndex = -1;
+          return;
+        }
+        node.bodyIndex = -1;
+        node.subdivide();
+        _insertIntoChild(node, existingIdx, ex, ey, depth + 1);
+      } else {
+        return;
       }
+    }
 
-      var dx = xi - quad.comX;
-      var dy = yi - quad.comY;
-      var distSq = dx * dx + dy * dy;
+    _insertIntoChild(node, bodyIndex, bx, by, depth + 1);
+  }
+
+  void _insertIntoChild(
+    _QuadNode parent,
+    int bodyIndex,
+    double bx,
+    double by,
+    int nextDepth,
+  ) {
+    final east = bx >= parent.cx ? 1 : 0;
+    final south = by >= parent.cy ? 2 : 0;
+    final quadrant = east | south;
+    final child = parent.children![quadrant]!;
+    _insertIntoQuad(child, bodyIndex, bx, by, nextDepth);
+  }
+
+  void _applyBarnesHutForce(
+    _QuadNode node,
+    int bodyIndex,
+    double repulsionScale,
+    double softCoreSq,
+  ) {
+    if (node.mass == 0) return;
+
+    if (node.isLeaf && node.bodyIndex == bodyIndex) {
+      return;
+    }
+
+    var dx = _x[bodyIndex] - node.comX;
+    var dy = _y[bodyIndex] - node.comY;
+    var distSq = dx * dx + dy * dy;
+
+    if (node.isLeaf) {
+      final effectiveMass =
+          node.bodyIndex == -1 ? (node.mass - 1).toDouble() : node.mass.toDouble();
+      if (effectiveMass <= 0) return;
+
       if (distSq < 1.0) {
-        dx = (bodyIndex & 1) == 0 ? 0.5 : -0.5;
-        dy = (bodyIndex & 2) == 0 ? -0.5 : 0.5;
+        final angle = (bodyIndex % 8) * (math.pi / 4.0) + 0.35;
+        dx = math.cos(angle);
+        dy = math.sin(angle);
         distSq = 1.0;
       }
       final dist = math.sqrt(distSq);
-      final force = (alphaStrength * effMass) / distSq;
+      final force = (repulsionScale * effectiveMass) / (distSq + softCoreSq);
       _vx[bodyIndex] += (dx / dist) * force;
       _vy[bodyIndex] += (dy / dist) * force;
       return;
     }
 
-    final dx = xi - quad.comX;
-    final dy = yi - quad.comY;
-    final distSq = dx * dx + dy * dy;
-    final width = quad.halfSize * 2.0;
-
-    if (distSq > 0.0 && (width * width) < _barnesHutThetaSq * distSq) {
-      final effectiveDistSq = distSq < 1.0 ? 1.0 : distSq;
-      final dist = math.sqrt(effectiveDistSq);
-      final force = (alphaStrength * quad.mass) / effectiveDistSq;
+    final width = node.halfSize * 2.0;
+    if ((width * width) < (_barnesHutTheta * _barnesHutTheta * distSq) &&
+        distSq >= 1.0) {
+      final dist = math.sqrt(distSq);
+      final force = (repulsionScale * node.mass) / (distSq + softCoreSq);
       _vx[bodyIndex] += (dx / dist) * force;
       _vy[bodyIndex] += (dy / dist) * force;
       return;
     }
 
-    final nw = quad.nw;
-    if (nw != null) {
-      _accumulateQuadRepulsion(nw, bodyIndex, xi, yi, alphaStrength);
-    }
-    final ne = quad.ne;
-    if (ne != null) {
-      _accumulateQuadRepulsion(ne, bodyIndex, xi, yi, alphaStrength);
-    }
-    final sw = quad.sw;
-    if (sw != null) {
-      _accumulateQuadRepulsion(sw, bodyIndex, xi, yi, alphaStrength);
-    }
-    final se = quad.se;
-    if (se != null) {
-      _accumulateQuadRepulsion(se, bodyIndex, xi, yi, alphaStrength);
+    final children = node.children!;
+    for (var q = 0; q < 4; q++) {
+      final child = children[q];
+      if (child != null && child.mass > 0) {
+        _applyBarnesHutForce(child, bodyIndex, repulsionScale, softCoreSq);
+      }
     }
   }
 
@@ -322,129 +379,32 @@ class ForceLayoutEngine {
   }
 }
 
-/// Quadtree cell used by the Barnes-Hut repulsion pass.
-///
-/// Caps subdivision depth at [maxDepth] and merges leaf mass so degenerate
-/// coincident coordinates can never trigger infinite recursion.
-final class _QuadNode {
-  _QuadNode(this.cx, this.cy, this.halfSize, this.depth);
-
-  static const int maxDepth = 16;
+class _QuadNode {
+  _QuadNode({
+    required this.cx,
+    required this.cy,
+    required this.halfSize,
+  });
 
   final double cx;
   final double cy;
   final double halfSize;
-  final int depth;
 
-  double mass = 0.0;
-  double sumX = 0.0;
-  double sumY = 0.0;
+  int mass = 0;
   double comX = 0.0;
   double comY = 0.0;
-
-  bool isInternal = false;
   int bodyIndex = -1;
+  List<_QuadNode?>? children;
 
-  _QuadNode? nw;
-  _QuadNode? ne;
-  _QuadNode? sw;
-  _QuadNode? se;
+  bool get isLeaf => children == null;
 
-  bool contains(double x, double y) {
-    return x >= cx - halfSize &&
-        x <= cx + halfSize &&
-        y >= cy - halfSize &&
-        y <= cy + halfSize;
-  }
-
-  void insert(int index, double x, double y, Float64List xs, Float64List ys) {
-    if (mass == 0.0) {
-      bodyIndex = index;
-      sumX = x;
-      sumY = y;
-      mass = 1.0;
-      comX = x;
-      comY = y;
-      return;
-    }
-
-    if (!isInternal) {
-      if (depth >= maxDepth) {
-        // Coincident or near-coincident nodes at max depth share merged mass.
-        bodyIndex = -1;
-        sumX += x;
-        sumY += y;
-        mass += 1.0;
-        comX = sumX / mass;
-        comY = sumY / mass;
-        return;
-      }
-
-      isInternal = true;
-      final existingIndex = bodyIndex;
-      bodyIndex = -1;
-      _insertIntoChild(existingIndex, xs[existingIndex], ys[existingIndex], xs, ys);
-      _insertIntoChild(index, x, y, xs, ys);
-      sumX += x;
-      sumY += y;
-      mass += 1.0;
-      comX = sumX / mass;
-      comY = sumY / mass;
-      return;
-    }
-
-    _insertIntoChild(index, x, y, xs, ys);
-    sumX += x;
-    sumY += y;
-    mass += 1.0;
-    comX = sumX / mass;
-    comY = sumY / mass;
-  }
-
-  void _insertIntoChild(
-    int index,
-    double x,
-    double y,
-    Float64List xs,
-    Float64List ys,
-  ) {
-    final east = x >= cx;
-    final south = y >= cy;
-    final qHalf = halfSize * 0.5;
-    final nextDepth = depth + 1;
-
-    if (!east && !south) {
-      (nw ??= _QuadNode(cx - qHalf, cy - qHalf, qHalf, nextDepth)).insert(
-        index,
-        x,
-        y,
-        xs,
-        ys,
-      );
-    } else if (east && !south) {
-      (ne ??= _QuadNode(cx + qHalf, cy - qHalf, qHalf, nextDepth)).insert(
-        index,
-        x,
-        y,
-        xs,
-        ys,
-      );
-    } else if (!east && south) {
-      (sw ??= _QuadNode(cx - qHalf, cy + qHalf, qHalf, nextDepth)).insert(
-        index,
-        x,
-        y,
-        xs,
-        ys,
-      );
-    } else {
-      (se ??= _QuadNode(cx + qHalf, cy + qHalf, qHalf, nextDepth)).insert(
-        index,
-        x,
-        y,
-        xs,
-        ys,
-      );
-    }
+  void subdivide() {
+    final quarter = halfSize * 0.5;
+    children = <_QuadNode?>[
+      _QuadNode(cx: cx - quarter, cy: cy - quarter, halfSize: quarter),
+      _QuadNode(cx: cx + quarter, cy: cy - quarter, halfSize: quarter),
+      _QuadNode(cx: cx - quarter, cy: cy + quarter, halfSize: quarter),
+      _QuadNode(cx: cx + quarter, cy: cy + quarter, halfSize: quarter),
+    ];
   }
 }
