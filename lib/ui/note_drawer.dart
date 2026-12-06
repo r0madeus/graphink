@@ -1221,6 +1221,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
             ),
           );
         }
+        final dpr = MediaQuery.devicePixelRatioOf(context);
+        final logicalMax = (widget.width ?? 420.0).clamp(280.0, 720.0);
+        final targetCacheWidth = (logicalMax * dpr).round().clamp(320, 1600);
         return Container(
           margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
           decoration: BoxDecoration(
@@ -1232,6 +1235,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
             child: Image.file(
               file,
               fit: BoxFit.contain,
+              cacheWidth: targetCacheWidth,
               filterQuality: FilterQuality.medium,
             ),
           ),

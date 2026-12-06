@@ -14,6 +14,7 @@
     <application
         android:label="Graphink"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <provider

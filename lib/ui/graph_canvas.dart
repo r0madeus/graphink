@@ -33,7 +33,7 @@ class GraphCanvas extends StatefulWidget {
 }
 
 class _GraphCanvasState extends State<GraphCanvas>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final ForceLayoutEngine _forceLayout = ForceLayoutEngine();
   final ContextLensLayout _lensLayout = const ContextLensLayout();
 
@@ -68,10 +68,25 @@ class _GraphCanvasState extends State<GraphCanvas>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_onTick);
     _lastFitRequestCount = widget.controller.fitRequestCount;
     widget.controller.addListener(_onControllerChanged);
     _syncFromController(warmUp: true);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.inactive) {
+      _stopTicker();
+    } else if (state == AppLifecycleState.resumed) {
+      if (widget.controller.viewMode == GraphViewMode.network &&
+          !_forceLayout.isSettled) {
+        _startTicker();
+      }
+    }
   }
 
   @override
@@ -87,6 +102,7 @@ class _GraphCanvasState extends State<GraphCanvas>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_onControllerChanged);
     _ticker.dispose();
     super.dispose();

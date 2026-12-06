@@ -1,5 +1,6 @@
 #include "flutter_window.h"
 
+#include <dwmapi.h>
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -13,6 +14,12 @@ bool FlutterWindow::OnCreate() {
   if (!Win32Window::OnCreate()) {
     return false;
   }
+
+  // Enable Windows 10/11 immersive dark title bar to match Monochrome + REC.
+  BOOL use_dark_mode = TRUE;
+  constexpr DWORD kDwmwaUseImmersiveDarkMode = 20;
+  ::DwmSetWindowAttribute(GetHandle(), kDwmwaUseImmersiveDarkMode,
+                          &use_dark_mode, sizeof(use_dark_mode));
 
   RECT frame = GetClientArea();
 
