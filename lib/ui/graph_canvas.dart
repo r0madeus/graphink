@@ -29,12 +29,15 @@ class _CanvasRenderState extends ChangeNotifier {
   GraphViewMode viewMode = GraphViewMode.network;
   String? selectedNodeId;
   String? hoveredNodeId;
+  String? draggedNodeId;
   String? linkingSourceId;
   Offset? linkingCursorWorld;
   Set<String> searchMatches = const <String>{};
   Set<String> contextTaggedIds = const <String>{};
   bool Function(String nodeId) isNodeLabelHidden = _neverHidden;
   bool Function(String edgeId) isEdgeLabelHidden = _neverHidden;
+  double ambientTime = 0.0;
+  bool ambientMotionActive = false;
 
   static bool _neverHidden(String _) => false;
 
@@ -45,22 +48,25 @@ class _CanvasRenderState extends ChangeNotifier {
 ///
 /// Supports:
 /// - Smooth damped cursor-centered wheel zoom and simultaneous pinch-zoom + pan
-/// - Zero-rebuild 60/120fps elastic force physics and direct node dragging
-/// - Direct node-to-node linking (Link Mode or Shift+drag)
-/// - Network (force-directed) and Context Lens (1-hop / 2-hop layered) modes
-/// - Multi-edge curve separation, Obsidian-calm ambient density, and recall masking
+/// - Zero-rebuild 60/120fps elastic force physics, live bloom, and gentle sway
+/// - Direct node-to-node linking (Connect Mode or Shift+drag)
+/// - Network (All) and Focus (1-hop / 2-hop layered) modes
+/// - Clean single-style solid connections and Study mode masking
 class GraphCanvas extends StatefulWidget {
   const GraphCanvas({
     required this.controller,
     this.bottomControlInset = AppTokens.space4,
+    this.enableAmbientMotion = true,
     super.key,
   });
 
   final WorkspaceController controller;
 
-  /// Extra bottom offset for the floating camera controls (e.g. above a phone
-  /// bottom bar).
+  /// Extra bottom offset for the floating camera controls.
   final double bottomControlInset;
+
+  /// Enables gentle Obsidian-style ambient sway and live opening bloom.
+  final bool enableAmbientMotion;
 
   @override
   State<GraphCanvas> createState() => _GraphCanvasState();
@@ -83,6 +89,9 @@ class _GraphCanvasState extends State<GraphCanvas>
   double _targetScale = 1.0;
   Offset _targetTranslation = Offset.zero;
   bool _hasInitializedCamera = false;
+  bool _reduceMotion = false;
+  double _ambientTime = 0.0;
+  Duration _lastTickElapsed = Duration.zero;
 
   Size _viewportSize = Size.zero;
   GraphIndex? _lastGraph;
@@ -116,6 +125,21 @@ class _GraphCanvasState extends State<GraphCanvas>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nextReduce = MediaQuery.disableAnimationsOf(context);
+    if (nextReduce != _reduceMotion) {
+      _reduceMotion = nextReduce;
+      if (_needsTick) {
+        _startTicker();
+      } else {
+        _stopTicker();
+      }
+      _pushRenderState();
+    }
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
@@ -136,6 +160,13 @@ class _GraphCanvasState extends State<GraphCanvas>
       widget.controller.addListener(_onControllerChanged);
       _lastFitRequestCount = widget.controller.fitRequestCount;
       _syncFromController(warmUp: true);
+    } else if (oldWidget.enableAmbientMotion != widget.enableAmbientMotion) {
+      if (_needsTick) {
+        _startTicker();
+      } else {
+        _stopTicker();
+      }
+      _pushRenderState();
     }
   }
 
@@ -150,12 +181,19 @@ class _GraphCanvasState extends State<GraphCanvas>
     super.dispose();
   }
 
+  bool get _isAmbientSwayActive =>
+      widget.enableAmbientMotion &&
+      !_reduceMotion &&
+      widget.controller.viewMode == GraphViewMode.network &&
+      _activePositions.length > 1;
+
   bool get _isCameraAnimating =>
       (_targetScale - _scale).abs() > 0.0008 ||
       (_targetTranslation - _translation).distance > 0.35;
 
   bool get _needsTick =>
       _isCameraAnimating ||
+      _isAmbientSwayActive ||
       (widget.controller.viewMode == GraphViewMode.network &&
           !_forceLayout.isSettled);
 
@@ -182,7 +220,11 @@ class _GraphCanvasState extends State<GraphCanvas>
     if (graphChanged) {
       _lastGraph = controller.graph;
       _forceLayout.syncGraph(controller.graph);
-      if (warmUp || controller.graph.nodeCount <= 120) {
+      if (widget.enableAmbientMotion && controller.graph.nodeCount <= 120) {
+        // Light warm-up so nodes separate cleanly, then bloom live on screen.
+        _forceLayout.settle(maxTicks: 28);
+        _forceLayout.reheat(0.55);
+      } else if (warmUp || controller.graph.nodeCount <= 120) {
         _forceLayout.settle(maxTicks: 120);
       }
       _hasInitializedCamera = false;
@@ -206,7 +248,7 @@ class _GraphCanvasState extends State<GraphCanvas>
           if (mounted) _fitToView(animate: _hasInitializedCamera);
         });
       }
-      if (!_isCameraAnimating) {
+      if (!_needsTick) {
         _stopTicker();
       }
     } else {
@@ -236,12 +278,15 @@ class _GraphCanvasState extends State<GraphCanvas>
       ..viewMode = controller.viewMode
       ..selectedNodeId = controller.selectedNodeId
       ..hoveredNodeId = _linkingTargetId ?? _hoveredNodeId
+      ..draggedNodeId = _draggedNodeId
       ..linkingSourceId = _linkingSourceId
       ..linkingCursorWorld = _linkingCursorWorld
       ..searchMatches = controller.searchMatchedNodeIds
       ..contextTaggedIds = controller.contextTaggedNodeIds
       ..isNodeLabelHidden = controller.isNodeLabelHidden
-      ..isEdgeLabelHidden = controller.isEdgeLabelHidden;
+      ..isEdgeLabelHidden = controller.isEdgeLabelHidden
+      ..ambientTime = _ambientTime
+      ..ambientMotionActive = _isAmbientSwayActive;
     _renderState.notifyPaint();
     if ((_zoomPercentNotifier.value - _scale).abs() > 0.005) {
       _zoomPercentNotifier.value = _scale;
@@ -267,6 +312,7 @@ class _GraphCanvasState extends State<GraphCanvas>
 
   void _startTicker() {
     if (!_ticker.isActive) {
+      _lastTickElapsed = Duration.zero;
       _ticker.start();
     }
   }
@@ -277,13 +323,23 @@ class _GraphCanvasState extends State<GraphCanvas>
     }
   }
 
-  void _onTick(Duration _) {
+  void _onTick(Duration elapsed) {
     var didChange = false;
+    final dtSec = _lastTickElapsed == Duration.zero
+        ? 0.016
+        : ((elapsed - _lastTickElapsed).inMicroseconds / 1e6)
+            .clamp(0.0, 0.05);
+    _lastTickElapsed = elapsed;
 
     if (widget.controller.viewMode == GraphViewMode.network &&
         !_forceLayout.isSettled) {
       _forceLayout.step();
       _activePositions = _forceLayout.snapshotPositions();
+      didChange = true;
+    }
+
+    if (_isAmbientSwayActive) {
+      _ambientTime += dtSec;
       didChange = true;
     }
 
@@ -805,11 +861,36 @@ class _GraphCanvasPainter extends CustomPainter {
     return _GraphCanvasState._nodeRadius(node);
   }
 
+  Map<String, Offset> _resolveVisualPositions(Map<String, Offset> base) {
+    if (!state.ambientMotionActive || base.isEmpty) return base;
+    final t = state.ambientTime;
+    final result = <String, Offset>{};
+    var idx = 0;
+    for (final entry in base.entries) {
+      final id = entry.key;
+      final isPinned = id == state.draggedNodeId ||
+          id == state.hoveredNodeId ||
+          id == state.selectedNodeId;
+      if (isPinned) {
+        result[id] = entry.value;
+      } else {
+        final phase = idx * 1.61803398875;
+        final dx = math.sin(t * 0.48 + phase) * 2.0 +
+            math.cos(t * 0.29 + phase * 1.7) * 0.7;
+        final dy = math.cos(t * 0.41 + phase * 1.3) * 2.0 +
+            math.sin(t * 0.25 + phase * 0.9) * 0.7;
+        result[id] = entry.value.translate(dx, dy);
+      }
+      idx++;
+    }
+    return result;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final graph = state.graph;
     final visibleEdges = state.visibleEdges;
-    final positions = state.positions;
+    final basePositions = state.positions;
     final scale = state.scale;
     final translation = state.translation;
     final viewMode = state.viewMode;
@@ -826,9 +907,11 @@ class _GraphCanvasPainter extends CustomPainter {
       Paint()..color = AppTokens.canvas,
     );
 
-    if (graph == null || positions.isEmpty) return;
+    if (graph == null || basePositions.isEmpty) return;
 
-    // World-space visible bounds with generous margin for labels and arrows.
+    final positions = _resolveVisualPositions(basePositions);
+
+    // World-space visible bounds with generous margin for labels.
     final margin = 180.0 / math.max(0.22, scale);
     final visibleWorld = Rect.fromLTRB(
       (-translation.dx) / scale - margin,
@@ -840,7 +923,7 @@ class _GraphCanvasPainter extends CustomPainter {
     canvas.save();
     canvas.transform(state.camera.storage);
 
-    // Context Lens semantic zone guides.
+    // Focus mode semantic zone guides.
     if (viewMode == GraphViewMode.lens && selectedNodeId != null) {
       _paintLensGuides(canvas);
     }
@@ -850,8 +933,8 @@ class _GraphCanvasPainter extends CustomPainter {
         ? const <String>{}
         : graph.neighborsOf(activeFocusId);
 
-    // Group edges by unordered node pair so parallel same-direction AND
-    // bidirectional edges fan out cleanly without overlapping arrows or labels.
+    // Group edges by unordered node pair so multiple connections between the
+    // same two notes fan out gently without overlapping.
     final edgeGroups = <String, List<GraphEdge>>{};
     for (final edge in visibleEdges) {
       final a = edge.sourceId;
@@ -871,11 +954,11 @@ class _GraphCanvasPainter extends CustomPainter {
         final centered = i - (count - 1) / 2.0;
         final edge = group[i];
         final sign = edge.sourceId.compareTo(edge.targetId) <= 0 ? 1.0 : -1.0;
-        curveOffsets[edge.id] = centered * 28.0 * sign;
+        curveOffsets[edge.id] = centered * 24.0 * sign;
       }
     }
 
-    // Paint directed edges.
+    // Paint clean unified solid edges (no arrowheads).
     for (final edge in visibleEdges) {
       final start = positions[edge.sourceId];
       final end = positions[edge.targetId];
@@ -907,7 +990,7 @@ class _GraphCanvasPainter extends CustomPainter {
       );
     }
 
-    // Direct canvas link drag preview arrow (REC dashed signal).
+    // Direct canvas link drag preview line (REC dashed signal while dragging).
     if (linkingSourceId != null && linkingCursorWorld != null) {
       final sourcePos = positions[linkingSourceId];
       final sourceNode = graph.nodes[linkingSourceId];
@@ -924,7 +1007,7 @@ class _GraphCanvasPainter extends CustomPainter {
           final previewPaint = Paint()
             ..color = AppTokens.signalRec
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.6;
+            ..strokeWidth = 1.5;
           _drawStyledSegment(
             canvas,
             p0,
@@ -932,7 +1015,6 @@ class _GraphCanvasPainter extends CustomPainter {
             EdgeStrokeStyle.dashed,
             previewPaint,
           );
-          _drawArrowhead(canvas, endPos, dir, AppTokens.signalRec, 8.0);
         }
       }
     }
@@ -1040,12 +1122,12 @@ class _GraphCanvasPainter extends CustomPainter {
   }) {
     final delta = end - start;
     final dist = delta.distance;
-    if (dist < sourceRadius + targetRadius + 8) return;
+    if (dist < sourceRadius + targetRadius + 4) return;
 
     final dir = delta / dist;
     final perp = Offset(-dir.dy, dir.dx);
-    final p0 = start + dir * (sourceRadius + 2.5);
-    final p2 = end - dir * (targetRadius + 5.5);
+    final p0 = start + dir * (sourceRadius + 2.0);
+    final p2 = end - dir * (targetRadius + 2.0);
     final mid = Offset((p0.dx + p2.dx) / 2, (p0.dy + p2.dy) / 2) +
         perp * curveOffset;
 
@@ -1057,38 +1139,28 @@ class _GraphCanvasPainter extends CustomPainter {
               ? AppTokens.signalRec
               : AppTokens.signalRec.withValues(alpha: 0.65));
     } else if (isHighlighted) {
-      baseColor = AppTokens.inkPrimary.withValues(alpha: 0.88);
+      baseColor = AppTokens.inkPrimary.withValues(alpha: 0.85);
     } else if (isDimmed) {
       baseColor = AppTokens.border.withValues(alpha: 0.22);
     } else {
-      baseColor = AppTokens.borderStrong.withValues(alpha: 0.62);
+      baseColor = AppTokens.borderStrong.withValues(alpha: 0.58);
     }
 
     final strokePaint = Paint()
       ..color = baseColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = isHighlighted ? 1.45 : 0.95;
+      ..strokeWidth = isHighlighted ? 1.4 : 0.95
+      ..strokeCap = StrokeCap.round;
 
+    // Single unified solid line — no dashes, no dots, no arrowheads.
     if (curveOffset == 0) {
-      _drawStyledSegment(canvas, p0, p2, edge.category.strokeStyle, strokePaint);
+      canvas.drawLine(p0, p2, strokePaint);
     } else {
       final path = Path()
         ..moveTo(p0.dx, p0.dy)
         ..quadraticBezierTo(mid.dx, mid.dy, p2.dx, p2.dy);
-      _drawStyledPath(canvas, path, edge.category.strokeStyle, strokePaint);
+      canvas.drawPath(path, strokePaint);
     }
-
-    // Directed arrowhead aligned with arrival tangent.
-    final tangent = p2 - mid;
-    final tangentDir =
-        tangent.distance > 0.001 ? tangent / tangent.distance : dir;
-    _drawArrowhead(
-      canvas,
-      p2,
-      tangentDir,
-      baseColor,
-      isHighlighted ? 7.0 : 5.2,
-    );
 
     // Keep ambient graph calm: show edge relation labels only on focused edges,
     // in Focus mode, when zoomed very close, or during link Study mode.
@@ -1199,27 +1271,6 @@ class _GraphCanvasPainter extends CustomPainter {
         distance = next + gapLength;
       }
     }
-  }
-
-  void _drawArrowhead(
-    Canvas canvas,
-    Offset tip,
-    Offset direction,
-    Color color,
-    double size,
-  ) {
-    final perp = Offset(-direction.dy, direction.dx);
-    final base = tip - direction * size;
-    final left = base + perp * (size * 0.46);
-    final right = base - perp * (size * 0.46);
-
-    final path = Path()
-      ..moveTo(tip.dx, tip.dy)
-      ..lineTo(left.dx, left.dy)
-      ..lineTo(right.dx, right.dy)
-      ..close();
-
-    canvas.drawPath(path, Paint()..color = color);
   }
 
   void _paintNode({

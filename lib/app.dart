@@ -11,6 +11,7 @@ class GraphinkApp extends StatefulWidget {
   const GraphinkApp({
     this.controller,
     this.locale,
+    this.enableAmbientMotion = true,
     super.key,
   });
 
@@ -18,6 +19,9 @@ class GraphinkApp extends StatefulWidget {
 
   /// Optional locale override (useful for tests).
   final Locale? locale;
+
+  /// Enables gentle Obsidian-style ambient node sway on the graph canvas.
+  final bool enableAmbientMotion;
 
   @override
   State<GraphinkApp> createState() => _GraphinkAppState();
@@ -65,6 +69,7 @@ class _GraphinkAppState extends State<GraphinkApp> {
           home: WorkspaceShell(
             controller: _controller,
             autoCheckUpdates: _ownsController,
+            enableAmbientMotion: widget.enableAmbientMotion,
           ),
         );
       },

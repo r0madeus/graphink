@@ -25,18 +25,10 @@ extension RelationCategoryMeta on RelationCategory {
   bool get isSignal =>
       this == RelationCategory.exception || this == RelationCategory.contrast;
 
-  EdgeStrokeStyle get strokeStyle => switch (this) {
-        RelationCategory.parent ||
-        RelationCategory.child ||
-        RelationCategory.basis =>
-          EdgeStrokeStyle.solid,
-        RelationCategory.exception ||
-        RelationCategory.contrast ||
-        RelationCategory.cause =>
-          EdgeStrokeStyle.dashed,
-        RelationCategory.custom || RelationCategory.untyped =>
-          EdgeStrokeStyle.dotted,
-      };
+  /// All graph connections render as a single clean solid line; semantic
+  /// distinction comes from hover labels and the subtle REC accent on
+  /// exception/contrast links.
+  EdgeStrokeStyle get strokeStyle => EdgeStrokeStyle.solid;
 }
 
 /// A node in the concept graph (either backed by a local `.md` note or a ghost

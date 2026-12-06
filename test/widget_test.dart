@@ -16,7 +16,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      GraphinkApp(controller: controller, locale: locale),
+      GraphinkApp(
+        controller: controller,
+        locale: locale,
+        enableAmbientMotion: false,
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -43,7 +47,9 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(GraphinkApp(controller: controller));
+      await tester.pumpWidget(
+        GraphinkApp(controller: controller, enableAmbientMotion: false),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Graphink'), findsOneWidget);
@@ -269,7 +275,11 @@ void main() {
       });
 
       await tester.pumpWidget(
-        GraphinkApp(controller: controller, locale: const Locale('en')),
+        GraphinkApp(
+          controller: controller,
+          locale: const Locale('en'),
+          enableAmbientMotion: false,
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -315,7 +325,11 @@ void main() {
       });
 
       await tester.pumpWidget(
-        GraphinkApp(controller: controller, locale: const Locale('en')),
+        GraphinkApp(
+          controller: controller,
+          locale: const Locale('en'),
+          enableAmbientMotion: false,
+        ),
       );
       await tester.pumpAndSettle();
 

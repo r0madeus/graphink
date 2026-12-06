@@ -40,12 +40,14 @@ class WorkspaceShell extends StatefulWidget {
     required this.controller,
     this.updater,
     this.autoCheckUpdates = false,
+    this.enableAmbientMotion = true,
     super.key,
   });
 
   final WorkspaceController controller;
   final AppUpdater? updater;
   final bool autoCheckUpdates;
+  final bool enableAmbientMotion;
 
   @override
   State<WorkspaceShell> createState() => _WorkspaceShellState();
@@ -464,7 +466,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       );
     }
 
-    return GraphCanvas(controller: controller);
+    return GraphCanvas(
+      controller: controller,
+      enableAmbientMotion: widget.enableAmbientMotion,
+    );
   }
 
   Widget _buildTopLeftPill(
