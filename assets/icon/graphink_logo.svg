@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512">
+  <rect width="108" height="108" rx="18" fill="#09090B"/>
+  <!-- Symmetrical nib-graph geometry -->
+  <path d="M54 25 L36 55 L44 74 L44 82 L64 82 L64 74 L72 55 Z"
+        fill="none" stroke="#FAFAFA" stroke-width="3.2" stroke-linejoin="miter" stroke-linecap="round"/>
+  <path d="M36 55 L54 71 L72 55"
+        fill="none" stroke="#FAFAFA" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <line x1="54" y1="25" x2="54" y2="52"
+        stroke="#FAFAFA" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Outer graph vertices -->
+  <circle cx="54" cy="25" r="4.6" fill="#FAFAFA"/>
+  <circle cx="36" cy="55" r="4.6" fill="#FAFAFA"/>
+  <circle cx="72" cy="55" r="4.6" fill="#FAFAFA"/>
+  <circle cx="54" cy="71" r="4.6" fill="#FAFAFA"/>
+  <!-- Central REC ink breather node -->
+  <circle cx="54" cy="52" r="4.8" fill="#E5484D"/>
+</svg>

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon/graphink_logo.svg" alt="Graphink logo" width="96" height="96" />
+</p>
+
 # Graphink
 
 A cross-platform, local-first concept graph lens for Markdown vaults built with pure **Flutter + Dart**.
