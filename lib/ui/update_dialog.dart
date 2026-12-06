@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../update/app_updater.dart';
@@ -89,6 +90,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final check = _checkResult;
     final release = check?.release;
 
@@ -115,11 +117,11 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   ),
                   const SizedBox(width: AppTokens.space2),
                   Text(
-                    'APP UPDATES',
-                    style: AppTheme.mono(
-                      size: AppTokens.textKicker,
-                      color: AppTokens.inkSecondary,
-                      letterSpacing: 0.8,
+                    l10n.updatesTitle,
+                    style: AppTheme.ui(
+                      size: AppTokens.textBody,
+                      weight: FontWeight.w600,
+                      color: AppTokens.inkPrimary,
                     ),
                   ),
                   const Spacer(),
@@ -146,11 +148,13 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       ),
                     ),
                     const SizedBox(width: AppTokens.space3),
-                    Text(
-                      'Checking GitHub Releases…',
-                      style: AppTheme.ui(
-                        size: AppTokens.textBody,
-                        color: AppTokens.inkSecondary,
+                    Expanded(
+                      child: Text(
+                        l10n.checkingUpdates,
+                        style: AppTheme.ui(
+                          size: AppTokens.textBody,
+                          color: AppTokens.inkSecondary,
+                        ),
                       ),
                     ),
                   ],
@@ -165,7 +169,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   ),
                   child: Text(
                     _error!,
-                    style: AppTheme.mono(
+                    style: AppTheme.ui(
                       size: AppTokens.textKicker,
                       color: AppTokens.signalRec,
                     ),
@@ -173,7 +177,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 )
               else if (check != null && check.hasUpdate && release != null) ...[
                 Text(
-                  'Graphink ${release.tagName} available',
+                  l10n.updateVersionAvailable(release.tagName),
                   style: AppTheme.heading(size: AppTokens.textSection),
                 ),
                 const SizedBox(height: AppTokens.space1),
@@ -219,8 +223,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   ),
                   const SizedBox(height: AppTokens.space1),
                   Text(
-                    'DOWNLOADING · ${(_downloadProgress * 100).round()}%',
-                    style: AppTheme.mono(
+                    l10n.downloadingProgress((_downloadProgress * 100).round()),
+                    style: AppTheme.ui(
                       size: AppTokens.textKicker,
                       color: AppTokens.inkSecondary,
                     ),
@@ -238,11 +242,11 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       Expanded(
                         child: Text(
                           _downloadResult!.checksumVerified
-                              ? 'SHA-256 VERIFIED · READY TO INSTALL'
-                              : 'DOWNLOADED · READY TO INSTALL',
+                              ? l10n.updateVerifiedReady
+                              : l10n.updateDownloadedReady,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTheme.mono(
+                          style: AppTheme.ui(
                             size: AppTokens.textKicker,
                             color: AppTokens.statusOk,
                           ),
@@ -253,7 +257,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 ],
               ] else
                 Text(
-                  'You are on the latest version.',
+                  l10n.upToDate,
                   style: AppTheme.ui(
                     size: AppTokens.textBody,
                     color: AppTokens.inkSecondary,
@@ -267,7 +271,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                     onPressed: _isDownloading
                         ? null
                         : () => Navigator.of(context).pop(),
-                    child: const Text('Close'),
+                    child: Text(l10n.close),
                   ),
                   if (!_isChecking &&
                       !_isDownloading &&
@@ -280,15 +284,15 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       icon: const Icon(LucideIcons.download, size: 14),
                       label: Text(
                         _downloadResult != null
-                            ? 'Open Installer'
-                            : 'Download & Verify',
+                            ? l10n.openInstaller
+                            : l10n.downloadUpdate,
                       ),
                     ),
                   ] else if (!_isChecking && !_isDownloading) ...[
                     const SizedBox(width: AppTokens.space2),
                     OutlinedButton(
                       onPressed: _runCheck,
-                      child: const Text('Check again'),
+                      child: Text(l10n.checkAgain),
                     ),
                   ],
                 ],

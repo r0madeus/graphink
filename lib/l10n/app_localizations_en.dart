@@ -279,4 +279,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickRelationButton => 'type:: [[ ]]';
+
+  @override
+  String get updatesTitle => 'Updates';
+
+  @override
+  String get checkingUpdates => 'Checking for updates…';
+
+  @override
+  String updateVersionAvailable(String tag) {
+    return 'Graphink $tag is available';
+  }
+
+  @override
+  String downloadingProgress(int percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String get updateVerifiedReady => 'Verified · Ready to install';
+
+  @override
+  String get updateDownloadedReady => 'Downloaded · Ready to install';
+
+  @override
+  String get upToDate => 'You are on the latest version.';
+
+  @override
+  String get openInstaller => 'Open installer';
+
+  @override
+  String get downloadUpdate => 'Download update';
+
+  @override
+  String get checkAgain => 'Check again';
 }

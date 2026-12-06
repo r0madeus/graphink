@@ -281,4 +281,38 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get quickRelationButton => 'tür:: [[ ]]';
+
+  @override
+  String get updatesTitle => 'Güncellemeler';
+
+  @override
+  String get checkingUpdates => 'Güncellemeler kontrol ediliyor…';
+
+  @override
+  String updateVersionAvailable(String tag) {
+    return 'Graphink $tag sürümü hazır';
+  }
+
+  @override
+  String downloadingProgress(int percent) {
+    return 'İndiriliyor… %$percent';
+  }
+
+  @override
+  String get updateVerifiedReady => 'Doğrulandı · Kuruluma hazır';
+
+  @override
+  String get updateDownloadedReady => 'İndirildi · Kuruluma hazır';
+
+  @override
+  String get upToDate => 'En güncel sürümü kullanıyorsun.';
+
+  @override
+  String get openInstaller => 'Kurulumu aç';
+
+  @override
+  String get downloadUpdate => 'Güncellemeyi indir';
+
+  @override
+  String get checkAgain => 'Tekrar kontrol et';
 }

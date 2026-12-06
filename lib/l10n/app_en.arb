@@ -107,5 +107,25 @@
   "removeLinkTooltip": "Remove link",
   "changeLinkTypeTooltip": "Change link type",
   "quickLinkButton": "[[Link]]",
-  "quickRelationButton": "type:: [[ ]]"
+  "quickRelationButton": "type:: [[ ]]",
+  "updatesTitle": "Updates",
+  "checkingUpdates": "Checking for updates…",
+  "updateVersionAvailable": "Graphink {tag} is available",
+  "@updateVersionAvailable": {
+    "placeholders": {
+      "tag": { "type": "String" }
+    }
+  },
+  "downloadingProgress": "Downloading… {percent}%",
+  "@downloadingProgress": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "updateVerifiedReady": "Verified · Ready to install",
+  "updateDownloadedReady": "Downloaded · Ready to install",
+  "upToDate": "You are on the latest version.",
+  "openInstaller": "Open installer",
+  "downloadUpdate": "Download update",
+  "checkAgain": "Check again"
 }

@@ -619,6 +619,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'type:: [[ ]]'**
   String get quickRelationButton;
+
+  /// No description provided for @updatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get updatesTitle;
+
+  /// No description provided for @checkingUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get checkingUpdates;
+
+  /// No description provided for @updateVersionAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphink {tag} is available'**
+  String updateVersionAvailable(String tag);
+
+  /// No description provided for @downloadingProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}%'**
+  String downloadingProgress(int percent);
+
+  /// No description provided for @updateVerifiedReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified · Ready to install'**
+  String get updateVerifiedReady;
+
+  /// No description provided for @updateDownloadedReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded · Ready to install'**
+  String get updateDownloadedReady;
+
+  /// No description provided for @upToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on the latest version.'**
+  String get upToDate;
+
+  /// No description provided for @openInstaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Open installer'**
+  String get openInstaller;
+
+  /// No description provided for @downloadUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Download update'**
+  String get downloadUpdate;
+
+  /// No description provided for @checkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get checkAgain;
 }
 
 class _AppLocalizationsDelegate

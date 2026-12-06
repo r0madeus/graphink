@@ -107,5 +107,25 @@
   "removeLinkTooltip": "Bağlantıyı kaldır",
   "changeLinkTypeTooltip": "Bağlantı türünü değiştir",
   "quickLinkButton": "[[Bağ]]",
-  "quickRelationButton": "tür:: [[ ]]"
+  "quickRelationButton": "tür:: [[ ]]",
+  "updatesTitle": "Güncellemeler",
+  "checkingUpdates": "Güncellemeler kontrol ediliyor…",
+  "updateVersionAvailable": "Graphink {tag} sürümü hazır",
+  "@updateVersionAvailable": {
+    "placeholders": {
+      "tag": { "type": "String" }
+    }
+  },
+  "downloadingProgress": "İndiriliyor… %{percent}",
+  "@downloadingProgress": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "updateVerifiedReady": "Doğrulandı · Kuruluma hazır",
+  "updateDownloadedReady": "İndirildi · Kuruluma hazır",
+  "upToDate": "En güncel sürümü kullanıyorsun.",
+  "openInstaller": "Kurulumu aç",
+  "downloadUpdate": "Güncellemeyi indir",
+  "checkAgain": "Tekrar kontrol et"
 }
