@@ -1,29 +1,105 @@
-name: CI
+name: Flutter CI
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  analyze-and-test:
+  flutter-checks:
+    name: Flutter Checks (analyze + test)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Install dependencies
+      - name: flutter pub get
         run: flutter pub get
 
-      - name: Run static analysis
+      - name: flutter analyze
         run: flutter analyze --no-fatal-infos
 
-      - name: Run unit and widget tests
+      - name: flutter test
         run: flutter test
+
+  # Heavy platform release builds run on PRs and manual dispatch only; tag
+  # releases already compile Windows, Linux, and Android in release.yml.
+  flutter-windows:
+    name: Flutter Windows (release build)
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: flutter build windows
+        run: flutter build windows --release
+
+  flutter-linux:
+    name: Flutter Linux (release build)
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: flutter build linux
+        run: flutter build linux --release
+
+  flutter-android:
+    name: Flutter Android (APK arm64)
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: flutter build apk
+        run: |
+          if ! flutter build apk --release --target-platform android-arm64; then
+            echo "::warning::flutter build apk failed; retrying once for transient Maven/Gradle errors..."
+            flutter build apk --release --target-platform android-arm64
+          fi

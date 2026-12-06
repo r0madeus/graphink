@@ -6,9 +6,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import '../update/app_updater.dart';
 import '../vault/mobile_vault_storage.dart';
 import 'graph_canvas.dart';
 import 'note_drawer.dart';
+import 'update_dialog.dart';
 
 /// Responsive form-factor tier for Graphink's workspace shell.
 enum _LayoutTier {
@@ -22,10 +24,14 @@ enum _LayoutTier {
 class WorkspaceShell extends StatefulWidget {
   const WorkspaceShell({
     required this.controller,
+    this.updater,
+    this.autoCheckUpdates = false,
     super.key,
   });
 
   final WorkspaceController controller;
+  final AppUpdater? updater;
+  final bool autoCheckUpdates;
 
   @override
   State<WorkspaceShell> createState() => _WorkspaceShellState();
@@ -35,14 +41,52 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
 
+  late final AppUpdater _updater;
+  late final bool _ownsUpdater;
+  UpdateCheckResult? _availableUpdate;
+
   bool _mobileSearchOpen = false;
   bool _appliedInitialPhoneDrawerState = false;
   bool _isDrawerExpanded = false;
 
   @override
+  void initState() {
+    super.initState();
+    _ownsUpdater = widget.updater == null;
+    _updater = widget.updater ?? AppUpdater();
+    if (widget.autoCheckUpdates) {
+      _silentUpdateCheck();
+    }
+  }
+
+  Future<void> _silentUpdateCheck() async {
+    try {
+      final result = await _updater.checkForUpdates();
+      if (mounted && result.hasUpdate) {
+        setState(() => _availableUpdate = result);
+      }
+    } catch (_) {
+      // Background update checks fail silently when offline.
+    }
+  }
+
+  Future<void> _openUpdateDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => UpdateDialog(
+        updater: _updater,
+        initialCheck: _availableUpdate,
+      ),
+    );
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     _searchFocusNode.dispose();
+    if (_ownsUpdater) {
+      _updater.dispose();
+    }
     super.dispose();
   }
 
@@ -284,6 +328,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             onPressed: () {
               setState(() => _mobileSearchOpen = true);
             },
+          ),
+          const SizedBox(width: AppTokens.space1),
+          _MobileIconButton(
+            icon: LucideIcons.download,
+            tooltip: _availableUpdate?.hasUpdate == true
+                ? 'Update available (${_availableUpdate!.release!.tagName})'
+                : 'Check for updates',
+            isHighlighted: _availableUpdate?.hasUpdate == true,
+            onPressed: _openUpdateDialog,
           ),
           const SizedBox(width: AppTokens.space1),
           _MobileIconButton(
@@ -882,6 +935,45 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             style: AppTheme.mono(
               size: AppTokens.textKicker,
               color: AppTokens.inkMuted,
+            ),
+          ),
+          const SizedBox(width: AppTokens.space3),
+          InkWell(
+            onTap: _openUpdateDialog,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_availableUpdate?.hasUpdate == true) ...[
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: AppTokens.signalRec,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                ],
+                Icon(
+                  LucideIcons.download,
+                  size: 11,
+                  color: _availableUpdate?.hasUpdate == true
+                      ? AppTokens.signalRec
+                      : AppTokens.inkMuted,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  _availableUpdate?.hasUpdate == true
+                      ? 'UPDATE ${_availableUpdate!.release!.tagName.toUpperCase()}'
+                      : 'UPDATES',
+                  style: AppTheme.mono(
+                    size: AppTokens.textKicker,
+                    color: _availableUpdate?.hasUpdate == true
+                        ? AppTokens.signalRec
+                        : AppTokens.inkMuted,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

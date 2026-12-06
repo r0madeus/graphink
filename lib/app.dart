@@ -45,7 +45,10 @@ class _GraphinkAppState extends State<GraphinkApp> {
       title: 'Graphink',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark(),
-      home: WorkspaceShell(controller: _controller),
+      home: WorkspaceShell(
+        controller: _controller,
+        autoCheckUpdates: _ownsController,
+      ),
     );
   }
 }
