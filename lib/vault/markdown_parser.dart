@@ -45,11 +45,42 @@ class MarkdownNoteParser {
     r'(?<!!)\[\[([^\r\n\]]+)\]\]',
   );
 
+  /// Matches standard Markdown links (`[Label](path/to/Note.md)`) while
+  /// excluding image embeds (`![alt](img.png)`).
+  static final RegExp _markdownLinkPattern = RegExp(
+    r'(?<!!)\[([^\]\r\n]+)\]\(([^)\r\n]+)\)',
+  );
+
   /// Matches inline hashtags (excluding headings and numeric fragments).
   static final RegExp _inlineTagPattern = RegExp(
     r'(?:^|[\s(])#([\p{L}][\p{L}\p{N}_/-]*)',
     unicode: true,
   );
+
+  static const Set<String> _reservedFrontmatterKeys = <String>{
+    'title',
+    'aliases',
+    'alias',
+    'tags',
+    'tag',
+    'relations',
+    'iliskiler',
+    'created',
+    'updated',
+    'date',
+    'modified',
+    'cssclasses',
+    'cssclass',
+    'publish',
+    'draft',
+    'visibility',
+    'type',
+    'status',
+    'id',
+    'description',
+    'author',
+    'url',
+  };
 
   /// Splits [rawContent] into its raw YAML frontmatter header (including
   /// delimiters and trailing newline, or empty string if absent) and the clean
@@ -107,9 +138,13 @@ class MarkdownNoteParser {
 
     final relations = <RawRelation>[];
 
-    // 1. Frontmatter typed relations (`relations:` or `iliskiler:`).
+    // 1a. Legacy/nested frontmatter typed relations (`relations:` or `iliskiler:`).
     _extractFrontmatterRelations(frontmatter['relations'], relations);
     _extractFrontmatterRelations(frontmatter['iliskiler'], relations);
+
+    // 1b. Obsidian-native top-level Properties containing `[[wikilinks]]`,
+    //     e.g. `basis: ["[[Constitution]]"]` or `exception: "[[Statute]]"`.
+    _extractTopLevelPropertyRelations(frontmatter, relations);
 
     // 2. Mask code blocks and inline code so code samples never emit edges.
     final maskedBody = _maskCode(body);
@@ -165,7 +200,7 @@ class MarkdownNoteParser {
       }
     }
 
-    // 5. Remaining plain Obsidian wikilinks: `[[Target]]`, `[[Target|Alias]]`, `[[Target#Heading]]`
+    // 5a. Remaining plain Obsidian wikilinks: `[[Target]]`, `[[Target|Alias]]`, `[[Target#Heading]]`
     for (final linkMatch in _wikilinkPattern.allMatches(maskedBody)) {
       if (_isWithinConsumed(linkMatch.start, linkMatch.end, consumedSpans)) {
         continue;
@@ -174,6 +209,23 @@ class MarkdownNoteParser {
         linkMatch.group(1) ?? '',
         type: null,
         origin: RelationOrigin.wikilink,
+      );
+      if (parsed != null) {
+        relations.add(parsed);
+        consumedSpans.add((linkMatch.start, linkMatch.end));
+      }
+    }
+
+    // 5b. Standard Markdown relative `.md` links: `[Label](path/to/Note.md#Heading)`
+    final noteDir = p.posix.dirname(posixRelative);
+    for (final mdMatch in _markdownLinkPattern.allMatches(maskedBody)) {
+      if (_isWithinConsumed(mdMatch.start, mdMatch.end, consumedSpans)) {
+        continue;
+      }
+      final parsed = _parseMarkdownLink(
+        label: mdMatch.group(1) ?? '',
+        rawHref: mdMatch.group(2) ?? '',
+        noteDir: noteDir,
       );
       if (parsed != null) {
         relations.add(parsed);
@@ -287,6 +339,127 @@ class MarkdownNoteParser {
           output.add(parsed);
         }
       }
+    }
+  }
+
+  /// Extracts typed relations declared as Obsidian-native top-level YAML
+  /// Properties whose values contain `[[wikilinks]]`, e.g.:
+  /// ```yaml
+  /// basis:
+  ///   - "[[Constitution]]"
+  /// exception: "[[Emergency Decree]]"
+  /// ```
+  static void _extractTopLevelPropertyRelations(
+    Map<String, Object?> frontmatter,
+    List<RawRelation> output,
+  ) {
+    for (final entry in frontmatter.entries) {
+      final type = entry.key.trim();
+      if (type.isEmpty) continue;
+      if (_reservedFrontmatterKeys.contains(type.toLowerCase())) continue;
+
+      final values = _extractStringList(entry.value);
+      for (final raw in values) {
+        final linkMatches = _wikilinkPattern.allMatches(raw).toList();
+        if (linkMatches.isEmpty) continue;
+
+        final trailingNote = _extractTrailingNote(
+          raw.substring(linkMatches.last.end),
+        );
+        for (final linkMatch in linkMatches) {
+          final parsed = _parseWikilinkInner(
+            linkMatch.group(1) ?? '',
+            type: type,
+            note: trailingNote,
+            origin: RelationOrigin.frontmatter,
+          );
+          if (parsed != null) {
+            output.add(parsed);
+          }
+        }
+      }
+    }
+  }
+
+  /// Parses a standard relative Markdown link `[Label](path/to/Note.md#Heading)`
+  /// into an untyped [RawRelation], ignoring external URLs and non-Markdown assets.
+  static RawRelation? _parseMarkdownLink({
+    required String label,
+    required String rawHref,
+    required String noteDir,
+  }) {
+    var href = rawHref.trim();
+    if (href.isEmpty) return null;
+
+    // Unwrap `<path with spaces.md>` syntax.
+    if (href.startsWith('<')) {
+      final close = href.indexOf('>');
+      if (close > 1) {
+        href = href.substring(1, close).trim();
+      }
+    } else {
+      // Strip optional Markdown link title: `Note.md "Tooltip"`
+      final titleMatch = RegExp(r'''^(\S+)\s+["']''').firstMatch(href);
+      if (titleMatch != null) {
+        href = titleMatch.group(1)!;
+      }
+    }
+
+    // Ignore external schemes and pure intra-note anchors.
+    final lowerHref = href.toLowerCase();
+    if (lowerHref.startsWith('#') ||
+        lowerHref.startsWith('http://') ||
+        lowerHref.startsWith('https://') ||
+        lowerHref.startsWith('mailto:') ||
+        lowerHref.startsWith('file://') ||
+        lowerHref.startsWith('obsidian://') ||
+        lowerHref.startsWith('tel:')) {
+      return null;
+    }
+
+    String? heading;
+    final hashIndex = href.indexOf('#');
+    if (hashIndex != -1) {
+      final rawHeading = href.substring(hashIndex + 1).trim();
+      href = href.substring(0, hashIndex).trim();
+      if (rawHeading.isNotEmpty) {
+        heading = _safeDecodeUriComponent(rawHeading);
+      }
+    }
+
+    if (!href.toLowerCase().endsWith('.md')) return null;
+
+    final decodedPath = _safeDecodeUriComponent(href).replaceAll('\\', '/');
+    var resolved = decodedPath;
+    if (resolved.startsWith('./') || resolved.startsWith('../')) {
+      final base = (noteDir.isEmpty || noteDir == '.') ? '' : noteDir;
+      resolved = base.isEmpty
+          ? p.posix.normalize(resolved)
+          : p.posix.normalize(p.posix.join(base, resolved));
+    }
+    while (resolved.startsWith('/')) {
+      resolved = resolved.substring(1);
+    }
+    if (resolved.toLowerCase().endsWith('.md')) {
+      resolved = resolved.substring(0, resolved.length - 3);
+    }
+    if (resolved.isEmpty || resolved.startsWith('..')) return null;
+
+    final cleanLabel = label.trim();
+    return RawRelation(
+      target: resolved,
+      type: null,
+      alias: cleanLabel.isEmpty ? null : cleanLabel,
+      heading: heading,
+      origin: RelationOrigin.wikilink,
+    );
+  }
+
+  static String _safeDecodeUriComponent(String value) {
+    try {
+      return Uri.decodeComponent(value);
+    } catch (_) {
+      return value;
     }
   }
 

@@ -127,5 +127,17 @@
   "upToDate": "You are on the latest version.",
   "openInstaller": "Open installer",
   "downloadUpdate": "Download update",
-  "checkAgain": "Check again"
+  "checkAgain": "Check again",
+  "recentFolders": "Recent folders",
+  "foldersSection": "Folders",
+  "vaultRootFolder": "Vault root",
+  "folderFieldLabel": "Folder",
+  "hideFolderTooltip": "Hide folder from graph",
+  "showFolderTooltip": "Show folder in graph",
+  "folderScopeBadge": "Folder · {folder}",
+  "@folderScopeBadge": {
+    "placeholders": {
+      "folder": { "type": "String" }
+    }
+  }
 }

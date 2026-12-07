@@ -102,6 +102,15 @@ class NoteDocument {
   final Map<String, Object?> frontmatter;
 
   bool get isInMemory => absolutePath.isEmpty;
+
+  /// POSIX-style parent folder relative to the vault root, or empty string for
+  /// notes at the vault root.
+  String get folder {
+    final normalized = relativePath.replaceAll('\\', '/');
+    final slash = normalized.lastIndexOf('/');
+    if (slash <= 0) return '';
+    return normalized.substring(0, slash);
+  }
 }
 
 /// Complete snapshot of a scanned vault folder.
@@ -119,4 +128,21 @@ class VaultSnapshot {
   final List<NoteDocument> notes;
   final DateTime scannedAt;
   final bool isSample;
+
+  /// Sorted unique folder prefixes present in this vault (including parent
+  /// directories for nested paths).
+  List<String> get folders {
+    final set = <String>{};
+    for (final note in notes) {
+      final f = note.folder;
+      if (f.isEmpty) continue;
+      final parts = f.split('/');
+      var acc = '';
+      for (final part in parts) {
+        acc = acc.isEmpty ? part : '$acc/$part';
+        set.add(acc);
+      }
+    }
+    return set.toList(growable: false)..sort();
+  }
 }

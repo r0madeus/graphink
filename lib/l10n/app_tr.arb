@@ -127,5 +127,17 @@
   "upToDate": "En güncel sürümü kullanıyorsun.",
   "openInstaller": "Kurulumu aç",
   "downloadUpdate": "Güncellemeyi indir",
-  "checkAgain": "Tekrar kontrol et"
+  "checkAgain": "Tekrar kontrol et",
+  "recentFolders": "Son klasörler",
+  "foldersSection": "Klasörler",
+  "vaultRootFolder": "Kasa kökü",
+  "folderFieldLabel": "Klasör",
+  "hideFolderTooltip": "Klasörü graftan gizle",
+  "showFolderTooltip": "Klasörü grafta göster",
+  "folderScopeBadge": "Klasör · {folder}",
+  "@folderScopeBadge": {
+    "placeholders": {
+      "folder": { "type": "String" }
+    }
+  }
 }

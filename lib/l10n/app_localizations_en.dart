@@ -313,4 +313,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkAgain => 'Check again';
+
+  @override
+  String get recentFolders => 'Recent folders';
+
+  @override
+  String get foldersSection => 'Folders';
+
+  @override
+  String get vaultRootFolder => 'Vault root';
+
+  @override
+  String get folderFieldLabel => 'Folder';
+
+  @override
+  String get hideFolderTooltip => 'Hide folder from graph';
+
+  @override
+  String get showFolderTooltip => 'Show folder in graph';
+
+  @override
+  String folderScopeBadge(String folder) {
+    return 'Folder · $folder';
+  }
 }

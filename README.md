@@ -8,8 +8,9 @@ A cross-platform, local-first concept graph lens for Markdown vaults built with 
 
 ## Core Principles
 
-- **Obsidian-compatible Markdown source of truth:** Open any local folder of `.md` notes with zero lock-in. Plain `[[Note]]`, `[[Note|Alias]]`, and `[[Note#Heading]]` wikilinks work out of the box, `.obsidian/` is skipped, and `aliases` resolve automatically.
-- **Typed, directed relations:** Express semantic relationships without breaking Obsidian links using YAML frontmatter (`relations:` / `iliskiler:`) or Dataview-compatible inline fields (`exception:: [[Concept]]`, `basis:: [[Concept]]`).
+- **Obsidian-compatible Markdown source of truth:** Open any local folder of `.md` notes with zero lock-in. Standard `[[Note]]`, `[[Note|Alias]]`, `[[Note#Heading]]` wikilinks and relative `[Label](Note.md)` Markdown links work out of the box, `.obsidian/` and `.obsidian/app.json` (`userIgnoreFilters`) are respected, `aliases` resolve automatically, and external edits sync incrementally without resetting your view.
+- **Typed, directed relations:** Express semantic relationships natively using Obsidian top-level YAML Properties (`basis: ["[[Constitution]]"]`), nested `relations:`/`iliskiler:`, or Dataview-compatible inline fields (`exception:: [[Concept]] — condition`). Links resolve to file stems so Obsidian never sees broken links.
+- **Folder & tag slicing:** Scope the graph to any subfolder, hide noisy directories (`Templates/`, `Archive/`) per vault, slice by hierarchical `#parent/child` tags, and switch quickly between recent vaults.
 - **Two focused views:**
   - **Network:** Force-directed overview with relation-type filters and zero idle CPU once settled.
   - **Context Lens:** Deterministic layered focus mode placing upper concepts above, sub-concepts below, basis/cause on the left, and exceptions/contrasts on the right.

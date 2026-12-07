@@ -679,6 +679,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check again'**
   String get checkAgain;
+
+  /// No description provided for @recentFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent folders'**
+  String get recentFolders;
+
+  /// No description provided for @foldersSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get foldersSection;
+
+  /// No description provided for @vaultRootFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault root'**
+  String get vaultRootFolder;
+
+  /// No description provided for @folderFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get folderFieldLabel;
+
+  /// No description provided for @hideFolderTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide folder from graph'**
+  String get hideFolderTooltip;
+
+  /// No description provided for @showFolderTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show folder in graph'**
+  String get showFolderTooltip;
+
+  /// No description provided for @folderScopeBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder · {folder}'**
+  String folderScopeBadge(String folder);
 }
 
 class _AppLocalizationsDelegate

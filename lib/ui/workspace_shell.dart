@@ -2,6 +2,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:path/path.dart' as p;
 
 import '../l10n/app_localizations.dart';
 import '../l10n/relation_labels.dart';
@@ -29,6 +30,11 @@ enum _VaultMenuAction {
   languageTurkish,
   languageEnglish,
   checkUpdates,
+}
+
+class _OpenRecentVault {
+  const _OpenRecentVault(this.path);
+  final String path;
 }
 
 /// Calm, full-bleed Obsidian-inspired workspace shell in Monochrome + REC.
@@ -133,13 +139,20 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   }
 
   Future<void> _showNewNoteDialog() async {
-    final created = await showDialog<String>(
+    final controller = widget.controller;
+    final result = await showDialog<(String, String)>(
       context: context,
-      builder: (_) => const _NewNoteDialog(),
+      builder: (_) => _NewNoteDialog(
+        availableFolders: controller.availableFolders,
+        initialFolder: controller.defaultNewNoteFolder,
+      ),
     );
 
-    if (created != null && created.trim().isNotEmpty) {
-      await widget.controller.createNote(title: created);
+    if (result != null && result.$1.trim().isNotEmpty) {
+      await controller.createNote(
+        title: result.$1,
+        folder: result.$2,
+      );
     }
   }
 
@@ -157,7 +170,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         controller.isLinkMode ||
         controller.activeRelationTypes.isNotEmpty ||
         !controller.showUntypedLinks ||
-        controller.activeTag != null;
+        controller.activeTag != null ||
+        controller.activeFolder != null ||
+        controller.excludedFolders.isNotEmpty;
   }
 
   @override
@@ -491,7 +506,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PopupMenuButton<_VaultMenuAction>(
+          PopupMenuButton<Object>(
             tooltip: l10n.menuTooltip,
             offset: const Offset(0, 42),
             color: AppTokens.overlay,
@@ -500,6 +515,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               side: const BorderSide(color: AppTokens.borderStrong, width: 1),
             ),
             onSelected: (action) {
+              if (action is _OpenRecentVault) {
+                controller.openVaultDirectory(action.path);
+                return;
+              }
               switch (action) {
                 case _VaultMenuAction.openVault:
                   _pickVaultFolder();
@@ -517,136 +536,183 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   _openUpdateDialog();
               }
             },
-            itemBuilder: (context) => [
-              PopupMenuItem<_VaultMenuAction>(
-                enabled: false,
-                height: 30,
-                child: Text(
-                  controller.snapshot.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.ui(
-                    size: AppTokens.textKicker,
-                    weight: FontWeight.w500,
-                    color: AppTokens.inkMuted,
+            itemBuilder: (context) {
+              final recentPaths = controller.recentVaultPaths
+                  .where((rp) => rp != controller.snapshot.rootPath)
+                  .toList(growable: false);
+              return <PopupMenuEntry<Object>>[
+                PopupMenuItem<Object>(
+                  enabled: false,
+                  height: 30,
+                  child: Text(
+                    controller.snapshot.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w500,
+                      color: AppTokens.inkMuted,
+                    ),
                   ),
                 ),
-              ),
-              const PopupMenuDivider(height: 1),
-              PopupMenuItem<_VaultMenuAction>(
-                value: _VaultMenuAction.openVault,
-                height: 36,
-                child: Row(
-                  children: [
-                    const Icon(
-                      LucideIcons.folderOpen,
-                      size: 14,
-                      color: AppTokens.inkPrimary,
-                    ),
-                    const SizedBox(width: AppTokens.space2),
-                    Text(
-                      l10n.openFolder,
-                      style: AppTheme.ui(size: AppTokens.textMeta),
-                    ),
-                  ],
-                ),
-              ),
-              if (!controller.snapshot.isSample) ...[
-                PopupMenuItem<_VaultMenuAction>(
-                  value: _VaultMenuAction.reloadVault,
+                const PopupMenuDivider(height: 1),
+                PopupMenuItem<Object>(
+                  value: _VaultMenuAction.openVault,
                   height: 36,
                   child: Row(
                     children: [
                       const Icon(
-                        LucideIcons.refreshCw,
+                        LucideIcons.folderOpen,
                         size: 14,
-                        color: AppTokens.inkSecondary,
+                        color: AppTokens.inkPrimary,
                       ),
                       const SizedBox(width: AppTokens.space2),
                       Text(
-                        l10n.reloadFolder,
+                        l10n.openFolder,
                         style: AppTheme.ui(size: AppTokens.textMeta),
                       ),
                     ],
                   ),
                 ),
-                PopupMenuItem<_VaultMenuAction>(
-                  value: _VaultMenuAction.loadDemo,
-                  height: 36,
-                  child: Row(
-                    children: [
-                      const Icon(
-                        LucideIcons.bookOpen,
-                        size: 14,
-                        color: AppTokens.inkSecondary,
-                      ),
-                      const SizedBox(width: AppTokens.space2),
-                      Text(
-                        l10n.loadDemoNotes,
-                        style: AppTheme.ui(size: AppTokens.textMeta),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const PopupMenuDivider(height: 1),
-              PopupMenuItem<_VaultMenuAction>(
-                enabled: false,
-                height: 26,
-                child: Text(
-                  l10n.language,
-                  style: AppTheme.ui(
-                    size: AppTokens.textKicker,
-                    color: AppTokens.inkMuted,
-                  ),
-                ),
-              ),
-              _buildLanguageMenuItem(
-                value: _VaultMenuAction.languageSystem,
-                label: l10n.languageSystem,
-                selected: currentLocaleCode == null,
-              ),
-              _buildLanguageMenuItem(
-                value: _VaultMenuAction.languageTurkish,
-                label: l10n.languageTurkish,
-                selected: currentLocaleCode == 'tr',
-              ),
-              _buildLanguageMenuItem(
-                value: _VaultMenuAction.languageEnglish,
-                label: l10n.languageEnglish,
-                selected: currentLocaleCode == 'en',
-              ),
-              const PopupMenuDivider(height: 1),
-              PopupMenuItem<_VaultMenuAction>(
-                value: _VaultMenuAction.checkUpdates,
-                height: 36,
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.download,
-                      size: 14,
-                      color: hasUpdate
-                          ? AppTokens.signalRec
-                          : AppTokens.inkSecondary,
-                    ),
-                    const SizedBox(width: AppTokens.space2),
-                    Text(
-                      hasUpdate
-                          ? l10n.updateAvailableTag(
-                              _availableUpdate!.release!.tagName,
-                            )
-                          : l10n.checkForUpdates,
+                if (recentPaths.isNotEmpty) ...[
+                  const PopupMenuDivider(height: 1),
+                  PopupMenuItem<Object>(
+                    enabled: false,
+                    height: 26,
+                    child: Text(
+                      l10n.recentFolders,
                       style: AppTheme.ui(
-                        size: AppTokens.textMeta,
+                        size: AppTokens.textKicker,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
+                  ),
+                  for (final recent in recentPaths)
+                    PopupMenuItem<Object>(
+                      value: _OpenRecentVault(recent),
+                      height: 34,
+                      child: Row(
+                        children: [
+                          const Icon(
+                            LucideIcons.history,
+                            size: 13,
+                            color: AppTokens.inkMuted,
+                          ),
+                          const SizedBox(width: AppTokens.space2),
+                          Expanded(
+                            child: Text(
+                              p.basename(recent).isEmpty
+                                  ? recent
+                                  : p.basename(recent),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.ui(
+                                size: AppTokens.textMeta,
+                                color: AppTokens.inkSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+                if (!controller.snapshot.isSample) ...[
+                  PopupMenuItem<Object>(
+                    value: _VaultMenuAction.reloadVault,
+                    height: 36,
+                    child: Row(
+                      children: [
+                        const Icon(
+                          LucideIcons.refreshCw,
+                          size: 14,
+                          color: AppTokens.inkSecondary,
+                        ),
+                        const SizedBox(width: AppTokens.space2),
+                        Text(
+                          l10n.reloadFolder,
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<Object>(
+                    value: _VaultMenuAction.loadDemo,
+                    height: 36,
+                    child: Row(
+                      children: [
+                        const Icon(
+                          LucideIcons.bookOpen,
+                          size: 14,
+                          color: AppTokens.inkSecondary,
+                        ),
+                        const SizedBox(width: AppTokens.space2),
+                        Text(
+                          l10n.loadDemoNotes,
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const PopupMenuDivider(height: 1),
+                PopupMenuItem<Object>(
+                  enabled: false,
+                  height: 26,
+                  child: Text(
+                    l10n.language,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                ),
+                _buildLanguageMenuItem(
+                  value: _VaultMenuAction.languageSystem,
+                  label: l10n.languageSystem,
+                  selected: currentLocaleCode == null,
+                ),
+                _buildLanguageMenuItem(
+                  value: _VaultMenuAction.languageTurkish,
+                  label: l10n.languageTurkish,
+                  selected: currentLocaleCode == 'tr',
+                ),
+                _buildLanguageMenuItem(
+                  value: _VaultMenuAction.languageEnglish,
+                  label: l10n.languageEnglish,
+                  selected: currentLocaleCode == 'en',
+                ),
+                const PopupMenuDivider(height: 1),
+                PopupMenuItem<Object>(
+                  value: _VaultMenuAction.checkUpdates,
+                  height: 36,
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.download,
+                        size: 14,
                         color: hasUpdate
                             ? AppTokens.signalRec
-                            : AppTokens.inkPrimary,
+                            : AppTokens.inkSecondary,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: AppTokens.space2),
+                      Text(
+                        hasUpdate
+                            ? l10n.updateAvailableTag(
+                                _availableUpdate!.release!.tagName,
+                              )
+                            : l10n.checkForUpdates,
+                        style: AppTheme.ui(
+                          size: AppTokens.textMeta,
+                          color: hasUpdate
+                              ? AppTokens.signalRec
+                              : AppTokens.inkPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ];
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
               child: Row(
@@ -747,12 +813,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
-  PopupMenuItem<_VaultMenuAction> _buildLanguageMenuItem({
+  PopupMenuItem<Object> _buildLanguageMenuItem({
     required _VaultMenuAction value,
     required String label,
     required bool selected,
   }) {
-    return PopupMenuItem<_VaultMenuAction>(
+    return PopupMenuItem<Object>(
       value: value,
       height: 32,
       child: Row(
@@ -952,6 +1018,50 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 const SizedBox(width: AppTokens.space2),
                 InkWell(
                   onTap: () => controller.setViewMode(GraphViewMode.network),
+                  child: const Icon(
+                    LucideIcons.x,
+                    size: 12,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (controller.activeFolder != null)
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space3,
+              vertical: 5,
+            ),
+            decoration: BoxDecoration(
+              color: AppTokens.surface.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              border: Border.all(color: AppTokens.borderStrong, width: 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  LucideIcons.folder,
+                  size: 12,
+                  color: AppTokens.inkSecondary,
+                ),
+                const SizedBox(width: AppTokens.space2),
+                Flexible(
+                  child: Text(
+                    l10n.folderScopeBadge(controller.activeFolder!),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w500,
+                      color: AppTokens.inkPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space2),
+                InkWell(
+                  onTap: controller.clearFolderFilter,
                   child: const Icon(
                     LucideIcons.x,
                     size: 12,
@@ -1214,6 +1324,37 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                       label: '#$tag',
                       isSelected: controller.activeTag == tag,
                       onTap: () => controller.toggleTagFilter(tag),
+                    ),
+                ],
+              ),
+            ],
+
+            // Folder scope & exclusion chips
+            if (controller.availableFolders.isNotEmpty) ...[
+              const SizedBox(height: AppTokens.space4),
+              Text(
+                l10n.foldersSection,
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  weight: FontWeight.w500,
+                  color: AppTokens.inkMuted,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space2),
+              Wrap(
+                spacing: AppTokens.space2,
+                runSpacing: AppTokens.space2,
+                children: [
+                  for (final folder in controller.availableFolders)
+                    _FolderFilterChip(
+                      folder: folder,
+                      isScoped: controller.activeFolder == folder,
+                      isExcluded: controller.excludedFolders.contains(folder),
+                      hideTooltip: l10n.hideFolderTooltip,
+                      showTooltip: l10n.showFolderTooltip,
+                      onScopeTap: () => controller.toggleFolderFilter(folder),
+                      onExcludeTap: () =>
+                          controller.toggleExcludedFolder(folder),
                     ),
                 ],
               ),
@@ -1489,8 +1630,115 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
+class _FolderFilterChip extends StatelessWidget {
+  const _FolderFilterChip({
+    required this.folder,
+    required this.isScoped,
+    required this.isExcluded,
+    required this.hideTooltip,
+    required this.showTooltip,
+    required this.onScopeTap,
+    required this.onExcludeTap,
+  });
+
+  final String folder;
+  final bool isScoped;
+  final bool isExcluded;
+  final String hideTooltip;
+  final String showTooltip;
+  final VoidCallback onScopeTap;
+  final VoidCallback onExcludeTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = isScoped ? AppTokens.accentPrimary : AppTokens.surface;
+    final borderColor = isScoped
+        ? AppTokens.accentPrimary
+        : (isExcluded ? AppTokens.border : AppTokens.border);
+    final textColor = isScoped
+        ? AppTokens.accentOnPrimary
+        : (isExcluded ? AppTokens.inkMuted : AppTokens.inkSecondary);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+        border: Border.all(color: borderColor, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: onScopeTap,
+            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            child: Padding(
+              padding: const EdgeInsets.only(
+                left: AppTokens.space2,
+                right: 6,
+                top: 4,
+                bottom: 4,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    LucideIcons.folder,
+                    size: 11,
+                    color: textColor,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    folder,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: isScoped ? FontWeight.w500 : FontWeight.w400,
+                      color: textColor,
+                    ).copyWith(
+                      decoration: isExcluded
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Tooltip(
+            message: isExcluded ? showTooltip : hideTooltip,
+            child: InkWell(
+              onTap: onExcludeTap,
+              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: 2,
+                  right: 6,
+                  top: 4,
+                  bottom: 4,
+                ),
+                child: Icon(
+                  isExcluded ? LucideIcons.eye : LucideIcons.eyeOff,
+                  size: 11,
+                  color: isScoped
+                      ? AppTokens.accentOnPrimary
+                      : (isExcluded ? AppTokens.signalRec : AppTokens.inkMuted),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _NewNoteDialog extends StatefulWidget {
-  const _NewNoteDialog();
+  const _NewNoteDialog({
+    this.availableFolders = const <String>[],
+    this.initialFolder = '',
+  });
+
+  final List<String> availableFolders;
+  final String initialFolder;
 
   @override
   State<_NewNoteDialog> createState() => _NewNoteDialogState();
@@ -1498,6 +1746,15 @@ class _NewNoteDialog extends StatefulWidget {
 
 class _NewNoteDialogState extends State<_NewNoteDialog> {
   final TextEditingController _titleController = TextEditingController();
+  late String _selectedFolder;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedFolder = widget.availableFolders.contains(widget.initialFolder)
+        ? widget.initialFolder
+        : '';
+  }
 
   @override
   void dispose() {
@@ -1505,9 +1762,14 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
     super.dispose();
   }
 
+  void _submit() {
+    Navigator.of(context).pop((_titleController.text, _selectedFolder));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final hasFolders = widget.availableFolders.isNotEmpty;
 
     return Dialog(
       backgroundColor: AppTokens.overlay,
@@ -1539,8 +1801,60 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
                 decoration: InputDecoration(
                   hintText: l10n.newNoteHint,
                 ),
-                onSubmitted: (value) => Navigator.of(context).pop(value),
+                onSubmitted: (_) => _submit(),
               ),
+              if (hasFolders) ...[
+                const SizedBox(height: AppTokens.space3),
+                Text(
+                  l10n.folderFieldLabel,
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTokens.canvas,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                    border: Border.all(color: AppTokens.border, width: 1),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _selectedFolder,
+                      isExpanded: true,
+                      isDense: true,
+                      dropdownColor: AppTokens.overlay,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        color: AppTokens.inkPrimary,
+                      ),
+                      items: <DropdownMenuItem<String>>[
+                        DropdownMenuItem<String>(
+                          value: '',
+                          child: Text(l10n.vaultRootFolder),
+                        ),
+                        for (final folder in widget.availableFolders)
+                          DropdownMenuItem<String>(
+                            value: folder,
+                            child: Text(
+                              folder,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _selectedFolder = value);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: AppTokens.space4),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -1551,8 +1865,7 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
                   ),
                   const SizedBox(width: AppTokens.space2),
                   FilledButton(
-                    onPressed: () =>
-                        Navigator.of(context).pop(_titleController.text),
+                    onPressed: _submit,
                     child: Text(l10n.create),
                   ),
                 ],

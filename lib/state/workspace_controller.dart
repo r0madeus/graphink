@@ -6,7 +6,9 @@ import 'package:path/path.dart' as p;
 
 import '../graph/graph_builder.dart';
 import '../graph/graph_models.dart';
+import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
+import '../vault/note_editor_ops.dart';
 import '../vault/sample_vault.dart';
 import '../vault/vault_preferences.dart';
 import '../vault/vault_scanner.dart';
@@ -40,7 +42,7 @@ class WorkspaceController extends ChangeNotifier {
   final GraphBuilder builder;
   final VaultPreferences preferences;
 
-  StreamSubscription<void>? _watchSub;
+  StreamSubscription<Set<String>>? _watchSub;
   bool _suppressNextWatch = false;
 
   VaultSnapshot _snapshot = VaultSnapshot(
@@ -57,6 +59,9 @@ class WorkspaceController extends ChangeNotifier {
   String? _selectedNodeId;
   final Set<String> _activeRelationTypes = <String>{};
   String? _activeTag;
+  String? _activeFolder;
+  final Set<String> _excludedFolders = <String>{};
+  List<String> _recentVaultPaths = const <String>[];
   bool _showUntypedLinks = true;
   OcclusionMode _occlusionMode = OcclusionMode.off;
   final Set<String> _revealedNodeIds = <String>{};
@@ -78,6 +83,11 @@ class WorkspaceController extends ChangeNotifier {
   Set<String> get activeRelationTypes =>
       Set<String>.unmodifiable(_activeRelationTypes);
   String? get activeTag => _activeTag;
+  String? get activeFolder => _activeFolder;
+  Set<String> get excludedFolders => Set<String>.unmodifiable(_excludedFolders);
+  List<String> get availableFolders => _snapshot.folders;
+  List<String> get recentVaultPaths =>
+      List<String>.unmodifiable(_recentVaultPaths);
   bool get showUntypedLinks => _showUntypedLinks;
   OcclusionMode get occlusionMode => _occlusionMode;
   Set<String> get revealedNodeIds => Set<String>.unmodifiable(_revealedNodeIds);
@@ -89,6 +99,15 @@ class WorkspaceController extends ChangeNotifier {
   int get lensDepth => _lensDepth;
   bool get isLinkMode => _isLinkMode;
   Locale? get locale => _locale;
+
+  /// Default folder for newly created notes: active folder filter, or the
+  /// selected note's folder, or vault root (`''`).
+  String get defaultNewNoteFolder {
+    if (_activeFolder != null && _activeFolder!.isNotEmpty) {
+      return _activeFolder!;
+    }
+    return selectedNode?.note?.folder ?? '';
+  }
 
   Future<void> setLocale(Locale? locale) async {
     if (_locale == locale) return;
@@ -129,16 +148,74 @@ class WorkspaceController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Scopes the graph to a specific relative [folder] prefix (or clears the
+  /// scope when tapped again).
+  void toggleFolderFilter(String folder) {
+    final normalized = folder.replaceAll('\\', '/').trim();
+    if (_activeFolder == normalized) {
+      _activeFolder = null;
+    } else {
+      _activeFolder = normalized;
+      _excludedFolders.remove(normalized);
+    }
+    _rebuildGraph();
+    notifyListeners();
+  }
+
+  void clearFolderFilter() {
+    if (_activeFolder == null) return;
+    _activeFolder = null;
+    _rebuildGraph();
+    notifyListeners();
+  }
+
+  /// Hides or restores a noisy [folder] (e.g. `Templates`, `receipts`) from
+  /// the graph, persisting the choice per vault.
+  Future<void> toggleExcludedFolder(String folder) async {
+    final normalized = folder.replaceAll('\\', '/').trim();
+    if (normalized.isEmpty) return;
+
+    if (!_excludedFolders.remove(normalized)) {
+      _excludedFolders.add(normalized);
+      if (_activeFolder != null &&
+          (_activeFolder == normalized ||
+              _activeFolder!.startsWith('$normalized/'))) {
+        _activeFolder = null;
+      }
+    }
+    _rebuildGraph();
+    notifyListeners();
+
+    if (!_snapshot.isSample && _snapshot.rootPath.isNotEmpty) {
+      await preferences.saveExcludedFolders(_snapshot.rootPath, _excludedFolders);
+    }
+  }
+
+  Future<void> clearExcludedFolders() async {
+    if (_excludedFolders.isEmpty) return;
+    _excludedFolders.clear();
+    _rebuildGraph();
+    notifyListeners();
+
+    if (!_snapshot.isSample && _snapshot.rootPath.isNotEmpty) {
+      await preferences.saveExcludedFolders(_snapshot.rootPath, _excludedFolders);
+    }
+  }
+
   GraphNode? get selectedNode =>
       _selectedNodeId == null ? null : _graph.nodes[_selectedNodeId];
 
-  /// Returns node IDs matching the active context tag slice (empty when no
-  /// tag slice is active).
+  /// Returns node IDs matching the active context tag slice (supporting
+  /// hierarchical `#parent/child` prefix matching).
   Set<String> get contextTaggedNodeIds {
     final tag = _activeTag;
     if (tag == null) return const <String>{};
     return _graph.nodes.values
-        .where((node) => node.tags.contains(tag))
+        .where(
+          (node) => node.tags.any(
+            (t) => t == tag || t.startsWith('$tag/'),
+          ),
+        )
         .map((node) => node.id)
         .toSet();
   }
@@ -195,6 +272,8 @@ class WorkspaceController extends ChangeNotifier {
     _watchSub = null;
     _errorMessage = null;
     _isLoading = false;
+    _activeFolder = null;
+    _excludedFolders.clear();
     _applySnapshot(SampleVault.build());
     notifyListeners();
   }
@@ -208,9 +287,15 @@ class WorkspaceController extends ChangeNotifier {
 
     try {
       final scanned = await scanner.scan(rootPath);
+      final savedExcluded = await preferences.loadExcludedFolders(rootPath);
+      _activeFolder = null;
+      _excludedFolders
+        ..clear()
+        ..addAll(savedExcluded);
       _applySnapshot(scanned);
       _startWatching(rootPath);
       await preferences.saveLastVaultPath(rootPath);
+      _recentVaultPaths = await preferences.loadRecentVaultPaths();
     } catch (err) {
       _errorMessage = 'Failed to open vault: $err';
     } finally {
@@ -219,14 +304,16 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  /// Restores the saved locale and last opened local vault directory if it
-  /// still exists on disk.
+  /// Restores the saved locale, recent vaults list, and last opened local
+  /// vault directory if it still exists on disk.
   Future<void> restoreLastVault() async {
     final savedLocale = await preferences.loadLocaleCode();
     if (savedLocale != null && savedLocale.isNotEmpty) {
       _locale = Locale(savedLocale);
-      notifyListeners();
     }
+    _recentVaultPaths = await preferences.loadRecentVaultPaths();
+    notifyListeners();
+
     final lastPath = await preferences.loadLastVaultPath();
     if (lastPath == null || lastPath.isEmpty) return;
     if (!Directory(lastPath).existsSync()) return;
@@ -241,10 +328,43 @@ class WorkspaceController extends ChangeNotifier {
 
   void _applySnapshot(VaultSnapshot next) {
     _snapshot = next;
-    _graph = builder.build(next);
+    _rebuildGraph();
+  }
+
+  static bool _matchesFolderPrefix(String noteFolder, String prefix) {
+    return noteFolder == prefix || noteFolder.startsWith('$prefix/');
+  }
+
+  void _rebuildGraph() {
+    final notes = _snapshot.notes.where((note) {
+      final folder = note.folder;
+      if (_excludedFolders.isNotEmpty && folder.isNotEmpty) {
+        for (final excluded in _excludedFolders) {
+          if (_matchesFolderPrefix(folder, excluded)) return false;
+        }
+      }
+      final scope = _activeFolder;
+      if (scope != null && scope.isNotEmpty) {
+        return _matchesFolderPrefix(folder, scope);
+      }
+      return true;
+    }).toList(growable: false);
+
+    final scopedSnapshot = VaultSnapshot(
+      rootPath: _snapshot.rootPath,
+      name: _snapshot.name,
+      notes: notes,
+      scannedAt: _snapshot.scannedAt,
+      isSample: _snapshot.isSample,
+    );
+
+    _graph = builder.build(scopedSnapshot);
     _activeRelationTypes.removeWhere(
       (type) => !_graph.relationTypes.contains(type),
     );
+    if (_activeTag != null && !_graph.tags.contains(_activeTag)) {
+      _activeTag = null;
+    }
 
     if (_selectedNodeId == null || !_graph.nodes.containsKey(_selectedNodeId)) {
       _selectedNodeId = _pickDefaultFocusNode(_graph);
@@ -267,13 +387,59 @@ class WorkspaceController extends ChangeNotifier {
 
   void _startWatching(String rootPath) {
     _watchSub?.cancel();
-    _watchSub = scanner.watchVault(rootPath).listen((_) {
+    _watchSub = scanner.watchVaultPaths(rootPath).listen((changedPaths) {
       if (_suppressNextWatch) {
         _suppressNextWatch = false;
         return;
       }
-      reloadCurrentVault();
+      applyIncrementalFileChanges(changedPaths);
     });
+  }
+
+  /// Incrementally re-parses only the changed/created/deleted `.md` files in
+  /// [changedPaths] and updates the graph in place without resetting camera or
+  /// flashing a loading overlay.
+  Future<void> applyIncrementalFileChanges(Set<String> changedPaths) async {
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return;
+    if (changedPaths.isEmpty) return;
+
+    final rootPath = _snapshot.rootPath;
+    final notesByPath = <String, NoteDocument>{
+      for (final note in _snapshot.notes)
+        p.normalize(note.absolutePath): note,
+    };
+
+    var mutated = false;
+    for (final rawPath in changedPaths) {
+      final normPath = p.normalize(rawPath);
+      final reparsed = await scanner.parseSingleFile(
+        rootPath: rootPath,
+        absolutePath: normPath,
+      );
+      if (reparsed == null) {
+        if (notesByPath.remove(normPath) != null) {
+          mutated = true;
+        }
+      } else {
+        notesByPath[normPath] = reparsed;
+        mutated = true;
+      }
+    }
+
+    if (!mutated) return;
+
+    final nextNotes = notesByPath.values.toList(growable: false)
+      ..sort((a, b) => a.relativePath.compareTo(b.relativePath));
+
+    _snapshot = VaultSnapshot(
+      rootPath: _snapshot.rootPath,
+      name: _snapshot.name,
+      notes: nextNotes,
+      scannedAt: DateTime.now(),
+      isSample: false,
+    );
+    _rebuildGraph();
+    notifyListeners();
   }
 
   void selectNode(String? nodeId, {bool openDrawer = true}) {
@@ -433,13 +599,21 @@ class WorkspaceController extends ChangeNotifier {
         .trim();
     if (safeName.isEmpty) return;
 
-    final targetPath = p.join(_snapshot.rootPath, '$safeName.md');
+    final targetFolder = defaultNewNoteFolder;
+    final targetPath = targetFolder.isEmpty
+        ? p.join(_snapshot.rootPath, '$safeName.md')
+        : p.joinAll(<String>[
+            _snapshot.rootPath,
+            ...targetFolder.split('/'),
+            '$safeName.md',
+          ]);
     final file = File(targetPath);
     if (!await file.exists()) {
       _suppressNextWatch = true;
+      await file.parent.create(recursive: true);
       await file.writeAsString('# ${node.label}\n\n');
     }
-    await reloadCurrentVault();
+    await applyIncrementalFileChanges(<String>{targetPath});
     final createdId = _graph.findNodeByQuery(node.label);
     if (createdId != null) {
       selectNode(createdId);
@@ -448,8 +622,13 @@ class WorkspaceController extends ChangeNotifier {
 
   /// Creates a new concept note (on disk for local vaults, in memory for the
   /// demo vault), selects it, and opens the drawer in edit mode.
+  ///
+  /// When [folder] is omitted, defaults to [defaultNewNoteFolder] (active
+  /// folder filter or the selected note's folder). Pass `''` to explicitly
+  /// place the note at the vault root.
   Future<void> createNote({
     required String title,
+    String? folder,
     String initialBody = '',
   }) async {
     final trimmed = title.trim();
@@ -458,15 +637,24 @@ class WorkspaceController extends ChangeNotifier {
     final safeName = trimmed.replaceAll(RegExp(r'[\\/:*?"<>|]'), '-').trim();
     if (safeName.isEmpty) return;
 
+    final cleanFolder = (folder ?? defaultNewNoteFolder)
+        .replaceAll('\\', '/')
+        .replaceAll(RegExp(r'^/+|/+$'), '')
+        .trim();
+
     final content = initialBody.trim().isEmpty
         ? '---\ntitle: $trimmed\n---\n# $trimmed\n\n'
         : initialBody;
 
+    final relativePath =
+        cleanFolder.isEmpty ? '$safeName.md' : '$cleanFolder/$safeName.md';
+
     if (_snapshot.isSample) {
-      final relativePath = '$safeName.md';
       final newNote = await scanner.saveNote(
         note: NoteDocument(
-          id: safeName.toLowerCase(),
+          id: MarkdownNoteParser.normalizeKey(
+            relativePath.substring(0, relativePath.length - 3),
+          ),
           title: trimmed,
           relativePath: relativePath,
           absolutePath: '',
@@ -497,13 +685,20 @@ class WorkspaceController extends ChangeNotifier {
       return;
     }
 
-    final targetPath = p.join(_snapshot.rootPath, '$safeName.md');
+    final targetPath = cleanFolder.isEmpty
+        ? p.join(_snapshot.rootPath, '$safeName.md')
+        : p.joinAll(<String>[
+            _snapshot.rootPath,
+            ...cleanFolder.split('/'),
+            '$safeName.md',
+          ]);
     final file = File(targetPath);
     if (!await file.exists()) {
       _suppressNextWatch = true;
+      await file.parent.create(recursive: true);
       await file.writeAsString(content);
     }
-    await reloadCurrentVault();
+    await applyIncrementalFileChanges(<String>{targetPath});
     final createdId = _graph.findNodeByQuery(trimmed);
     if (createdId != null) {
       _selectedNodeId = createdId;
@@ -513,9 +708,13 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  /// Appends a Dataview-compatible inline typed relation
-  /// (`type:: [[Target]]` or `type:: [[Target]] — condition`) to [sourceId]
-  /// and immediately persists + re-indexes the graph.
+  /// Adds an Obsidian-safe typed relation to [sourceId] and immediately
+  /// persists + re-indexes the graph.
+  ///
+  /// Plain relations are stored in top-level YAML frontmatter (Obsidian
+  /// Properties); qualified relations carrying a [note] use Dataview-compatible
+  /// inline syntax (`type:: [[stem]] — note`). Link targets resolve to the
+  /// target note's filename stem so Obsidian never sees broken links.
   Future<void> addTypedRelation({
     required String sourceId,
     required String relationType,
@@ -526,90 +725,67 @@ class WorkspaceController extends ChangeNotifier {
     final targetDoc = node?.note;
     final cleanType = relationType.trim().replaceAll(RegExp(r'\s+'), '_');
     final cleanTarget = targetTitle.trim();
-    final cleanNote = note?.trim();
     if (targetDoc == null || cleanType.isEmpty || cleanTarget.isEmpty) return;
 
-    final existing = targetDoc.rawContent;
-    final separator = existing.endsWith('\n') ? '' : '\n';
-    final suffix =
-        (cleanNote != null && cleanNote.isNotEmpty) ? ' — $cleanNote' : '';
-    final updated = '$existing$separator$cleanType:: [[$cleanTarget]]$suffix\n';
+    final resolvedTargetId = _graph.findNodeByQuery(cleanTarget);
+    final resolvedTargetNode =
+        resolvedTargetId != null ? _graph.nodes[resolvedTargetId] : null;
+    final wikilink = NoteEditorOps.formatWikilinkForTarget(
+      targetTitle: cleanTarget,
+      targetNode: resolvedTargetNode,
+    );
+
+    final updated = NoteEditorOps.addTypedRelation(
+      rawContent: targetDoc.rawContent,
+      relationType: cleanType,
+      wikilink: wikilink,
+      note: note,
+    );
 
     _selectedNodeId = sourceId;
     await saveSelectedNote(updated);
   }
 
-  /// Removes an outgoing [edge] from its source note (matching inline typed
-  /// lines, frontmatter relation list entries, or inline wikilinks) and
-  /// immediately persists + re-indexes the graph.
+  /// Removes an outgoing [edge] safely from its source note (scoped to the
+  /// matching YAML property or inline relation without touching unrelated prose)
+  /// and immediately persists + re-indexes the graph.
   Future<void> removeRelation(GraphEdge edge) async {
     final sourceNode = _graph.nodes[edge.sourceId];
     final targetNode = _graph.nodes[edge.targetId];
     final note = sourceNode?.note;
     if (note == null) return;
 
-    final targetNames = <String>{
-      if (targetNode != null) targetNode.label,
+    final targetNamesLower = <String>{
+      if (targetNode != null)
+        MarkdownNoteParser.normalizeKey(targetNode.label),
       if (targetNode?.note != null)
-        p.basenameWithoutExtension(targetNode!.note!.relativePath),
-      if (targetNode?.note != null) ...targetNode!.note!.aliases,
-    }.map((s) => s.toLowerCase()).toSet();
+        MarkdownNoteParser.normalizeKey(
+          p.basenameWithoutExtension(targetNode!.note!.relativePath),
+        ),
+      if (targetNode?.note != null)
+        MarkdownNoteParser.normalizeKey(
+          targetNode!.note!.relativePath.endsWith('.md')
+              ? targetNode.note!.relativePath
+                  .substring(0, targetNode.note!.relativePath.length - 3)
+              : targetNode.note!.relativePath,
+        ),
+      if (targetNode?.note != null)
+        ...targetNode!.note!.aliases.map(MarkdownNoteParser.normalizeKey),
+    }..removeWhere((s) => s.isEmpty);
 
-    final lines = note.rawContent.split('\n');
-    final kept = <String>[];
-    var removedAny = false;
+    final updated = NoteEditorOps.removeRelation(
+      rawContent: note.rawContent,
+      relationType: edge.rawType,
+      targetNamesLower: targetNamesLower,
+    );
 
-    for (final line in lines) {
-      final lower = line.toLowerCase();
-      final mentionsTarget = targetNames.any(
-        (t) =>
-            lower.contains('[[$t]]') ||
-            lower.contains('[[$t|') ||
-            lower.contains('[[$t#') ||
-            (edge.rawType != null &&
-                line.trimLeft().startsWith('- ') &&
-                lower.contains(t)),
-      );
-
-      if (mentionsTarget) {
-        if (edge.rawType != null) {
-          final typeLower = edge.rawType!.toLowerCase();
-          // Match inline Dataview line (`type:: [[Target]]`) or YAML item.
-          final isInlineTyped = lower.contains('$typeLower::');
-          final isYamlBullet = line.trimLeft().startsWith('- ');
-          if (isInlineTyped || isYamlBullet) {
-            removedAny = true;
-            continue;
-          }
-        } else {
-          // Untyped link: remove bracketed wikilink reference while keeping prose.
-          var updatedLine = line;
-          for (final t in targetNames) {
-            final escaped = RegExp.escape(t);
-            updatedLine = updatedLine.replaceAll(
-              RegExp(r'\[\[' + escaped + r'(?:[#|][^\]]*)?\]\]',
-                  caseSensitive: false),
-              '',
-            );
-          }
-          if (updatedLine != line) {
-            removedAny = true;
-            if (updatedLine.trim().isNotEmpty) {
-              kept.add(updatedLine);
-            }
-            continue;
-          }
-        }
-      }
-      kept.add(line);
-    }
-
-    if (!removedAny) return;
+    if (updated == note.rawContent) return;
     _selectedNodeId = edge.sourceId;
-    await saveSelectedNote(kept.join('\n'), exitEditMode: !_isEditing);
+    await saveSelectedNote(updated, exitEditMode: !_isEditing);
   }
 
-  /// Changes the semantic relation type of an outgoing [edge] in place.
+  /// Changes the semantic relation type of an outgoing [edge] in place while
+  /// preserving its target filename stem and optional qualification note.
   Future<void> retypeRelation(GraphEdge edge, String newType) async {
     final cleanType = newType.trim().replaceAll(RegExp(r'\s+'), '_');
     if (cleanType.isEmpty || cleanType == edge.rawType) return;
@@ -617,11 +793,16 @@ class WorkspaceController extends ChangeNotifier {
     final targetNode = _graph.nodes[edge.targetId];
     if (targetNode == null) return;
 
+    final targetRef = targetNode.note != null
+        ? p.basenameWithoutExtension(targetNode.note!.relativePath)
+        : targetNode.label;
+
     await removeRelation(edge);
     await addTypedRelation(
       sourceId: edge.sourceId,
       relationType: cleanType,
-      targetTitle: targetNode.label,
+      targetTitle: targetRef,
+      note: edge.note,
     );
   }
 

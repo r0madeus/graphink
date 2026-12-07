@@ -123,7 +123,17 @@ class GraphBuilder {
     final outDegrees = <String, int>{};
 
     for (final note in snapshot.notes) {
-      allTags.addAll(note.tags);
+      for (final tag in note.tags) {
+        allTags.add(tag);
+        var slash = tag.indexOf('/');
+        while (slash != -1) {
+          final prefix = tag.substring(0, slash);
+          if (prefix.isNotEmpty) {
+            allTags.add(prefix);
+          }
+          slash = tag.indexOf('/', slash + 1);
+        }
+      }
       for (final rel in note.relations) {
         final targetId = resolveTargetId(rel.target);
         if (targetId == note.id) continue; // Ignore self-loops.

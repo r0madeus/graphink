@@ -16,6 +16,8 @@ class VaultPreferences {
   static const String _appDirName = 'graphink';
   static const String _prefsFileName = 'prefs.json';
   static const String _lastVaultPathKey = 'lastVaultPath';
+  static const String _recentVaultPathsKey = 'recentVaultPaths';
+  static const String _excludedFoldersKey = 'excludedFoldersByVault';
   static const String _localeKey = 'locale';
 
   final File? fileOverride;
@@ -95,122 +97,158 @@ class VaultPreferences {
     return resolveFile();
   }
 
-  /// Loads the last opened vault path, or returns `null` if unavailable,
-  /// unset, or if the backing file is unreadable/corrupt.
-  Future<String?> loadLastVaultPath() async {
+  Future<Map<String, dynamic>> _readData() async {
     final file = await _resolveFileAsync();
-    if (file == null) return null;
+    if (file == null) return <String, dynamic>{};
 
     try {
-      if (!await file.exists()) return null;
+      if (!await file.exists()) return <String, dynamic>{};
       final raw = await file.readAsString();
-      if (raw.trim().isEmpty) return null;
-
+      if (raw.trim().isEmpty) return <String, dynamic>{};
       final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) return null;
-
-      final value = decoded[_lastVaultPathKey];
-      if (value is! String) return null;
-
-      final trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
+      if (decoded is Map<String, dynamic>) {
+        return Map<String, dynamic>.from(decoded);
+      }
     } catch (_) {
-      return null;
+      // Recover cleanly from corrupt JSON.
     }
+    return <String, dynamic>{};
   }
 
-  /// Saves [path] as the last opened vault path, or clears it when [path] is
-  /// `null` or blank. Swallows I/O errors gracefully so sandboxes/tests never
-  /// crash.
-  Future<void> saveLastVaultPath(String? path) async {
+  Future<void> _updateData(void Function(Map<String, dynamic> data) mutate) async {
     final file = await _resolveFileAsync();
     if (file == null) return;
 
     try {
-      final data = <String, dynamic>{};
-      if (await file.exists()) {
-        try {
-          final existingRaw = await file.readAsString();
-          if (existingRaw.trim().isNotEmpty) {
-            final decoded = jsonDecode(existingRaw);
-            if (decoded is Map<String, dynamic>) {
-              data.addAll(decoded);
-            }
-          }
-        } catch (_) {
-          // Recover cleanly from corrupt JSON by overwriting with fresh state.
-        }
-      }
-
-      final normalized = path?.trim();
-      if (normalized == null || normalized.isEmpty) {
-        data.remove(_lastVaultPathKey);
-      } else {
-        data[_lastVaultPathKey] = normalized;
-      }
-
+      final data = await _readData();
+      mutate(data);
       await file.parent.create(recursive: true);
       const encoder = JsonEncoder.withIndent('  ');
       await file.writeAsString('${encoder.convert(data)}\n');
     } catch (_) {
       // Ignore I/O failures in read-only or sandboxed environments.
     }
+  }
+
+  /// Loads the last opened vault path, or returns `null` if unavailable,
+  /// unset, or if the backing file is unreadable/corrupt.
+  Future<String?> loadLastVaultPath() async {
+    final data = await _readData();
+    final value = data[_lastVaultPathKey];
+    if (value is! String) return null;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  /// Saves [path] as the last opened vault path, or clears it when [path] is
+  /// `null` or blank. Also keeps [recentVaultPaths] up to date.
+  Future<void> saveLastVaultPath(String? path, {int maxRecent = 5}) async {
+    final normalized = path?.trim();
+    await _updateData((data) {
+      if (normalized == null || normalized.isEmpty) {
+        data.remove(_lastVaultPathKey);
+      } else {
+        data[_lastVaultPathKey] = normalized;
+        final existing = <String>[
+          if (data[_recentVaultPathsKey] is List)
+            for (final item in data[_recentVaultPathsKey] as List)
+              if (item is String && item.trim().isNotEmpty) item.trim(),
+        ];
+        existing.removeWhere((p0) => p0 == normalized);
+        existing.insert(0, normalized);
+        if (existing.length > maxRecent) {
+          existing.removeRange(maxRecent, existing.length);
+        }
+        data[_recentVaultPathsKey] = existing;
+      }
+    });
+  }
+
+  /// Loads up to 5 recently opened vault paths (most recent first).
+  Future<List<String>> loadRecentVaultPaths() async {
+    final data = await _readData();
+    final raw = data[_recentVaultPathsKey];
+    final result = <String>[];
+    if (raw is List) {
+      for (final item in raw) {
+        if (item is String && item.trim().isNotEmpty) {
+          final clean = item.trim();
+          if (!result.contains(clean)) {
+            result.add(clean);
+          }
+        }
+      }
+    }
+    final last = data[_lastVaultPathKey];
+    if (last is String && last.trim().isNotEmpty && !result.contains(last.trim())) {
+      result.insert(0, last.trim());
+    }
+    return result;
+  }
+
+  /// Loads user-excluded folder prefixes for [vaultPath].
+  Future<Set<String>> loadExcludedFolders(String vaultPath) async {
+    if (vaultPath.trim().isEmpty) return const <String>{};
+    final data = await _readData();
+    final map = data[_excludedFoldersKey];
+    if (map is! Map) return const <String>{};
+    final raw = map[vaultPath];
+    if (raw is! List) return const <String>{};
+    return raw
+        .whereType<String>()
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toSet();
+  }
+
+  /// Persists user-excluded folder prefixes for [vaultPath].
+  Future<void> saveExcludedFolders(
+    String vaultPath,
+    Set<String> folders,
+  ) async {
+    if (vaultPath.trim().isEmpty) return;
+    final sorted = folders
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList()
+      ..sort();
+    await _updateData((data) {
+      final rawMap = data[_excludedFoldersKey];
+      final map = rawMap is Map
+          ? Map<String, dynamic>.from(rawMap)
+          : <String, dynamic>{};
+      if (sorted.isEmpty) {
+        map.remove(vaultPath);
+      } else {
+        map[vaultPath] = sorted;
+      }
+      if (map.isEmpty) {
+        data.remove(_excludedFoldersKey);
+      } else {
+        data[_excludedFoldersKey] = map;
+      }
+    });
   }
 
   /// Loads the saved UI language code (e.g. `'tr'` or `'en'`), or `null` for
   /// system default.
   Future<String?> loadLocaleCode() async {
-    final file = await _resolveFileAsync();
-    if (file == null) return null;
-
-    try {
-      if (!await file.exists()) return null;
-      final raw = await file.readAsString();
-      if (raw.trim().isEmpty) return null;
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) return null;
-      final value = decoded[_localeKey];
-      if (value is! String) return null;
-      final trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    } catch (_) {
-      return null;
-    }
+    final data = await _readData();
+    final value = data[_localeKey];
+    if (value is! String) return null;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
   }
 
   /// Persists the preferred UI language code, or clears it for system default.
   Future<void> saveLocaleCode(String? languageCode) async {
-    final file = await _resolveFileAsync();
-    if (file == null) return;
-
-    try {
-      final data = <String, dynamic>{};
-      if (await file.exists()) {
-        try {
-          final existingRaw = await file.readAsString();
-          if (existingRaw.trim().isNotEmpty) {
-            final decoded = jsonDecode(existingRaw);
-            if (decoded is Map<String, dynamic>) {
-              data.addAll(decoded);
-            }
-          }
-        } catch (_) {
-          // Recover cleanly from corrupt JSON.
-        }
-      }
-
-      final normalized = languageCode?.trim();
+    final normalized = languageCode?.trim();
+    await _updateData((data) {
       if (normalized == null || normalized.isEmpty) {
         data.remove(_localeKey);
       } else {
         data[_localeKey] = normalized;
       }
-
-      await file.parent.create(recursive: true);
-      const encoder = JsonEncoder.withIndent('  ');
-      await file.writeAsString('${encoder.convert(data)}\n');
-    } catch (_) {
-      // Ignore I/O failures in read-only or sandboxed environments.
-    }
+    });
   }
 }

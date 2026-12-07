@@ -315,4 +315,27 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get checkAgain => 'Tekrar kontrol et';
+
+  @override
+  String get recentFolders => 'Son klasörler';
+
+  @override
+  String get foldersSection => 'Klasörler';
+
+  @override
+  String get vaultRootFolder => 'Kasa kökü';
+
+  @override
+  String get folderFieldLabel => 'Klasör';
+
+  @override
+  String get hideFolderTooltip => 'Klasörü graftan gizle';
+
+  @override
+  String get showFolderTooltip => 'Klasörü grafta göster';
+
+  @override
+  String folderScopeBadge(String folder) {
+    return 'Klasör · $folder';
+  }
 }
