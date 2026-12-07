@@ -29,15 +29,25 @@ class ForceLayoutEngine {
   List<(int, int)> _edgePairs = const <(int, int)>[];
 
   int? _pinnedIndex;
+  final Set<int> _lockedIndices = <int>{};
   double _alpha = 1.0;
   bool _isSettled = true;
 
   bool get isSettled => _isSettled;
   int get nodeCount => _nodeIds.length;
+  bool get hasLockedNodes => _lockedIndices.isNotEmpty;
+
+  bool isLocked(String nodeId) {
+    final i = _indexById[nodeId];
+    return i != null && _lockedIndices.contains(i);
+  }
 
   /// Re-initializes layout state for [graph], preserving existing coordinates
-  /// for nodes that remained across reloads.
-  void syncGraph(GraphIndex graph) {
+  /// and permanently honoring any user-arranged [lockedPositions].
+  void syncGraph(
+    GraphIndex graph, {
+    Map<String, Offset> lockedPositions = const <String, Offset>{},
+  }) {
     final previousPositions = <String, Offset>{};
     for (var i = 0; i < _nodeIds.length; i++) {
       previousPositions[_nodeIds[i]] = Offset(_x[i], _y[i]);
@@ -47,6 +57,7 @@ class ForceLayoutEngine {
       ..clear()
       ..addAll(graph.nodes.keys);
     _indexById.clear();
+    _lockedIndices.clear();
 
     final n = _nodeIds.length;
     _x = Float64List(n);
@@ -58,12 +69,36 @@ class ForceLayoutEngine {
     for (var i = 0; i < n; i++) {
       final id = _nodeIds[i];
       _indexById[id] = i;
+      final locked = lockedPositions[id];
+      if (locked != null) {
+        _x[i] = locked.dx;
+        _y[i] = locked.dy;
+        _lockedIndices.add(i);
+        continue;
+      }
       final prev = previousPositions[id];
       if (prev != null) {
         _x[i] = prev.dx;
         _y[i] = prev.dy;
+        continue;
+      }
+
+      // Spawn newly discovered nodes near an already-placed neighbor when possible.
+      Offset? anchor;
+      for (final neighborId in graph.neighborsOf(id)) {
+        final neighborPos =
+            lockedPositions[neighborId] ?? previousPositions[neighborId];
+        if (neighborPos != null) {
+          anchor = neighborPos;
+          break;
+        }
+      }
+      if (anchor != null) {
+        final angle = i * goldenAngle;
+        _x[i] = anchor.dx + 140.0 * math.cos(angle);
+        _y[i] = anchor.dy + 140.0 * math.sin(angle);
       } else {
-        final radius = 44.0 * math.sqrt(i + 1);
+        final radius = 56.0 * math.sqrt(i + 1);
         final angle = i * goldenAngle;
         _x[i] = radius * math.cos(angle);
         _y[i] = radius * math.sin(angle);
@@ -80,8 +115,10 @@ class ForceLayoutEngine {
     }
     _edgePairs = pairs;
     _pinnedIndex = null;
-    _alpha = n > 1 ? 1.0 : 0.0;
-    _isSettled = n <= 1;
+
+    final hasUnlocked = _lockedIndices.length < n;
+    _alpha = (n > 1 && hasUnlocked) ? 1.0 : 0.0;
+    _isSettled = n <= 1 || !hasUnlocked;
   }
 
   /// Returns current world coordinates for [nodeId].
@@ -100,7 +137,7 @@ class ForceLayoutEngine {
     return map;
   }
 
-  /// Pins a node while the user drags it and keeps the web elastic & responsive.
+  /// Pins a node while the user drags it and keeps unlocked neighbors responsive.
   void pinNode(String nodeId, Offset position) {
     final i = _indexById[nodeId];
     if (i == null) return;
@@ -109,18 +146,54 @@ class ForceLayoutEngine {
     _y[i] = position.dy;
     _vx[i] = 0;
     _vy[i] = 0;
-    reheat(0.85);
+    if (_lockedIndices.length < _nodeIds.length - 1) {
+      reheat(0.65);
+    }
   }
 
-  /// Releases the currently pinned node and lets the web glide smoothly to rest.
+  /// Permanently locks [nodeId] at [position] so force physics never moves it.
+  void lockNode(String nodeId, Offset position) {
+    final i = _indexById[nodeId];
+    if (i == null) return;
+    _lockedIndices.add(i);
+    _x[i] = position.dx;
+    _y[i] = position.dy;
+    _vx[i] = 0;
+    _vy[i] = 0;
+    if (_pinnedIndex == i) {
+      _pinnedIndex = null;
+    }
+  }
+
+  /// Unlocks a previously pinned node so force layout can reposition it.
+  void unlockNode(String nodeId) {
+    final i = _indexById[nodeId];
+    if (i == null) return;
+    _lockedIndices.remove(i);
+    reheat(0.5);
+  }
+
+  /// Clears all user spatial locks and reheats for a fresh auto-arrange pass.
+  void clearAllLocks() {
+    _lockedIndices.clear();
+    _pinnedIndex = null;
+    reheat(1.0);
+  }
+
+  /// Releases the currently dragged node and lets unlocked nodes glide to rest.
   void unpinNode() {
     _pinnedIndex = null;
-    reheat(0.45);
+    if (_lockedIndices.length < _nodeIds.length) {
+      reheat(0.35);
+    }
   }
 
-  /// Re-heats the simulation so nodes smoothly settle after interaction.
+  /// Re-heats the simulation so unlocked nodes smoothly settle.
   void reheat([double alpha = 0.65]) {
-    if (_nodeIds.length <= 1) return;
+    if (_nodeIds.length <= 1 || _lockedIndices.length >= _nodeIds.length) {
+      _isSettled = true;
+      return;
+    }
     if (alpha > _alpha) _alpha = alpha;
     _isSettled = false;
   }
@@ -137,11 +210,11 @@ class ForceLayoutEngine {
     final isDragging = _pinnedIndex != null;
     final effectiveAlpha = isDragging ? math.max(_alpha, 0.72) : _alpha;
 
-    const repulsionStrength = 22000.0;
-    const softCoreSq = 480.0;
-    const springRestLength = 135.0;
-    const springStiffness = 0.055;
-    const centerGravity = 0.012;
+    const repulsionStrength = 26000.0;
+    const softCoreSq = 560.0;
+    const springRestLength = 165.0;
+    const springStiffness = 0.052;
+    const centerGravity = 0.010;
     const damping = 0.85;
     const maxSpeed = 24.0;
 
@@ -197,12 +270,14 @@ class ForceLayoutEngine {
 
     // 3. Center gravity + integration + velocity clamping.
     var totalEnergy = 0.0;
+    var activeUnlocked = 0;
     for (var i = 0; i < n; i++) {
-      if (i == _pinnedIndex) {
+      if (i == _pinnedIndex || _lockedIndices.contains(i)) {
         _vx[i] = 0;
         _vy[i] = 0;
         continue;
       }
+      activeUnlocked++;
 
       _vx[i] = (_vx[i] - _x[i] * centerGravity * effectiveAlpha) * damping;
       _vy[i] = (_vy[i] - _y[i] * centerGravity * effectiveAlpha) * damping;
@@ -223,8 +298,13 @@ class ForceLayoutEngine {
       return true;
     }
 
+    if (activeUnlocked == 0) {
+      _isSettled = true;
+      return false;
+    }
+
     _alpha *= 0.988;
-    if (_alpha < 0.008 || (totalEnergy / n) < 0.008) {
+    if (_alpha < 0.008 || (totalEnergy / activeUnlocked) < 0.008) {
       _isSettled = true;
       return false;
     }

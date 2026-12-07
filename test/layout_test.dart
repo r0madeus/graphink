@@ -317,7 +317,7 @@ parent:: [[Grandparent C]]
       for (final id in secondHopIds) {
         expect(depth2.containsKey(id), isTrue, reason: 'Missing 2-hop node $id');
         final pos = depth2[id]!;
-        expect(pos.distance, closeTo(440.0, 1.0));
+        expect(pos.distance, closeTo(510.0, 1.0));
       }
       expect(depth2.containsKey('third hop node'), isFalse);
 

@@ -338,4 +338,20 @@ class AppLocalizationsTr extends AppLocalizations {
   String folderScopeBadge(String folder) {
     return 'Klasör · $folder';
   }
+
+  @override
+  String get autoArrangeTooltip => 'Otomatik yerleştir';
+
+  @override
+  String get quickCardTitle => 'Yeni kavram kartı';
+
+  @override
+  String get quickCardSummaryHint =>
+      'Temel kural veya tek cümlelik özet (isteğe bağlı)';
+
+  @override
+  String get quickLinkedCardTitle => 'Yeni bağlı kavram';
+
+  @override
+  String get relationTypeLabel => 'Bağ türü';
 }

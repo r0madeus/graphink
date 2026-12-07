@@ -78,6 +78,9 @@ class MarkdownNoteParser {
     'status',
     'id',
     'description',
+    'summary',
+    'ozet',
+    'özet',
     'author',
     'url',
   };
@@ -244,6 +247,8 @@ class MarkdownNoteParser {
         ? posixRelative.substring(0, posixRelative.length - 3)
         : posixRelative);
 
+    final summary = _extractSummary(frontmatter, body);
+
     return NoteDocument(
       id: canonicalId,
       title: title,
@@ -256,7 +261,84 @@ class MarkdownNoteParser {
       tags: tagSet.toList(growable: false)..sort(),
       relations: relations,
       frontmatter: frontmatter,
+      summary: summary,
     );
+  }
+
+  /// Extracts a concise 1–2 line summary for Semantic Zoom concept cards:
+  /// prefers frontmatter `summary`/`ozet`/`özet`, otherwise takes the first
+  /// non-heading prose paragraph stripped of Markdown formatting.
+  static String _extractSummary(
+    Map<String, Object?> frontmatter,
+    String body,
+  ) {
+    for (final key in const <String>['summary', 'ozet', 'özet']) {
+      final raw = frontmatter[key];
+      if (raw is String && raw.trim().isNotEmpty) {
+        return _cleanSummaryLine(raw);
+      }
+    }
+
+    var inFence = false;
+    final paragraphLines = <String>[];
+    for (final rawLine in body.split(RegExp(r'\r?\n'))) {
+      final trimmed = rawLine.trim();
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+      if (trimmed.isEmpty) {
+        if (paragraphLines.isNotEmpty) break;
+        continue;
+      }
+      // Skip headings, horizontal rules, embeds, and Dataview typed lines.
+      if (trimmed.startsWith('#') ||
+          trimmed == '---' ||
+          trimmed == '***' ||
+          trimmed.startsWith('![[') ||
+          trimmed.startsWith('![')) {
+        if (paragraphLines.isNotEmpty) break;
+        continue;
+      }
+      if (_lineTypedFieldPattern.hasMatch(trimmed)) {
+        if (paragraphLines.isNotEmpty) break;
+        continue;
+      }
+      paragraphLines.add(trimmed);
+      if (paragraphLines.length >= 2) break;
+    }
+
+    if (paragraphLines.isEmpty) return '';
+    return _cleanSummaryLine(paragraphLines.join(' '));
+  }
+
+  static String _cleanSummaryLine(String raw) {
+    var s = raw
+        // Strip blockquote/bullet prefixes
+        .replaceAll(RegExp(r'^(?:>+\s*|[-*+]\s+)'), '')
+        // Replace `[[Target|Alias]]` -> `Alias`, `[[Target]]` -> `Target`
+        .replaceAllMapped(
+          RegExp(r'\[\[([^|\]]+)\|([^\]]+)\]\]'),
+          (m) => m.group(2) ?? '',
+        )
+        .replaceAllMapped(
+          RegExp(r'\[\[([^#\]]+)(?:#[^\]]+)?\]\]'),
+          (m) => m.group(1) ?? '',
+        )
+        // Replace `[Label](url)` -> `Label`
+        .replaceAllMapped(
+          RegExp(r'\[([^\]]+)\]\([^)]+\)'),
+          (m) => m.group(1) ?? '',
+        )
+        // Strip emphasis/code markers
+        .replaceAll(RegExp(r'[*_`~]+'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (s.length > 160) {
+      s = '${s.substring(0, 157).trimRight()}…';
+    }
+    return s;
   }
 
   static String _stripBom(String input) {

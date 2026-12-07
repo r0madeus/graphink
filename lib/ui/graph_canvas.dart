@@ -23,12 +23,14 @@ class _CanvasRenderState extends ChangeNotifier {
   AppLocalizations? l10n;
   List<GraphEdge> visibleEdges = const <GraphEdge>[];
   Map<String, Offset> positions = const <String, Offset>{};
+  Set<String> lockedNodeIds = const <String>{};
   Matrix4 camera = Matrix4.identity();
   Offset translation = Offset.zero;
   double scale = 1.0;
   GraphViewMode viewMode = GraphViewMode.network;
   String? selectedNodeId;
   String? hoveredNodeId;
+  String? hoveredHandleNodeId;
   String? draggedNodeId;
   String? linkingSourceId;
   Offset? linkingCursorWorld;
@@ -44,14 +46,15 @@ class _CanvasRenderState extends ChangeNotifier {
   void notifyPaint() => notifyListeners();
 }
 
-/// Custom Matrix4 + CustomPainter concept graph canvas.
+/// Custom Matrix4 + CustomPainter spatial concept graph canvas.
 ///
 /// Supports:
 /// - Smooth damped cursor-centered wheel zoom and simultaneous pinch-zoom + pan
-/// - Zero-rebuild 60/120fps elastic force physics, live bloom, and gentle sway
-/// - Direct node-to-node linking (Connect Mode or Shift+drag)
-/// - Network (All) and Focus (1-hop / 2-hop layered) modes
-/// - Clean single-style solid connections and Study mode masking
+/// - Persistent spatial pinning (`.graphink/layout.json`) + one-shot auto-arrange
+/// - Semantic Zoom: dot overview when zoomed out, Monochrome + REC concept cards
+///   with core summary when zoomed in (`>= 82%`) or in Focus mode
+/// - Canvas-first creation: double-click empty space to drop a card, or drag
+///   from a card's right-edge link handle to connect or spawn a linked card
 class GraphCanvas extends StatefulWidget {
   const GraphCanvas({
     required this.controller,
@@ -65,7 +68,7 @@ class GraphCanvas extends StatefulWidget {
   /// Extra bottom offset for the floating camera controls.
   final double bottomControlInset;
 
-  /// Enables gentle Obsidian-style ambient sway and live opening bloom.
+  /// Enables gentle Obsidian-style ambient sway on unlocked overview dots.
   final bool enableAmbientMotion;
 
   @override
@@ -95,12 +98,15 @@ class _GraphCanvasState extends State<GraphCanvas>
 
   Size _viewportSize = Size.zero;
   GraphIndex? _lastGraph;
+  String _lastVaultPath = '';
   GraphViewMode? _lastViewMode;
   String? _lastLensCenterId;
   int _lastLensDepth = 1;
   int _lastFitRequestCount = 0;
+  int _lastAutoArrangeCount = 0;
 
   String? _hoveredNodeId;
+  String? _hoveredHandleNodeId;
   String? _draggedNodeId;
   String? _linkingSourceId;
   String? _linkingTargetId;
@@ -113,6 +119,10 @@ class _GraphCanvasState extends State<GraphCanvas>
   static const double _minScale = 0.22;
   static const double _maxScale = 3.5;
   static const double _cameraLerp = 0.24;
+  static const double _cardZoomThreshold = 0.82;
+  static const double _cardWidth = 176.0;
+  static const double _cardHeightFull = 74.0;
+  static const double _cardHeightCompact = 46.0;
 
   @override
   void initState() {
@@ -120,6 +130,7 @@ class _GraphCanvasState extends State<GraphCanvas>
     WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_onTick);
     _lastFitRequestCount = widget.controller.fitRequestCount;
+    _lastAutoArrangeCount = widget.controller.autoArrangeRequestCount;
     widget.controller.addListener(_onControllerChanged);
     _syncFromController(warmUp: true);
   }
@@ -159,6 +170,7 @@ class _GraphCanvasState extends State<GraphCanvas>
       oldWidget.controller.removeListener(_onControllerChanged);
       widget.controller.addListener(_onControllerChanged);
       _lastFitRequestCount = widget.controller.fitRequestCount;
+      _lastAutoArrangeCount = widget.controller.autoArrangeRequestCount;
       _syncFromController(warmUp: true);
     } else if (oldWidget.enableAmbientMotion != widget.enableAmbientMotion) {
       if (_needsTick) {
@@ -181,10 +193,34 @@ class _GraphCanvasState extends State<GraphCanvas>
     super.dispose();
   }
 
+  bool get _isCardMode =>
+      widget.controller.viewMode == GraphViewMode.lens ||
+      _scale >= _cardZoomThreshold;
+
+  static Size _cardSizeFor(GraphNode node) {
+    return Size(
+      _cardWidth,
+      node.summary.isNotEmpty ? _cardHeightFull : _cardHeightCompact,
+    );
+  }
+
+  static Offset _linkHandleWorldPos(
+    GraphNode node,
+    Offset center,
+    bool isCardMode,
+  ) {
+    if (isCardMode) {
+      return Offset(center.dx + _cardWidth / 2 + 8.0, center.dy);
+    }
+    return Offset(center.dx + _nodeRadius(node) + 11.0, center.dy);
+  }
+
   bool get _isAmbientSwayActive =>
       widget.enableAmbientMotion &&
       !_reduceMotion &&
       widget.controller.viewMode == GraphViewMode.network &&
+      !_isCardMode &&
+      !_forceLayout.hasLockedNodes &&
       _activePositions.length > 1;
 
   bool get _isCameraAnimating =>
@@ -204,6 +240,19 @@ class _GraphCanvasState extends State<GraphCanvas>
         if (mounted) _fitToView(animate: true);
       });
     }
+    if (_lastAutoArrangeCount != widget.controller.autoArrangeRequestCount) {
+      _lastAutoArrangeCount = widget.controller.autoArrangeRequestCount;
+      _forceLayout.clearAllLocks();
+      if (widget.controller.graph.nodeCount <= 120) {
+        _forceLayout.settle(maxTicks: 40);
+        _forceLayout.reheat(0.5);
+      }
+      _activePositions = _forceLayout.snapshotPositions();
+      _startTicker();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fitToView(animate: true);
+      });
+    }
     _syncFromController(warmUp: false);
     _pushRenderState();
   }
@@ -211,6 +260,7 @@ class _GraphCanvasState extends State<GraphCanvas>
   void _syncFromController({required bool warmUp}) {
     final controller = widget.controller;
     final graphChanged = !identical(_lastGraph, controller.graph);
+    final vaultChanged = _lastVaultPath != controller.snapshot.rootPath;
     final modeChanged = _lastViewMode != controller.viewMode;
     final lensCenterChanged = controller.viewMode == GraphViewMode.lens &&
         _lastLensCenterId != controller.selectedNodeId;
@@ -219,15 +269,22 @@ class _GraphCanvasState extends State<GraphCanvas>
 
     if (graphChanged) {
       _lastGraph = controller.graph;
-      _forceLayout.syncGraph(controller.graph);
-      if (widget.enableAmbientMotion && controller.graph.nodeCount <= 120) {
-        // Light warm-up so nodes separate cleanly, then bloom live on screen.
-        _forceLayout.settle(maxTicks: 28);
-        _forceLayout.reheat(0.55);
-      } else if (warmUp || controller.graph.nodeCount <= 120) {
-        _forceLayout.settle(maxTicks: 120);
+      _lastVaultPath = controller.snapshot.rootPath;
+      final pinned = controller.pinnedPositions;
+      _forceLayout.syncGraph(controller.graph, lockedPositions: pinned);
+      if (!_forceLayout.isSettled) {
+        if (widget.enableAmbientMotion &&
+            controller.graph.nodeCount <= 120 &&
+            pinned.isEmpty) {
+          _forceLayout.settle(maxTicks: 28);
+          _forceLayout.reheat(0.55);
+        } else if (warmUp || controller.graph.nodeCount <= 120) {
+          _forceLayout.settle(maxTicks: 120);
+        }
       }
-      _hasInitializedCamera = false;
+      if (vaultChanged || !_hasInitializedCamera) {
+        _hasInitializedCamera = false;
+      }
     }
 
     _lastViewMode = controller.viewMode;
@@ -256,8 +313,10 @@ class _GraphCanvasState extends State<GraphCanvas>
       _activePositions = _forceLayout.snapshotPositions();
       if (_needsTick) {
         _startTicker();
+      } else {
+        _stopTicker();
       }
-      if (modeChanged || graphChanged) {
+      if (modeChanged || vaultChanged || !_hasInitializedCamera) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _fitToView(animate: _hasInitializedCamera);
         });
@@ -272,12 +331,14 @@ class _GraphCanvasState extends State<GraphCanvas>
       ..graph = controller.graph
       ..visibleEdges = controller.visibleEdges
       ..positions = _activePositions
+      ..lockedNodeIds = controller.pinnedPositions.keys.toSet()
       ..camera = _buildCameraMatrix(_scale, _translation)
       ..translation = _translation
       ..scale = _scale
       ..viewMode = controller.viewMode
       ..selectedNodeId = controller.selectedNodeId
       ..hoveredNodeId = _linkingTargetId ?? _hoveredNodeId
+      ..hoveredHandleNodeId = _hoveredHandleNodeId
       ..draggedNodeId = _draggedNodeId
       ..linkingSourceId = _linkingSourceId
       ..linkingCursorWorld = _linkingCursorWorld
@@ -300,11 +361,13 @@ class _GraphCanvasState extends State<GraphCanvas>
   }
 
   void _updateCursor() {
-    final next = _draggedNodeId != null
-        ? SystemMouseCursors.grabbing
-        : (_hoveredNodeId != null
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.grab);
+    final next = _linkingSourceId != null || _hoveredHandleNodeId != null
+        ? SystemMouseCursors.precise
+        : (_draggedNodeId != null
+            ? SystemMouseCursors.grabbing
+            : (_hoveredNodeId != null
+                ? SystemMouseCursors.click
+                : SystemMouseCursors.grab));
     if (_cursorNotifier.value != next) {
       _cursorNotifier.value = next;
     }
@@ -387,9 +450,9 @@ class _GraphCanvasState extends State<GraphCanvas>
       if (pos.dy > maxY) maxY = pos.dy;
     }
 
-    const padding = 104.0;
-    final worldWidth = math.max(180.0, (maxX - minX) + padding * 2);
-    final worldHeight = math.max(140.0, (maxY - minY) + padding * 2);
+    final pad = widget.controller.viewMode == GraphViewMode.lens ? 148.0 : 124.0;
+    final worldWidth = math.max(220.0, (maxX - minX) + pad * 2);
+    final worldHeight = math.max(160.0, (maxY - minY) + pad * 2);
 
     final nextScale = math
         .min(_viewportSize.width / worldWidth, _viewportSize.height / worldHeight)
@@ -442,18 +505,58 @@ class _GraphCanvasState extends State<GraphCanvas>
   bool get _isCompactViewport =>
       _viewportSize.width > 0 && _viewportSize.width < 600;
 
+  String? _hitTestLinkHandle(Offset screenPoint) {
+    final candidates = <String>{
+      if (_hoveredNodeId != null) _hoveredNodeId!,
+      if (widget.controller.selectedNodeId != null)
+        widget.controller.selectedNodeId!,
+    };
+    if (candidates.isEmpty) return null;
+
+    final worldPoint = _screenToWorld(screenPoint);
+    final graph = widget.controller.graph;
+    final cardMode = _isCardMode;
+    final hitRadius = (_isCompactViewport ? 18.0 : 11.0) / _scale;
+
+    for (final id in candidates) {
+      final node = graph.nodes[id];
+      final center = _activePositions[id];
+      if (node == null || center == null || node.isGhost) continue;
+      final handlePos = _linkHandleWorldPos(node, center, cardMode);
+      if ((worldPoint - handlePos).distance <= hitRadius) {
+        return id;
+      }
+    }
+    return null;
+  }
+
   String? _hitTestNode(Offset screenPoint) {
     final worldPoint = _screenToWorld(screenPoint);
     final graph = widget.controller.graph;
     final touchPadding = _isCompactViewport ? 18.0 : 9.0;
+    final cardMode = _isCardMode;
+
     // Check in reverse paint order so topmost nodes win hits.
     for (final entry in _activePositions.entries.toList().reversed) {
       final node = graph.nodes[entry.key];
       if (node == null) continue;
-      final hitRadius =
-          math.max(_nodeRadius(node), 10.5) + (touchPadding / _scale);
-      if ((worldPoint - entry.value).distance <= hitRadius) {
-        return entry.key;
+      if (cardMode) {
+        final sz = _cardSizeFor(node);
+        final extra = _isCompactViewport ? (10.0 / _scale) : 3.0;
+        final rect = Rect.fromCenter(
+          center: entry.value,
+          width: sz.width + extra * 2,
+          height: sz.height + extra * 2,
+        );
+        if (rect.contains(worldPoint)) {
+          return entry.key;
+        }
+      } else {
+        final hitRadius =
+            math.max(_nodeRadius(node), 10.5) + (touchPadding / _scale);
+        if ((worldPoint - entry.value).distance <= hitRadius) {
+          return entry.key;
+        }
       }
     }
     return null;
@@ -478,6 +581,17 @@ class _GraphCanvasState extends State<GraphCanvas>
     _scaleStartZoom = _scale;
 
     if (details.pointerCount == 1) {
+      // 1. Direct link handle drag (no mode toggle or Shift key required).
+      final handleId = _hitTestLinkHandle(details.localFocalPoint);
+      if (handleId != null) {
+        _linkingSourceId = handleId;
+        _linkingTargetId = null;
+        _linkingCursorWorld = _screenToWorld(details.localFocalPoint);
+        _updateCursor();
+        _pushRenderState();
+        return;
+      }
+
       final hitId = _hitTestNode(details.localFocalPoint);
       if (hitId != null && _shouldLinkOnDrag) {
         final node = widget.controller.graph.nodes[hitId];
@@ -485,6 +599,7 @@ class _GraphCanvasState extends State<GraphCanvas>
           _linkingSourceId = hitId;
           _linkingTargetId = null;
           _linkingCursorWorld = _screenToWorld(details.localFocalPoint);
+          _updateCursor();
           _pushRenderState();
           return;
         }
@@ -493,7 +608,9 @@ class _GraphCanvasState extends State<GraphCanvas>
         _draggedNodeId = hitId;
         _forceLayout.pinNode(hitId, _screenToWorld(details.localFocalPoint));
         _updateCursor();
-        _startTicker();
+        if (_needsTick) {
+          _startTicker();
+        }
       }
     }
   }
@@ -552,21 +669,38 @@ class _GraphCanvasState extends State<GraphCanvas>
     if (_linkingSourceId != null) {
       final sourceId = _linkingSourceId!;
       final targetId = _linkingTargetId;
+      final dropWorld = _linkingCursorWorld;
+      final sourcePos = _activePositions[sourceId];
       _linkingSourceId = null;
       _linkingTargetId = null;
       _linkingCursorWorld = null;
+      _updateCursor();
       _pushRenderState();
       if (targetId != null && targetId != sourceId) {
         _promptLinkRelationType(sourceId, targetId);
+      } else if (dropWorld != null &&
+          sourcePos != null &&
+          (dropWorld - sourcePos).distance > 42.0 &&
+          widget.controller.viewMode == GraphViewMode.network) {
+        _promptCreateLinkedCard(sourceId, dropWorld);
       }
       _lastFocalPoint = null;
       return;
     }
 
     if (_draggedNodeId != null) {
-      _forceLayout.unpinNode();
+      final draggedId = _draggedNodeId!;
+      final finalPos = _forceLayout.positionOf(draggedId);
+      if (finalPos != null) {
+        _forceLayout.lockNode(draggedId, finalPos);
+        widget.controller.pinNodePosition(draggedId, finalPos);
+      } else {
+        _forceLayout.unpinNode();
+      }
       _draggedNodeId = null;
+      _activePositions = _forceLayout.snapshotPositions();
       _updateCursor();
+      _pushRenderState();
     }
     _lastFocalPoint = null;
   }
@@ -576,91 +710,68 @@ class _GraphCanvasState extends State<GraphCanvas>
     final target = widget.controller.graph.nodes[targetId];
     if (source == null || target == null) return;
 
-    const presets = <String>[
-      'parent',
-      'child',
-      'basis',
-      'cause',
-      'exception',
-      'contrast',
-    ];
-
-    final l10n = AppLocalizations.of(context)!;
-
-    final chosen = await showDialog<String>(
+    final result = await showDialog<(String, String)>(
       context: context,
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: AppTokens.overlay,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-            side: const BorderSide(color: AppTokens.borderStrong, width: 1),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 340),
-            child: Padding(
-              padding: const EdgeInsets.all(AppTokens.space4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.connectDialogTitle,
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      weight: FontWeight.w500,
-                      color: AppTokens.inkMuted,
-                    ),
-                  ),
-                  const SizedBox(height: AppTokens.space2),
-                  Text(
-                    '${source.label} → ${target.label}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(
-                      size: AppTokens.textBody,
-                      weight: FontWeight.w600,
-                      color: AppTokens.inkPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: AppTokens.space3),
-                  Wrap(
-                    spacing: AppTokens.space2,
-                    runSpacing: AppTokens.space2,
-                    children: presets.map((type) {
-                      final isSignal =
-                          type == 'exception' || type == 'contrast';
-                      return OutlinedButton(
-                        onPressed: () => Navigator.of(dialogContext).pop(type),
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(
-                            color: isSignal
-                                ? AppTokens.signalRec
-                                : AppTokens.borderStrong,
-                            width: 1,
-                          ),
-                          foregroundColor: isSignal
-                              ? AppTokens.signalRec
-                              : AppTokens.inkPrimary,
-                        ),
-                        child: Text(localizedRelationLabel(l10n, type)),
-                      );
-                    }).toList(growable: false),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+      builder: (_) => _ConnectRelationDialog(
+        sourceLabel: source.label,
+        targetLabel: target.label,
+      ),
     );
 
-    if (chosen != null && chosen.isNotEmpty) {
+    if (result != null && result.$1.isNotEmpty) {
       await widget.controller.addTypedRelation(
         sourceId: sourceId,
-        relationType: chosen,
+        relationType: result.$1,
         targetTitle: target.label,
+        note: result.$2.trim().isEmpty ? null : result.$2.trim(),
       );
+    }
+  }
+
+  Future<void> _promptQuickCardAt(Offset worldPos) async {
+    final result = await showDialog<(String, String)>(
+      context: context,
+      builder: (_) => const _QuickCardDialog(),
+    );
+    if (result == null || result.$1.trim().isEmpty) return;
+
+    await widget.controller.createNote(
+      title: result.$1,
+      summary: result.$2,
+      initialPosition: worldPos,
+      openDrawer: false,
+    );
+  }
+
+  Future<void> _promptCreateLinkedCard(
+    String sourceId,
+    Offset dropWorldPos,
+  ) async {
+    final source = widget.controller.graph.nodes[sourceId];
+    if (source == null) return;
+
+    final result = await showDialog<(String, String, String, String)>(
+      context: context,
+      builder: (_) => _QuickLinkedCardDialog(sourceLabel: source.label),
+    );
+    if (result == null || result.$1.trim().isEmpty) return;
+
+    final (title, summary, relationType, conditionNote) = result;
+    final createdId = await widget.controller.createNote(
+      title: title,
+      summary: summary,
+      initialPosition: dropWorldPos,
+      openDrawer: false,
+    );
+    if (createdId != null && relationType.isNotEmpty) {
+      final createdNode = widget.controller.graph.nodes[createdId];
+      await widget.controller.addTypedRelation(
+        sourceId: sourceId,
+        relationType: relationType,
+        targetTitle: createdNode?.label ?? title,
+        note: conditionNote.trim().isEmpty ? null : conditionNote.trim(),
+      );
+      widget.controller.selectNode(createdId, openDrawer: false);
     }
   }
 
@@ -677,6 +788,8 @@ class _GraphCanvasState extends State<GraphCanvas>
     final hitId = _hitTestNode(details.localPosition);
     if (hitId != null) {
       widget.controller.focusNodeInLens(hitId);
+    } else if (widget.controller.viewMode == GraphViewMode.network) {
+      _promptQuickCardAt(_screenToWorld(details.localPosition));
     }
   }
 
@@ -710,16 +823,23 @@ class _GraphCanvasState extends State<GraphCanvas>
                     return MouseRegion(
                       cursor: cursor,
                       onHover: (event) {
-                        final hit = _hitTestNode(event.localPosition);
-                        if (hit != _hoveredNodeId) {
-                          _hoveredNodeId = hit;
+                        final handleHit =
+                            _hitTestLinkHandle(event.localPosition);
+                        final nodeHit = handleHit ??
+                            _hitTestNode(event.localPosition);
+                        if (nodeHit != _hoveredNodeId ||
+                            handleHit != _hoveredHandleNodeId) {
+                          _hoveredNodeId = nodeHit;
+                          _hoveredHandleNodeId = handleHit;
                           _updateCursor();
                           _pushRenderState();
                         }
                       },
                       onExit: (_) {
-                        if (_hoveredNodeId != null) {
+                        if (_hoveredNodeId != null ||
+                            _hoveredHandleNodeId != null) {
                           _hoveredNodeId = null;
+                          _hoveredHandleNodeId = null;
                           _updateCursor();
                           _pushRenderState();
                         }
@@ -788,6 +908,14 @@ class _GraphCanvasState extends State<GraphCanvas>
                       tooltip: l10n.fitViewTooltip,
                       onPressed: () => _fitToView(animate: true),
                     ),
+                    if (widget.controller.viewMode == GraphViewMode.network) ...[
+                      const _ControlDivider(),
+                      _CanvasControlButton(
+                        icon: LucideIcons.layoutGrid,
+                        tooltip: l10n.autoArrangeTooltip,
+                        onPressed: widget.controller.requestAutoArrange,
+                      ),
+                    ],
                     const _ControlDivider(),
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -861,6 +989,20 @@ class _GraphCanvasPainter extends CustomPainter {
     return _GraphCanvasState._nodeRadius(node);
   }
 
+  bool get _isCardMode =>
+      state.viewMode == GraphViewMode.lens ||
+      state.scale >= _GraphCanvasState._cardZoomThreshold;
+
+  /// Computes the point on a card's perimeter (plus 2px gap) along [dir].
+  static Offset _boxPerimeterPoint(Offset center, Size size, Offset dir) {
+    final hw = size.width / 2;
+    final hh = size.height / 2;
+    final tx = dir.dx.abs() > 1e-4 ? hw / dir.dx.abs() : double.infinity;
+    final ty = dir.dy.abs() > 1e-4 ? hh / dir.dy.abs() : double.infinity;
+    final t = math.min(tx, ty);
+    return center + dir * (t + 2.0);
+  }
+
   Map<String, Offset> _resolveVisualPositions(Map<String, Offset> base) {
     if (!state.ambientMotionActive || base.isEmpty) return base;
     final t = state.ambientTime;
@@ -870,7 +1012,8 @@ class _GraphCanvasPainter extends CustomPainter {
       final id = entry.key;
       final isPinned = id == state.draggedNodeId ||
           id == state.hoveredNodeId ||
-          id == state.selectedNodeId;
+          id == state.selectedNodeId ||
+          state.lockedNodeIds.contains(id);
       if (isPinned) {
         result[id] = entry.value;
       } else {
@@ -900,6 +1043,7 @@ class _GraphCanvasPainter extends CustomPainter {
     final linkingCursorWorld = state.linkingCursorWorld;
     final searchMatches = state.searchMatches;
     final contextTaggedIds = state.contextTaggedIds;
+    final cardMode = _isCardMode;
 
     // Pure calm matte canvas background — no noisy grid lines.
     canvas.drawRect(
@@ -911,8 +1055,8 @@ class _GraphCanvasPainter extends CustomPainter {
 
     final positions = _resolveVisualPositions(basePositions);
 
-    // World-space visible bounds with generous margin for labels.
-    final margin = 180.0 / math.max(0.22, scale);
+    // World-space visible bounds with generous margin for cards & labels.
+    final margin = 220.0 / math.max(0.22, scale);
     final visibleWorld = Rect.fromLTRB(
       (-translation.dx) / scale - margin,
       (-translation.dy) / scale - margin,
@@ -978,15 +1122,16 @@ class _GraphCanvasPainter extends CustomPainter {
       _paintEdge(
         canvas: canvas,
         edge: edge,
+        sourceNode: sourceNode,
+        targetNode: targetNode,
         start: start,
         end: end,
-        sourceRadius: _nodeRadius(sourceNode),
-        targetRadius: _nodeRadius(targetNode),
         isHighlighted: isConnectedToFocus,
         isDimmed: isDimmed,
         curveOffset: curveOffsets[edge.id] ?? 0.0,
         scale: scale,
         viewMode: viewMode,
+        cardMode: cardMode,
       );
     }
 
@@ -1001,9 +1146,15 @@ class _GraphCanvasPainter extends CustomPainter {
                 : null;
         final endPos = targetSnap ?? linkingCursorWorld;
         final delta = endPos - sourcePos;
-        if (delta.distance > _nodeRadius(sourceNode) + 8) {
+        if (delta.distance > 12) {
           final dir = delta / delta.distance;
-          final p0 = sourcePos + dir * (_nodeRadius(sourceNode) + 3);
+          final p0 = cardMode
+              ? _boxPerimeterPoint(
+                  sourcePos,
+                  _GraphCanvasState._cardSizeFor(sourceNode),
+                  dir,
+                )
+              : sourcePos + dir * (_nodeRadius(sourceNode) + 3);
           final previewPaint = Paint()
             ..color = AppTokens.signalRec
             ..style = PaintingStyle.stroke
@@ -1015,11 +1166,19 @@ class _GraphCanvasPainter extends CustomPainter {
             EdgeStrokeStyle.dashed,
             previewPaint,
           );
+          // Drop target indicator when dragging to empty canvas to spawn a card.
+          if (targetSnap == null && delta.distance > 42.0) {
+            canvas.drawCircle(
+              endPos,
+              4.0,
+              Paint()..color = AppTokens.signalRec,
+            );
+          }
         }
       }
     }
 
-    // Paint concept nodes and labels (viewport culled).
+    // Paint concept nodes or Semantic Zoom cards (viewport culled).
     for (final entry in positions.entries) {
       if (!visibleWorld.contains(entry.value)) continue;
       final node = graph.nodes[entry.key];
@@ -1029,6 +1188,7 @@ class _GraphCanvasPainter extends CustomPainter {
       final isHovered = entry.key == hoveredNodeId;
       final isSearchMatch = searchMatches.contains(entry.key);
       final isNeighbor = focusNeighbors.contains(entry.key);
+      final isLocked = state.lockedNodeIds.contains(entry.key);
       final isOutsideContextSlice = contextTaggedIds.isNotEmpty &&
           !contextTaggedIds.contains(entry.key);
       final isDimmed = isOutsideContextSlice ||
@@ -1038,20 +1198,89 @@ class _GraphCanvasPainter extends CustomPainter {
               !isNeighbor &&
               !isSearchMatch);
 
-      _paintNode(
-        canvas: canvas,
-        node: node,
-        center: entry.value,
-        isSelected: isSelected,
-        isHovered: isHovered,
-        isNeighbor: isNeighbor,
-        isSearchMatch: isSearchMatch,
-        isDimmed: isDimmed,
-        scale: scale,
-      );
+      if (cardMode) {
+        _paintCardNode(
+          canvas: canvas,
+          node: node,
+          center: entry.value,
+          isSelected: isSelected,
+          isHovered: isHovered,
+          isSearchMatch: isSearchMatch,
+          isLocked: isLocked,
+          isDimmed: isDimmed,
+        );
+      } else {
+        _paintDotNode(
+          canvas: canvas,
+          node: node,
+          center: entry.value,
+          isSelected: isSelected,
+          isHovered: isHovered,
+          isNeighbor: isNeighbor,
+          isSearchMatch: isSearchMatch,
+          isDimmed: isDimmed,
+          scale: scale,
+        );
+      }
+
+      // Draw right-edge link handle on focused/hovered non-ghost node.
+      if (!node.isGhost &&
+          !isDimmed &&
+          (isSelected || isHovered) &&
+          linkingSourceId == null) {
+        _paintLinkHandle(
+          canvas: canvas,
+          node: node,
+          center: entry.value,
+          cardMode: cardMode,
+          isHandleHovered: state.hoveredHandleNodeId == node.id,
+        );
+      }
     }
 
     canvas.restore();
+  }
+
+  void _paintLinkHandle({
+    required Canvas canvas,
+    required GraphNode node,
+    required Offset center,
+    required bool cardMode,
+    required bool isHandleHovered,
+  }) {
+    final pos = _GraphCanvasState._linkHandleWorldPos(node, center, cardMode);
+    final r = isHandleHovered ? 5.5 : 4.2;
+    canvas.drawCircle(
+      pos,
+      r,
+      Paint()
+        ..color = isHandleHovered ? AppTokens.signalRec : AppTokens.surface,
+    );
+    canvas.drawCircle(
+      pos,
+      r,
+      Paint()
+        ..color = isHandleHovered
+            ? AppTokens.signalRec
+            : AppTokens.inkSecondary
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    // Tiny `+` cross inside the link handle.
+    final crossPaint = Paint()
+      ..color = isHandleHovered ? AppTokens.inkPrimary : AppTokens.inkSecondary
+      ..strokeWidth = 1.0
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(pos.dx - 2.0, pos.dy),
+      Offset(pos.dx + 2.0, pos.dy),
+      crossPaint,
+    );
+    canvas.drawLine(
+      Offset(pos.dx, pos.dy - 2.0),
+      Offset(pos.dx, pos.dy + 2.0),
+      crossPaint,
+    );
   }
 
   void _paintLensGuides(Canvas canvas) {
@@ -1061,28 +1290,28 @@ class _GraphCanvasPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 
-    canvas.drawLine(const Offset(-380, 0), const Offset(380, 0), guidePaint);
-    canvas.drawLine(const Offset(0, -250), const Offset(0, 250), guidePaint);
+    canvas.drawLine(const Offset(-430, 0), const Offset(430, 0), guidePaint);
+    canvas.drawLine(const Offset(0, -270), const Offset(0, 270), guidePaint);
 
     _drawWorldLabel(
       canvas,
       l10n?.guideBroader ?? 'Broader',
-      const Offset(0, -252),
+      const Offset(0, -276),
     );
     _drawWorldLabel(
       canvas,
       l10n?.guideNarrower ?? 'Narrower',
-      const Offset(0, 248),
+      const Offset(0, 274),
     );
     _drawWorldLabel(
       canvas,
       l10n?.guideBasisCause ?? 'Basis & cause',
-      const Offset(-290, -145),
+      const Offset(-330, -160),
     );
     _drawWorldLabel(
       canvas,
       l10n?.guideExceptionContrast ?? 'Exception & contrast',
-      const Offset(290, -145),
+      const Offset(330, -160),
       color: AppTokens.signalRec.withValues(alpha: 0.8),
     );
   }
@@ -1110,24 +1339,47 @@ class _GraphCanvasPainter extends CustomPainter {
   void _paintEdge({
     required Canvas canvas,
     required GraphEdge edge,
+    required GraphNode sourceNode,
+    required GraphNode targetNode,
     required Offset start,
     required Offset end,
-    required double sourceRadius,
-    required double targetRadius,
     required bool isHighlighted,
     required bool isDimmed,
     required double curveOffset,
     required double scale,
     required GraphViewMode viewMode,
+    required bool cardMode,
   }) {
     final delta = end - start;
     final dist = delta.distance;
-    if (dist < sourceRadius + targetRadius + 4) return;
+    if (dist < 8) return;
 
     final dir = delta / dist;
     final perp = Offset(-dir.dy, dir.dx);
-    final p0 = start + dir * (sourceRadius + 2.0);
-    final p2 = end - dir * (targetRadius + 2.0);
+
+    final Offset p0;
+    final Offset p2;
+    if (cardMode) {
+      p0 = _boxPerimeterPoint(
+        start,
+        _GraphCanvasState._cardSizeFor(sourceNode),
+        dir,
+      );
+      p2 = _boxPerimeterPoint(
+        end,
+        _GraphCanvasState._cardSizeFor(targetNode),
+        -dir,
+      );
+      // Skip drawing if the two cards overlap completely.
+      if ((p2 - p0).dx * dir.dx + (p2 - p0).dy * dir.dy <= 4) return;
+    } else {
+      final sourceRadius = _nodeRadius(sourceNode);
+      final targetRadius = _nodeRadius(targetNode);
+      if (dist < sourceRadius + targetRadius + 4) return;
+      p0 = start + dir * (sourceRadius + 2.0);
+      p2 = end - dir * (targetRadius + 2.0);
+    }
+
     final mid = Offset((p0.dx + p2.dx) / 2, (p0.dy + p2.dy) / 2) +
         perp * curveOffset;
 
@@ -1162,23 +1414,32 @@ class _GraphCanvasPainter extends CustomPainter {
       canvas.drawPath(path, strokePaint);
     }
 
-    // Keep ambient graph calm: show edge relation labels only on focused edges,
-    // in Focus mode, when zoomed very close, or during link Study mode.
+    // Show relation labels in Card Mode (for readable Novak propositions),
+    // on focused edges, in Focus mode, or during Study mode.
     final hidden = state.isEdgeLabelHidden(edge.id);
     final showLabel = edge.rawType != null &&
         !isDimmed &&
-        (isHighlighted ||
+        (cardMode ||
+            isHighlighted ||
             viewMode == GraphViewMode.lens ||
-            scale >= 1.55 ||
+            scale >= 1.45 ||
             hidden);
 
     if (showLabel) {
       final l10n = state.l10n;
-      final labelText = hidden
+      final baseLabel = hidden
           ? '[ ??? ]'
           : (l10n != null && edge.rawType != null
               ? localizedRelationLabel(l10n, edge.rawType!)
               : edge.displayLabel);
+      final cond = (!hidden && edge.note != null && edge.note!.trim().isNotEmpty)
+          ? edge.note!.trim()
+          : '';
+      final shortCond =
+          cond.length > 26 ? '${cond.substring(0, 24).trimRight()}…' : cond;
+      final labelText =
+          (cardMode && shortCond.isNotEmpty) ? '$baseLabel · $shortCond' : baseLabel;
+
       final labelPoint = curveOffset == 0
           ? Offset((p0.dx + p2.dx) / 2, (p0.dy + p2.dy) / 2)
           : Offset(
@@ -1199,8 +1460,10 @@ class _GraphCanvasPainter extends CustomPainter {
                     : AppTokens.inkSecondary),
           ),
         ),
+        maxLines: 1,
+        ellipsis: '…',
         textDirection: TextDirection.ltr,
-      )..layout();
+      )..layout(maxWidth: 160);
 
       final bgRect = Rect.fromCenter(
         center: labelPoint,
@@ -1212,7 +1475,7 @@ class _GraphCanvasPainter extends CustomPainter {
           bgRect,
           const Radius.circular(AppTokens.radiusXs),
         ),
-        Paint()..color = AppTokens.canvas.withValues(alpha: 0.90),
+        Paint()..color = AppTokens.canvas.withValues(alpha: 0.92),
       );
       if (edge.category.isSignal || hidden) {
         canvas.drawRRect(
@@ -1273,7 +1536,121 @@ class _GraphCanvasPainter extends CustomPainter {
     }
   }
 
-  void _paintNode({
+  /// Renders a sharp Monochrome + REC concept card when zoomed in or in Focus
+  /// mode, surfacing the note's title and 1–2 line core summary right on the
+  /// canvas for side-by-side comparison.
+  void _paintCardNode({
+    required Canvas canvas,
+    required GraphNode node,
+    required Offset center,
+    required bool isSelected,
+    required bool isHovered,
+    required bool isSearchMatch,
+    required bool isLocked,
+    required bool isDimmed,
+  }) {
+    final sz = _GraphCanvasState._cardSizeFor(node);
+    final rect = Rect.fromCenter(
+      center: center,
+      width: sz.width,
+      height: sz.height,
+    );
+    final rrect = RRect.fromRectAndRadius(
+      rect,
+      const Radius.circular(AppTokens.radiusXs),
+    );
+    final opacity = isDimmed ? 0.22 : 1.0;
+
+    final fillColor = node.isGhost
+        ? AppTokens.canvas
+        : (isSelected || isHovered ? AppTokens.elevated : AppTokens.surface);
+    final borderColor = isSearchMatch
+        ? AppTokens.signalRec
+        : (isSelected || isHovered
+            ? AppTokens.inkPrimary
+            : (node.isGhost ? AppTokens.border : AppTokens.borderStrong));
+
+    canvas.drawRRect(
+      rrect,
+      Paint()..color = fillColor.withValues(alpha: opacity),
+    );
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..color = borderColor.withValues(alpha: opacity)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (isSelected || isSearchMatch) ? 1.4 : 1.0,
+    );
+
+    // Top-right status dot: REC red for selected, subtle muted dot if pinned.
+    if (isSelected) {
+      canvas.drawCircle(
+        Offset(rect.right - 8, rect.top + 8),
+        2.6,
+        Paint()..color = AppTokens.signalRec.withValues(alpha: opacity),
+      );
+    } else if (isLocked && !node.isGhost) {
+      canvas.drawCircle(
+        Offset(rect.right - 8, rect.top + 8),
+        2.0,
+        Paint()..color = AppTokens.inkMuted.withValues(alpha: opacity * 0.7),
+      );
+    }
+
+    final hidden = state.isNodeLabelHidden(node.id);
+    final titleText = hidden ? '••••••' : node.label;
+    final titleColor = hidden
+        ? AppTokens.signalRec
+        : (node.isGhost ? AppTokens.inkMuted : AppTokens.inkPrimary);
+
+    final titlePainter = TextPainter(
+      text: TextSpan(
+        text: titleText,
+        style: hidden
+            ? AppTheme.mono(
+                size: 11,
+                color: titleColor.withValues(alpha: opacity),
+              )
+            : AppTheme.ui(
+                size: 11.5,
+                weight: FontWeight.w600,
+                color: titleColor.withValues(alpha: opacity),
+              ),
+      ),
+      maxLines: 1,
+      ellipsis: '…',
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: sz.width - 26);
+
+    const padX = 10.0;
+    const padY = 8.0;
+    titlePainter.paint(canvas, Offset(rect.left + padX, rect.top + padY));
+
+    if (node.summary.isNotEmpty) {
+      final summaryText = hidden ? '••••••••••••' : node.summary;
+      final summaryPainter = TextPainter(
+        text: TextSpan(
+          text: summaryText,
+          style: AppTheme.ui(
+            size: 10.0,
+            height: 1.32,
+            color: (hidden ? AppTokens.inkMuted : AppTokens.inkSecondary)
+                .withValues(alpha: opacity),
+          ),
+        ),
+        maxLines: 2,
+        ellipsis: '…',
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: sz.width - padX * 2);
+
+      summaryPainter.paint(
+        canvas,
+        Offset(rect.left + padX, rect.top + padY + titlePainter.height + 4),
+      );
+    }
+  }
+
+  void _paintDotNode({
     required Canvas canvas,
     required GraphNode node,
     required Offset center,
@@ -1305,7 +1682,6 @@ class _GraphCanvasPainter extends CustomPainter {
     }
 
     if (node.isGhost) {
-      // Uncreated (ghost) concept: hollow dot with muted stroke.
       canvas.drawCircle(
         center,
         radius,
@@ -1323,7 +1699,6 @@ class _GraphCanvasPainter extends CustomPainter {
           ..strokeWidth = 1.3,
       );
     } else {
-      // Sleek Obsidian-like solid concept dot.
       final fillColor = isSelected || isHovered
           ? AppTokens.accentPrimary
           : (isNeighbor
@@ -1337,7 +1712,6 @@ class _GraphCanvasPainter extends CustomPainter {
       );
     }
 
-    // Crisp REC core dot inside selected node.
     if (isSelected) {
       canvas.drawCircle(
         center,
@@ -1346,8 +1720,6 @@ class _GraphCanvasPainter extends CustomPainter {
       );
     }
 
-    // Smoothly fade ambient node labels when zoomed far out; always keep
-    // focused/hovered/search-matched/neighbor labels readable.
     final alwaysShowLabel =
         isSelected || isHovered || isSearchMatch || isNeighbor;
     final zoomLabelAlpha = alwaysShowLabel
@@ -1394,4 +1766,376 @@ class _GraphCanvasPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _GraphCanvasPainter oldDelegate) =>
       oldDelegate.state != state;
+}
+
+const List<String> _canvasRelationPresets = <String>[
+  'parent',
+  'child',
+  'basis',
+  'cause',
+  'exception',
+  'contrast',
+];
+
+class _ConnectRelationDialog extends StatefulWidget {
+  const _ConnectRelationDialog({
+    required this.sourceLabel,
+    required this.targetLabel,
+  });
+
+  final String sourceLabel;
+  final String targetLabel;
+
+  @override
+  State<_ConnectRelationDialog> createState() => _ConnectRelationDialogState();
+}
+
+class _ConnectRelationDialogState extends State<_ConnectRelationDialog> {
+  final TextEditingController _noteController = TextEditingController();
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return Dialog(
+      backgroundColor: AppTokens.overlay,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Padding(
+          padding: const EdgeInsets.all(AppTokens.space4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.connectDialogTitle,
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  weight: FontWeight.w500,
+                  color: AppTokens.inkMuted,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space2),
+              Text(
+                '${widget.sourceLabel} → ${widget.targetLabel}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.ui(
+                  size: AppTokens.textBody,
+                  weight: FontWeight.w600,
+                  color: AppTokens.inkPrimary,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space3),
+              TextField(
+                controller: _noteController,
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                decoration: InputDecoration(
+                  hintText: l10n.optionalConditionHint,
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space3),
+              Wrap(
+                spacing: AppTokens.space2,
+                runSpacing: AppTokens.space2,
+                children: _canvasRelationPresets.map((type) {
+                  final isSignal = type == 'exception' || type == 'contrast';
+                  return OutlinedButton(
+                    onPressed: () => Navigator.of(context)
+                        .pop((type, _noteController.text)),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(
+                        color: isSignal
+                            ? AppTokens.signalRec
+                            : AppTokens.borderStrong,
+                        width: 1,
+                      ),
+                      foregroundColor: isSignal
+                          ? AppTokens.signalRec
+                          : AppTokens.inkPrimary,
+                    ),
+                    child: Text(localizedRelationLabel(l10n, type)),
+                  );
+                }).toList(growable: false),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickCardDialog extends StatefulWidget {
+  const _QuickCardDialog();
+
+  @override
+  State<_QuickCardDialog> createState() => _QuickCardDialogState();
+}
+
+class _QuickCardDialogState extends State<_QuickCardDialog> {
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _summaryController = TextEditingController();
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _summaryController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.of(context).pop((_titleController.text, _summaryController.text));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return Dialog(
+      backgroundColor: AppTokens.overlay,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Padding(
+          padding: const EdgeInsets.all(AppTokens.space4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.quickCardTitle,
+                style: AppTheme.ui(
+                  size: AppTokens.textBody,
+                  weight: FontWeight.w600,
+                  color: AppTokens.inkPrimary,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space3),
+              TextField(
+                controller: _titleController,
+                autofocus: true,
+                style: AppTheme.ui(size: AppTokens.textBody),
+                decoration: InputDecoration(hintText: l10n.newNoteHint),
+                onSubmitted: (_) => _submit(),
+              ),
+              const SizedBox(height: AppTokens.space2),
+              TextField(
+                controller: _summaryController,
+                maxLines: 2,
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                decoration: InputDecoration(
+                  hintText: l10n.quickCardSummaryHint,
+                ),
+                onSubmitted: (_) => _submit(),
+              ),
+              const SizedBox(height: AppTokens.space4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l10n.cancel),
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  FilledButton(
+                    onPressed: _submit,
+                    child: Text(l10n.create),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickLinkedCardDialog extends StatefulWidget {
+  const _QuickLinkedCardDialog({required this.sourceLabel});
+
+  final String sourceLabel;
+
+  @override
+  State<_QuickLinkedCardDialog> createState() => _QuickLinkedCardDialogState();
+}
+
+class _QuickLinkedCardDialogState extends State<_QuickLinkedCardDialog> {
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _summaryController = TextEditingController();
+  final TextEditingController _noteController = TextEditingController();
+  String _selectedType = 'basis';
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _summaryController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.of(context).pop((
+      _titleController.text,
+      _summaryController.text,
+      _selectedType,
+      _noteController.text,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return Dialog(
+      backgroundColor: AppTokens.overlay,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: Padding(
+          padding: const EdgeInsets.all(AppTokens.space4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.quickLinkedCardTitle,
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  weight: FontWeight.w500,
+                  color: AppTokens.inkMuted,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${widget.sourceLabel} → …',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.ui(
+                  size: AppTokens.textBody,
+                  weight: FontWeight.w600,
+                  color: AppTokens.inkPrimary,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space3),
+              TextField(
+                controller: _titleController,
+                autofocus: true,
+                style: AppTheme.ui(size: AppTokens.textBody),
+                decoration: InputDecoration(hintText: l10n.newNoteHint),
+                onSubmitted: (_) => _submit(),
+              ),
+              const SizedBox(height: AppTokens.space2),
+              TextField(
+                controller: _summaryController,
+                maxLines: 2,
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                decoration: InputDecoration(
+                  hintText: l10n.quickCardSummaryHint,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space3),
+              Text(
+                l10n.relationTypeLabel,
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkMuted,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _canvasRelationPresets.map((type) {
+                  final isSelected = _selectedType == type;
+                  final isSignal = type == 'exception' || type == 'contrast';
+                  return InkWell(
+                    onTap: () => setState(() => _selectedType = type),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? (isSignal
+                                ? AppTokens.signalRec
+                                : AppTokens.accentPrimary)
+                            : AppTokens.surface,
+                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                        border: Border.all(
+                          color: isSelected
+                              ? (isSignal
+                                  ? AppTokens.signalRec
+                                  : AppTokens.accentPrimary)
+                              : AppTokens.border,
+                        ),
+                      ),
+                      child: Text(
+                        localizedRelationLabel(l10n, type),
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          weight:
+                              isSelected ? FontWeight.w600 : FontWeight.w400,
+                          color: isSelected
+                              ? (isSignal
+                                  ? AppTokens.inkPrimary
+                                  : AppTokens.accentOnPrimary)
+                              : AppTokens.inkSecondary,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(growable: false),
+              ),
+              const SizedBox(height: AppTokens.space2),
+              TextField(
+                controller: _noteController,
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                decoration: InputDecoration(
+                  hintText: l10n.optionalConditionHint,
+                  isDense: true,
+                ),
+                onSubmitted: (_) => _submit(),
+              ),
+              const SizedBox(height: AppTokens.space4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l10n.cancel),
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  FilledButton(
+                    onPressed: _submit,
+                    child: Text(l10n.create),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

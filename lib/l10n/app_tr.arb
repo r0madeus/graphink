@@ -139,5 +139,10 @@
     "placeholders": {
       "folder": { "type": "String" }
     }
-  }
+  },
+  "autoArrangeTooltip": "Otomatik yerleştir",
+  "quickCardTitle": "Yeni kavram kartı",
+  "quickCardSummaryHint": "Temel kural veya tek cümlelik özet (isteğe bağlı)",
+  "quickLinkedCardTitle": "Yeni bağlı kavram",
+  "relationTypeLabel": "Bağ türü"
 }

@@ -53,6 +53,9 @@ class GraphNode {
   final List<String> tags;
 
   int get degree => inDegree + outDegree;
+
+  /// Short core summary for Semantic Zoom concept cards.
+  String get summary => note?.summary ?? '';
 }
 
 /// A directed edge between two concept nodes.

@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../graph/graph_builder.dart';
 import '../graph/graph_models.dart';
+import '../vault/layout_store.dart';
 import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
 import '../vault/note_editor_ops.dart';
@@ -34,6 +35,7 @@ class WorkspaceController extends ChangeNotifier {
     this.scanner = const VaultScanner(),
     this.builder = const GraphBuilder(),
     this.preferences = const VaultPreferences(),
+    this.layoutStore = const VaultLayoutStore(),
   }) {
     loadSampleVault();
   }
@@ -41,6 +43,7 @@ class WorkspaceController extends ChangeNotifier {
   final VaultScanner scanner;
   final GraphBuilder builder;
   final VaultPreferences preferences;
+  final VaultLayoutStore layoutStore;
 
   StreamSubscription<Set<String>>? _watchSub;
   bool _suppressNextWatch = false;
@@ -61,6 +64,7 @@ class WorkspaceController extends ChangeNotifier {
   String? _activeTag;
   String? _activeFolder;
   final Set<String> _excludedFolders = <String>{};
+  final Map<String, Offset> _pinnedPositions = <String, Offset>{};
   List<String> _recentVaultPaths = const <String>[];
   bool _showUntypedLinks = true;
   OcclusionMode _occlusionMode = OcclusionMode.off;
@@ -70,6 +74,7 @@ class WorkspaceController extends ChangeNotifier {
   bool _isDrawerOpen = false;
   bool _isEditing = false;
   int _fitRequestCount = 0;
+  int _autoArrangeRequestCount = 0;
   int _lensDepth = 1;
   bool _isLinkMode = false;
   Locale? _locale;
@@ -85,6 +90,8 @@ class WorkspaceController extends ChangeNotifier {
   String? get activeTag => _activeTag;
   String? get activeFolder => _activeFolder;
   Set<String> get excludedFolders => Set<String>.unmodifiable(_excludedFolders);
+  Map<String, Offset> get pinnedPositions =>
+      Map<String, Offset>.unmodifiable(_pinnedPositions);
   List<String> get availableFolders => _snapshot.folders;
   List<String> get recentVaultPaths =>
       List<String>.unmodifiable(_recentVaultPaths);
@@ -96,9 +103,36 @@ class WorkspaceController extends ChangeNotifier {
   bool get isDrawerOpen => _isDrawerOpen;
   bool get isEditing => _isEditing;
   int get fitRequestCount => _fitRequestCount;
+  int get autoArrangeRequestCount => _autoArrangeRequestCount;
   int get lensDepth => _lensDepth;
   bool get isLinkMode => _isLinkMode;
   Locale? get locale => _locale;
+
+  /// Persists a user-dragged or canvas-created node position so spatial memory
+  /// stays fixed across reloads and restarts.
+  Future<void> pinNodePosition(String nodeId, Offset position) async {
+    _pinnedPositions[nodeId] = position;
+    if (!_snapshot.isSample && _snapshot.rootPath.isNotEmpty) {
+      await layoutStore.savePinnedPositions(
+        _snapshot.rootPath,
+        _pinnedPositions,
+      );
+    }
+  }
+
+  /// Clears all pinned spatial positions and triggers a fresh one-shot
+  /// auto-arrange pass on the canvas.
+  Future<void> requestAutoArrange() async {
+    _pinnedPositions.clear();
+    _autoArrangeRequestCount++;
+    notifyListeners();
+    if (!_snapshot.isSample && _snapshot.rootPath.isNotEmpty) {
+      await layoutStore.savePinnedPositions(
+        _snapshot.rootPath,
+        _pinnedPositions,
+      );
+    }
+  }
 
   /// Default folder for newly created notes: active folder filter, or the
   /// selected note's folder, or vault root (`''`).
@@ -274,6 +308,7 @@ class WorkspaceController extends ChangeNotifier {
     _isLoading = false;
     _activeFolder = null;
     _excludedFolders.clear();
+    _pinnedPositions.clear();
     _applySnapshot(SampleVault.build());
     notifyListeners();
   }
@@ -288,10 +323,14 @@ class WorkspaceController extends ChangeNotifier {
     try {
       final scanned = await scanner.scan(rootPath);
       final savedExcluded = await preferences.loadExcludedFolders(rootPath);
+      final savedPinned = await layoutStore.loadPinnedPositions(rootPath);
       _activeFolder = null;
       _excludedFolders
         ..clear()
         ..addAll(savedExcluded);
+      _pinnedPositions
+        ..clear()
+        ..addAll(savedPinned);
       _applySnapshot(scanned);
       _startWatching(rootPath);
       await preferences.saveLastVaultPath(rootPath);
@@ -621,30 +660,37 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   /// Creates a new concept note (on disk for local vaults, in memory for the
-  /// demo vault), selects it, and opens the drawer in edit mode.
+  /// demo vault), optionally pins it at [initialPosition] on the spatial board,
+  /// and returns its canonical node ID.
   ///
   /// When [folder] is omitted, defaults to [defaultNewNoteFolder] (active
   /// folder filter or the selected note's folder). Pass `''` to explicitly
   /// place the note at the vault root.
-  Future<void> createNote({
+  Future<String?> createNote({
     required String title,
     String? folder,
     String initialBody = '',
+    String? summary,
+    Offset? initialPosition,
+    bool openDrawer = true,
   }) async {
     final trimmed = title.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty) return null;
 
     final safeName = trimmed.replaceAll(RegExp(r'[\\/:*?"<>|]'), '-').trim();
-    if (safeName.isEmpty) return;
+    if (safeName.isEmpty) return null;
 
     final cleanFolder = (folder ?? defaultNewNoteFolder)
         .replaceAll('\\', '/')
         .replaceAll(RegExp(r'^/+|/+$'), '')
         .trim();
 
-    final content = initialBody.trim().isEmpty
-        ? '---\ntitle: $trimmed\n---\n# $trimmed\n\n'
-        : initialBody;
+    final cleanSummary = summary?.trim() ?? '';
+    final content = initialBody.trim().isNotEmpty
+        ? initialBody
+        : (cleanSummary.isNotEmpty
+            ? '---\ntitle: $trimmed\n---\n# $trimmed\n\n$cleanSummary\n'
+            : '---\ntitle: $trimmed\n---\n# $trimmed\n\n');
 
     final relativePath =
         cleanFolder.isEmpty ? '$safeName.md' : '$cleanFolder/$safeName.md';
@@ -665,6 +711,10 @@ class WorkspaceController extends ChangeNotifier {
         content: content,
       );
 
+      if (initialPosition != null) {
+        _pinnedPositions[newNote.id] = initialPosition;
+      }
+
       final nextNotes = <NoteDocument>[
         ..._snapshot.notes.where((n) => n.id != newNote.id),
         newNote,
@@ -679,10 +729,12 @@ class WorkspaceController extends ChangeNotifier {
         ),
       );
       _selectedNodeId = newNote.id;
-      _isDrawerOpen = true;
-      _isEditing = true;
+      if (openDrawer) {
+        _isDrawerOpen = true;
+        _isEditing = cleanSummary.isEmpty;
+      }
       notifyListeners();
-      return;
+      return newNote.id;
     }
 
     final targetPath = cleanFolder.isEmpty
@@ -698,14 +750,30 @@ class WorkspaceController extends ChangeNotifier {
       await file.parent.create(recursive: true);
       await file.writeAsString(content);
     }
+
+    final expectedId = MarkdownNoteParser.normalizeKey(
+      relativePath.substring(0, relativePath.length - 3),
+    );
+    if (initialPosition != null) {
+      await pinNodePosition(expectedId, initialPosition);
+    }
+
     await applyIncrementalFileChanges(<String>{targetPath});
-    final createdId = _graph.findNodeByQuery(trimmed);
+    final createdId = _graph.nodes.containsKey(expectedId)
+        ? expectedId
+        : _graph.findNodeByQuery(trimmed);
     if (createdId != null) {
+      if (initialPosition != null && createdId != expectedId) {
+        await pinNodePosition(createdId, initialPosition);
+      }
       _selectedNodeId = createdId;
-      _isDrawerOpen = true;
-      _isEditing = true;
+      if (openDrawer) {
+        _isDrawerOpen = true;
+        _isEditing = cleanSummary.isEmpty;
+      }
       notifyListeners();
     }
+    return createdId;
   }
 
   /// Adds an Obsidian-safe typed relation to [sourceId] and immediately

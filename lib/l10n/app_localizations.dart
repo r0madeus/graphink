@@ -721,6 +721,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Folder · {folder}'**
   String folderScopeBadge(String folder);
+
+  /// No description provided for @autoArrangeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-arrange layout'**
+  String get autoArrangeTooltip;
+
+  /// No description provided for @quickCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New concept card'**
+  String get quickCardTitle;
+
+  /// No description provided for @quickCardSummaryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Core rule or 1-sentence summary (optional)'**
+  String get quickCardSummaryHint;
+
+  /// No description provided for @quickLinkedCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New linked concept'**
+  String get quickLinkedCardTitle;
+
+  /// No description provided for @relationTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Link type'**
+  String get relationTypeLabel;
 }
 
 class _AppLocalizationsDelegate

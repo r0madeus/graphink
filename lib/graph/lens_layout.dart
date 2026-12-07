@@ -15,12 +15,12 @@ import 'graph_models.dart';
 class ContextLensLayout {
   const ContextLensLayout();
 
-  static const double _rowOffsetY = 190.0;
-  static const double _columnOffsetX = 270.0;
-  static const double _horizontalSpacing = 175.0;
-  static const double _verticalSpacing = 105.0;
-  static const double _secondHopBaseRadius = 440.0;
-  static const double _secondHopMinArcSpacing = 96.0;
+  static const double _rowOffsetY = 205.0;
+  static const double _columnOffsetX = 310.0;
+  static const double _horizontalSpacing = 215.0;
+  static const double _verticalSpacing = 115.0;
+  static const double _secondHopBaseRadius = 510.0;
+  static const double _secondHopMinArcSpacing = 128.0;
 
   /// Computes world coordinates for the focused [centerId] and its 1-hop (or
   /// 2-hop when [depth] >= 2) neighbors. Nodes outside the requested depth are

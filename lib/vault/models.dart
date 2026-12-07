@@ -66,6 +66,7 @@ class NoteDocument {
     this.tags = const <String>[],
     this.relations = const <RawRelation>[],
     this.frontmatter = const <String, Object?>{},
+    this.summary = '',
   });
 
   /// Canonical lowercase key derived from the note stem or relative path.
@@ -100,6 +101,10 @@ class NoteDocument {
 
   /// Raw frontmatter map for inspection or preservation.
   final Map<String, Object?> frontmatter;
+
+  /// Short 1-2 line core summary (YAML `summary`/`ozet` or first prose
+  /// paragraph) displayed on Semantic Zoom concept cards.
+  final String summary;
 
   bool get isInMemory => absolutePath.isEmpty;
 

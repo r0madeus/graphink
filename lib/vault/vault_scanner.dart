@@ -19,6 +19,7 @@ class VaultScanner {
 
   static const Set<String> ignoredDirectories = <String>{
     '.obsidian',
+    '.graphink',
     '.git',
     '.trash',
     '.smart-env',

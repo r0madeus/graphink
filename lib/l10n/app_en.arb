@@ -139,5 +139,10 @@
     "placeholders": {
       "folder": { "type": "String" }
     }
-  }
+  },
+  "autoArrangeTooltip": "Auto-arrange layout",
+  "quickCardTitle": "New concept card",
+  "quickCardSummaryHint": "Core rule or 1-sentence summary (optional)",
+  "quickLinkedCardTitle": "New linked concept",
+  "relationTypeLabel": "Link type"
 }

@@ -336,4 +336,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String folderScopeBadge(String folder) {
     return 'Folder · $folder';
   }
+
+  @override
+  String get autoArrangeTooltip => 'Auto-arrange layout';
+
+  @override
+  String get quickCardTitle => 'New concept card';
+
+  @override
+  String get quickCardSummaryHint =>
+      'Core rule or 1-sentence summary (optional)';
+
+  @override
+  String get quickLinkedCardTitle => 'New linked concept';
+
+  @override
+  String get relationTypeLabel => 'Link type';
 }
