@@ -50,6 +50,16 @@ $hashB *Graphink-0.2.0-android-arm64.apk
         'Graphink-0.2.0-windows-x64.zip',
       );
       expect(
+        AppUpdater.selectPlatformAsset(
+          const <Object?>[
+            {'name': 'Graphink-0.2.1-windows-x64.zip'},
+            {'name': 'Graphink-0.2.1-windows-x64-setup.exe'},
+          ],
+          'windows',
+        )?['name'],
+        'Graphink-0.2.1-windows-x64-setup.exe',
+      );
+      expect(
         AppUpdater.selectPlatformAsset(assets, 'linux')?['name'],
         'Graphink-0.2.0-linux-x64.tar.gz',
       );

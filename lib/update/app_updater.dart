@@ -170,7 +170,13 @@ class AppUpdater {
     return switch (platform) {
       'android' => findBySuffix(const <String>['-android-arm64.apk', '.apk']),
       'windows' => findBySuffix(
-          const <String>['_x64-setup.exe', '-windows-x64.zip', '.zip'],
+          const <String>[
+            '-windows-x64-setup.exe',
+            '_x64-setup.exe',
+            '.exe',
+            '-windows-x64.zip',
+            '.zip',
+          ],
         ),
       'linux' => findBySuffix(
           const <String>['.appimage', '-linux-x64.tar.gz', '.tar.gz'],
