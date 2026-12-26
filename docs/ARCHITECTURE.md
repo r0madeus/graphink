@@ -92,6 +92,49 @@ Regenerate Dart/Rust bindings after changing `rust/src/api/`:
 flutter_rust_bridge_codegen generate   # pinned to 2.13.0
 ```
 
+## M3 — Flutter modules & core UX (2026-12-26)
+
+- `lib/core/module.dart`: `GraphinkModule` lifecycle, `ModuleRegistry`, LIFO
+  `CleanupStack`, `ModuleContext` (commands, keybindings, settings schema, layout-ready).
+- `lib/core/commands.dart`: `CommandRegistry`, `KeybindingService` (chord parsing,
+  overrides, Flutter shortcut map). `lib/core/settings.dart`: declarative settings schema
+  and persistent `SettingsStore`. `lib/core/workspace_layout.dart`: persisted pane/tab
+  split tree (`.graphink/workspace.json`). `lib/core/vault_state_store.dart`: atomic
+  `.graphink/*.json` sidecar state (never notes).
+- Built-in modules (`lib/modules/builtin_modules.dart`): graph, files, search,
+  command-palette, editor, panels, daily-notes, templates, bookmarks, workspace, updates;
+  each toggleable in Settings and persisted in `.graphink/modules.json`.
+- UI overlays: file explorer sidebar with note/folder create, rename, move, trash and
+  restore; command palette (`Ctrl+P`), quick switcher (`Ctrl+O`), global search
+  (`Ctrl+Shift+F`) backed by the Rust index; note panels (backlinks, outgoing, unlinked
+  mentions, outline, properties editor, tags, local graph); settings (language, font
+  scale, reduced motion, folders, shortcut editor, module toggles); workspace tabs/splits.
+- Editor stage 1: `MarkdownEditingController` source highlighting, find/replace bar,
+  version history dialog (recovery snapshots), bookmark toggle, word count, save-conflict
+  detection (hash check via Rust `write_note`) with non-destructive error banner.
+- Live Preview R&D is intentionally deferred to a later milestone.
+
+## M4 — Sandboxed plugin host v1 (2026-12-26)
+
+- `rust/src/plugin/`: manifest validation (`graphink-plugin.json`), discovery under
+  `<vault>/.graphink/plugins/<id>/`, per-vault manager with trust state
+  (`state.json`), QuickJS worker thread per plugin (`rquickjs`), 3 s execution deadline,
+  32 MB memory / 512 KB stack limits, no Node/DOM/fs globals.
+- Capability-gated host functions: `vault.read/write/create/delete`, `commands`, `views`,
+  `settings`, `notifications`, `network` (allow-list enforced; actual HTTP transfer is
+  not wired in this build). Plugin vault operations reuse the same Rust `ops`/`index`
+  paths as the app (atomic writes, path traversal guards, recovery snapshots).
+- Declarative view schema (`heading/text/code/list/table/button/input/select/toggle/row/column`)
+  rendered natively by `lib/ui/plugin_manager.dart` (`PluginViewPanel`, no DOM).
+- Plugin manager overlay: permission approval prompt, enable/disable/unload with
+  `onUnload` handlers, reload, command runner, views, logs, per-plugin `data.json`.
+  Loaded plugin commands are registered into the shared command palette as
+  `plugin:<id>:<command>`.
+- Samples in `examples/plugins/`: word-count, table-view, greeting-settings.
+- Docs: `docs/PLUGIN_API.md`. Limitations for v1: local folder install only (no zip or
+  remote registry), `http.fetch` capability boundary only, plugin post-processors/code
+  block renderers not yet wired in the host.
+
 ## Roadmap state
 
 - ✅ M0: FRB integration, Rust toolchain, CI, benchmark harness, architecture docs.
@@ -101,5 +144,9 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
   Obsidian compatibility tests run through Rust), persistent SQLite/FTS5 metadata
   index synced with ops/watcher, full-text search with operators, quick switcher,
   backlinks/outgoing links/unlinked mentions, tags/outline/properties queries.
-- Next (M3): Flutter module protocol/workspace, file explorer, quick switch and
-  search UI, tabs/panes, backlinks/properties panels, editor stage 1.
+- ✅ M3: Flutter module protocol, module registry, file explorer, palette/search
+  overlays, note panels, settings, workspace tabs/splits, editor stage 1.
+- ✅ M4: QuickJS sandboxed plugin host with manifest/trust, capabilities, commands,
+  declarative views, plugin manager UI and samples (local folder install only).
+- Next: M5 (graph differentiation, URI protocol, mobile polish) and M6 (hardening,
+  release/CI verification on all targets, benchmarks).

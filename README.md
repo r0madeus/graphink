@@ -47,3 +47,12 @@ flutter build linux --release
 
 After changing the Rust FFI surface in `rust/src/api/`, regenerate bindings with
 `flutter_rust_bridge_codegen generate` (version pinned to 2.13.0).
+
+## Modules & plugins
+
+Core features (graph, files, search, panels, daily notes, templates, bookmarks, editor,
+command palette) are toggleable modules registered through the shared
+`ModuleRegistry`. Local plugins live in `<vault>/.graphink/plugins/<id>/` and run in a
+sandboxed QuickJS worker with explicit permission approval; see
+[`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) and `examples/plugins/`. Architecture is
+documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
