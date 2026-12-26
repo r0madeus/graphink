@@ -9,6 +9,17 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 
+enum _SettingsCategory {
+  general,
+  editor,
+  files,
+  appearance,
+  hotkeys,
+  corePlugins,
+  plugins,
+  about,
+}
+
 /// Full settings overlay: language, appearance, module settings, shortcut
 /// editor and module toggles.
 class SettingsOverlay extends StatefulWidget {
@@ -33,6 +44,9 @@ class SettingsOverlay extends StatefulWidget {
 class _SettingsOverlayState extends State<SettingsOverlay> {
   late final TextEditingController _dailyController;
   late final TextEditingController _templatesController;
+  final TextEditingController _searchController = TextEditingController();
+  _SettingsCategory _category = _SettingsCategory.general;
+  String _query = '';
 
   @override
   void initState() {
@@ -49,6 +63,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   void dispose() {
     _dailyController.dispose();
     _templatesController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -81,20 +96,74 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     return Padding(padding: padding, child: child);
   }
 
+  String _categoryLabel(AppLocalizations l10n, _SettingsCategory category) {
+    switch (category) {
+      case _SettingsCategory.general:
+        return l10n.settingsGeneral;
+      case _SettingsCategory.editor:
+        return l10n.settingsEditor;
+      case _SettingsCategory.files:
+        return l10n.settingsFiles;
+      case _SettingsCategory.appearance:
+        return l10n.settingsAppearance;
+      case _SettingsCategory.hotkeys:
+        return l10n.settingsHotkeys;
+      case _SettingsCategory.corePlugins:
+        return l10n.settingsCorePlugins;
+      case _SettingsCategory.plugins:
+        return l10n.settingsPlugins;
+      case _SettingsCategory.about:
+        return l10n.settingsAbout;
+    }
+  }
+
+  IconData _categoryIcon(_SettingsCategory category) {
+    switch (category) {
+      case _SettingsCategory.general:
+        return LucideIcons.settings;
+      case _SettingsCategory.editor:
+        return LucideIcons.pencil;
+      case _SettingsCategory.files:
+        return LucideIcons.files;
+      case _SettingsCategory.appearance:
+        return LucideIcons.sparkles;
+      case _SettingsCategory.hotkeys:
+        return LucideIcons.terminal;
+      case _SettingsCategory.corePlugins:
+        return LucideIcons.puzzle;
+      case _SettingsCategory.plugins:
+        return LucideIcons.layoutGrid;
+      case _SettingsCategory.about:
+        return LucideIcons.bookOpen;
+    }
+  }
+
+  List<_SettingsCategory> _matchingCategories(AppLocalizations l10n) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return _SettingsCategory.values;
+    String name(_SettingsCategory category) => _categoryLabel(l10n, category);
+    return _SettingsCategory.values
+        .where((category) => name(category).toLowerCase().contains(q))
+        .toList(growable: false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final controller = widget.controller;
     final registry = widget.registry;
+    final matching = _matchingCategories(l10n);
+    final active = matching.contains(_category)
+        ? _category
+        : (matching.isNotEmpty ? matching.first : null);
     return Material(
       color: Colors.transparent,
       child: Container(
-        width: (MediaQuery.sizeOf(context).width - 24).clamp(300.0, 680.0),
-        constraints: const BoxConstraints(maxHeight: 660),
+        width: (MediaQuery.sizeOf(context).width - 24).clamp(320.0, 820.0),
+        constraints: const BoxConstraints(maxHeight: 680),
         decoration: BoxDecoration(
           color: AppTokens.overlay,
           border: Border.all(color: AppTokens.borderStrong, width: 1),
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -129,283 +198,116 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               ),
             ),
             const Divider(height: 1, color: AppTokens.border),
-            Flexible(
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: AppTokens.space6),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _sectionTitle(l10n, l10n.settingsGeneral),
-                  _row(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.settingsLanguage,
-                          style: AppTheme.ui(size: AppTokens.textBody),
-                        ),
-                        const SizedBox(height: AppTokens.space1),
-                        Wrap(
-                          spacing: AppTokens.space1,
-                          runSpacing: AppTokens.space1,
-                          children: [
-                            _choiceChip(
-                              l10n.languageSystem,
-                              controller.locale == null,
-                              () => controller.setLocale(null),
-                            ),
-                            _choiceChip(
-                              l10n.languageTurkish,
-                              controller.locale?.languageCode == 'tr',
-                              () => controller.setLocale(const Locale('tr')),
-                            ),
-                            _choiceChip(
-                              l10n.languageEnglish,
-                              controller.locale?.languageCode == 'en',
-                              () => controller.setLocale(const Locale('en')),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1, color: AppTokens.border),
-                  _sectionTitle(l10n, l10n.settingsAppearance),
-                  _row(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                l10n.settingsFontSize,
-                                style: AppTheme.ui(size: AppTokens.textBody),
-                              ),
-                            ),
-                            Text(
-                              '${(controller.fontScale * 100).round()}%',
-                              style: AppTheme.mono(
-                                size: AppTokens.textMeta,
-                                color: AppTokens.inkSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Slider(
-                          value: controller.fontScale.clamp(0.85, 1.35),
-                          min: 0.85,
-                          max: 1.35,
-                          divisions: 10,
-                          onChanged: (value) => controller.setFontScale(value),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _row(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l10n.settingsReducedMotion,
-                            style: AppTheme.ui(size: AppTokens.textBody),
-                          ),
-                        ),
-                        Switch(
-                          value: controller.reducedMotion,
-                          onChanged: (value) =>
-                              controller.setReducedMotion(value),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1, color: AppTokens.border),
-                  _sectionTitle(l10n, l10n.settingsFiles),
-                  _row(
-                    child: Text(
-                      controller.snapshot.rootPath.isEmpty
-                          ? l10n.explorerNoVault
-                          : controller.snapshot.rootPath,
-                      style: AppTheme.ui(
-                        size: AppTokens.textMeta,
-                        color: AppTokens.inkSecondary,
+                  Container(
+                    width: 188,
+                    decoration: const BoxDecoration(
+                      color: AppTokens.surface,
+                      border: Border(
+                        right: BorderSide(color: AppTokens.border, width: 1),
                       ),
                     ),
-                  ),
-                  _row(
-                    child: Wrap(
-                      spacing: AppTokens.space2,
-                      runSpacing: AppTokens.space2,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: widget.onOpenVault,
-                          icon: const Icon(LucideIcons.folderOpen, size: 14),
-                          label: Text(l10n.openFolder),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: widget.onReloadVault,
-                          icon: const Icon(LucideIcons.refreshCw, size: 14),
-                          label: Text(l10n.reloadFolder),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _row(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          l10n.settingsDailyFolder,
-                          style: AppTheme.ui(size: AppTokens.textBody),
+                        Padding(
+                          padding: const EdgeInsets.all(AppTokens.space2),
+                          child: TextField(
+                            controller: _searchController,
+                            onChanged: (value) =>
+                                setState(() => _query = value),
+                            style: AppTheme.ui(size: AppTokens.textMeta),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: l10n.settingsSearchHint,
+                              prefixIcon: const Icon(
+                                LucideIcons.search,
+                                size: 13,
+                              ),
+                              prefixIconConstraints: const BoxConstraints(
+                                minWidth: 28,
+                                minHeight: 28,
+                              ),
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: AppTokens.space1),
-                        TextField(
-                          controller: _dailyController,
-                          onSubmitted: (value) {
-                            controller.setDailyFolder(value);
-                            registry.settings.set(
-                              'daily-notes.folder',
-                              value.trim(),
-                            );
-                          },
-                          onEditingComplete: () {
-                            controller.setDailyFolder(_dailyController.text);
-                            registry.settings.set(
-                              'daily-notes.folder',
-                              _dailyController.text.trim(),
-                            );
-                          },
-                          style: AppTheme.ui(size: AppTokens.textMeta),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _row(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.settingsTemplatesFolder,
-                          style: AppTheme.ui(size: AppTokens.textBody),
-                        ),
-                        const SizedBox(height: AppTokens.space1),
-                        TextField(
-                          controller: _templatesController,
-                          onSubmitted: (value) {
-                            controller.setTemplatesFolder(value);
-                            registry.settings.set(
-                              'templates.folder',
-                              value.trim(),
-                            );
-                          },
-                          onEditingComplete: () {
-                            controller.setTemplatesFolder(
-                              _templatesController.text,
-                            );
-                            registry.settings.set(
-                              'templates.folder',
-                              _templatesController.text.trim(),
-                            );
-                          },
-                          style: AppTheme.ui(size: AppTokens.textMeta),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _row(
-                    child: Row(
-                      children: [
                         Expanded(
-                          child: Text(
-                            l10n.settingsConfirmDelete,
-                            style: AppTheme.ui(size: AppTokens.textBody),
-                          ),
-                        ),
-                        Switch(
-                          value: controller.confirmDelete,
-                          onChanged: (value) =>
-                              controller.setConfirmDelete(value),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _row(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l10n.settingsTrashBehavior,
-                            style: AppTheme.ui(size: AppTokens.textBody),
-                          ),
-                        ),
-                        DropdownButton<TrashBehavior>(
-                          value: controller.trashBehavior,
-                          dropdownColor: AppTokens.overlay,
-                          style: AppTheme.ui(
-                            size: AppTokens.textMeta,
-                            color: AppTokens.inkPrimary,
-                          ),
-                          items: [
-                            DropdownMenuItem(
-                              value: TrashBehavior.vaultTrash,
-                              child: Text(l10n.settingsTrashVault),
-                            ),
-                            DropdownMenuItem(
-                              value: TrashBehavior.permanent,
-                              child: Text(l10n.settingsTrashPermanent),
-                            ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) {
-                              controller.setTrashBehavior(value);
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (registry.settingsSchemas.isNotEmpty) ...[
-                    const Divider(height: 1, color: AppTokens.border),
-                    _sectionTitle(l10n, l10n.settingsModules),
-                    for (final schema in registry.settingsSchemas.values)
-                      for (final field in schema.fields)
-                        if (!_isHandledByController(field.key))
-                          _row(child: _buildSchemaField(field, registry)),
-                  ],
-                  const Divider(height: 1, color: AppTokens.border),
-                  _sectionTitle(l10n, l10n.settingsShortcuts),
-                  _row(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l10n.settingsShortcutHint,
-                            style: AppTheme.ui(
-                              size: AppTokens.textMeta,
-                              color: AppTokens.inkMuted,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            registry.keybindings.resetAll();
-                            setState(() {});
-                          },
-                          child: Text(
-                            l10n.settingsResetShortcuts,
-                            style: AppTheme.ui(
-                              size: AppTokens.textMeta,
-                              color: AppTokens.inkSecondary,
-                            ),
+                          child: ListView(
+                            children: [
+                              for (final category in matching)
+                                InkWell(
+                                  onTap: () =>
+                                      setState(() => _category = category),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppTokens.space3,
+                                      vertical: AppTokens.space2,
+                                    ),
+                                    color: active == category
+                                        ? AppTokens.elevated
+                                        : Colors.transparent,
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          _categoryIcon(category),
+                                          size: 14,
+                                          color: active == category
+                                              ? AppTokens.inkPrimary
+                                              : AppTokens.inkMuted,
+                                        ),
+                                        const SizedBox(width: AppTokens.space2),
+                                        Expanded(
+                                          child: Text(
+                                            _categoryLabel(l10n, category),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppTheme.ui(
+                                              size: AppTokens.textMeta,
+                                              weight: active == category
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                              color: active == category
+                                                  ? AppTokens.inkPrimary
+                                                  : AppTokens.inkSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                  for (final command in registry.commands.commands)
-                    _shortcutRow(context, registry, command, l10n),
-                  const Divider(height: 1, color: AppTokens.border),
-                  _sectionTitle(l10n, l10n.settingsModules),
-                  for (final module in registry.modules)
-                    _moduleRow(context, registry, module, l10n),
+                  Expanded(
+                    child: active == null
+                        ? Center(
+                            child: Text(
+                              l10n.settingsNoResults,
+                              style: AppTheme.ui(
+                                size: AppTokens.textMeta,
+                                color: AppTokens.inkMuted,
+                              ),
+                            ),
+                          )
+                        : ListView(
+                            padding: const EdgeInsets.only(
+                              bottom: AppTokens.space6,
+                            ),
+                            children: _buildCategoryContent(
+                              context,
+                              l10n,
+                              controller,
+                              registry,
+                              active,
+                            ),
+                          ),
+                  ),
                 ],
               ),
             ),
@@ -413,6 +315,414 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildCategoryContent(
+    BuildContext context,
+    AppLocalizations l10n,
+    WorkspaceController controller,
+    ModuleRegistry registry,
+    _SettingsCategory category,
+  ) {
+    final q = _query.trim().toLowerCase();
+    switch (category) {
+      case _SettingsCategory.general:
+        return [
+          _sectionTitle(l10n, l10n.settingsGeneral),
+          _row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.settingsLanguage,
+                  style: AppTheme.ui(size: AppTokens.textBody),
+                ),
+                const SizedBox(height: AppTokens.space1),
+                Wrap(
+                  spacing: AppTokens.space1,
+                  runSpacing: AppTokens.space1,
+                  children: [
+                    _choiceChip(
+                      l10n.languageSystem,
+                      controller.locale == null,
+                      () => controller.setLocale(null),
+                    ),
+                    _choiceChip(
+                      l10n.languageTurkish,
+                      controller.locale?.languageCode == 'tr',
+                      () => controller.setLocale(const Locale('tr')),
+                    ),
+                    _choiceChip(
+                      l10n.languageEnglish,
+                      controller.locale?.languageCode == 'en',
+                      () => controller.setLocale(const Locale('en')),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppTokens.border),
+          _row(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.settingsVersion,
+                    style: AppTheme.ui(size: AppTokens.textBody),
+                  ),
+                ),
+                Text(
+                  '0.5.0+7',
+                  style: AppTheme.mono(
+                    size: AppTokens.textMeta,
+                    color: AppTokens.inkSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ];
+      case _SettingsCategory.editor:
+        return [
+          _sectionTitle(l10n, l10n.settingsEditor),
+          _row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.settingsEditorLiveDefault,
+                  style: AppTheme.ui(size: AppTokens.textBody),
+                ),
+                const SizedBox(height: AppTokens.space1),
+                Wrap(
+                  spacing: AppTokens.space1,
+                  children: [
+                    _choiceChip(
+                      l10n.settingsEditorLivePreview,
+                      controller.defaultLivePreview,
+                      () => controller.setDefaultLivePreview(true),
+                    ),
+                    _choiceChip(
+                      l10n.settingsEditorSource,
+                      !controller.defaultLivePreview,
+                      () => controller.setDefaultLivePreview(false),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ];
+      case _SettingsCategory.files:
+        return [
+          _sectionTitle(l10n, l10n.settingsFiles),
+          _row(
+            child: Text(
+              controller.snapshot.rootPath.isEmpty
+                  ? l10n.explorerNoVault
+                  : controller.snapshot.rootPath,
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: AppTokens.inkSecondary,
+              ),
+            ),
+          ),
+          _row(
+            child: Wrap(
+              spacing: AppTokens.space2,
+              runSpacing: AppTokens.space2,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: widget.onOpenVault,
+                  icon: const Icon(LucideIcons.folderOpen, size: 14),
+                  label: Text(l10n.openFolder),
+                ),
+                OutlinedButton.icon(
+                  onPressed: widget.onReloadVault,
+                  icon: const Icon(LucideIcons.refreshCw, size: 14),
+                  label: Text(l10n.reloadFolder),
+                ),
+              ],
+            ),
+          ),
+          _row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.settingsDailyFolder,
+                  style: AppTheme.ui(size: AppTokens.textBody),
+                ),
+                const SizedBox(height: AppTokens.space1),
+                TextField(
+                  controller: _dailyController,
+                  onSubmitted: (value) {
+                    controller.setDailyFolder(value);
+                    registry.settings.set('daily-notes.folder', value.trim());
+                  },
+                  onEditingComplete: () {
+                    controller.setDailyFolder(_dailyController.text);
+                    registry.settings.set(
+                      'daily-notes.folder',
+                      _dailyController.text.trim(),
+                    );
+                  },
+                  style: AppTheme.ui(size: AppTokens.textMeta),
+                ),
+              ],
+            ),
+          ),
+          _row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.settingsTemplatesFolder,
+                  style: AppTheme.ui(size: AppTokens.textBody),
+                ),
+                const SizedBox(height: AppTokens.space1),
+                TextField(
+                  controller: _templatesController,
+                  onSubmitted: (value) {
+                    controller.setTemplatesFolder(value);
+                    registry.settings.set('templates.folder', value.trim());
+                  },
+                  onEditingComplete: () {
+                    controller.setTemplatesFolder(_templatesController.text);
+                    registry.settings.set(
+                      'templates.folder',
+                      _templatesController.text.trim(),
+                    );
+                  },
+                  style: AppTheme.ui(size: AppTokens.textMeta),
+                ),
+              ],
+            ),
+          ),
+          _row(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.settingsConfirmDelete,
+                    style: AppTheme.ui(size: AppTokens.textBody),
+                  ),
+                ),
+                Switch(
+                  value: controller.confirmDelete,
+                  onChanged: (value) => controller.setConfirmDelete(value),
+                ),
+              ],
+            ),
+          ),
+          _row(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.settingsTrashBehavior,
+                    style: AppTheme.ui(size: AppTokens.textBody),
+                  ),
+                ),
+                DropdownButton<TrashBehavior>(
+                  value: controller.trashBehavior,
+                  dropdownColor: AppTokens.overlay,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    color: AppTokens.inkPrimary,
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: TrashBehavior.vaultTrash,
+                      child: Text(l10n.settingsTrashVault),
+                    ),
+                    DropdownMenuItem(
+                      value: TrashBehavior.permanent,
+                      child: Text(l10n.settingsTrashPermanent),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) controller.setTrashBehavior(value);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ];
+      case _SettingsCategory.appearance:
+        return [
+          _sectionTitle(l10n, l10n.settingsAppearance),
+          _row(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.settingsTheme,
+                    style: AppTheme.ui(size: AppTokens.textBody),
+                  ),
+                ),
+                Text(
+                  l10n.settingsThemeNeomodern,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    color: AppTokens.inkSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.settingsFontSize,
+                        style: AppTheme.ui(size: AppTokens.textBody),
+                      ),
+                    ),
+                    Text(
+                      '${(controller.fontScale * 100).round()}%',
+                      style: AppTheme.mono(
+                        size: AppTokens.textMeta,
+                        color: AppTokens.inkSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                Slider(
+                  value: controller.fontScale.clamp(0.85, 1.35),
+                  min: 0.85,
+                  max: 1.35,
+                  divisions: 10,
+                  onChanged: (value) => controller.setFontScale(value),
+                ),
+              ],
+            ),
+          ),
+          _row(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.settingsReducedMotion,
+                    style: AppTheme.ui(size: AppTokens.textBody),
+                  ),
+                ),
+                Switch(
+                  value: controller.reducedMotion,
+                  onChanged: (value) => controller.setReducedMotion(value),
+                ),
+              ],
+            ),
+          ),
+        ];
+      case _SettingsCategory.hotkeys:
+        final commands = registry.commands.commands
+            .where((command) {
+              if (q.isEmpty) return true;
+              return command.label(l10n).toLowerCase().contains(q) ||
+                  command.id.toLowerCase().contains(q);
+            })
+            .toList(growable: false);
+        return [
+          _sectionTitle(l10n, l10n.settingsShortcuts),
+          _row(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.settingsShortcutHint,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    registry.keybindings.resetAll();
+                    setState(() {});
+                  },
+                  child: Text(
+                    l10n.settingsResetShortcuts,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      color: AppTokens.inkSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final command in commands)
+            _shortcutRow(context, registry, command, l10n),
+        ];
+      case _SettingsCategory.corePlugins:
+        return [
+          _sectionTitle(l10n, l10n.settingsCorePlugins),
+          for (final module in registry.modules)
+            _moduleRow(context, registry, module, l10n),
+          if (registry.settingsSchemas.isNotEmpty) ...[
+            const Divider(height: 1, color: AppTokens.border),
+            _sectionTitle(l10n, l10n.settingsModules),
+            for (final schema in registry.settingsSchemas.values)
+              for (final field in schema.fields)
+                if (!_isHandledByController(field.key))
+                  _row(child: _buildSchemaField(field, registry)),
+          ],
+        ];
+      case _SettingsCategory.plugins:
+        return [
+          _sectionTitle(l10n, l10n.settingsPlugins),
+          _row(
+            child: Text(
+              l10n.settingsPluginCenterHint,
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: AppTokens.inkSecondary,
+                height: 1.45,
+              ),
+            ),
+          ),
+          _row(
+            child: OutlinedButton.icon(
+              onPressed: () {
+                widget.onClose();
+                controller.openOverlay(WorkspaceOverlay.plugins);
+              },
+              icon: const Icon(LucideIcons.puzzle, size: 14),
+              label: Text(l10n.settingsOpenPluginManager),
+            ),
+          ),
+        ];
+      case _SettingsCategory.about:
+        return [
+          _sectionTitle(l10n, l10n.settingsAbout),
+          _row(
+            child: Text(
+              l10n.settingsAboutText,
+              style: AppTheme.ui(
+                size: AppTokens.textBody,
+                color: AppTokens.inkSecondary,
+                height: 1.5,
+              ),
+            ),
+          ),
+          _row(
+            child: Text(
+              'Graphink 0.5.0+7',
+              style: AppTheme.mono(
+                size: AppTokens.textMeta,
+                color: AppTokens.inkMuted,
+              ),
+            ),
+          ),
+        ];
+    }
   }
 
   bool _isHandledByController(String key) =>

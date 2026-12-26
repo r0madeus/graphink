@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
@@ -12,6 +13,8 @@ import '../../state/workspace_session.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_tokens.dart';
 import '../file_explorer.dart';
+import 'note_hover_preview.dart';
+import 'note_properties.dart';
 
 /// Left sidebar with Files / Search / Bookmarks tabs.
 class WorkspaceLeftSidebar extends StatelessWidget {
@@ -140,6 +143,8 @@ class _SidebarTab extends StatelessWidget {
   }
 }
 
+enum _SearchSort { relevance, fileName, modifiedNew, modifiedOld }
+
 class WorkspaceSearchSidebar extends StatefulWidget {
   const WorkspaceSearchSidebar({
     required this.controller,
@@ -160,6 +165,13 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
   int _requestId = 0;
   List<({String path, String title, String snippet})> _results = const [];
   bool _searching = false;
+  bool _matchCase = false;
+  bool _regex = false;
+  bool _collapse = false;
+  bool _showExplain = false;
+  _SearchSort _sort = _SearchSort.relevance;
+  String _lastRunQuery = '';
+  double _tookMs = 0;
 
   @override
   void dispose() {
@@ -168,9 +180,22 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
     super.dispose();
   }
 
+  String _effectiveQuery(String raw) {
+    final query = raw.trim();
+    if (query.isEmpty) return query;
+    if (_regex) {
+      return query.startsWith('/') ? query : '/$query/';
+    }
+    if (_matchCase && !query.contains(' ') && !query.contains(':')) {
+      return 'match-case:$query';
+    }
+    return query;
+  }
+
   void _onChanged(String value) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 180), () => _run(value));
+    setState(() {});
   }
 
   Future<void> _run(String raw) async {
@@ -185,12 +210,19 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
       }
       return;
     }
-    setState(() => _searching = true);
+    setState(() {
+      _searching = true;
+      _lastRunQuery = _effectiveQuery(query);
+    });
     try {
-      final response = await widget.controller.searchNotes(query, limit: 50);
+      final response = await widget.controller.searchNotes(
+        _effectiveQuery(query),
+        limit: 200,
+      );
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _searching = false;
+        _tookMs = response.tookMs;
         _results = response.hits
             .map(
               (hit) => (
@@ -210,31 +242,281 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
     }
   }
 
+  List<({String path, String title, String snippet})> _sortedResults() {
+    final results = List<({String path, String title, String snippet})>.of(
+      _results,
+    );
+    if (_sort == _SearchSort.relevance) return results;
+    results.sort((a, b) {
+      switch (_sort) {
+        case _SearchSort.relevance:
+          return 0;
+        case _SearchSort.fileName:
+          return p
+              .basename(a.path.toLowerCase())
+              .compareTo(p.basename(b.path.toLowerCase()));
+        case _SearchSort.modifiedNew:
+        case _SearchSort.modifiedOld:
+          final notes = widget.controller.snapshot.notes;
+          DateTime modified(String path) =>
+              notes
+                  .where((note) => note.relativePath == path)
+                  .map((note) => note.modifiedAt)
+                  .firstOrNull ??
+              DateTime.fromMillisecondsSinceEpoch(0);
+          final result = modified(b.path).compareTo(modified(a.path));
+          return _sort == _SearchSort.modifiedNew ? result : -result;
+      }
+    });
+    return results;
+  }
+
+  Map<String, List<({String path, String title, String snippet})>>
+  _groupedResults() {
+    final grouped =
+        <String, List<({String path, String title, String snippet})>>{};
+    for (final result in _sortedResults()) {
+      grouped.putIfAbsent(result.path, () => []).add(result);
+    }
+    return grouped;
+  }
+
+  List<({String token, String kind})> _explainTokens(AppLocalizations l10n) {
+    final raw = _lastRunQuery.trim();
+    if (raw.isEmpty) return const [];
+    final tokens = <String>[];
+    final buffer = StringBuffer();
+    var inQuote = false;
+    for (var i = 0; i < raw.length; i++) {
+      final ch = raw[i];
+      buffer.write(ch);
+      if (ch == '"') inQuote = !inQuote;
+      if (!inQuote && (ch == ' ' || ch == '(' || ch == ')')) {
+        final token = buffer.toString().trim();
+        if (token.isNotEmpty) tokens.add(token);
+        buffer.clear();
+      }
+    }
+    final tail = buffer.toString().trim();
+    if (tail.isNotEmpty) tokens.add(tail);
+    final explained = <({String token, String kind})>[];
+    for (final token in tokens) {
+      String kind = l10n.searchExplainTerm;
+      if (token.toUpperCase() == 'OR') {
+        kind = l10n.searchExplainOr;
+      } else if (token.startsWith('-') && token.length > 1) {
+        kind = l10n.searchExplainNegation;
+      } else if (token.startsWith('/') || _regex) {
+        kind = l10n.searchExplainRegex;
+      } else if (token.startsWith('"')) {
+        kind = l10n.searchExplainPhrase;
+      } else if (token.startsWith('[')) {
+        kind = l10n.searchExplainProperty;
+      } else if (RegExp(
+        r'^(path|file|tag|content|line|section|block|match-case|ignore-case|task|task-todo|task-done):',
+        caseSensitive: false,
+      ).hasMatch(token)) {
+        kind = l10n.searchExplainFilter;
+      } else if (RegExp(
+        r'^task(-todo|-done)?:',
+        caseSensitive: false,
+      ).hasMatch(token)) {
+        kind = l10n.searchExplainTask;
+      }
+      explained.add((token: token, kind: kind));
+    }
+    return explained;
+  }
+
+  Future<void> _copyResults() async {
+    final l10n = widget.l10n;
+    final text = _sortedResults()
+        .map((result) => '${result.path}: ${result.snippet}')
+        .join('\n');
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppTokens.overlay,
+        content: Text(
+          l10n.copyPathDone,
+          style: AppTheme.ui(size: AppTokens.textMeta),
+        ),
+      ),
+    );
+  }
+
+  void _useQuery(String query) {
+    _query.text = query;
+    _query.selection = TextSelection.collapsed(offset: query.length);
+    _debounce?.cancel();
+    _run(query);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = widget.l10n;
+    final queryText = _query.text.trim();
+    final grouped = _groupedResults();
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.all(AppTokens.space2),
-          child: TextField(
-            controller: _query,
-            onChanged: _onChanged,
-            style: AppTheme.ui(size: AppTokens.textMeta),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: l10n.searchSidebarHint,
-              prefixIcon: const Icon(LucideIcons.search, size: 14),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 30,
-                minHeight: 30,
+          child: Column(
+            children: [
+              TextField(
+                controller: _query,
+                onChanged: _onChanged,
+                onSubmitted: (value) {
+                  widget.controller.addSearchHistory(value);
+                  _run(value);
+                },
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: l10n.searchSidebarHint,
+                  prefixIcon: const Icon(LucideIcons.search, size: 14),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 30,
+                    minHeight: 30,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(height: AppTokens.space1),
+              Row(
+                children: [
+                  _SearchToggle(
+                    label: 'Aa',
+                    tooltip: l10n.searchMatchCase,
+                    active: _matchCase,
+                    onTap: () {
+                      setState(() => _matchCase = !_matchCase);
+                      _run(_query.text);
+                    },
+                  ),
+                  _SearchToggle(
+                    label: '.*',
+                    tooltip: l10n.searchRegex,
+                    active: _regex,
+                    onTap: () {
+                      setState(() => _regex = !_regex);
+                      _run(_query.text);
+                    },
+                  ),
+                  _SearchToggle(
+                    icon: LucideIcons.chevronDown,
+                    tooltip: l10n.searchCollapse,
+                    active: _collapse,
+                    onTap: () => setState(() => _collapse = !_collapse),
+                  ),
+                  _SearchToggle(
+                    icon: LucideIcons.compass,
+                    tooltip: l10n.searchExplain,
+                    active: _showExplain,
+                    onTap: () => setState(() => _showExplain = !_showExplain),
+                  ),
+                  const Spacer(),
+                  PopupMenuButton<_SearchSort>(
+                    tooltip: l10n.explorerSortTooltip,
+                    padding: EdgeInsets.zero,
+                    iconSize: 14,
+                    icon: const Icon(
+                      LucideIcons.slidersHorizontal,
+                      color: AppTokens.inkMuted,
+                    ),
+                    onSelected: (value) => setState(() => _sort = value),
+                    itemBuilder: (context) => [
+                      for (final option in _SearchSort.values)
+                        CheckedPopupMenuItem<_SearchSort>(
+                          value: option,
+                          checked: _sort == option,
+                          child: Text(switch (option) {
+                            _SearchSort.relevance => l10n.searchSortRelevance,
+                            _SearchSort.fileName => l10n.searchSortFileName,
+                            _SearchSort.modifiedNew =>
+                              l10n.searchSortModifiedNew,
+                            _SearchSort.modifiedOld =>
+                              l10n.searchSortModifiedOld,
+                          }),
+                        ),
+                    ],
+                  ),
+                  Tooltip(
+                    message: l10n.searchSave,
+                    child: InkWell(
+                      onTap: queryText.isEmpty
+                          ? null
+                          : () => widget.controller.saveSearch(queryText),
+                      child: const Padding(
+                        padding: EdgeInsets.all(3),
+                        child: Icon(
+                          LucideIcons.bookmark,
+                          size: 13,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.space1),
+                  Tooltip(
+                    message: l10n.searchCopy,
+                    child: InkWell(
+                      onTap: _results.isEmpty ? null : _copyResults,
+                      child: const Padding(
+                        padding: EdgeInsets.all(3),
+                        child: Icon(
+                          LucideIcons.files,
+                          size: 13,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_showExplain && _lastRunQuery.isNotEmpty) ...[
+                const SizedBox(height: AppTokens.space1),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppTokens.space2),
+                  decoration: BoxDecoration(
+                    color: AppTokens.canvas,
+                    border: Border.all(color: AppTokens.border, width: 1),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.searchExplainTitle,
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          weight: FontWeight.w600,
+                          color: AppTokens.inkSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: AppTokens.space1),
+                      for (final entry in _explainTokens(l10n))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text(
+                            '• ${entry.token} — ${entry.kind}',
+                            style: AppTheme.ui(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.inkMuted,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
+        const Divider(height: 1),
         Expanded(
-          child: _query.text.trim().isEmpty
-              ? _SidebarMessage(text: l10n.searchEmptyHint)
+          child: queryText.isEmpty
+              ? _buildHistory(l10n)
               : _searching && _results.isEmpty
               ? const Center(
                   child: SizedBox(
@@ -244,53 +526,286 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                   ),
                 )
               : _results.isEmpty
-              ? _SidebarMessage(text: l10n.relationQueryEmpty)
-              : ListView.builder(
-                  itemCount: _results.length,
-                  itemBuilder: (context, index) {
-                    final result = _results[index];
-                    return InkWell(
-                      onTap: () => widget.controller.openNoteByPath(
-                        result.path,
-                        openDrawer: true,
+              ? _SidebarMessage(text: l10n.searchNoResults)
+              : ListView(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppTokens.space1,
+                  ),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space3,
+                        vertical: AppTokens.space1,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppTokens.space3,
-                          vertical: AppTokens.space2,
+                      child: Text(
+                        l10n.searchResultsCount(
+                          _results.length,
+                          _tookMs.toStringAsFixed(1),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              p.basenameWithoutExtension(result.title),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTheme.ui(
-                                size: AppTokens.textMeta,
-                                weight: FontWeight.w600,
-                              ),
-                            ),
-                            if (result.snippet.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                result.snippet,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.ui(
-                                  size: AppTokens.textKicker,
-                                  color: AppTokens.inkMuted,
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                    ),
+                    for (final entry in grouped.entries) ...[
+                      _SearchFileHeader(
+                        path: entry.key,
+                        count: entry.value.length,
+                        collapsed: _collapse,
+                        onTap: () {
+                          setState(() => _collapse = !_collapse);
+                        },
+                        onOpen: () => widget.controller.openNoteByPath(
+                          entry.key,
+                          openDrawer: true,
+                        ),
+                      ),
+                      if (!_collapse)
+                        for (final hit in entry.value)
+                          NoteHoverPreview(
+                            controller: widget.controller,
+                            notePath: hit.path,
+                            child: InkWell(
+                              onTap: () {
+                                widget.controller.addSearchHistory(queryText);
+                                widget.controller.openNoteByPath(
+                                  hit.path,
+                                  openDrawer: true,
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppTokens.space3,
+                                  2,
+                                  AppTokens.space3,
+                                  2,
+                                ),
+                                child: Text(
+                                  hit.snippet.isEmpty ? entry.key : hit.snippet,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.ui(
+                                    size: AppTokens.textMeta,
+                                    color: AppTokens.inkSecondary,
+                                  ),
                                 ),
                               ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                            ),
+                          ),
+                    ],
+                  ],
                 ),
         ),
       ],
+    );
+  }
+
+  Widget _buildHistory(AppLocalizations l10n) {
+    final saved = widget.controller.savedSearches;
+    final history = widget.controller.searchHistory;
+    if (saved.isEmpty && history.isEmpty) {
+      return _SidebarMessage(text: l10n.searchEmptyHint);
+    }
+    return ListView(
+      padding: const EdgeInsets.all(AppTokens.space2),
+      children: [
+        if (saved.isNotEmpty) ...[
+          Text(
+            l10n.searchSaved,
+            style: AppTheme.ui(
+              size: AppTokens.textKicker,
+              weight: FontWeight.w600,
+              color: AppTokens.inkSecondary,
+            ),
+          ),
+          const SizedBox(height: AppTokens.space1),
+          for (final query in saved)
+            Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _useQuery(query),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        query,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      ),
+                    ),
+                  ),
+                ),
+                InkWell(
+                  onTap: () => widget.controller.removeSavedSearch(query),
+                  child: const Icon(
+                    LucideIcons.x,
+                    size: 12,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+          const SizedBox(height: AppTokens.space3),
+        ],
+        if (history.isNotEmpty) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.searchHistory,
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    weight: FontWeight.w600,
+                    color: AppTokens.inkSecondary,
+                  ),
+                ),
+              ),
+              InkWell(
+                onTap: widget.controller.clearSearchHistory,
+                child: Text(
+                  l10n.clearHistory,
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space1),
+          for (final query in history)
+            InkWell(
+              onTap: () => _useQuery(query),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  query,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    color: AppTokens.inkSecondary,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _SearchToggle extends StatelessWidget {
+  const _SearchToggle({
+    this.label,
+    this.icon,
+    required this.tooltip,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String? label;
+  final IconData? icon;
+  final String tooltip;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(right: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+          decoration: BoxDecoration(
+            color: active ? AppTokens.elevated : Colors.transparent,
+            border: Border.all(
+              color: active ? AppTokens.borderStrong : AppTokens.border,
+              width: 1,
+            ),
+          ),
+          child: icon != null
+              ? Icon(
+                  icon,
+                  size: 12,
+                  color: active ? AppTokens.inkPrimary : AppTokens.inkMuted,
+                )
+              : Text(
+                  label ?? '',
+                  style: AppTheme.mono(
+                    size: AppTokens.textKicker,
+                    color: active ? AppTokens.inkPrimary : AppTokens.inkMuted,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchFileHeader extends StatelessWidget {
+  const _SearchFileHeader({
+    required this.path,
+    required this.count,
+    required this.collapsed,
+    required this.onTap,
+    required this.onOpen,
+  });
+
+  final String path;
+  final int count;
+  final bool collapsed;
+  final VoidCallback onTap;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onOpen,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(
+          AppTokens.space2,
+          AppTokens.space2,
+          AppTokens.space2,
+          AppTokens.space1,
+        ),
+        color: AppTokens.surface,
+        child: Row(
+          children: [
+            InkWell(
+              onTap: onTap,
+              child: Icon(
+                collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
+                size: 12,
+                color: AppTokens.inkMuted,
+              ),
+            ),
+            const SizedBox(width: AppTokens.space1),
+            Expanded(
+              child: Text(
+                p.basenameWithoutExtension(path),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.ui(
+                  size: AppTokens.textMeta,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Text(
+              '$count',
+              style: AppTheme.mono(
+                size: AppTokens.textKicker,
+                color: AppTokens.inkMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -510,21 +1025,7 @@ class WorkspaceRightSidebar extends StatelessWidget {
   Widget _buildPanel(GraphNode node, WorkspaceRightPanel panel) {
     switch (panel) {
       case WorkspaceRightPanel.backlinks:
-        final edges = controller.graph.incoming[node.id] ?? const <GraphEdge>[];
-        if (edges.isEmpty) return _SidebarMessage(text: l10n.panelEmpty);
-        return ListView(
-          padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
-          children: [
-            for (final edge in edges)
-              _PanelRow(
-                title:
-                    controller.graph.nodes[edge.sourceId]?.label ??
-                    edge.sourceId,
-                subtitle: edge.displayLabel,
-                onTap: () => controller.selectNode(edge.sourceId),
-              ),
-          ],
-        );
+        return _BacklinksPanel(controller: controller, node: node, l10n: l10n);
       case WorkspaceRightPanel.outgoing:
         final edges = controller.graph.outgoing[node.id] ?? const <GraphEdge>[];
         if (edges.isEmpty) return _SidebarMessage(text: l10n.panelEmpty);
@@ -571,7 +1072,13 @@ class WorkspaceRightSidebar extends StatelessWidget {
           ],
         );
       case WorkspaceRightPanel.tags:
-        final tags = controller.graph.tags.toList()..sort();
+        final counts = <String, int>{};
+        for (final note in controller.snapshot.notes) {
+          for (final tag in note.tags) {
+            counts[tag] = (counts[tag] ?? 0) + 1;
+          }
+        }
+        final tags = counts.keys.toList()..sort();
         if (tags.isEmpty) return _SidebarMessage(text: l10n.panelEmpty);
         return ListView(
           padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
@@ -579,19 +1086,16 @@ class WorkspaceRightSidebar extends StatelessWidget {
             for (final tag in tags)
               _PanelRow(
                 title: '#$tag',
+                subtitle: '${counts[tag]}',
                 onTap: () => controller.toggleTagFilter(tag),
               ),
           ],
         );
       case WorkspaceRightPanel.properties:
-        final props = node.note?.frontmatter.entries.toList() ?? const [];
-        if (props.isEmpty) return _SidebarMessage(text: l10n.panelEmpty);
-        return ListView(
-          padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
-          children: [
-            for (final entry in props)
-              _PanelRow(title: entry.key, subtitle: '${entry.value}'),
-          ],
+        if (node.note == null) return _SidebarMessage(text: l10n.panelEmpty);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(AppTokens.space2),
+          child: NotePropertiesPanel(controller: controller, node: node),
         );
     }
   }
@@ -604,6 +1108,156 @@ class WorkspaceRightSidebar extends StatelessWidget {
       result.add((level: match.group(1)!.length, text: match.group(2)!));
     }
     return result;
+  }
+}
+
+class _BacklinksPanel extends StatefulWidget {
+  const _BacklinksPanel({
+    required this.controller,
+    required this.node,
+    required this.l10n,
+  });
+
+  final WorkspaceController controller;
+  final GraphNode node;
+  final AppLocalizations l10n;
+
+  @override
+  State<_BacklinksPanel> createState() => _BacklinksPanelState();
+}
+
+class _BacklinksPanelState extends State<_BacklinksPanel> {
+  String _filter = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final node = widget.node;
+    final l10n = widget.l10n;
+    final edges = controller.graph.incoming[node.id] ?? const <GraphEdge>[];
+    final incomingSources = edges.map((edge) => edge.sourceId).toSet();
+    final unlinked = <GraphNode>[];
+    final needle = node.label.toLowerCase();
+    if (needle.length >= 2) {
+      for (final candidate in controller.graph.nodes.values) {
+        if (candidate.id == node.id ||
+            candidate.isGhost ||
+            incomingSources.contains(candidate.id)) {
+          continue;
+        }
+        final outgoing = controller.graph.outgoing[candidate.id] ?? const [];
+        if (outgoing.any((edge) => edge.targetId == node.id)) continue;
+        final body = candidate.note?.body.toLowerCase() ?? '';
+        final aliasMatch = candidate.note?.aliases.any(
+          (alias) =>
+              alias.toLowerCase().isNotEmpty &&
+              body.contains(alias.toLowerCase()),
+        );
+        if (body.contains(needle) || aliasMatch == true) {
+          unlinked.add(candidate);
+        }
+      }
+    }
+    final query = _filter.trim().toLowerCase();
+    final filteredEdges = query.isEmpty
+        ? edges
+        : edges
+              .where(
+                (edge) =>
+                    (controller.graph.nodes[edge.sourceId]?.label
+                            .toLowerCase()
+                            .contains(query) ??
+                        false) ||
+                    (edge.rawType?.toLowerCase().contains(query) ?? false),
+              )
+              .toList(growable: false);
+    final filteredUnlinked = query.isEmpty
+        ? unlinked
+        : unlinked
+              .where(
+                (candidate) => candidate.label.toLowerCase().contains(query),
+              )
+              .toList(growable: false);
+    if (edges.isEmpty && unlinked.isEmpty) {
+      return _SidebarMessage(text: l10n.panelEmpty);
+    }
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(AppTokens.space2),
+          child: TextField(
+            onChanged: (value) => setState(() => _filter = value),
+            style: AppTheme.ui(size: AppTokens.textKicker),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: l10n.relationQueryFilterHint,
+              prefixIcon: const Icon(LucideIcons.search, size: 12),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 26,
+                minHeight: 26,
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: AppTokens.space2),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTokens.space3,
+                  AppTokens.space1,
+                  AppTokens.space3,
+                  AppTokens.space1,
+                ),
+                child: Text(
+                  '${l10n.panelBacklinks} (${filteredEdges.length})',
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    weight: FontWeight.w600,
+                    color: AppTokens.inkSecondary,
+                  ),
+                ),
+              ),
+              for (final edge in filteredEdges)
+                _PanelRow(
+                  title:
+                      controller.graph.nodes[edge.sourceId]?.label ??
+                      edge.sourceId,
+                  subtitle: edge.note?.isNotEmpty == true
+                      ? '${edge.displayLabel} — ${edge.note}'
+                      : edge.displayLabel,
+                  onTap: () => controller.selectNode(edge.sourceId),
+                ),
+              if (filteredUnlinked.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppTokens.space3,
+                    AppTokens.space2,
+                    AppTokens.space3,
+                    AppTokens.space1,
+                  ),
+                  child: Text(
+                    '${l10n.panelUnlinked} (${filteredUnlinked.length})',
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
+                      color: AppTokens.inkSecondary,
+                    ),
+                  ),
+                ),
+                for (final candidate in filteredUnlinked)
+                  _PanelRow(
+                    title: candidate.label,
+                    subtitle: candidate.note?.relativePath,
+                    onTap: () => controller.selectNode(candidate.id),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 

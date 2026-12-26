@@ -1232,4 +1232,193 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get copyCode => 'Copy code';
+
+  @override
+  String get searchSortRelevance => 'Relevance';
+
+  @override
+  String get searchSortFileName => 'File name (A to Z)';
+
+  @override
+  String get searchSortModifiedNew => 'Modified (new to old)';
+
+  @override
+  String get searchSortModifiedOld => 'Modified (old to new)';
+
+  @override
+  String get searchMatchCase => 'Match case';
+
+  @override
+  String get searchRegex => 'Regular expression';
+
+  @override
+  String get searchCollapse => 'Collapse results';
+
+  @override
+  String get searchExplain => 'Explain search terms';
+
+  @override
+  String get searchCopy => 'Copy search results';
+
+  @override
+  String get searchSave => 'Bookmark search';
+
+  @override
+  String get searchSaved => 'Saved searches';
+
+  @override
+  String searchResultsCount(int count, String ms) {
+    return '$count results · $ms ms';
+  }
+
+  @override
+  String get searchExplainTitle => 'How this query is read';
+
+  @override
+  String get searchExplainFilter => 'Filter';
+
+  @override
+  String get searchExplainPhrase => 'Exact phrase';
+
+  @override
+  String get searchExplainRegex => 'Regular expression';
+
+  @override
+  String get searchExplainNegation => 'Excluded term';
+
+  @override
+  String get searchExplainOr => 'Either side';
+
+  @override
+  String get searchExplainTerm => 'Search term';
+
+  @override
+  String get searchExplainProperty => 'Property';
+
+  @override
+  String get searchExplainTask => 'Task filter';
+
+  @override
+  String get commandPinned => 'Pinned';
+
+  @override
+  String get commandPinCommand => 'Pin command';
+
+  @override
+  String get commandUnpinCommand => 'Unpin command';
+
+  @override
+  String quickCreate(String name) {
+    return 'Create \"$name\"';
+  }
+
+  @override
+  String get quickFileMenu => 'File actions';
+
+  @override
+  String get renameDialogTitleExisting => 'Rename note';
+
+  @override
+  String get clearHistory => 'Clear';
+
+  @override
+  String get saveLayout => 'Save layout';
+
+  @override
+  String get layoutNameHint => 'Layout name';
+
+  @override
+  String get loadLayout => 'Load';
+
+  @override
+  String get deleteLayout => 'Delete layout';
+
+  @override
+  String get noSavedLayouts => 'No saved layouts yet.';
+
+  @override
+  String get layoutSaved => 'Layout saved';
+
+  @override
+  String get layoutLoaded => 'Layout loaded';
+
+  @override
+  String get workspaceLayoutsTitle => 'Workspace layouts';
+
+  @override
+  String get settingsHotkeys => 'Hotkeys';
+
+  @override
+  String get settingsCorePlugins => 'Core plugins';
+
+  @override
+  String get settingsPlugins => 'Plugins';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get settingsSearchHint => 'Search settings…';
+
+  @override
+  String get settingsNoResults => 'No settings match';
+
+  @override
+  String get settingsVersion => 'Version';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get settingsThemeNeomodern => 'Neomodern (Monokrom + REC)';
+
+  @override
+  String get settingsEditorLiveDefault => 'Default editing mode';
+
+  @override
+  String get settingsEditorLivePreview => 'Live Preview';
+
+  @override
+  String get settingsEditorSource => 'Source';
+
+  @override
+  String get settingsAboutText =>
+      'Graphink — local-first Markdown knowledge graph with typed relations.';
+
+  @override
+  String get settingsPluginCenterHint =>
+      'Enable, disable and configure sandboxed plugins from the plugin manager.';
+
+  @override
+  String get settingsOpenPluginManager => 'Open plugin manager';
+
+  @override
+  String get settingsInterface => 'Interface';
+
+  @override
+  String get mobileBack => 'Back';
+
+  @override
+  String get mobileForward => 'Forward';
+
+  @override
+  String get mobileMore => 'More options';
+
+  @override
+  String get mobileTabs => 'Tabs';
+
+  @override
+  String get mobileEditorBold => 'Bold';
+
+  @override
+  String get mobileToggleMode => 'Toggle Live Preview / Source';
+
+  @override
+  String get mobileFind => 'Find in note';
+
+  @override
+  String get undoLabel => 'Undo';
+
+  @override
+  String get redoLabel => 'Redo';
 }

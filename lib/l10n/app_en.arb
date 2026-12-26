@@ -555,5 +555,83 @@
       }
     }
   },
-  "copyCode": "Copy code"
+  "copyCode": "Copy code",
+  "searchSortRelevance": "Relevance",
+  "searchSortFileName": "File name (A to Z)",
+  "searchSortModifiedNew": "Modified (new to old)",
+  "searchSortModifiedOld": "Modified (old to new)",
+  "searchMatchCase": "Match case",
+  "searchRegex": "Regular expression",
+  "searchCollapse": "Collapse results",
+  "searchExplain": "Explain search terms",
+  "searchCopy": "Copy search results",
+  "searchSave": "Bookmark search",
+  "searchSaved": "Saved searches",
+  "searchResultsCount": "{count} results · {ms} ms",
+  "searchExplainTitle": "How this query is read",
+  "searchExplainFilter": "Filter",
+  "searchExplainPhrase": "Exact phrase",
+  "searchExplainRegex": "Regular expression",
+  "searchExplainNegation": "Excluded term",
+  "searchExplainOr": "Either side",
+  "searchExplainTerm": "Search term",
+  "searchExplainProperty": "Property",
+  "searchExplainTask": "Task filter",
+  "commandPinned": "Pinned",
+  "commandPinCommand": "Pin command",
+  "commandUnpinCommand": "Unpin command",
+  "quickCreate": "Create \"{name}\"",
+  "quickFileMenu": "File actions",
+  "renameDialogTitleExisting": "Rename note",
+  "@searchResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "@quickCreate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clearHistory": "Clear",
+  "saveLayout": "Save layout",
+  "layoutNameHint": "Layout name",
+  "loadLayout": "Load",
+  "deleteLayout": "Delete layout",
+  "noSavedLayouts": "No saved layouts yet.",
+  "layoutSaved": "Layout saved",
+  "layoutLoaded": "Layout loaded",
+  "workspaceLayoutsTitle": "Workspace layouts",
+  "settingsHotkeys": "Hotkeys",
+  "settingsCorePlugins": "Core plugins",
+  "settingsPlugins": "Plugins",
+  "settingsAbout": "About",
+  "settingsSearchHint": "Search settings…",
+  "settingsNoResults": "No settings match",
+  "settingsVersion": "Version",
+  "settingsTheme": "Theme",
+  "settingsThemeNeomodern": "Neomodern (Monokrom + REC)",
+  "settingsEditorLiveDefault": "Default editing mode",
+  "settingsEditorLivePreview": "Live Preview",
+  "settingsEditorSource": "Source",
+  "settingsAboutText": "Graphink — local-first Markdown knowledge graph with typed relations.",
+  "settingsPluginCenterHint": "Enable, disable and configure sandboxed plugins from the plugin manager.",
+  "settingsOpenPluginManager": "Open plugin manager",
+  "settingsInterface": "Interface",
+  "mobileBack": "Back",
+  "mobileForward": "Forward",
+  "mobileMore": "More options",
+  "mobileTabs": "Tabs",
+  "mobileEditorBold": "Bold",
+  "mobileToggleMode": "Toggle Live Preview / Source",
+  "mobileFind": "Find in note",
+  "undoLabel": "Undo",
+  "redoLabel": "Redo"
 }

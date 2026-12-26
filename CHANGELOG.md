@@ -17,6 +17,11 @@ All notable changes to Graphink are documented here. Versions follow
   intent filter; mobile back handling, edge-to-edge, reduced motion.
 - Hardening: corrupt index/sidecar recovery, 5 MB note pipeline, permission
   errors, atomic sidecar writes, EN/TR l10n key CI check, benchmarks.
+- U1–U6 UX parity: unified workspace v2 + legacy migration, ribbon/tabs/splits/sidebars,
+  Live Preview editor (`livemd_flutter`), callouts/tasks/embeds/code copy, search
+  operators + rich search sidebar, pinned commands, quick-switcher file menu, page
+  previews, named workspace layouts, settings categories, phone shell with tab switcher,
+  side drawers and editor toolbar.
 - Android release builds compile rquickjs bindings with bindgen against the NDK
   sysroot (desktop keeps bundled bindings).
 

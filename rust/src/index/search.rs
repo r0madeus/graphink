@@ -57,6 +57,16 @@ enum Expr {
     Word(String),
     Phrase(Vec<String>),
     Filter(FilterKind, String),
+    Content(Box<Expr>),
+    Exact(String),
+    Task {
+        done: Option<bool>,
+        inner: Box<Expr>,
+    },
+    Property {
+        key: String,
+        query: String,
+    },
     Scope(ScopeKind, Box<Expr>),
     Regex(Regex),
     Not(Box<Expr>),
@@ -101,6 +111,20 @@ fn lex(input: &str) -> Vec<RawTok> {
                     i += 1;
                 }
                 tokens.push(RawTok::Phrase(phrase));
+            }
+            '[' => {
+                let mut word = String::new();
+                word.push('[');
+                i += 1;
+                while i < len {
+                    word.push(chars[i]);
+                    let closed = chars[i] == ']';
+                    i += 1;
+                    if closed {
+                        break;
+                    }
+                }
+                tokens.push(RawTok::Word(word));
             }
             '-' if i + 1 < len && !chars[i + 1].is_whitespace() && chars[i + 1] != ')' => {
                 tokens.push(RawTok::Minus);
@@ -297,6 +321,20 @@ impl QueryParser {
     }
 
     fn parse_word(&mut self, word: String) -> Result<Expr> {
+        if word.starts_with('[') && word.ends_with(']') && word.len() >= 2 {
+            let inner = &word[1..word.len() - 1];
+            let (key, query) = match inner.find(':') {
+                Some(idx) => (inner[..idx].trim(), inner[idx + 1..].trim()),
+                None => (inner.trim(), ""),
+            };
+            if key.is_empty() {
+                bail!("Empty property query");
+            }
+            return Ok(Expr::Property {
+                key: fold_text(key),
+                query: query.to_string(),
+            });
+        }
         if let Some(colon) = word.find(':') {
             let prefix = word[..colon].to_ascii_lowercase();
             let rest = word[colon + 1..].to_string();
@@ -314,6 +352,69 @@ impl QueryParser {
                         _ => FilterKind::Tag,
                     };
                     return Ok(Expr::Filter(kind, fold_text(&value)));
+                }
+                "content" => {
+                    if rest.is_empty() && matches!(self.peek(), Some(RawTok::LParen)) {
+                        self.pos += 1;
+                        let inner = self.parse_or()?;
+                        match self.next() {
+                            Some(RawTok::RParen) => {
+                                return Ok(Expr::Content(Box::new(inner)));
+                            }
+                            _ => bail!("Unclosed content parenthesis in query"),
+                        }
+                    }
+                    let value = if rest.is_empty() {
+                        self.consume_scalar()?
+                    } else {
+                        rest
+                    };
+                    return Ok(Expr::Content(Box::new(lexical_expr(&fold_text(&value)))));
+                }
+                "match-case" => {
+                    let value = if rest.is_empty() {
+                        self.consume_scalar()?
+                    } else {
+                        rest
+                    };
+                    if value.is_empty() {
+                        bail!("Empty match-case query");
+                    }
+                    return Ok(Expr::Exact(value));
+                }
+                "ignore-case" => {
+                    let value = if rest.is_empty() {
+                        self.consume_scalar()?
+                    } else {
+                        rest
+                    };
+                    return Ok(Expr::Content(Box::new(lexical_expr(&fold_text(&value)))));
+                }
+                "task" | "task-todo" | "task-done" => {
+                    let done = match prefix.as_str() {
+                        "task-todo" => Some(false),
+                        "task-done" => Some(true),
+                        _ => None,
+                    };
+                    let inner = if rest.is_empty() {
+                        if matches!(self.peek(), Some(RawTok::LParen)) {
+                            self.pos += 1;
+                            let inner = self.parse_or()?;
+                            match self.next() {
+                                Some(RawTok::RParen) => inner,
+                                _ => bail!("Unclosed task scope parenthesis in query"),
+                            }
+                        } else {
+                            let value = self.consume_scalar()?;
+                            lexical_expr(&fold_text(&value))
+                        }
+                    } else {
+                        lexical_expr(&fold_text(&rest))
+                    };
+                    return Ok(Expr::Task {
+                        done,
+                        inner: Box::new(inner),
+                    });
                 }
                 "line" | "section" | "block" => {
                     let kind = match prefix.as_str() {
@@ -417,18 +518,157 @@ struct EvalCtx<'a> {
     folded_path: String,
     folded_file: String,
     folded_tags: Vec<String>,
+    frontmatter: serde_json::Value,
 }
 
 impl<'a> EvalCtx<'a> {
     fn new(note: &'a ParsedNote) -> Self {
         let file = note.path.rsplit('/').next().unwrap_or(&note.path);
+        let frontmatter =
+            serde_json::from_str(&note.frontmatter_json).unwrap_or(serde_json::Value::Null);
         Self {
             note,
             folded_path: fold_text(&note.path),
             folded_file: fold_text(file),
             folded_tags: note.tags.iter().map(|t| fold_text(t)).collect(),
+            frontmatter,
         }
     }
+}
+
+fn property_strings(value: &serde_json::Value) -> Vec<String> {
+    match value {
+        serde_json::Value::String(text) => vec![text.clone()],
+        serde_json::Value::Number(num) => vec![num.to_string()],
+        serde_json::Value::Bool(flag) => vec![flag.to_string()],
+        serde_json::Value::Array(items) => items.iter().flat_map(property_strings).collect(),
+        _ => vec![],
+    }
+}
+
+fn property_has_value(value: Option<&serde_json::Value>) -> bool {
+    match value {
+        None | Some(serde_json::Value::Null) => false,
+        Some(serde_json::Value::String(text)) => !text.trim().is_empty(),
+        Some(serde_json::Value::Array(items)) => !items.is_empty(),
+        _ => true,
+    }
+}
+
+fn eval_property(ctx: &EvalCtx<'_>, key: &str, query: &str) -> bool {
+    let value = match &ctx.frontmatter {
+        serde_json::Value::Object(map) => map
+            .iter()
+            .find(|(k, _)| fold_text(k) == key)
+            .map(|(_, v)| v),
+        _ => None,
+    };
+    if query.trim().is_empty() {
+        return property_has_value(value);
+    }
+    let alternatives: Vec<&str> = query
+        .split(" OR ")
+        .flat_map(|part| part.split(" or "))
+        .map(|part| part.trim())
+        .filter(|part| !part.is_empty())
+        .collect();
+    if alternatives.is_empty() {
+        return property_has_value(value);
+    }
+    for alt in alternatives {
+        if alt.eq_ignore_ascii_case("null") {
+            if value.is_some() && !property_has_value(value) {
+                return true;
+            }
+            continue;
+        }
+        let Some(val) = value else { continue };
+        let strings = property_strings(val);
+        let (op, operand) = if let Some(rest) = alt.strip_prefix(">=") {
+            (">=", rest.trim())
+        } else if let Some(rest) = alt.strip_prefix("<=") {
+            ("<=", rest.trim())
+        } else if let Some(rest) = alt.strip_prefix('>') {
+            (">", rest.trim())
+        } else if let Some(rest) = alt.strip_prefix('<') {
+            ("<", rest.trim())
+        } else {
+            ("", alt)
+        };
+        if !op.is_empty() {
+            let needle = operand.parse::<f64>().ok();
+            let mut compared = false;
+            for item in &strings {
+                if let (Some(left), Some(right)) = (item.parse::<f64>().ok(), needle) {
+                    compared = true;
+                    let ok = match op {
+                        ">=" => left >= right,
+                        "<=" => left <= right,
+                        ">" => left > right,
+                        "<" => left < right,
+                        _ => false,
+                    };
+                    if ok {
+                        return true;
+                    }
+                }
+            }
+            if !compared {
+                let folded_operand = fold_text(operand);
+                let bound_ok = strings.iter().any(|item| {
+                    let folded = fold_text(item);
+                    match op {
+                        ">=" => folded >= folded_operand,
+                        "<=" => folded <= folded_operand,
+                        ">" => folded > folded_operand,
+                        "<" => folded < folded_operand,
+                        _ => false,
+                    }
+                });
+                if bound_ok {
+                    return true;
+                }
+            }
+            continue;
+        }
+        let needle = fold_text(alt);
+        if strings.iter().any(|item| {
+            let folded = fold_text(item);
+            folded == needle || folded.contains(&needle)
+        }) {
+            return true;
+        }
+    }
+    false
+}
+
+fn eval_task(ctx: &EvalCtx<'_>, done_filter: Option<bool>, inner: &Expr) -> bool {
+    let body = &ctx.note.body;
+    for line in body.split('\n') {
+        let trimmed = line.trim_start();
+        let Some(rest) = trimmed
+            .strip_prefix("- [")
+            .or_else(|| trimmed.strip_prefix("* ["))
+            .or_else(|| trimmed.strip_prefix("+ ["))
+        else {
+            continue;
+        };
+        let Some((marker, mut content)) = rest.split_once("] ") else {
+            continue;
+        };
+        let checked = marker.eq_ignore_ascii_case("x");
+        if let Some(expected) = done_filter {
+            if checked != expected {
+                continue;
+            }
+        }
+        content = content.trim_start();
+        let slice = EvalSlice::new(content, 0);
+        if eval_expr(inner, ctx, &slice).matched {
+            return true;
+        }
+    }
+    false
 }
 
 #[derive(Clone, Debug, Default)]
@@ -497,6 +737,27 @@ fn eval_expr(expr: &Expr, ctx: &EvalCtx, slice: &EvalSlice) -> EvalResult {
                 spans: vec![],
             }
         }
+        Expr::Content(inner) => eval_expr(inner, ctx, slice),
+        Expr::Exact(needle) => {
+            let mut spans = Vec::new();
+            if !needle.is_empty() {
+                for (start, _) in slice.text.match_indices(needle).take(100) {
+                    spans.push((start + slice.base, start + needle.len() + slice.base));
+                }
+            }
+            EvalResult {
+                matched: !spans.is_empty(),
+                spans,
+            }
+        }
+        Expr::Task { done, inner } => EvalResult {
+            matched: eval_task(ctx, *done, inner),
+            spans: vec![],
+        },
+        Expr::Property { key, query } => EvalResult {
+            matched: eval_property(ctx, key, query),
+            spans: vec![],
+        },
         Expr::Regex(regex) => {
             let mut spans = Vec::new();
             for match_result in regex.find_iter(slice.text).take(100) {
@@ -651,7 +912,14 @@ fn is_pure_lexical(expr: &Expr) -> bool {
     match expr {
         Expr::Word(_) | Expr::Phrase(_) => true,
         Expr::And(items) | Expr::Or(items) => items.iter().all(is_pure_lexical),
-        Expr::Not(_) | Expr::Filter(_, _) | Expr::Scope(_, _) | Expr::Regex(_) => false,
+        Expr::Not(_)
+        | Expr::Filter(_, _)
+        | Expr::Scope(_, _)
+        | Expr::Regex(_)
+        | Expr::Content(_)
+        | Expr::Exact(_)
+        | Expr::Task { .. }
+        | Expr::Property { .. } => false,
     }
 }
 
@@ -708,8 +976,9 @@ fn collect_positive_terms(expr: &Expr, out: &mut Vec<String>) {
                 collect_positive_terms(item, out);
             }
         }
-        Expr::Scope(_, inner) => collect_positive_terms(inner, out),
-        Expr::Filter(_, _) | Expr::Regex(_) => {}
+        Expr::Scope(_, inner) | Expr::Content(inner) => collect_positive_terms(inner, out),
+        Expr::Task { inner, .. } => collect_positive_terms(inner, out),
+        Expr::Filter(_, _) | Expr::Regex(_) | Expr::Exact(_) | Expr::Property { .. } => {}
     }
 }
 
@@ -717,9 +986,9 @@ fn can_match_without_lexical(expr: &Expr) -> bool {
     match expr {
         Expr::Word(term) => term.is_empty(),
         Expr::Phrase(terms) => terms.is_empty(),
-        Expr::Filter(_, _) | Expr::Regex(_) => true,
-        Expr::Not(_) => true,
-        Expr::Scope(_, inner) => can_match_without_lexical(inner),
+        Expr::Filter(_, _) | Expr::Regex(_) | Expr::Exact(_) | Expr::Property { .. } => true,
+        Expr::Not(_) | Expr::Task { .. } => true,
+        Expr::Scope(_, inner) | Expr::Content(inner) => can_match_without_lexical(inner),
         Expr::And(items) => items.iter().all(can_match_without_lexical),
         Expr::Or(items) => items.iter().any(can_match_without_lexical),
     }

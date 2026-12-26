@@ -188,6 +188,16 @@ edit/read toggling. U3 adds a vault manager and file explorer sorting/actions. L
 engine selection remains a spike gated on Melih's approval; Canvas/Bases and mobile extras
 remain later phases.
 
+## UI/UX parity completion (2026-12-27)
+
+U4 adds the extended Rust search operator set and rich search sidebar, pinned/recent
+command palette, quick-switcher file menu, backlinks/unlinked panels, hover page previews
+and named workspace layouts. U5 restructures Settings into searchable categories and
+persists default editor mode/trash behavior. U6 adds the phone shell (header, bottom
+navigation, tab switcher, edge-swipe drawers, editor toolbar, note history). U7 closes
+hardening/docs/testing; deferred items remain Canvas/Bases, Formatting Keyboard/Markdown
+Gamepad, native mobile quick-capture/widgets and OS pop-out windows.
+
 ## Roadmap state
 
 - ✅ M0: FRB integration, Rust toolchain, CI, benchmark harness, architecture docs.

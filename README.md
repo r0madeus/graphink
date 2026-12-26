@@ -58,6 +58,18 @@ sandboxed QuickJS worker with explicit permission approval; see
 [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) and `examples/plugins/`. Architecture is
 documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Workspace and editing
+
+Graphink 0.5 ships an Obsidian-level workspace: ribbon, tabbed split panes, left/right
+sidebars, stacked tabs, pinned sidebar notes, named workspace layouts, unified
+`workspace.json` v2 with legacy migration, Live Preview editing via `livemd_flutter`
+(Source and Reading modes included), slash commands, `[[note#heading]]` / `[[#^block]]`
+autocomplete, inline Properties, callouts/tasks/note embeds/code copy, catalogued settings,
+search operators (`content:`, `task:`, `[status:Draft OR Published]`, comparisons),
+pinned/recent commands, quick-switcher file actions, page-preview hover cards, and a
+phone shell with tab switcher, side drawers and editor toolbar. See
+[`docs/UX-PARITY.md`](docs/UX-PARITY.md) for the implemented parity checklist.
+
 ## Deep links
 
 Graphink accepts `graphink://` URIs from the command line, Linux second-instance

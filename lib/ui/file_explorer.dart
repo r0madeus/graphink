@@ -10,6 +10,7 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../vault/models.dart';
+import 'workspace/note_hover_preview.dart';
 
 enum _ExplorerSort { nameAsc, nameDesc, modifiedNew, modifiedOld }
 
@@ -1063,7 +1064,11 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         ),
       ),
       childWhenDragging: Opacity(opacity: 0.4, child: row),
-      child: row,
+      child: NoteHoverPreview(
+        controller: controller,
+        notePath: note.relativePath,
+        child: row,
+      ),
     );
   }
 

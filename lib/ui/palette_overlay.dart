@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:path/path.dart' as p;
 
 import '../core/commands.dart';
 import '../core/module.dart';
@@ -18,6 +19,11 @@ class PaletteEntry {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.pinned = false,
+    this.submenu,
+    this.onTogglePin,
+    this.onShiftSelect,
+    this.onCtrlSelect,
     required this.onSelect,
   });
 
@@ -25,6 +31,11 @@ class PaletteEntry {
   final String title;
   final String? subtitle;
   final String? trailing;
+  final bool pinned;
+  final List<PaletteEntry>? submenu;
+  final Future<void> Function()? onTogglePin;
+  final VoidCallback? onShiftSelect;
+  final VoidCallback? onCtrlSelect;
   final VoidCallback onSelect;
 }
 
@@ -58,6 +69,8 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode(debugLabel: 'palette');
   List<PaletteEntry> _entries = const <PaletteEntry>[];
+  List<PaletteEntry> _rootEntries = const <PaletteEntry>[];
+  bool _inSubmenu = false;
   int _selected = 0;
   bool _loading = false;
   int _generation = 0;
@@ -66,11 +79,18 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_handleHardwareKey);
     _load('');
+  }
+
+  bool _handleHardwareKey(KeyEvent event) {
+    final result = _onKey(_focusNode, event);
+    return result == KeyEventResult.handled;
   }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
     _debounce?.cancel();
     _controller.dispose();
     _focusNode.dispose();
@@ -88,7 +108,9 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
     }
     if (!mounted || generation != _generation) return;
     setState(() {
+      _rootEntries = entries;
       _entries = entries;
+      _inSubmenu = false;
       _selected = entries.isEmpty ? 0 : _selected.clamp(0, entries.length - 1);
       _loading = false;
     });
@@ -105,8 +127,35 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
     }
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.escape) {
-      widget.onClose();
+      if (_inSubmenu) {
+        setState(() {
+          _inSubmenu = false;
+          _entries = _rootEntries;
+          _selected = 0;
+        });
+      } else {
+        widget.onClose();
+      }
       return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft && _inSubmenu) {
+      setState(() {
+        _inSubmenu = false;
+        _entries = _rootEntries;
+        _selected = 0;
+      });
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight && _entries.isNotEmpty) {
+      final entry = _entries[_selected];
+      if (!_inSubmenu && entry.submenu != null && entry.submenu!.isNotEmpty) {
+        setState(() {
+          _inSubmenu = true;
+          _entries = entry.submenu!;
+          _selected = 0;
+        });
+        return KeyEventResult.handled;
+      }
     }
     if (key == LogicalKeyboardKey.arrowDown) {
       if (_entries.isNotEmpty) {
@@ -123,7 +172,16 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.enter && _entries.isNotEmpty) {
-      _entries[_selected].onSelect();
+      final entry = _entries[_selected];
+      final keyboard = HardwareKeyboard.instance;
+      if (keyboard.isShiftPressed && entry.onShiftSelect != null) {
+        entry.onShiftSelect!();
+      } else if ((keyboard.isControlPressed || keyboard.isMetaPressed) &&
+          entry.onCtrlSelect != null) {
+        entry.onCtrlSelect!();
+      } else {
+        entry.onSelect();
+      }
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -145,7 +203,6 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         ),
         child: Focus(
-          onKeyEvent: _onKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -292,7 +349,38 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                                       ],
                                     ),
                                   ),
-                                  if (entry.trailing != null) ...[
+                                  if (entry.submenu != null &&
+                                      entry.submenu!.isNotEmpty) ...[
+                                    const SizedBox(width: AppTokens.space2),
+                                    const Icon(
+                                      LucideIcons.chevronRight,
+                                      size: 12,
+                                      color: AppTokens.inkMuted,
+                                    ),
+                                  ],
+                                  if (entry.onTogglePin != null) ...[
+                                    const SizedBox(width: AppTokens.space1),
+                                    InkWell(
+                                      onTap: () async {
+                                        await entry.onTogglePin!();
+                                        await _load(_controller.text);
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(2),
+                                        child: Icon(
+                                          entry.pinned
+                                              ? LucideIcons.bookmarkCheck
+                                              : LucideIcons.bookmark,
+                                          size: 13,
+                                          color: entry.pinned
+                                              ? AppTokens.inkPrimary
+                                              : AppTokens.inkMuted,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  if (entry.trailing != null &&
+                                      entry.trailing!.isNotEmpty) ...[
                                     const SizedBox(width: AppTokens.space2),
                                     Text(
                                       entry.trailing!,
@@ -338,28 +426,60 @@ class CommandPaletteOverlay extends StatelessWidget {
       hint: l10n.commandPaletteHint,
       emptyLabel: l10n.commandPaletteEmpty,
       onClose: onClose,
-      load: (query) => registry.commands
-          .search(query, l10n)
-          .where((command) => command.callback != null)
-          .map(
-            (command) => PaletteEntry(
-              id: command.id,
-              title: command.label(l10n),
-              subtitle: command.group(l10n),
-              trailing: registry.keybindings
-                  .bindingsFor(command.id)
-                  .map(KeyChord.format)
-                  .join(', '),
-              onSelect: () {
-                final before = controller.overlay;
-                Future<void>.sync(() => command.callback!.call());
-                if (controller.overlay == before) {
-                  onClose();
-                }
-              },
-            ),
-          )
-          .toList(growable: false),
+      load: (query) {
+        final commands = registry.commands
+            .search(query, l10n)
+            .where((command) => command.callback != null)
+            .toList(growable: false);
+        final byId = <String, AppCommand>{
+          for (final command in registry.commands.commands) command.id: command,
+        };
+        final ordered = <AppCommand>[];
+        final seen = <String>{};
+        for (final id in controller.pinnedCommandIds) {
+          final command = byId[id];
+          if (command == null || command.callback == null) continue;
+          if (query.trim().isNotEmpty && !commands.contains(command)) continue;
+          if (seen.add(id)) ordered.add(command);
+        }
+        if (query.trim().isEmpty) {
+          for (final id in controller.recentCommandIds) {
+            final command = byId[id];
+            if (command == null || command.callback == null) continue;
+            if (seen.add(id)) ordered.add(command);
+          }
+        }
+        for (final command in commands) {
+          if (seen.add(command.id)) ordered.add(command);
+        }
+        PaletteEntry entryFor(AppCommand command) {
+          return PaletteEntry(
+            id: command.id,
+            title: command.label(l10n),
+            subtitle: command.group(l10n),
+            pinned: controller.isCommandPinned(command.id),
+            onTogglePin: () => controller.togglePinnedCommand(command.id),
+            onShiftSelect: () {
+              controller.togglePinnedCommand(command.id);
+              onClose();
+            },
+            trailing: registry.keybindings
+                .bindingsFor(command.id)
+                .map(KeyChord.format)
+                .join(', '),
+            onSelect: () {
+              unawaited(controller.rememberCommand(command.id));
+              final before = controller.overlay;
+              Future<void>.sync(() => command.callback!.call());
+              if (controller.overlay == before) {
+                onClose();
+              }
+            },
+          );
+        }
+
+        return ordered.map(entryFor).toList(growable: false);
+      },
     );
   }
 }
@@ -368,35 +488,222 @@ class QuickSwitcherOverlay extends StatelessWidget {
   const QuickSwitcherOverlay({
     required this.controller,
     required this.onClose,
+    this.onOpenInNewTab,
+    this.onOpenToRight,
     super.key,
   });
 
   final WorkspaceController controller;
   final VoidCallback onClose;
+  final ValueChanged<String>? onOpenInNewTab;
+  final ValueChanged<String>? onOpenToRight;
+
+  Future<void> _openNote(
+    String path, {
+    bool newTab = false,
+    bool right = false,
+  }) async {
+    onClose();
+    if (newTab && onOpenInNewTab != null) {
+      onOpenInNewTab!(path);
+      return;
+    }
+    if (right && onOpenToRight != null) {
+      onOpenToRight!(path);
+      return;
+    }
+    await controller.openNoteByPath(path, openDrawer: true);
+  }
+
+  Future<void> _createExact(BuildContext context, String rawName) async {
+    final name = rawName.trim();
+    if (name.isEmpty) return;
+    onClose();
+    await controller.createNote(
+      title: name,
+      folder: controller.defaultNewNoteFolder,
+    );
+  }
+
+  Future<String?> _prompt(
+    BuildContext context, {
+    required String title,
+    required String label,
+    String initial = '',
+  }) async {
+    final text = TextEditingController(text: initial);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(title),
+        content: TextField(
+          controller: text,
+          autofocus: true,
+          decoration: InputDecoration(labelText: label),
+          onSubmitted: (value) => Navigator.of(context).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(AppLocalizations.of(context)!.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(text.text),
+            child: Text(AppLocalizations.of(context)!.confirmLabel),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(const Duration(milliseconds: 500), text.dispose);
+    if (result == null || result.trim().isEmpty) return null;
+    return result.trim();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    Future<void> renameFile(String path) async {
+      final newName = await _prompt(
+        context,
+        title: l10n.renameDialogTitleExisting,
+        label: l10n.nameLabel,
+        initial: p.basenameWithoutExtension(path),
+      );
+      if (newName == null) return;
+      final fileName = newName.toLowerCase().endsWith('.md')
+          ? newName
+          : '$newName.md';
+      final parent = p.dirname(path);
+      final target = parent == '.' || parent.isEmpty
+          ? fileName
+          : '$parent/$fileName';
+      if (target == path) return;
+      onClose();
+      await controller.renameEntry(path, target);
+    }
+
+    Future<void> deleteFile(String path) async {
+      final result = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: AppTokens.overlay,
+          title: Text(
+            l10n.confirmDeleteTitle(p.basenameWithoutExtension(path)),
+          ),
+          content: Text(
+            l10n.confirmDeleteBody,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.deleteToTrashCommand),
+            ),
+          ],
+        ),
+      );
+      if (result != true) return;
+      onClose();
+      await controller.deleteEntry(path);
+    }
+
+    List<PaletteEntry> fileMenu(String path, String title) => [
+      PaletteEntry(
+        id: '$path:newTab',
+        title: l10n.openInNewTab,
+        onSelect: () => _openNote(path, newTab: true),
+      ),
+      PaletteEntry(
+        id: '$path:right',
+        title: l10n.openToRight,
+        onSelect: () => _openNote(path, right: true),
+      ),
+      PaletteEntry(
+        id: '$path:rename',
+        title: l10n.renameCommand,
+        onSelect: () => renameFile(path),
+      ),
+      PaletteEntry(
+        id: '$path:delete',
+        title: l10n.deleteToTrashCommand,
+        onSelect: () => deleteFile(path),
+      ),
+      PaletteEntry(
+        id: '$path:bookmark',
+        title: controller.isBookmarked(path)
+            ? l10n.toggleBookmarkCommand
+            : l10n.toggleBookmarkCommand,
+        onSelect: () async {
+          onClose();
+          await controller.toggleBookmark(path);
+        },
+      ),
+      PaletteEntry(
+        id: '$path:copy',
+        title: l10n.copyPathCommand,
+        onSelect: () async {
+          await Clipboard.setData(ClipboardData(text: path));
+          onClose();
+        },
+      ),
+    ];
+
     return PaletteOverlay(
       title: l10n.quickSwitcherTitle,
       hint: l10n.quickSwitcherHint,
       emptyLabel: l10n.quickSwitcherEmpty,
       onClose: onClose,
       load: (query) async {
-        final entries = await controller.quickSwitch(query);
-        return entries
-            .map(
-              (entry) => PaletteEntry(
-                id: entry.path,
-                title: entry.title,
-                subtitle: entry.path,
-                onSelect: () {
-                  onClose();
-                  controller.openNoteByPath(entry.path);
-                },
-              ),
-            )
-            .toList(growable: false);
+        final trimmed = query.trim();
+        final results = await controller.quickSwitch(trimmed);
+        final entries = <PaletteEntry>[];
+        final seenPaths = <String>{};
+        void addEntry(String path, String title) {
+          if (!seenPaths.add(path)) return;
+          entries.add(
+            PaletteEntry(
+              id: path,
+              title: title,
+              subtitle: path,
+              submenu: fileMenu(path, title),
+              onShiftSelect: () => _createExact(context, trimmed),
+              onCtrlSelect: () => _openNote(path, newTab: true),
+              onSelect: () => _openNote(path),
+            ),
+          );
+        }
+
+        if (trimmed.isEmpty) {
+          final byPath = <String, NoteDocument>{
+            for (final note in controller.snapshot.notes)
+              note.relativePath: note,
+          };
+          for (final path in controller.recentNotePaths) {
+            final note = byPath[path];
+            if (note != null) addEntry(note.relativePath, note.title);
+          }
+        }
+        for (final entry in results) {
+          addEntry(entry.path, entry.title);
+        }
+        if (trimmed.isNotEmpty) {
+          entries.insert(
+            0,
+            PaletteEntry(
+              id: 'create:$trimmed',
+              title: l10n.quickCreate(trimmed),
+              subtitle: l10n.newTab,
+              onShiftSelect: () => _createExact(context, trimmed),
+              onSelect: () => _createExact(context, trimmed),
+            ),
+          );
+        }
+        return entries;
       },
     );
   }
@@ -425,26 +732,33 @@ class BookmarksOverlay extends StatelessWidget {
         final byPath = <String, NoteDocument>{
           for (final note in controller.snapshot.notes) note.relativePath: note,
         };
-        return controller.bookmarkPaths
-            .where((path) {
-              if (q.isEmpty) return true;
-              final title = byPath[path]?.title ?? path;
-              return title.toLowerCase().contains(q) ||
-                  path.toLowerCase().contains(q);
-            })
-            .map((path) {
-              final note = byPath[path];
-              return PaletteEntry(
+        final entries = <PaletteEntry>[
+          for (final search in controller.savedSearches)
+            if (q.isEmpty || search.toLowerCase().contains(q))
+              PaletteEntry(
+                id: 'search:$search',
+                title: search,
+                subtitle: l10n.searchSaved,
+                onSelect: () {
+                  onClose();
+                  controller.openSearchOverlay(query: search);
+                },
+              ),
+          for (final path in controller.bookmarkPaths)
+            if (q.isEmpty ||
+                (byPath[path]?.title ?? path).toLowerCase().contains(q) ||
+                path.toLowerCase().contains(q))
+              PaletteEntry(
                 id: path,
-                title: note?.title ?? path,
+                title: byPath[path]?.title ?? path,
                 subtitle: path,
                 onSelect: () {
                   onClose();
                   controller.openNoteByPath(path);
                 },
-              );
-            })
-            .toList(growable: false);
+              ),
+        ];
+        return entries;
       },
     );
   }

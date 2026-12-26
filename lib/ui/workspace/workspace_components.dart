@@ -220,91 +220,96 @@ class _WorkspaceTabItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = workspaceViewTitle(l10n, tab);
-    final child = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => onActivate(tab),
-      onSecondaryTap: () => _showMenu(context),
-      onLongPress: () => _showMenu(context),
-      child: DragTarget<WorkspaceTabDragData>(
-        onWillAcceptWithDetails: (details) =>
-            details.data.tabId != tab.id && details.data.paneId == leaf.id,
-        onAcceptWithDetails: (details) {
-          final fromIndex = leaf.tabs.indexWhere(
-            (item) => item.id == details.data.tabId,
-          );
-          if (fromIndex != -1) {
-            session.reorderTab(leaf.id, fromIndex, index);
-          }
-        },
-        builder: (context, candidates, rejected) {
-          final acceptHover = candidates.isNotEmpty;
-          return Container(
-            constraints: const BoxConstraints(minWidth: 72, maxWidth: 180),
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
-            decoration: BoxDecoration(
-              color: selected
-                  ? AppTokens.elevated
-                  : acceptHover
-                  ? AppTokens.elevated.withValues(alpha: 0.6)
-                  : Colors.transparent,
-              border: Border(
-                right: const BorderSide(color: AppTokens.border, width: 1),
-                bottom: BorderSide(
-                  color: selected ? AppTokens.inkPrimary : Colors.transparent,
-                  width: 1.5,
+    final child = Semantics(
+      button: true,
+      selected: selected,
+      label: title,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onActivate(tab),
+        onSecondaryTap: () => _showMenu(context),
+        onLongPress: () => _showMenu(context),
+        child: DragTarget<WorkspaceTabDragData>(
+          onWillAcceptWithDetails: (details) =>
+              details.data.tabId != tab.id && details.data.paneId == leaf.id,
+          onAcceptWithDetails: (details) {
+            final fromIndex = leaf.tabs.indexWhere(
+              (item) => item.id == details.data.tabId,
+            );
+            if (fromIndex != -1) {
+              session.reorderTab(leaf.id, fromIndex, index);
+            }
+          },
+          builder: (context, candidates, rejected) {
+            final acceptHover = candidates.isNotEmpty;
+            return Container(
+              constraints: const BoxConstraints(minWidth: 72, maxWidth: 180),
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+              decoration: BoxDecoration(
+                color: selected
+                    ? AppTokens.elevated
+                    : acceptHover
+                    ? AppTokens.elevated.withValues(alpha: 0.6)
+                    : Colors.transparent,
+                border: Border(
+                  right: const BorderSide(color: AppTokens.border, width: 1),
+                  bottom: BorderSide(
+                    color: selected ? AppTokens.inkPrimary : Colors.transparent,
+                    width: 1.5,
+                  ),
                 ),
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  workspaceViewIcon(tab),
-                  size: 13,
-                  color: selected ? AppTokens.inkPrimary : AppTokens.inkMuted,
-                ),
-                const SizedBox(width: AppTokens.space1),
-                Flexible(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(
-                      size: AppTokens.textMeta,
-                      weight: selected ? FontWeight.w600 : FontWeight.w400,
-                      color: selected
-                          ? AppTokens.inkPrimary
-                          : AppTokens.inkSecondary,
-                    ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    workspaceViewIcon(tab),
+                    size: 13,
+                    color: selected ? AppTokens.inkPrimary : AppTokens.inkMuted,
                   ),
-                ),
-                if (tab.pinned) ...[
                   const SizedBox(width: AppTokens.space1),
-                  const Icon(
-                    LucideIcons.bookmark,
-                    size: 10,
-                    color: AppTokens.inkMuted,
-                  ),
-                ],
-                const SizedBox(width: AppTokens.space1),
-                Tooltip(
-                  message: l10n.closeTab,
-                  child: InkWell(
-                    onTap: () => onClose(tab),
-                    child: const Padding(
-                      padding: EdgeInsets.all(2),
-                      child: Icon(
-                        LucideIcons.x,
-                        size: 11,
-                        color: AppTokens.inkMuted,
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        weight: selected ? FontWeight.w600 : FontWeight.w400,
+                        color: selected
+                            ? AppTokens.inkPrimary
+                            : AppTokens.inkSecondary,
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                  if (tab.pinned) ...[
+                    const SizedBox(width: AppTokens.space1),
+                    const Icon(
+                      LucideIcons.bookmark,
+                      size: 10,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ],
+                  const SizedBox(width: AppTokens.space1),
+                  Tooltip(
+                    message: l10n.closeTab,
+                    child: InkWell(
+                      onTap: () => onClose(tab),
+                      child: const Padding(
+                        padding: EdgeInsets.all(2),
+                        child: Icon(
+                          LucideIcons.x,
+                          size: 11,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
     return Draggable<WorkspaceTabDragData>(
@@ -548,22 +553,26 @@ class _RibbonButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          width: 32,
-          height: 32,
-          margin: const EdgeInsets.symmetric(vertical: 1),
-          decoration: BoxDecoration(
-            color: active ? AppTokens.elevated : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-          ),
-          child: Icon(
-            icon,
-            size: 16,
-            color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            width: 32,
+            height: 32,
+            margin: const EdgeInsets.symmetric(vertical: 1),
+            decoration: BoxDecoration(
+              color: active ? AppTokens.elevated : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            ),
+            child: Icon(
+              icon,
+              size: 16,
+              color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+            ),
           ),
         ),
       ),

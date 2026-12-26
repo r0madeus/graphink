@@ -63,6 +63,9 @@ class WorkspaceController extends ChangeNotifier {
   final WorkspaceLayout _workspaceLayout = WorkspaceLayout.empty();
   final Set<String> _bookmarks = <String>{};
   final List<String> _searchHistory = <String>[];
+  final List<String> _savedSearches = <String>[];
+  final List<String> _recentCommandIds = <String>[];
+  final Set<String> _pinnedCommandIds = <String>{};
   final List<String> _recentNotePaths = <String>[];
   WorkspaceOverlay _overlay = WorkspaceOverlay.none;
   bool _isSidebarOpen = false;
@@ -70,6 +73,7 @@ class WorkspaceController extends ChangeNotifier {
   bool _reducedMotion = false;
   TrashBehavior _trashBehavior = TrashBehavior.vaultTrash;
   bool _confirmDelete = true;
+  bool _defaultLivePreview = true;
   String _dailyFolder = 'Günlük';
   String _templatesFolder = 'Templates';
   List<String> _trashEntries = const <String>[];
@@ -212,12 +216,19 @@ class WorkspaceController extends ChangeNotifier {
   Set<String> get bookmarks => Set<String>.unmodifiable(_bookmarks);
   List<String> get bookmarkPaths => _bookmarks.toList(growable: false)..sort();
   List<String> get searchHistory => List<String>.unmodifiable(_searchHistory);
+  List<String> get savedSearches => List<String>.unmodifiable(_savedSearches);
+  List<String> get recentCommandIds =>
+      List<String>.unmodifiable(_recentCommandIds);
+  List<String> get pinnedCommandIds =>
+      List<String>.unmodifiable(_pinnedCommandIds);
+  bool isCommandPinned(String id) => _pinnedCommandIds.contains(id);
   List<String> get recentNotePaths =>
       List<String>.unmodifiable(_recentNotePaths);
   double get fontScale => _fontScale;
   bool get reducedMotion => _reducedMotion;
   TrashBehavior get trashBehavior => _trashBehavior;
   bool get confirmDelete => _confirmDelete;
+  bool get defaultLivePreview => _defaultLivePreview;
   String get dailyFolder => _dailyFolder;
   String get templatesFolder => _templatesFolder;
   List<String> get trashEntries => List<String>.unmodifiable(_trashEntries);
@@ -266,7 +277,7 @@ class WorkspaceController extends ChangeNotifier {
     await stateStore.saveMap(
       _snapshot.rootPath,
       'search.json',
-      <String, dynamic>{'history': _searchHistory},
+      <String, dynamic>{'history': _searchHistory, 'saved': _savedSearches},
     );
   }
 
@@ -276,8 +287,62 @@ class WorkspaceController extends ChangeNotifier {
     await stateStore.saveMap(
       _snapshot.rootPath,
       'search.json',
-      <String, dynamic>{'history': <String>[]},
+      <String, dynamic>{'history': <String>[], 'saved': _savedSearches},
     );
+  }
+
+  Future<void> saveSearch(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+    _savedSearches.remove(trimmed);
+    _savedSearches.insert(0, trimmed);
+    if (_savedSearches.length > 20) {
+      _savedSearches.removeRange(20, _savedSearches.length);
+    }
+    notifyListeners();
+    await stateStore.saveMap(
+      _snapshot.rootPath,
+      'search.json',
+      <String, dynamic>{'history': _searchHistory, 'saved': _savedSearches},
+    );
+  }
+
+  Future<void> removeSavedSearch(String query) async {
+    _savedSearches.remove(query);
+    notifyListeners();
+    await stateStore.saveMap(
+      _snapshot.rootPath,
+      'search.json',
+      <String, dynamic>{'history': _searchHistory, 'saved': _savedSearches},
+    );
+  }
+
+  Future<void> _saveCommands() async {
+    await stateStore.saveMap(
+      _snapshot.rootPath,
+      'commands.json',
+      <String, dynamic>{
+        'pinned': _pinnedCommandIds.toList()..sort(),
+        'recent': _recentCommandIds,
+      },
+    );
+  }
+
+  Future<void> togglePinnedCommand(String id) async {
+    if (!_pinnedCommandIds.remove(id)) {
+      _pinnedCommandIds.add(id);
+    }
+    notifyListeners();
+    await _saveCommands();
+  }
+
+  Future<void> rememberCommand(String id) async {
+    _recentCommandIds.remove(id);
+    _recentCommandIds.insert(0, id);
+    if (_recentCommandIds.length > 10) {
+      _recentCommandIds.removeRange(10, _recentCommandIds.length);
+    }
+    await _saveCommands();
   }
 
   Future<void> _saveUiSettings() async {
@@ -291,6 +356,7 @@ class WorkspaceController extends ChangeNotifier {
         'templatesFolder': _templatesFolder,
         'trashBehavior': _trashBehavior.name,
         'confirmDelete': _confirmDelete,
+        'defaultLivePreview': _defaultLivePreview,
       },
     );
   }
@@ -335,6 +401,13 @@ class WorkspaceController extends ChangeNotifier {
     await _saveUiSettings();
   }
 
+  Future<void> setDefaultLivePreview(bool value) async {
+    if (_defaultLivePreview == value) return;
+    _defaultLivePreview = value;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
   Future<void> setTemplatesFolder(String folder) async {
     final cleaned = folder
         .trim()
@@ -355,6 +428,7 @@ class WorkspaceController extends ChangeNotifier {
         ? TrashBehavior.permanent
         : TrashBehavior.vaultTrash;
     _confirmDelete = settings['confirmDelete'] != false;
+    _defaultLivePreview = settings['defaultLivePreview'] != false;
     final daily = settings['dailyFolder'];
     _dailyFolder = daily is String && daily.trim().isNotEmpty
         ? daily.trim()
@@ -375,6 +449,25 @@ class WorkspaceController extends ChangeNotifier {
       ..clear()
       ..addAll(
         (searchData['history'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<String>(),
+      );
+    _savedSearches
+      ..clear()
+      ..addAll(
+        (searchData['saved'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<String>(),
+      );
+    final commandData = await stateStore.loadMap(rootPath, 'commands.json');
+    _pinnedCommandIds
+      ..clear()
+      ..addAll(
+        (commandData['pinned'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<String>(),
+      );
+    _recentCommandIds
+      ..clear()
+      ..addAll(
+        (commandData['recent'] as List<dynamic>? ?? const <dynamic>[])
             .whereType<String>(),
       );
     // v2 workspace layout lives in workspace.json and is owned by

@@ -2428,6 +2428,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy code'**
   String get copyCode;
+
+  /// No description provided for @searchSortRelevance.
+  ///
+  /// In en, this message translates to:
+  /// **'Relevance'**
+  String get searchSortRelevance;
+
+  /// No description provided for @searchSortFileName.
+  ///
+  /// In en, this message translates to:
+  /// **'File name (A to Z)'**
+  String get searchSortFileName;
+
+  /// No description provided for @searchSortModifiedNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified (new to old)'**
+  String get searchSortModifiedNew;
+
+  /// No description provided for @searchSortModifiedOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified (old to new)'**
+  String get searchSortModifiedOld;
+
+  /// No description provided for @searchMatchCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Match case'**
+  String get searchMatchCase;
+
+  /// No description provided for @searchRegex.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular expression'**
+  String get searchRegex;
+
+  /// No description provided for @searchCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse results'**
+  String get searchCollapse;
+
+  /// No description provided for @searchExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain search terms'**
+  String get searchExplain;
+
+  /// No description provided for @searchCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy search results'**
+  String get searchCopy;
+
+  /// No description provided for @searchSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark search'**
+  String get searchSave;
+
+  /// No description provided for @searchSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved searches'**
+  String get searchSaved;
+
+  /// No description provided for @searchResultsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} results · {ms} ms'**
+  String searchResultsCount(int count, String ms);
+
+  /// No description provided for @searchExplainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How this query is read'**
+  String get searchExplainTitle;
+
+  /// No description provided for @searchExplainFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get searchExplainFilter;
+
+  /// No description provided for @searchExplainPhrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact phrase'**
+  String get searchExplainPhrase;
+
+  /// No description provided for @searchExplainRegex.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular expression'**
+  String get searchExplainRegex;
+
+  /// No description provided for @searchExplainNegation.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded term'**
+  String get searchExplainNegation;
+
+  /// No description provided for @searchExplainOr.
+  ///
+  /// In en, this message translates to:
+  /// **'Either side'**
+  String get searchExplainOr;
+
+  /// No description provided for @searchExplainTerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Search term'**
+  String get searchExplainTerm;
+
+  /// No description provided for @searchExplainProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'Property'**
+  String get searchExplainProperty;
+
+  /// No description provided for @searchExplainTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task filter'**
+  String get searchExplainTask;
+
+  /// No description provided for @commandPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get commandPinned;
+
+  /// No description provided for @commandPinCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin command'**
+  String get commandPinCommand;
+
+  /// No description provided for @commandUnpinCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin command'**
+  String get commandUnpinCommand;
+
+  /// No description provided for @quickCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create \"{name}\"'**
+  String quickCreate(String name);
+
+  /// No description provided for @quickFileMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'File actions'**
+  String get quickFileMenu;
+
+  /// No description provided for @renameDialogTitleExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename note'**
+  String get renameDialogTitleExisting;
+
+  /// No description provided for @clearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearHistory;
+
+  /// No description provided for @saveLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Save layout'**
+  String get saveLayout;
+
+  /// No description provided for @layoutNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout name'**
+  String get layoutNameHint;
+
+  /// No description provided for @loadLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Load'**
+  String get loadLayout;
+
+  /// No description provided for @deleteLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete layout'**
+  String get deleteLayout;
+
+  /// No description provided for @noSavedLayouts.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved layouts yet.'**
+  String get noSavedLayouts;
+
+  /// No description provided for @layoutSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout saved'**
+  String get layoutSaved;
+
+  /// No description provided for @layoutLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout loaded'**
+  String get layoutLoaded;
+
+  /// No description provided for @workspaceLayoutsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace layouts'**
+  String get workspaceLayoutsTitle;
+
+  /// No description provided for @settingsHotkeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotkeys'**
+  String get settingsHotkeys;
+
+  /// No description provided for @settingsCorePlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Core plugins'**
+  String get settingsCorePlugins;
+
+  /// No description provided for @settingsPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins'**
+  String get settingsPlugins;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @settingsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search settings…'**
+  String get settingsSearchHint;
+
+  /// No description provided for @settingsNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No settings match'**
+  String get settingsNoResults;
+
+  /// No description provided for @settingsVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get settingsVersion;
+
+  /// No description provided for @settingsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// No description provided for @settingsThemeNeomodern.
+  ///
+  /// In en, this message translates to:
+  /// **'Neomodern (Monokrom + REC)'**
+  String get settingsThemeNeomodern;
+
+  /// No description provided for @settingsEditorLiveDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default editing mode'**
+  String get settingsEditorLiveDefault;
+
+  /// No description provided for @settingsEditorLivePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Preview'**
+  String get settingsEditorLivePreview;
+
+  /// No description provided for @settingsEditorSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get settingsEditorSource;
+
+  /// No description provided for @settingsAboutText.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphink — local-first Markdown knowledge graph with typed relations.'**
+  String get settingsAboutText;
+
+  /// No description provided for @settingsPluginCenterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable, disable and configure sandboxed plugins from the plugin manager.'**
+  String get settingsPluginCenterHint;
+
+  /// No description provided for @settingsOpenPluginManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Open plugin manager'**
+  String get settingsOpenPluginManager;
+
+  /// No description provided for @settingsInterface.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface'**
+  String get settingsInterface;
+
+  /// No description provided for @mobileBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get mobileBack;
+
+  /// No description provided for @mobileForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get mobileForward;
+
+  /// No description provided for @mobileMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get mobileMore;
+
+  /// No description provided for @mobileTabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Tabs'**
+  String get mobileTabs;
+
+  /// No description provided for @mobileEditorBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get mobileEditorBold;
+
+  /// No description provided for @mobileToggleMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle Live Preview / Source'**
+  String get mobileToggleMode;
+
+  /// No description provided for @mobileFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find in note'**
+  String get mobileFind;
+
+  /// No description provided for @undoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoLabel;
+
+  /// No description provided for @redoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get redoLabel;
 }
 
 class _AppLocalizationsDelegate

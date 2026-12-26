@@ -212,3 +212,81 @@ fn backlinks_outgoing_unlinked_mentions_tags_outline_properties() {
     let date_prop = props.iter().find(|p| p.key == "date").unwrap();
     assert_eq!(date_prop.types, vec!["date".to_string()]);
 }
+
+#[test]
+fn search_supports_obsidian_operator_extensions() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    write_file(
+        root,
+        "Notlar/Gorev.md",
+        "---\ntitle: Görev Notu\nstatus: Draft\nduration: 3\ntags: [is]\nempty:\n---\n# Görev\n\n- [ ] call Sam\n- [x] email Alex\n\nHappyCat burada ama happycat değil.\n",
+    );
+    write_file(
+        root,
+        "Notlar/Diger.md",
+        "---\ntitle: Diğer\nstatus: Published\nduration: 12\n---\n# Diğer\n\n- [ ] call Alex\n\nsadece kucuk harf happycat.\n",
+    );
+    let info = open_vault(root.to_str().unwrap()).unwrap();
+    sync_vault_notes(&info.vault_id).unwrap();
+    let id = info.vault_id;
+
+    // content: only matches body; match-case: exact case; ignore-case: folded.
+    let result = search_notes(&id, "content:(happycat)", 50, 0).unwrap();
+    assert!(result
+        .hits
+        .iter()
+        .all(|h| h.path == "Notlar/Gorev.md" || h.path == "Notlar/Diger.md"));
+    let result = search_notes(&id, "match-case:HappyCat", 50, 0).unwrap();
+    assert!(result.hits.iter().any(|h| h.path == "Notlar/Gorev.md"));
+    assert!(result
+        .hits
+        .iter()
+        .all(|h| h.path != "Notlar/Gorev.md" || h.line_text.contains("HappyCat")));
+    let result = search_notes(&id, "ignore-case:HAPPYCAT", 50, 0).unwrap();
+    assert!(result.total >= 2);
+
+    // task operators.
+    let todo = search_notes(&id, "task-todo:call", 50, 0).unwrap();
+    assert!(todo.hits.iter().any(|h| h.path == "Notlar/Gorev.md"));
+    assert!(todo.hits.iter().any(|h| h.path == "Notlar/Diger.md"));
+    assert!(todo
+        .hits
+        .iter()
+        .all(|h| h.path != "Notlar/Gorev.md" || !h.line_text.is_empty()));
+    let done = search_notes(&id, "task-done:email", 50, 0).unwrap();
+    assert_eq!(done.total, 1);
+    assert_eq!(done.hits[0].path, "Notlar/Gorev.md");
+    let any_task = search_notes(&id, "task:Alex", 50, 0).unwrap();
+    assert!(any_task.hits.iter().any(|h| h.path == "Notlar/Diger.md"));
+
+    // property queries.
+    let draft = search_notes(&id, "[status:Draft]", 50, 0).unwrap();
+    assert_eq!(draft.total, 1);
+    assert_eq!(draft.hits[0].path, "Notlar/Gorev.md");
+    let either = search_notes(&id, "[status:Draft OR Published]", 50, 0).unwrap();
+    assert_eq!(
+        either
+            .hits
+            .iter()
+            .map(|h| h.path.as_str())
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        2
+    );
+    let short = search_notes(&id, "[duration:<5]", 50, 0).unwrap();
+    assert_eq!(short.hits[0].path, "Notlar/Gorev.md");
+    let empty = search_notes(&id, "[empty:null]", 50, 0).unwrap();
+    assert_eq!(empty.total, 1);
+    assert_eq!(empty.hits[0].path, "Notlar/Gorev.md");
+    let has_prop = search_notes(&id, "[duration]", 50, 0).unwrap();
+    assert_eq!(
+        has_prop
+            .hits
+            .iter()
+            .map(|h| h.path.as_str())
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        2
+    );
+}

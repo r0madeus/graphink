@@ -1235,4 +1235,193 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get copyCode => 'Kodu kopyala';
+
+  @override
+  String get searchSortRelevance => 'İlgi düzeyi';
+
+  @override
+  String get searchSortFileName => 'Dosya adı (A → Z)';
+
+  @override
+  String get searchSortModifiedNew => 'Değiştirilme (yeniden eskiye)';
+
+  @override
+  String get searchSortModifiedOld => 'Değiştirilme (eskiden yeniye)';
+
+  @override
+  String get searchMatchCase => 'Büyük/küçük harf eşleşsin';
+
+  @override
+  String get searchRegex => 'Düzenli ifade';
+
+  @override
+  String get searchCollapse => 'Sonuçları daralt';
+
+  @override
+  String get searchExplain => 'Arama terimlerini açıkla';
+
+  @override
+  String get searchCopy => 'Arama sonuçlarını kopyala';
+
+  @override
+  String get searchSave => 'Aramayı kaydet';
+
+  @override
+  String get searchSaved => 'Kayıtlı aramalar';
+
+  @override
+  String searchResultsCount(int count, String ms) {
+    return '$count sonuç · $ms ms';
+  }
+
+  @override
+  String get searchExplainTitle => 'Bu sorgunun okunuşu';
+
+  @override
+  String get searchExplainFilter => 'Filtre';
+
+  @override
+  String get searchExplainPhrase => 'Tam ifade';
+
+  @override
+  String get searchExplainRegex => 'Düzenli ifade';
+
+  @override
+  String get searchExplainNegation => 'Hariç tutulan terim';
+
+  @override
+  String get searchExplainOr => 'İki taraftan biri';
+
+  @override
+  String get searchExplainTerm => 'Arama terimi';
+
+  @override
+  String get searchExplainProperty => 'Özellik';
+
+  @override
+  String get searchExplainTask => 'Görev filtresi';
+
+  @override
+  String get commandPinned => 'Sabitlenmiş';
+
+  @override
+  String get commandPinCommand => 'Komutu sabitle';
+
+  @override
+  String get commandUnpinCommand => 'Sabitlemeyi kaldır';
+
+  @override
+  String quickCreate(String name) {
+    return '\"$name\" oluştur';
+  }
+
+  @override
+  String get quickFileMenu => 'Dosya işlemleri';
+
+  @override
+  String get renameDialogTitleExisting => 'Notu yeniden adlandır';
+
+  @override
+  String get clearHistory => 'Temizle';
+
+  @override
+  String get saveLayout => 'Düzeni kaydet';
+
+  @override
+  String get layoutNameHint => 'Düzen adı';
+
+  @override
+  String get loadLayout => 'Yükle';
+
+  @override
+  String get deleteLayout => 'Düzeni sil';
+
+  @override
+  String get noSavedLayouts => 'Henüz kayıtlı düzen yok.';
+
+  @override
+  String get layoutSaved => 'Düzen kaydedildi';
+
+  @override
+  String get layoutLoaded => 'Düzen yüklendi';
+
+  @override
+  String get workspaceLayoutsTitle => 'Çalışma alanı düzenleri';
+
+  @override
+  String get settingsHotkeys => 'Kısayollar';
+
+  @override
+  String get settingsCorePlugins => 'Çekirdek eklentiler';
+
+  @override
+  String get settingsPlugins => 'Eklentiler';
+
+  @override
+  String get settingsAbout => 'Hakkında';
+
+  @override
+  String get settingsSearchHint => 'Ayarlarda ara…';
+
+  @override
+  String get settingsNoResults => 'Eşleşen ayar yok';
+
+  @override
+  String get settingsVersion => 'Sürüm';
+
+  @override
+  String get settingsTheme => 'Tema';
+
+  @override
+  String get settingsThemeNeomodern => 'Neomodern (Monokrom + REC)';
+
+  @override
+  String get settingsEditorLiveDefault => 'Varsayılan düzenleme modu';
+
+  @override
+  String get settingsEditorLivePreview => 'Canlı önizleme';
+
+  @override
+  String get settingsEditorSource => 'Kaynak';
+
+  @override
+  String get settingsAboutText =>
+      'Graphink — tipli ilişkilerle yerel-öncelikli Markdown bilgi grafiği.';
+
+  @override
+  String get settingsPluginCenterHint =>
+      'Eklentileri eklenti yöneticisinden açıp kapatın ve yapılandırın.';
+
+  @override
+  String get settingsOpenPluginManager => 'Eklenti yöneticisini aç';
+
+  @override
+  String get settingsInterface => 'Arayüz';
+
+  @override
+  String get mobileBack => 'Geri';
+
+  @override
+  String get mobileForward => 'İleri';
+
+  @override
+  String get mobileMore => 'Diğer seçenekler';
+
+  @override
+  String get mobileTabs => 'Sekmeler';
+
+  @override
+  String get mobileEditorBold => 'Kalın';
+
+  @override
+  String get mobileToggleMode => 'Canlı önizleme / Kaynak';
+
+  @override
+  String get mobileFind => 'Notta bul';
+
+  @override
+  String get undoLabel => 'Geri al';
+
+  @override
+  String get redoLabel => 'Yinele';
 }

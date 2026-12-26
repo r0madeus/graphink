@@ -78,3 +78,61 @@ Decisions in force (K8, 2026-12-26):
 - `flutter test`: green suite (legacy + workspace v2 + UX completion tests)
 - `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`: green
 - `flutter build linux --release`: verified
+
+## U4 — Discovery and navigation (implemented)
+- **Rust search operators:** full-text query extensions for `content:`, `match-case:`,
+  `ignore-case:`, `task:`, `task-todo:`, `task-done:`, property queries `[key]`,
+  `[key:value]`, `[key:null]`, `OR` alternatives, numeric/comparison operators
+  (`>`, `>=`, `<`, `<=`), plus existing boolean/phrase/regex/scope/tag/path/file filters.
+  Covered by `rust/tests/search_core.rs` (`search_supports_obsidian_operator_extensions`).
+- **Search sidebar:** match-case/regex toggles, sort menu (relevance/file/modified),
+  collapse results, explain search terms panel, copy results, bookmark/save searches,
+  saved searches + history views, result counts/timing, note hover previews.
+- **Embedded query blocks:** ```query fenced blocks render live search result lists in
+  reading view.
+- **Command palette:** pinned commands, recent commands (persisted in `commands.json`),
+  pin/unpin toggle in palette, Shift+Enter pins, hotkey display, full command search.
+- **Quick switcher:** recent notes when empty, fuzzy results, creates exact note entry,
+  Shift+Enter creates exact note even with matches, Ctrl+Enter opens in new tab,
+  Right arrow opens a file actions submenu (open in new tab/right, rename, delete,
+  bookmark, copy path).
+- **Sidebar panels:** backlinks with linked/unlinked mentions and filter; outgoing links;
+  outline; tag counts; file properties backed by the inline properties editor; note
+  bookmarks include saved searches.
+- **Page preview:** hover cards on explorer rows and search results.
+- **Named workspaces:** save/load/delete layouts in `.graphink/workspaces.json`.
+- Existing Daily notes, Templates, File recovery/version history, Word count, Slash
+  commands and Graph/Lens/Relation views are exposed through the new shell and palette.
+
+## U5 — Settings, appearance, hotkeys and core plugin center (implemented)
+- Category rail with settings search: General, Editor, Files & links, Appearance,
+  Hotkeys, Core plugins, Plugins, About.
+- Editor default mode (Live Preview / Source) persisted per vault; Files deletion
+  confirmation and trash behavior; Daily/Templates folders; vault open/reload.
+- Appearance: Neomodern (Monokrom + REC) theme identity, font scale, reduced motion.
+- Hotkeys: searchable command list, edit multi-chord binding, reset all defaults.
+- Core plugins: module toggles with dependency protection, module settings forms.
+- Plugins: plugin manager entry point; About shows version `0.5.0+7`.
+
+## U6 — Mobile core (implemented)
+- Phone shell: top header (left sidebar, vault title, more-options menu, right sidebar),
+  bottom navigation bar (tabs, back/forward history, quick switcher, search, new note),
+  phone tab switcher sheet (pin/close/new tab/switch tab), sidebars as slide-over
+  drawers with edge-swipe gestures, and editor toolbar (link, task, callout, bold,
+  commands, Live/Source toggle, find, undo/redo) shown while editing.
+- Existing compact graph canvas and note drawer remain for tablet/phone content.
+- Deferred to U9 per plan: Formatting Keyboard, Markdown Gamepad, pull-down quick action,
+  Quick Capture/share sheet, Android widgets/Quick Settings tiles, native interface.
+
+## U7 — Hardening, performance, accessibility and first-release gate
+- Tests: legacy suite + workspace v2 + UX completion + U4/U5/U6 tests; Rust search
+  operator tests; 105 Flutter tests, 30 Rust tests.
+- Accessibility: semantic labels on workspace tabs and ribbon buttons, tooltips on icon
+  actions, keyboard focus color token, reduced motion, TR/EN l10n parity (450 keys).
+- Performance: Live Preview engine integration, debounce/sidecar persistence queue,
+  existing 5 MB/2000-line and benchmark gates; CI runs analyze/l10n/Rust/Flutter tests
+  and Linux/Windows/Android release builds on main push.
+- Known deliberate limits: OS pop-out windows; CSS snippet/Obsidian binary plugin
+  compatibility; system trash integration (vault `.trash` or permanent provided);
+  Canvas/Bases, Formatting Keyboard/Markdown Gamepad and mobile extras are post-v1
+  (U9/U10). 1.0 tag remains Melih's explicit approval.

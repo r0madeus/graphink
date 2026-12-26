@@ -40,10 +40,10 @@ class NoteDrawer extends StatefulWidget {
   final VoidCallback? onToggleExpand;
 
   @override
-  State<NoteDrawer> createState() => _NoteDrawerState();
+  State<NoteDrawer> createState() => NoteDrawerState();
 }
 
-class _NoteDrawerState extends State<NoteDrawer> {
+class NoteDrawerState extends State<NoteDrawer> {
   final MarkdownEditingController _editorController =
       MarkdownEditingController();
   final LiveMarkdownController _liveController = LiveMarkdownController();
@@ -95,6 +95,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
   @override
   void initState() {
     super.initState();
+    _liveMode = widget.controller.defaultLivePreview;
     _editorController.addListener(_onEditorChanged);
     _liveController.addListener(_onEditorChanged);
     _relationTargetController.addListener(_onRelationTargetChanged);
@@ -378,6 +379,42 @@ class _NoteDrawerState extends State<NoteDrawer> {
 
     _setActiveValue(updated, TextSelection.collapsed(offset: nextCursor));
   }
+
+  /// Public toolbar hooks used by the mobile shell's editor toolbar.
+  void toolbarInsertLink() => _insertSnippet('[[');
+
+  void toolbarInsertTask() => _insertSnippet('- [ ] ');
+
+  void toolbarInsertCallout() => _insertSnippet('> [!note] ');
+
+  void toolbarInsertBold() {
+    final text = _activeText;
+    final sel = _activeSelection;
+    if (sel.isValid && !sel.isCollapsed) {
+      final selected = text.substring(sel.start, sel.end);
+      final updated = text.replaceRange(sel.start, sel.end, '**$selected**');
+      _setActiveValue(
+        updated,
+        TextSelection.collapsed(offset: sel.start + selected.length + 4),
+      );
+    } else {
+      _insertSnippet('****', cursorOffsetFromEnd: 2);
+    }
+  }
+
+  void toolbarOpenFind() => setState(() => _isFindOpen = true);
+
+  void toolbarUndo() {
+    if (_liveMode) _liveController.undo();
+  }
+
+  void toolbarRedo() {
+    if (_liveMode) _liveController.redo();
+  }
+
+  void toolbarToggleMode() => setState(() => _liveMode = !_liveMode);
+
+  void toolbarInsertAtCursor(String snippet) => _insertSnippet(snippet);
 
   void _applySlashCommand(String snippet) {
     final start = _slashStartOffset;
@@ -1838,13 +1875,25 @@ class _NoteDrawerState extends State<NoteDrawer> {
           i += 1;
         }
         if (i < lines.length) i += 1;
-        widgets.add(
-          _ReadingCodeBlock(
-            code: codeLines.join('\n'),
-            language: language,
-            copyLabel: l10n.copyCode,
-          ),
-        );
+        if (language.toLowerCase() == 'query') {
+          widgets.add(
+            _ReadingQueryEmbed(
+              controller: controller,
+              query: codeLines.join('\n').trim(),
+              l10n: l10n,
+              onOpen: (path) =>
+                  controller.openNoteByPath(path, openDrawer: true),
+            ),
+          );
+        } else {
+          widgets.add(
+            _ReadingCodeBlock(
+              code: codeLines.join('\n'),
+              language: language,
+              copyLabel: l10n.copyCode,
+            ),
+          );
+        }
         continue;
       }
       if (!inFence) {
@@ -2158,6 +2207,95 @@ class _NoteDrawerState extends State<NoteDrawer> {
           size: AppTokens.textBody,
           color: AppTokens.inkSecondary,
         ),
+      ),
+    );
+  }
+}
+
+class _ReadingQueryEmbed extends StatelessWidget {
+  const _ReadingQueryEmbed({
+    required this.controller,
+    required this.query,
+    required this.l10n,
+    required this.onOpen,
+  });
+
+  final WorkspaceController controller;
+  final String query;
+  final AppLocalizations l10n;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    if (query.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(AppTokens.space3),
+      decoration: BoxDecoration(
+        color: AppTokens.canvas,
+        border: Border.all(color: AppTokens.border, width: 1),
+      ),
+      child: FutureBuilder(
+        future: controller.searchNotes(query, limit: 8),
+        builder: (context, snapshot) {
+          final results = snapshot.data;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'query: $query',
+                style: AppTheme.mono(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkMuted,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space2),
+              if (snapshot.connectionState != ConnectionState.done)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 1.5),
+                )
+              else if (results == null || results.hits.isEmpty)
+                Text(
+                  l10n.searchNoResults,
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    color: AppTokens.inkMuted,
+                  ),
+                )
+              else
+                for (final hit in results.hits.take(8))
+                  InkWell(
+                    onTap: () => onOpen(hit.path),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            p.basenameWithoutExtension(hit.path),
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            hit.lineText.trim(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.inkMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+            ],
+          );
+        },
       ),
     );
   }

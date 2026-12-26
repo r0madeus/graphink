@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../core/vault_state_store.dart';
 
 import 'dart:convert';
+import 'dart:io';
 
 import '../core/workspace_layout.dart'
     show SplitAxis, WorkspaceLayout, PaneLeaf, PaneSplit, PaneNode;
@@ -292,6 +293,56 @@ class WorkspaceSession extends ChangeNotifier {
 
   void toggleRibbon() {
     _state.ribbonVisible = !_state.ribbonVisible;
+    _changed();
+  }
+
+  Future<Map<String, dynamic>> loadNamedLayouts() async {
+    if (_isSample || _rootPath.isEmpty) return <String, dynamic>{};
+    try {
+      final file = stateStore.fileFor(_rootPath, 'workspaces.json');
+      if (!file.existsSync()) return <String, dynamic>{};
+      final decoded = jsonDecode(file.readAsStringSync());
+      if (decoded is Map<String, dynamic>) return decoded;
+    } catch (_) {
+      // Corrupt layouts fall back to an empty list.
+    }
+    return <String, dynamic>{};
+  }
+
+  Future<void> _writeNamedLayouts(Map<String, dynamic> data) async {
+    if (_isSample || _rootPath.isEmpty) return;
+    try {
+      final file = stateStore.fileFor(_rootPath, 'workspaces.json');
+      file.parent.createSync(recursive: true);
+      final tmp = File(
+        '${file.path}.tmp-${DateTime.now().microsecondsSinceEpoch}',
+      );
+      const encoder = JsonEncoder.withIndent('  ');
+      tmp.writeAsStringSync('${encoder.convert(data)}\n');
+      if (file.existsSync()) file.deleteSync();
+      tmp.renameSync(file.path);
+    } catch (_) {
+      // Ignore write failures in read-only vaults.
+    }
+  }
+
+  Future<void> saveNamedLayout(String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty || _isSample || _rootPath.isEmpty) return;
+    final all = await loadNamedLayouts();
+    all[clean] = _state.toJson();
+    await _writeNamedLayouts(all);
+  }
+
+  Future<void> deleteNamedLayout(String name) async {
+    if (_isSample || _rootPath.isEmpty) return;
+    final all = await loadNamedLayouts();
+    all.remove(name);
+    await _writeNamedLayouts(all);
+  }
+
+  void restoreNamedLayout(Map<String, dynamic> layout) {
+    _state = WorkspaceV2State.fromJson(layout);
     _changed();
   }
 

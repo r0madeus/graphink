@@ -27,7 +27,6 @@ import 'plugin_manager.dart';
 import 'relation_query.dart';
 import 'search_overlay.dart';
 import 'settings_screen.dart';
-import 'workspace_overlay.dart';
 import 'workspace/workspace_components.dart';
 import 'workspace/workspace_sidebars.dart';
 import '../core/workspace_v2.dart';
@@ -36,6 +35,7 @@ import '../state/workspace_controller.dart' show GraphViewMode;
 import 'note_drawer.dart';
 import 'update_dialog.dart';
 import 'vault_manager.dart';
+import 'workspace/workspace_layouts_overlay.dart';
 
 /// Responsive form-factor tier for Graphink's workspace shell.
 enum _LayoutTier { phone, tablet, desktop }
@@ -109,6 +109,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   String _sessionRootKey = '';
   bool _noteExpanded = false;
   bool _lastControllerSidebarOpen = false;
+  final GlobalKey<NoteDrawerState> _noteDrawerKey =
+      GlobalKey<NoteDrawerState>();
+  final List<String> _historyPaths = <String>[];
+  int _historyIndex = -1;
+  String? _lastHistoryPath;
+  bool _navigatingHistory = false;
+  double? _swipeStartX;
+  bool _swipeFromLeft = false;
+  double _swipeDx = 0;
 
   @override
   void initState() {
@@ -277,6 +286,17 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final controller = widget.controller;
     final root = controller.snapshot.rootPath;
     final rootKey = '${controller.snapshot.isSample}:$root';
+    final selectedPath = controller.selectedNode?.note?.relativePath;
+    if (!_navigatingHistory &&
+        selectedPath != null &&
+        selectedPath != _lastHistoryPath) {
+      _lastHistoryPath = selectedPath;
+      if (_historyIndex < _historyPaths.length - 1) {
+        _historyPaths.removeRange(_historyIndex + 1, _historyPaths.length);
+      }
+      _historyPaths.add(selectedPath);
+      _historyIndex = _historyPaths.length - 1;
+    }
     if (rootKey != _sessionRootKey) {
       _sessionRootKey = rootKey;
       unawaited(_loadSessionForCurrentVault());
@@ -332,6 +352,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   Future<void> _loadSessionForCurrentVault() async {
     final controller = widget.controller;
+    _historyPaths.clear();
+    _historyIndex = -1;
+    _lastHistoryPath = null;
     await _session.load(
       rootPath: controller.snapshot.rootPath,
       isSample: controller.snapshot.isSample,
@@ -841,6 +864,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           );
         }
         return NoteDrawer(
+          key: _noteDrawerKey,
           controller: controller,
           width: double.infinity,
           isExpanded: _noteExpanded,
@@ -859,6 +883,511 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           ),
         );
     }
+  }
+
+  void _historyMove(int delta) {
+    final next = _historyIndex + delta;
+    if (next < 0 || next >= _historyPaths.length) return;
+    _historyIndex = next;
+    final path = _historyPaths[next];
+    _navigatingHistory = true;
+    controllerHistoryOpen(path).whenComplete(() => _navigatingHistory = false);
+  }
+
+  Future<void> controllerHistoryOpen(String path) =>
+      widget.controller.openNoteByPath(path, openDrawer: true);
+
+  Future<void> _openTabSwitcherSheet(AppLocalizations l10n) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTokens.overlay,
+      isScrollControlled: true,
+      builder: (context) {
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+            ),
+            child: ListenableBuilder(
+              listenable: Listenable.merge([widget.controller, _session]),
+              builder: (context, _) {
+                final leaves = _session.state.leaves.toList();
+                final tabs = <({WorkspacePaneLeafV2 leaf, WorkspaceTabV2 tab})>[
+                  for (final leaf in leaves)
+                    for (final tab in leaf.tabs) (leaf: leaf, tab: tab),
+                ];
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTokens.space4,
+                        AppTokens.space3,
+                        AppTokens.space2,
+                        AppTokens.space2,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.tabsTitle,
+                              style: AppTheme.ui(
+                                size: AppTokens.textSection,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: l10n.newTab,
+                            iconSize: 16,
+                            onPressed: () {
+                              Navigator.of(context).pop();
+                              _openNoteTab();
+                            },
+                            icon: const Icon(LucideIcons.plus),
+                          ),
+                          IconButton(
+                            tooltip: l10n.close,
+                            iconSize: 16,
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(LucideIcons.x),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final item in tabs)
+                            ListTile(
+                              dense: true,
+                              leading: Icon(
+                                workspaceViewIcon(item.tab),
+                                size: 16,
+                                color: AppTokens.inkSecondary,
+                              ),
+                              title: Text(
+                                workspaceViewTitle(l10n, item.tab),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.ui(size: AppTokens.textMeta),
+                              ),
+                              selected: item.tab.id == item.leaf.activeTabId,
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: item.tab.pinned
+                                        ? l10n.tabMenuUnpin
+                                        : l10n.tabMenuPin,
+                                    iconSize: 14,
+                                    onPressed: () {
+                                      _session.togglePin(
+                                        item.leaf.id,
+                                        item.tab.id,
+                                      );
+                                    },
+                                    icon: Icon(
+                                      item.tab.pinned
+                                          ? LucideIcons.bookmarkCheck
+                                          : LucideIcons.bookmark,
+                                      size: 14,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: l10n.closeTab,
+                                    iconSize: 14,
+                                    onPressed: () {
+                                      unawaited(
+                                        _closeWorkspaceTab(item.leaf, item.tab),
+                                      );
+                                    },
+                                    icon: const Icon(LucideIcons.x, size: 14),
+                                  ),
+                                ],
+                              ),
+                              onTap: () async {
+                                Navigator.of(context).pop();
+                                await _activateWorkspaceTab(
+                                  item.leaf,
+                                  item.tab,
+                                );
+                                if (item.tab.kind == WorkspaceViewKind.note) {
+                                  widget.controller.setDrawerOpen(true);
+                                } else if (item.tab.kind ==
+                                    WorkspaceViewKind.graph) {
+                                  widget.controller.setDrawerOpen(false);
+                                }
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildMobileEditorToolbar(
+    WorkspaceController controller,
+    AppLocalizations l10n,
+  ) {
+    Widget action(IconData icon, String tooltip, VoidCallback onTap) {
+      return Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(icon, size: 16, color: AppTokens.inkSecondary),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: 44,
+      decoration: const BoxDecoration(
+        color: AppTokens.surface,
+        border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
+      ),
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          action(
+            LucideIcons.link2,
+            l10n.quickLinkButton,
+            () => _noteDrawerKey.currentState?.toolbarInsertLink(),
+          ),
+          action(
+            LucideIcons.check,
+            l10n.slashTaskList,
+            () => _noteDrawerKey.currentState?.toolbarInsertTask(),
+          ),
+          action(
+            LucideIcons.fileText,
+            l10n.slashCallout,
+            () => _noteDrawerKey.currentState?.toolbarInsertCallout(),
+          ),
+          action(
+            LucideIcons.pencil,
+            l10n.mobileEditorBold,
+            () => _noteDrawerKey.currentState?.toolbarInsertBold(),
+          ),
+          action(
+            LucideIcons.terminal,
+            l10n.ribbonCommands,
+            () => controller.openOverlay(WorkspaceOverlay.commandPalette),
+          ),
+          action(
+            LucideIcons.history,
+            l10n.mobileToggleMode,
+            () => _noteDrawerKey.currentState?.toolbarToggleMode(),
+          ),
+          action(
+            LucideIcons.search,
+            l10n.mobileFind,
+            () => _noteDrawerKey.currentState?.toolbarOpenFind(),
+          ),
+          action(
+            LucideIcons.arrowDownLeft,
+            l10n.undoLabel,
+            () => _noteDrawerKey.currentState?.toolbarUndo(),
+          ),
+          action(
+            LucideIcons.arrowUpRight,
+            l10n.redoLabel,
+            () => _noteDrawerKey.currentState?.toolbarRedo(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPhoneChrome(
+    WorkspaceController controller,
+    AppLocalizations l10n,
+    Widget content,
+  ) {
+    final state = _session.state;
+    final canBack = _historyIndex > 0;
+    final canForward =
+        _historyIndex >= 0 && _historyIndex < _historyPaths.length - 1;
+    final body = Column(
+      children: [
+        Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: AppTokens.space1),
+          decoration: const BoxDecoration(
+            color: AppTokens.surface,
+            border: Border(
+              bottom: BorderSide(color: AppTokens.border, width: 1),
+            ),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: l10n.toggleLeftSidebar,
+                iconSize: 17,
+                visualDensity: VisualDensity.compact,
+                onPressed: () {
+                  final next = !state.leftSidebarVisible;
+                  _session.toggleLeftSidebar(visible: next);
+                  _lastControllerSidebarOpen = next;
+                  controller.setSidebarOpen(next);
+                },
+                icon: const Icon(LucideIcons.layoutPanelLeft),
+              ),
+              Expanded(
+                child: Text(
+                  controller.snapshot.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    weight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: l10n.mobileMore,
+                padding: EdgeInsets.zero,
+                iconSize: 17,
+                onSelected: (action) {
+                  switch (action) {
+                    case 'new':
+                      _showNewNoteDialog();
+                    case 'quick':
+                      controller.openOverlay(WorkspaceOverlay.quickSwitcher);
+                    case 'search':
+                      controller.openOverlay(WorkspaceOverlay.globalSearch);
+                    case 'commands':
+                      controller.openOverlay(WorkspaceOverlay.commandPalette);
+                    case 'graph':
+                      _session.openOrFocusView(WorkspaceViewKind.graph);
+                      controller.setDrawerOpen(false);
+                    case 'settings':
+                      controller.openOverlay(WorkspaceOverlay.settings);
+                    case 'vault':
+                      controller.openOverlay(WorkspaceOverlay.vaultManager);
+                    case 'layouts':
+                      controller.openOverlay(WorkspaceOverlay.workspace);
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'new',
+                    child: Text(l10n.newNoteDialogTitle),
+                  ),
+                  PopupMenuItem(
+                    value: 'quick',
+                    child: Text(l10n.quickSwitcherTitle),
+                  ),
+                  PopupMenuItem(
+                    value: 'search',
+                    child: Text(l10n.globalSearchTitle),
+                  ),
+                  PopupMenuItem(
+                    value: 'commands',
+                    child: Text(l10n.commandPaletteTitle),
+                  ),
+                  PopupMenuItem(value: 'graph', child: Text(l10n.ribbonGraph)),
+                  const PopupMenuDivider(height: 1),
+                  PopupMenuItem(
+                    value: 'layouts',
+                    child: Text(l10n.workspaceLayoutsTitle),
+                  ),
+                  PopupMenuItem(
+                    value: 'vault',
+                    child: Text(l10n.vaultManagerTitle),
+                  ),
+                  PopupMenuItem(
+                    value: 'settings',
+                    child: Text(l10n.settingsTitle),
+                  ),
+                ],
+              ),
+              IconButton(
+                tooltip: l10n.toggleRightSidebar,
+                iconSize: 17,
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _session.toggleRightSidebar(),
+                icon: const Icon(LucideIcons.panelRight),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: content),
+        if (controller.isEditing)
+          _buildMobileEditorToolbar(controller, l10n)
+        else
+          Container(
+            height: 44,
+            decoration: const BoxDecoration(
+              color: AppTokens.surface,
+              border: Border(
+                top: BorderSide(color: AppTokens.border, width: 1),
+              ),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: l10n.mobileTabs,
+                  iconSize: 16,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _openTabSwitcherSheet(l10n),
+                  icon: const Icon(LucideIcons.files),
+                ),
+                IconButton(
+                  tooltip: l10n.mobileBack,
+                  iconSize: 16,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: canBack ? () => _historyMove(-1) : null,
+                  icon: const Icon(LucideIcons.arrowDownLeft),
+                ),
+                IconButton(
+                  tooltip: l10n.mobileForward,
+                  iconSize: 16,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: canForward ? () => _historyMove(1) : null,
+                  icon: const Icon(LucideIcons.arrowUpRight),
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: l10n.quickSwitcherTitle,
+                  iconSize: 16,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () =>
+                      controller.openOverlay(WorkspaceOverlay.quickSwitcher),
+                  icon: const Icon(LucideIcons.zap),
+                ),
+                IconButton(
+                  tooltip: l10n.ribbonSearch,
+                  iconSize: 16,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () =>
+                      controller.openOverlay(WorkspaceOverlay.globalSearch),
+                  icon: const Icon(LucideIcons.search),
+                ),
+                IconButton(
+                  tooltip: l10n.newNoteDialogTitle,
+                  iconSize: 16,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _showNewNoteDialog,
+                  icon: const Icon(LucideIcons.filePlus),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+
+    final width = MediaQuery.sizeOf(context).width;
+    return Listener(
+      onPointerDown: (event) {
+        if (event.position.dx <= 24) {
+          _swipeFromLeft = true;
+          _swipeStartX = event.position.dx;
+          _swipeDx = 0;
+        } else if (event.position.dx >= width - 24) {
+          _swipeFromLeft = false;
+          _swipeStartX = event.position.dx;
+          _swipeDx = 0;
+        }
+      },
+      onPointerMove: (event) {
+        if (_swipeStartX != null) {
+          _swipeDx = event.position.dx - _swipeStartX!;
+        }
+      },
+      onPointerUp: (_) {
+        if (_swipeStartX != null) {
+          if (_swipeDx > 60) {
+            if (_swipeFromLeft) {
+              _session.toggleLeftSidebar(visible: true);
+            } else {
+              _session.toggleRightSidebar(visible: false);
+            }
+          } else if (_swipeDx < -60) {
+            if (_swipeFromLeft) {
+              _session.toggleLeftSidebar(visible: false);
+            } else {
+              _session.toggleRightSidebar(visible: true);
+            }
+          }
+        }
+        _swipeStartX = null;
+        _swipeDx = 0;
+      },
+      child: Stack(
+        children: [
+          Positioned.fill(child: body),
+          if (state.leftSidebarVisible) ...[
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  _session.toggleLeftSidebar(visible: false);
+                  _lastControllerSidebarOpen = false;
+                  controller.setSidebarOpen(false);
+                },
+                child: ColoredBox(
+                  color: AppTokens.canvas.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: MediaQuery.sizeOf(context).width * 0.86,
+              child: SafeArea(
+                child: WorkspaceLeftSidebar(
+                  controller: controller,
+                  session: _session,
+                  l10n: l10n,
+                  onOpenVault: _pickVaultFolder,
+                  onOpenInNewTab: (path) => _openNoteInNewTab(path),
+                  onOpenToRight: (path) => _openNoteToRight(path),
+                ),
+              ),
+            ),
+          ],
+          if (state.rightSidebarVisible) ...[
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _session.toggleRightSidebar(visible: false),
+                child: ColoredBox(
+                  color: AppTokens.canvas.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: MediaQuery.sizeOf(context).width * 0.86,
+              child: SafeArea(
+                child: WorkspaceRightSidebar(
+                  controller: controller,
+                  session: _session,
+                  l10n: l10n,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Future<void> _silentUpdateCheck() async {
@@ -1112,7 +1641,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         };
 
         Widget content = _buildRootLayout(controller, l10n: l10n, tier: tier);
-        if (tier != _LayoutTier.desktop && controller.isSidebarOpen) {
+        if (tier == _LayoutTier.phone) {
+          content = _buildPhoneChrome(controller, l10n, content);
+        }
+        if (tier == _LayoutTier.tablet && controller.isSidebarOpen) {
           final sidebarWidth = (size.width * 0.86).clamp(260.0, 340.0);
           content = Stack(
             children: [
@@ -1200,6 +1732,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         panel = QuickSwitcherOverlay(
           controller: controller,
           onClose: controller.closeOverlay,
+          onOpenInNewTab: (path) => unawaited(_openNoteInNewTab(path)),
+          onOpenToRight: (path) => unawaited(_openNoteToRight(path)),
         );
       case WorkspaceOverlay.commandPalette:
         panel = CommandPaletteOverlay(
@@ -1237,8 +1771,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           onClose: controller.closeOverlay,
         );
       case WorkspaceOverlay.workspace:
-        panel = WorkspaceTabsOverlay(
+        panel = WorkspaceLayoutsOverlay(
           controller: controller,
+          session: _session,
           onClose: controller.closeOverlay,
         );
       case WorkspaceOverlay.plugins:
@@ -1319,6 +1854,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   }
                 },
                 child: NoteDrawer(
+                  key: _noteDrawerKey,
                   controller: controller,
                   width: _isDrawerExpanded ? 480 : 350,
                   isExpanded: _isDrawerExpanded,
@@ -1372,6 +1908,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     }
                   },
                   child: NoteDrawer(
+                    key: _noteDrawerKey,
                     controller: controller,
                     isBottomSheet: true,
                     isExpanded: _isDrawerExpanded,
