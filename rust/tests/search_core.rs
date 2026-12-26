@@ -290,3 +290,39 @@ fn search_supports_obsidian_operator_extensions() {
         2
     );
 }
+
+#[test]
+fn task_search_returns_task_line_spans_and_rejects_multichar_markers() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    write_file(
+        root,
+        "Tasks.md",
+        "# Header line\n\nIntro paragraph.\n\n- [foo] fake task should not match\n- [ ] call Sam about contract\n- [x] email Alex\n",
+    );
+    write_file(root, "Case.md", "# Case\n\nNormal text.\nHappyCat here.\n");
+    let info = open_vault(root.to_str().unwrap()).unwrap();
+    sync_vault_notes(&info.vault_id).unwrap();
+    let id = info.vault_id;
+
+    let fake = search_notes(&id, "task:fake", 20, 0).unwrap();
+    assert_eq!(fake.total, 0);
+
+    let todo = search_notes(&id, "task-todo:call", 20, 0).unwrap();
+    assert_eq!(todo.total, 1);
+    assert_eq!(todo.hits[0].path, "Tasks.md");
+    assert!(
+        todo.hits[0].line_text.contains("call Sam"),
+        "expected task line, got: {}",
+        todo.hits[0].line_text
+    );
+    assert!(todo.hits[0].line >= 5);
+    assert!(!todo.hits[0].spans.is_empty());
+
+    let exact = search_notes(&id, "match-case:HappyCat", 20, 0).unwrap();
+    assert_eq!(exact.total, 1);
+    assert_eq!(exact.hits[0].path, "Case.md");
+    assert!(exact.hits[0].line_text.contains("HappyCat"));
+    let wrong_case = search_notes(&id, "match-case:happycat", 20, 0).unwrap();
+    assert_eq!(wrong_case.total, 0);
+}

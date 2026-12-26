@@ -642,33 +642,48 @@ fn eval_property(ctx: &EvalCtx<'_>, key: &str, query: &str) -> bool {
     false
 }
 
-fn eval_task(ctx: &EvalCtx<'_>, done_filter: Option<bool>, inner: &Expr) -> bool {
+fn eval_task(ctx: &EvalCtx<'_>, done_filter: Option<bool>, inner: &Expr) -> EvalResult {
     let body = &ctx.note.body;
+    let mut matched = false;
+    let mut spans = Vec::new();
+    let mut line_start = 0usize;
     for line in body.split('\n') {
+        let line_len = line.len();
+        let line_end = line_start + line_len;
         let trimmed = line.trim_start();
-        let Some(rest) = trimmed
+        if let Some(rest) = trimmed
             .strip_prefix("- [")
             .or_else(|| trimmed.strip_prefix("* ["))
             .or_else(|| trimmed.strip_prefix("+ ["))
-        else {
-            continue;
-        };
-        let Some((marker, mut content)) = rest.split_once("] ") else {
-            continue;
-        };
-        let checked = marker.eq_ignore_ascii_case("x");
-        if let Some(expected) = done_filter {
-            if checked != expected {
-                continue;
+        {
+            if let Some((marker, content_raw)) = rest.split_once("] ") {
+                if marker.chars().count() == 1 {
+                    let checked = marker.eq_ignore_ascii_case("x");
+                    let passes_filter = match done_filter {
+                        Some(expected) => checked == expected,
+                        None => true,
+                    };
+                    if passes_filter {
+                        let content = content_raw.trim_start();
+                        let content_offset =
+                            line_start + (content.as_ptr() as usize - line.as_ptr() as usize);
+                        let slice = EvalSlice::new(content, content_offset);
+                        let inner_res = eval_expr(inner, ctx, &slice);
+                        if inner_res.matched {
+                            matched = true;
+                            if inner_res.spans.is_empty() {
+                                spans.push((line_start, line_end));
+                            } else {
+                                spans.extend(inner_res.spans);
+                            }
+                        }
+                    }
+                }
             }
         }
-        content = content.trim_start();
-        let slice = EvalSlice::new(content, 0);
-        if eval_expr(inner, ctx, &slice).matched {
-            return true;
-        }
+        line_start = line_end.saturating_add(1);
     }
-    false
+    EvalResult { matched, spans }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -750,10 +765,7 @@ fn eval_expr(expr: &Expr, ctx: &EvalCtx, slice: &EvalSlice) -> EvalResult {
                 spans,
             }
         }
-        Expr::Task { done, inner } => EvalResult {
-            matched: eval_task(ctx, *done, inner),
-            spans: vec![],
-        },
+        Expr::Task { done, inner } => eval_task(ctx, *done, inner),
         Expr::Property { key, query } => EvalResult {
             matched: eval_property(ctx, key, query),
             spans: vec![],
@@ -958,6 +970,14 @@ fn eval_note(expr: &Expr, ctx: &EvalCtx) -> NoteEval {
 // Candidate selection and hit building
 // ---------------------------------------------------------------------------
 
+fn exact_fts_terms(needle: &str) -> Vec<String> {
+    fold_text(needle)
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
 fn collect_positive_terms(expr: &Expr, out: &mut Vec<String>) {
     match expr {
         Expr::Word(term) => {
@@ -970,6 +990,12 @@ fn collect_positive_terms(expr: &Expr, out: &mut Vec<String>) {
                 out.push(terms.join(" "));
             }
         }
+        Expr::Exact(needle) => {
+            let terms = exact_fts_terms(needle);
+            if !terms.is_empty() {
+                out.push(terms.join(" "));
+            }
+        }
         Expr::Not(_) => {}
         Expr::And(items) | Expr::Or(items) => {
             for item in items {
@@ -978,7 +1004,7 @@ fn collect_positive_terms(expr: &Expr, out: &mut Vec<String>) {
         }
         Expr::Scope(_, inner) | Expr::Content(inner) => collect_positive_terms(inner, out),
         Expr::Task { inner, .. } => collect_positive_terms(inner, out),
-        Expr::Filter(_, _) | Expr::Regex(_) | Expr::Exact(_) | Expr::Property { .. } => {}
+        Expr::Filter(_, _) | Expr::Regex(_) | Expr::Property { .. } => {}
     }
 }
 
@@ -986,8 +1012,10 @@ fn can_match_without_lexical(expr: &Expr) -> bool {
     match expr {
         Expr::Word(term) => term.is_empty(),
         Expr::Phrase(terms) => terms.is_empty(),
-        Expr::Filter(_, _) | Expr::Regex(_) | Expr::Exact(_) | Expr::Property { .. } => true,
-        Expr::Not(_) | Expr::Task { .. } => true,
+        Expr::Exact(needle) => exact_fts_terms(needle).is_empty(),
+        Expr::Task { inner, .. } => can_match_without_lexical(inner),
+        Expr::Filter(_, _) | Expr::Regex(_) | Expr::Property { .. } => true,
+        Expr::Not(_) => true,
         Expr::Scope(_, inner) | Expr::Content(inner) => can_match_without_lexical(inner),
         Expr::And(items) => items.iter().all(can_match_without_lexical),
         Expr::Or(items) => items.iter().any(can_match_without_lexical),

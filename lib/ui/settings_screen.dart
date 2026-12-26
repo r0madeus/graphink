@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/commands.dart';
 import '../core/module.dart';
@@ -29,6 +32,7 @@ class SettingsOverlay extends StatefulWidget {
     required this.onClose,
     required this.onOpenVault,
     required this.onReloadVault,
+    super.key,
   });
 
   final WorkspaceController controller;
@@ -47,6 +51,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   final TextEditingController _searchController = TextEditingController();
   _SettingsCategory _category = _SettingsCategory.general;
   String _query = '';
+  String _appVersion = '';
 
   @override
   void initState() {
@@ -57,6 +62,22 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     _templatesController = TextEditingController(
       text: widget.controller.templatesFolder,
     );
+    unawaited(_loadAppVersion());
+  }
+
+  Future<void> _loadAppVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (!mounted) return;
+      final formatted = info.buildNumber.isNotEmpty
+          ? '${info.version}+${info.buildNumber}'
+          : info.version;
+      if (formatted.isNotEmpty) {
+        setState(() => _appVersion = formatted);
+      }
+    } catch (_) {
+      // Headless/widget test environments may not register PackageInfo.
+    }
   }
 
   @override
@@ -138,13 +159,177 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     }
   }
 
+  String _categorySearchCorpus(
+    AppLocalizations l10n,
+    _SettingsCategory category,
+  ) {
+    final buffer = StringBuffer(_categoryLabel(l10n, category));
+    switch (category) {
+      case _SettingsCategory.general:
+        buffer
+          ..write(' ')
+          ..write(l10n.settingsLanguage)
+          ..write(' ')
+          ..write(l10n.languageSystem)
+          ..write(' ')
+          ..write(l10n.languageTurkish)
+          ..write(' ')
+          ..write(l10n.languageEnglish)
+          ..write(' ')
+          ..write(l10n.settingsVersion)
+          ..write(' ')
+          ..write(_appVersion);
+        break;
+      case _SettingsCategory.editor:
+        buffer
+          ..write(' ')
+          ..write(l10n.settingsEditorLiveDefault)
+          ..write(' ')
+          ..write(l10n.settingsEditorLivePreview)
+          ..write(' ')
+          ..write(l10n.settingsEditorSource);
+        break;
+      case _SettingsCategory.files:
+        buffer
+          ..write(' ')
+          ..write(l10n.openFolder)
+          ..write(' ')
+          ..write(l10n.reloadFolder)
+          ..write(' ')
+          ..write(l10n.settingsDailyFolder)
+          ..write(' ')
+          ..write(l10n.settingsTemplatesFolder)
+          ..write(' ')
+          ..write(l10n.settingsConfirmDelete)
+          ..write(' ')
+          ..write(l10n.settingsTrashBehavior)
+          ..write(' ')
+          ..write(l10n.settingsTrashVault)
+          ..write(' ')
+          ..write(l10n.settingsTrashPermanent);
+        break;
+      case _SettingsCategory.appearance:
+        buffer
+          ..write(' ')
+          ..write(l10n.settingsTheme)
+          ..write(' ')
+          ..write(l10n.settingsThemeNeomodern)
+          ..write(' ')
+          ..write(l10n.settingsFontSize)
+          ..write(' ')
+          ..write(l10n.settingsReducedMotion);
+        break;
+      case _SettingsCategory.hotkeys:
+        buffer
+          ..write(' ')
+          ..write(l10n.settingsShortcuts)
+          ..write(' ')
+          ..write(l10n.settingsResetShortcuts);
+        for (final command in widget.registry.commands.commands) {
+          buffer
+            ..write(' ')
+            ..write(command.label(l10n))
+            ..write(' ')
+            ..write(command.id);
+        }
+        break;
+      case _SettingsCategory.corePlugins:
+        buffer
+          ..write(' ')
+          ..write(l10n.settingsModules);
+        for (final module in widget.registry.modules) {
+          buffer
+            ..write(' ')
+            ..write(module.id)
+            ..write(' ')
+            ..write(module.nameBuilder(l10n));
+          if (module.descriptionBuilder != null) {
+            buffer
+              ..write(' ')
+              ..write(module.descriptionBuilder!(l10n));
+          }
+        }
+        for (final schema in widget.registry.settingsSchemas.values) {
+          for (final field in schema.fields) {
+            buffer
+              ..write(' ')
+              ..write(field.key)
+              ..write(' ')
+              ..write(field.label);
+          }
+        }
+        break;
+      case _SettingsCategory.plugins:
+        buffer
+          ..write(' ')
+          ..write(l10n.settingsPluginCenterHint)
+          ..write(' ')
+          ..write(l10n.settingsOpenPluginManager);
+        break;
+      case _SettingsCategory.about:
+        buffer
+          ..write(' ')
+          ..write(l10n.settingsAboutText)
+          ..write(' Graphink ')
+          ..write(_appVersion);
+        break;
+    }
+    return buffer.toString().toLowerCase();
+  }
+
   List<_SettingsCategory> _matchingCategories(AppLocalizations l10n) {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return _SettingsCategory.values;
-    String name(_SettingsCategory category) => _categoryLabel(l10n, category);
     return _SettingsCategory.values
-        .where((category) => name(category).toLowerCase().contains(q))
+        .where((category) => _categorySearchCorpus(l10n, category).contains(q))
         .toList(growable: false);
+  }
+
+  Widget _buildSearchField(AppLocalizations l10n) {
+    return TextField(
+      controller: _searchController,
+      onChanged: (value) => setState(() => _query = value),
+      style: AppTheme.ui(size: AppTokens.textMeta),
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: l10n.settingsSearchHint,
+        prefixIcon: const Icon(LucideIcons.search, size: 13),
+        prefixIconConstraints: const BoxConstraints(
+          minWidth: 28,
+          minHeight: 28,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContentPane(
+    BuildContext context,
+    AppLocalizations l10n,
+    WorkspaceController controller,
+    ModuleRegistry registry,
+    _SettingsCategory? active,
+  ) {
+    if (active == null) {
+      return Center(
+        child: Text(
+          l10n.settingsNoResults,
+          style: AppTheme.ui(
+            size: AppTokens.textMeta,
+            color: AppTokens.inkMuted,
+          ),
+        ),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppTokens.space6),
+      children: _buildCategoryContent(
+        context,
+        l10n,
+        controller,
+        registry,
+        active,
+      ),
+    );
   }
 
   @override
@@ -156,10 +341,15 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     final active = matching.contains(_category)
         ? _category
         : (matching.isNotEmpty ? matching.first : null);
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final overlayWidth = (viewportWidth - 24).clamp(
+      viewportWidth < 344 ? viewportWidth : 320.0,
+      820.0,
+    );
     return Material(
       color: Colors.transparent,
       child: Container(
-        width: (MediaQuery.sizeOf(context).width - 24).clamp(320.0, 820.0),
+        width: overlayWidth,
         constraints: const BoxConstraints(maxHeight: 680),
         decoration: BoxDecoration(
           color: AppTokens.overlay,
@@ -199,116 +389,147 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             ),
             const Divider(height: 1, color: AppTokens.border),
             Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    width: 188,
-                    decoration: const BoxDecoration(
-                      color: AppTokens.surface,
-                      border: Border(
-                        right: BorderSide(color: AppTokens.border, width: 1),
-                      ),
-                    ),
-                    child: Column(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 560;
+                  if (compact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.all(AppTokens.space2),
-                          child: TextField(
-                            controller: _searchController,
-                            onChanged: (value) =>
-                                setState(() => _query = value),
-                            style: AppTheme.ui(size: AppTokens.textMeta),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              hintText: l10n.settingsSearchHint,
-                              prefixIcon: const Icon(
-                                LucideIcons.search,
-                                size: 13,
-                              ),
-                              prefixIconConstraints: const BoxConstraints(
-                                minWidth: 28,
-                                minHeight: 28,
-                              ),
-                            ),
+                        Container(
+                          color: AppTokens.surface,
+                          padding: const EdgeInsets.fromLTRB(
+                            AppTokens.space3,
+                            AppTokens.space2,
+                            AppTokens.space3,
+                            AppTokens.space2,
                           ),
-                        ),
-                        Expanded(
-                          child: ListView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              for (final category in matching)
-                                InkWell(
-                                  onTap: () =>
-                                      setState(() => _category = category),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppTokens.space3,
-                                      vertical: AppTokens.space2,
-                                    ),
-                                    color: active == category
-                                        ? AppTokens.elevated
-                                        : Colors.transparent,
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          _categoryIcon(category),
-                                          size: 14,
-                                          color: active == category
-                                              ? AppTokens.inkPrimary
-                                              : AppTokens.inkMuted,
+                              _buildSearchField(l10n),
+                              const SizedBox(height: AppTokens.space2),
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    for (final category in matching)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: AppTokens.space1,
                                         ),
-                                        const SizedBox(width: AppTokens.space2),
-                                        Expanded(
-                                          child: Text(
-                                            _categoryLabel(l10n, category),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: AppTheme.ui(
-                                              size: AppTokens.textMeta,
-                                              weight: active == category
-                                                  ? FontWeight.w600
-                                                  : FontWeight.w400,
-                                              color: active == category
-                                                  ? AppTokens.inkPrimary
-                                                  : AppTokens.inkSecondary,
-                                            ),
+                                        child: _choiceChip(
+                                          _categoryLabel(l10n, category),
+                                          active == category,
+                                          () => setState(
+                                            () => _category = category,
                                           ),
                                         ),
-                                      ],
-                                    ),
-                                  ),
+                                      ),
+                                  ],
                                 ),
+                              ),
                             ],
                           ),
                         ),
+                        const Divider(height: 1, color: AppTokens.border),
+                        Expanded(
+                          child: _buildContentPane(
+                            context,
+                            l10n,
+                            controller,
+                            registry,
+                            active,
+                          ),
+                        ),
                       ],
-                    ),
-                  ),
-                  Expanded(
-                    child: active == null
-                        ? Center(
-                            child: Text(
-                              l10n.settingsNoResults,
-                              style: AppTheme.ui(
-                                size: AppTokens.textMeta,
-                                color: AppTokens.inkMuted,
-                              ),
-                            ),
-                          )
-                        : ListView(
-                            padding: const EdgeInsets.only(
-                              bottom: AppTokens.space6,
-                            ),
-                            children: _buildCategoryContent(
-                              context,
-                              l10n,
-                              controller,
-                              registry,
-                              active,
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        width: 188,
+                        decoration: const BoxDecoration(
+                          color: AppTokens.surface,
+                          border: Border(
+                            right: BorderSide(
+                              color: AppTokens.border,
+                              width: 1,
                             ),
                           ),
-                  ),
-                ],
+                        ),
+                        child: Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.all(AppTokens.space2),
+                              child: _buildSearchField(l10n),
+                            ),
+                            Expanded(
+                              child: ListView(
+                                children: [
+                                  for (final category in matching)
+                                    InkWell(
+                                      onTap: () =>
+                                          setState(() => _category = category),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: AppTokens.space3,
+                                          vertical: AppTokens.space2,
+                                        ),
+                                        color: active == category
+                                            ? AppTokens.elevated
+                                            : Colors.transparent,
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              _categoryIcon(category),
+                                              size: 14,
+                                              color: active == category
+                                                  ? AppTokens.inkPrimary
+                                                  : AppTokens.inkMuted,
+                                            ),
+                                            const SizedBox(
+                                              width: AppTokens.space2,
+                                            ),
+                                            Expanded(
+                                              child: Text(
+                                                _categoryLabel(l10n, category),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTheme.ui(
+                                                  size: AppTokens.textMeta,
+                                                  weight: active == category
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w400,
+                                                  color: active == category
+                                                      ? AppTokens.inkPrimary
+                                                      : AppTokens.inkSecondary,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: _buildContentPane(
+                          context,
+                          l10n,
+                          controller,
+                          registry,
+                          active,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ],
@@ -373,7 +594,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                   ),
                 ),
                 Text(
-                  '0.6.0+8',
+                  _appVersion.isEmpty ? '—' : _appVersion,
                   style: AppTheme.mono(
                     size: AppTokens.textMeta,
                     color: AppTokens.inkSecondary,
@@ -714,7 +935,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           ),
           _row(
             child: Text(
-              'Graphink 0.6.0+8',
+              _appVersion.isEmpty ? 'Graphink' : 'Graphink $_appVersion',
               style: AppTheme.mono(
                 size: AppTokens.textMeta,
                 color: AppTokens.inkMuted,

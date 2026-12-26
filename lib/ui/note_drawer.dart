@@ -46,6 +46,7 @@ class NoteDrawer extends StatefulWidget {
 class NoteDrawerState extends State<NoteDrawer> {
   final MarkdownEditingController _editorController =
       MarkdownEditingController();
+  final UndoHistoryController _sourceUndoController = UndoHistoryController();
   final LiveMarkdownController _liveController = LiveMarkdownController();
   final TextEditingController _findController = TextEditingController();
   final TextEditingController _replaceController = TextEditingController();
@@ -61,6 +62,7 @@ class NoteDrawerState extends State<NoteDrawer> {
   bool _showRawFrontmatter = false;
   bool _wasEditing = false;
   bool _liveMode = true;
+  late bool _lastDefaultLivePreview;
   int? _slashStartOffset;
   String _slashQuery = '';
   int _activeSlashIndex = 0;
@@ -96,7 +98,8 @@ class NoteDrawerState extends State<NoteDrawer> {
   @override
   void initState() {
     super.initState();
-    _liveMode = widget.controller.defaultLivePreview;
+    _lastDefaultLivePreview = widget.controller.defaultLivePreview;
+    _liveMode = _lastDefaultLivePreview;
     _editorController.addListener(_onSourceControllerChanged);
     _liveController.addListener(_onLiveControllerChanged);
     _relationTargetController.addListener(_onRelationTargetChanged);
@@ -106,6 +109,10 @@ class NoteDrawerState extends State<NoteDrawer> {
   @override
   void didUpdateWidget(covariant NoteDrawer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.controller.defaultLivePreview != _lastDefaultLivePreview) {
+      _lastDefaultLivePreview = widget.controller.defaultLivePreview;
+      _setLiveMode(_lastDefaultLivePreview);
+    }
     _syncEditorText();
   }
 
@@ -116,6 +123,7 @@ class NoteDrawerState extends State<NoteDrawer> {
     _liveController.removeListener(_onLiveControllerChanged);
     _relationTargetController.removeListener(_onRelationTargetChanged);
     _editorController.dispose();
+    _sourceUndoController.dispose();
     _liveController.dispose();
     _findController.dispose();
     _replaceController.dispose();
@@ -408,7 +416,10 @@ class NoteDrawerState extends State<NoteDrawer> {
     }
     final hashIndex = trimmed.indexOf('#');
     final noteQuery = trimmed.substring(0, hashIndex).trim();
-    final sectionQuery = trimmed.substring(hashIndex + 1).trim();
+    final afterHash = trimmed.substring(hashIndex + 1);
+    final vaultWide = noteQuery.isEmpty && afterHash.startsWith('#');
+    final sectionQuery = (vaultWide ? afterHash.substring(1) : afterHash)
+        .trim();
     final isBlock = sectionQuery.startsWith('^');
     final needle = (isBlock ? sectionQuery.substring(1) : sectionQuery)
         .toLowerCase();
@@ -416,9 +427,11 @@ class NoteDrawerState extends State<NoteDrawer> {
     if (noteQuery.isEmpty) {
       final current = widget.controller.selectedNode?.note;
       if (current != null) notes.add(current);
-      for (final note in widget.controller.snapshot.notes) {
-        if (current == null || note.relativePath != current.relativePath) {
-          notes.add(note);
+      if (vaultWide) {
+        for (final note in widget.controller.snapshot.notes) {
+          if (current == null || note.relativePath != current.relativePath) {
+            notes.add(note);
+          }
         }
       }
     } else {
@@ -428,30 +441,34 @@ class NoteDrawerState extends State<NoteDrawer> {
           : widget.controller.graph.nodes[nodeId]?.note;
       if (note != null) notes.add(note);
     }
+    final sameNoteOnly = noteQuery.isEmpty && !vaultWide;
     final results = <({String label, String insert})>[];
     for (final note in notes) {
       final rawLines = note.body.split('\n');
+      var inCodeFence = false;
       for (final rawLine in rawLines) {
+        final trimmedLine = rawLine.trim();
+        if (trimmedLine.startsWith('```') || trimmedLine.startsWith('~~~')) {
+          inCodeFence = !inCodeFence;
+          continue;
+        }
+        if (inCodeFence) continue;
         if (isBlock) {
           final match = RegExp(r'\^([A-Za-z0-9-]+)\s*$').firstMatch(rawLine);
           if (match == null) continue;
           final id = match.group(1)!;
           if (needle.isEmpty || id.toLowerCase().contains(needle)) {
-            final prefix = noteQuery.isEmpty
-                ? '${note.title}#^'
-                : '${note.title}#^';
+            final prefix = sameNoteOnly ? '#^' : '${note.title}#^';
             results.add((label: '^$id', insert: '$prefix$id'));
           }
         } else {
-          final match = RegExp(r'^#{1,6}\s+(.+)$').firstMatch(rawLine.trim());
+          final match = RegExp(r'^#{1,6}\s+(.+)$').firstMatch(trimmedLine);
           if (match == null) continue;
           final heading = match.group(1)!.trim();
           if (needle.isEmpty || heading.toLowerCase().contains(needle)) {
             results.add((
-              label: heading,
-              insert: noteQuery.isEmpty
-                  ? '${note.title}#$heading'
-                  : '${note.title}#$heading',
+              label: sameNoteOnly ? heading : '${note.title} › $heading',
+              insert: sameNoteOnly ? '#$heading' : '${note.title}#$heading',
             ));
           }
         }
@@ -502,11 +519,19 @@ class NoteDrawerState extends State<NoteDrawer> {
   void toolbarOpenFind() => setState(() => _isFindOpen = true);
 
   void toolbarUndo() {
-    if (_liveMode) _liveController.undo();
+    if (_liveMode) {
+      _liveController.undo();
+    } else {
+      _sourceUndoController.undo();
+    }
   }
 
   void toolbarRedo() {
-    if (_liveMode) _liveController.redo();
+    if (_liveMode) {
+      _liveController.redo();
+    } else {
+      _sourceUndoController.redo();
+    }
   }
 
   void toolbarToggleMode() => _setLiveMode(!_liveMode);
@@ -1556,6 +1581,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                           padding: const EdgeInsets.all(AppTokens.space3),
                           child: TextField(
                             controller: _editorController,
+                            undoController: _sourceUndoController,
                             maxLines: null,
                             expands: true,
                             textAlignVertical: TextAlignVertical.top,
@@ -2132,23 +2158,31 @@ class NoteDrawerState extends State<NoteDrawer> {
               onToggle: () async {
                 final current = controller.selectedNode?.note;
                 if (current == null) return;
-                final currentLines = current.rawContent.split('\n');
-                final bodyOffset = currentLines.length - lines.length;
-                final targetIndex = lineIndex + bodyOffset;
-                if (targetIndex < 0 || targetIndex >= currentLines.length) {
+                final (fm, body) = MarkdownNoteParser.splitFrontmatter(
+                  current.rawContent,
+                );
+                final bodyLines = body.split('\n');
+                if (lineIndex < 0 || lineIndex >= bodyLines.length) {
                   return;
                 }
-                final targetLine = currentLines[targetIndex];
+                final targetLine = bodyLines[lineIndex];
                 final updatedLine = targetLine.replaceFirstMapped(
                   RegExp(r'\[([ xX])\]'),
                   (match) =>
                       match.group(1)!.toLowerCase() == 'x' ? '[ ]' : '[x]',
                 );
-                currentLines[targetIndex] = updatedLine;
-                await controller.saveSelectedNote(
-                  currentLines.join('\n'),
-                  exitEditMode: controller.isEditing,
-                );
+                if (updatedLine == targetLine) return;
+                bodyLines[lineIndex] = updatedLine;
+                try {
+                  await controller.saveSelectedNote(
+                    '$fm${bodyLines.join('\n')}',
+                    exitEditMode: false,
+                  );
+                } catch (err) {
+                  if (mounted) {
+                    setState(() => _saveError = '$err');
+                  }
+                }
               },
             ),
           );
@@ -2161,6 +2195,24 @@ class NoteDrawerState extends State<NoteDrawer> {
     }
     flush();
     return widgets;
+  }
+
+  Future<void> _openExternalUrl(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return;
+    }
+    try {
+      if (Platform.isLinux) {
+        await Process.start('xdg-open', [uri.toString()]);
+      } else if (Platform.isMacOS) {
+        await Process.start('open', [uri.toString()]);
+      } else if (Platform.isWindows) {
+        await Process.start('cmd', ['/c', 'start', '', uri.toString()]);
+      }
+    } catch (_) {
+      // Ignore launch failures in headless environments.
+    }
   }
 
   NoteDocument? _findEmbeddedNote(
@@ -2190,11 +2242,14 @@ class NoteDrawerState extends State<NoteDrawer> {
       data: prepared,
       selectable: true,
       onTapLink: (text, href, title) {
-        if (href != null && href.startsWith('graphink://note/')) {
+        if (href == null || href.isEmpty) return;
+        if (href.startsWith('graphink://note/')) {
           final target = Uri.decodeComponent(
             href.substring('graphink://note/'.length),
           );
           controller.navigateToWikilink(target);
+        } else if (href.startsWith('http://') || href.startsWith('https://')) {
+          unawaited(_openExternalUrl(href));
         }
       },
       imageBuilder: (uri, title, alt) {
@@ -2301,7 +2356,7 @@ class NoteDrawerState extends State<NoteDrawer> {
   }
 }
 
-class _ReadingQueryEmbed extends StatelessWidget {
+class _ReadingQueryEmbed extends StatefulWidget {
   const _ReadingQueryEmbed({
     required this.controller,
     required this.query,
@@ -2315,8 +2370,44 @@ class _ReadingQueryEmbed extends StatelessWidget {
   final ValueChanged<String> onOpen;
 
   @override
+  State<_ReadingQueryEmbed> createState() => _ReadingQueryEmbedState();
+}
+
+class _ReadingQueryEmbedState extends State<_ReadingQueryEmbed> {
+  Future<dynamic>? _future;
+  String? _loadedQuery;
+  DateTime? _loadedScannedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _ensureLoaded();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ReadingQueryEmbed oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _ensureLoaded();
+  }
+
+  void _ensureLoaded() {
+    if (widget.query.isEmpty) {
+      _future = null;
+      _loadedQuery = null;
+      return;
+    }
+    final scannedAt = widget.controller.snapshot.scannedAt;
+    if (_loadedQuery != widget.query || _loadedScannedAt != scannedAt) {
+      _loadedQuery = widget.query;
+      _loadedScannedAt = scannedAt;
+      _future = widget.controller.searchNotes(widget.query, limit: 8);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (query.isEmpty) return const SizedBox.shrink();
+    if (widget.query.isEmpty || _future == null) return const SizedBox.shrink();
+    final l10n = widget.l10n;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.all(AppTokens.space3),
@@ -2325,14 +2416,14 @@ class _ReadingQueryEmbed extends StatelessWidget {
         border: Border.all(color: AppTokens.border, width: 1),
       ),
       child: FutureBuilder(
-        future: controller.searchNotes(query, limit: 8),
+        future: _future,
         builder: (context, snapshot) {
           final results = snapshot.data;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'query: $query',
+                'query: ${widget.query}',
                 style: AppTheme.mono(
                   size: AppTokens.textKicker,
                   color: AppTokens.inkMuted,
@@ -2356,7 +2447,7 @@ class _ReadingQueryEmbed extends StatelessWidget {
               else
                 for (final hit in results.hits.take(8))
                   InkWell(
-                    onTap: () => onOpen(hit.path),
+                    onTap: () => widget.onOpen(hit.path),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Column(

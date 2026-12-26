@@ -20,7 +20,6 @@ import '../update/app_updater.dart';
 import '../vault/mobile_vault_storage.dart';
 import '../vault/models.dart';
 import 'context_panel.dart';
-import 'file_explorer.dart';
 import 'graph_canvas.dart';
 import 'palette_overlay.dart';
 import 'plugin_manager.dart';
@@ -1087,7 +1086,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             () => controller.openOverlay(WorkspaceOverlay.commandPalette),
           ),
           action(
-            LucideIcons.history,
+            LucideIcons.code,
             l10n.mobileToggleMode,
             () => _noteDrawerKey.currentState?.toolbarToggleMode(),
           ),
@@ -1097,12 +1096,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             () => _noteDrawerKey.currentState?.toolbarOpenFind(),
           ),
           action(
-            LucideIcons.arrowDownLeft,
+            LucideIcons.undo2,
             l10n.undoLabel,
             () => _noteDrawerKey.currentState?.toolbarUndo(),
           ),
           action(
-            LucideIcons.arrowUpRight,
+            LucideIcons.redo2,
             l10n.redoLabel,
             () => _noteDrawerKey.currentState?.toolbarRedo(),
           ),
@@ -1250,14 +1249,14 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   iconSize: 16,
                   visualDensity: VisualDensity.compact,
                   onPressed: canBack ? () => _historyMove(-1) : null,
-                  icon: const Icon(LucideIcons.arrowDownLeft),
+                  icon: const Icon(LucideIcons.arrowLeft),
                 ),
                 IconButton(
                   tooltip: l10n.mobileForward,
                   iconSize: 16,
                   visualDensity: VisualDensity.compact,
                   onPressed: canForward ? () => _historyMove(1) : null,
-                  icon: const Icon(LucideIcons.arrowUpRight),
+                  icon: const Icon(LucideIcons.arrowRight),
                 ),
                 const Spacer(),
                 IconButton(
@@ -1290,6 +1289,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
 
     final width = MediaQuery.sizeOf(context).width;
+    final drawerWidth = width < 260
+        ? width
+        : (width * 0.86).clamp(260.0, 380.0);
     return Listener(
       onPointerDown: (event) {
         if (event.position.dx <= 24) {
@@ -1312,17 +1314,25 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           if (_swipeDx > 60) {
             if (_swipeFromLeft) {
               _session.toggleLeftSidebar(visible: true);
+              _lastControllerSidebarOpen = true;
+              controller.setSidebarOpen(true);
             } else {
               _session.toggleRightSidebar(visible: false);
             }
           } else if (_swipeDx < -60) {
             if (_swipeFromLeft) {
               _session.toggleLeftSidebar(visible: false);
+              _lastControllerSidebarOpen = false;
+              controller.setSidebarOpen(false);
             } else {
               _session.toggleRightSidebar(visible: true);
             }
           }
         }
+        _swipeStartX = null;
+        _swipeDx = 0;
+      },
+      onPointerCancel: (_) {
         _swipeStartX = null;
         _swipeDx = 0;
       },
@@ -1347,7 +1357,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               left: 0,
               top: 0,
               bottom: 0,
-              width: MediaQuery.sizeOf(context).width * 0.86,
+              width: drawerWidth,
               child: SafeArea(
                 child: WorkspaceLeftSidebar(
                   controller: controller,
@@ -1374,7 +1384,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               right: 0,
               top: 0,
               bottom: 0,
-              width: MediaQuery.sizeOf(context).width * 0.86,
+              width: drawerWidth,
               child: SafeArea(
                 child: WorkspaceRightSidebar(
                   controller: controller,
@@ -1643,38 +1653,6 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         if (tier != _LayoutTier.desktop) {
           content = _buildPhoneChrome(controller, l10n, content);
         }
-        if (tier == _LayoutTier.tablet &&
-            controller.isSidebarOpen &&
-            !_session.state.leftSidebarVisible) {
-          final sidebarWidth = (size.width * 0.86).clamp(260.0, 340.0);
-          content = Stack(
-            children: [
-              Positioned.fill(child: content),
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => controller.setSidebarOpen(false),
-                  child: ColoredBox(
-                    color: AppTokens.canvas.withValues(alpha: 0.55),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                child: SafeArea(
-                  child: FileExplorerSidebar(
-                    controller: controller,
-                    width: sidebarWidth,
-                    onClose: () => controller.setSidebarOpen(false),
-                    onOpenVault: _pickVaultFolder,
-                  ),
-                ),
-              ),
-            ],
-          );
-        }
 
         final app = MediaQuery(
           data: MediaQuery.of(context)
@@ -1705,7 +1683,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   void _handleBack(WorkspaceController controller) {
     if (controller.overlay != WorkspaceOverlay.none) {
       controller.closeOverlay();
-    } else if (controller.isSidebarOpen) {
+    } else if (_session.state.rightSidebarVisible) {
+      _session.toggleRightSidebar(visible: false);
+    } else if (_session.state.leftSidebarVisible || controller.isSidebarOpen) {
+      _session.toggleLeftSidebar(visible: false);
+      _lastControllerSidebarOpen = false;
       controller.setSidebarOpen(false);
     } else if (_isFiltersOpen) {
       setState(() => _isFiltersOpen = false);

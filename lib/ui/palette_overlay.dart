@@ -147,8 +147,16 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowRight && _entries.isNotEmpty) {
+      final sel = _controller.selection;
+      final atEnd =
+          _controller.text.isEmpty ||
+          !sel.isValid ||
+          (sel.isCollapsed && sel.baseOffset >= _controller.text.length);
       final entry = _entries[_selected];
-      if (!_inSubmenu && entry.submenu != null && entry.submenu!.isNotEmpty) {
+      if (atEnd &&
+          !_inSubmenu &&
+          entry.submenu != null &&
+          entry.submenu!.isNotEmpty) {
         setState(() {
           _inSubmenu = true;
           _entries = entry.submenu!;
@@ -226,10 +234,17 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                         ),
                       ),
                     ),
-                    const Icon(
-                      LucideIcons.x,
-                      size: 14,
-                      color: AppTokens.inkMuted,
+                    InkWell(
+                      onTap: widget.onClose,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                      child: const Padding(
+                        padding: EdgeInsets.all(2),
+                        child: Icon(
+                          LucideIcons.x,
+                          size: 14,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -584,30 +599,37 @@ class QuickSwitcherOverlay extends StatelessWidget {
     }
 
     Future<void> deleteFile(String path) async {
-      final result = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          backgroundColor: AppTokens.overlay,
-          title: Text(
-            l10n.confirmDeleteTitle(p.basenameWithoutExtension(path)),
-          ),
-          content: Text(
-            l10n.confirmDeleteBody,
-            style: AppTheme.ui(size: AppTokens.textMeta),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.cancel),
+      final isPermanent = controller.trashBehavior == TrashBehavior.permanent;
+      if (controller.confirmDelete) {
+        final result = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: AppTokens.overlay,
+            title: Text(
+              l10n.confirmDeleteTitle(p.basenameWithoutExtension(path)),
             ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.deleteToTrashCommand),
+            content: Text(
+              isPermanent ? l10n.deletePermanently : l10n.confirmDeleteBody,
+              style: AppTheme.ui(size: AppTokens.textMeta),
             ),
-          ],
-        ),
-      );
-      if (result != true) return;
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(
+                  isPermanent
+                      ? l10n.deletePermanently
+                      : l10n.deleteToTrashCommand,
+                ),
+              ),
+            ],
+          ),
+        );
+        if (result != true) return;
+      }
       onClose();
       await controller.deleteEntry(path);
     }
@@ -630,14 +652,14 @@ class QuickSwitcherOverlay extends StatelessWidget {
       ),
       PaletteEntry(
         id: '$path:delete',
-        title: l10n.deleteToTrashCommand,
+        title: controller.trashBehavior == TrashBehavior.permanent
+            ? l10n.deletePermanently
+            : l10n.deleteToTrashCommand,
         onSelect: () => deleteFile(path),
       ),
       PaletteEntry(
         id: '$path:bookmark',
-        title: controller.isBookmarked(path)
-            ? l10n.toggleBookmarkCommand
-            : l10n.toggleBookmarkCommand,
+        title: l10n.toggleBookmarkCommand,
         onSelect: () async {
           onClose();
           await controller.toggleBookmark(path);

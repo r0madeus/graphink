@@ -168,6 +168,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
   bool _matchCase = false;
   bool _regex = false;
   bool _collapse = false;
+  final Set<String> _collapsedPaths = <String>{};
   bool _showExplain = false;
   _SearchSort _sort = _SearchSort.relevance;
   String _lastRunQuery = '';
@@ -184,10 +185,35 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
     final query = raw.trim();
     if (query.isEmpty) return query;
     if (_regex) {
-      return query.startsWith('/') ? query : '/$query/';
+      if (query.startsWith('/')) return query;
+      return _matchCase ? '/$query/' : '/$query/i';
     }
-    if (_matchCase && !query.contains(' ') && !query.contains(':')) {
-      return 'match-case:$query';
+    if (_matchCase &&
+        !RegExp(
+          r'(?:^|\s)(?:match-case|ignore-case):',
+          caseSensitive: false,
+        ).hasMatch(query)) {
+      if (!query.contains(' ') && !query.contains(':')) {
+        return 'match-case:$query';
+      }
+      if (!query.contains(':')) {
+        final escaped = query.replaceAll('"', r'\"');
+        return 'match-case:"$escaped"';
+      }
+      final parts = query.split(RegExp(r'\s+'));
+      return parts
+          .map((part) {
+            if (part.isEmpty ||
+                part.contains(':') ||
+                part.startsWith('[') ||
+                part.startsWith('-') ||
+                part.startsWith('/') ||
+                part.toUpperCase() == 'OR') {
+              return part;
+            }
+            return 'match-case:$part';
+          })
+          .join(' ');
     }
     return query;
   }
@@ -247,6 +273,14 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
       _results,
     );
     if (_sort == _SearchSort.relevance) return results;
+    final modifiedByPath =
+        (_sort == _SearchSort.modifiedNew || _sort == _SearchSort.modifiedOld)
+        ? <String, DateTime>{
+            for (final note in widget.controller.snapshot.notes)
+              note.relativePath: note.modifiedAt,
+          }
+        : const <String, DateTime>{};
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
     results.sort((a, b) {
       switch (_sort) {
         case _SearchSort.relevance:
@@ -257,14 +291,9 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
               .compareTo(p.basename(b.path.toLowerCase()));
         case _SearchSort.modifiedNew:
         case _SearchSort.modifiedOld:
-          final notes = widget.controller.snapshot.notes;
-          DateTime modified(String path) =>
-              notes
-                  .where((note) => note.relativePath == path)
-                  .map((note) => note.modifiedAt)
-                  .firstOrNull ??
-              DateTime.fromMillisecondsSinceEpoch(0);
-          final result = modified(b.path).compareTo(modified(a.path));
+          final result = (modifiedByPath[b.path] ?? epoch).compareTo(
+            modifiedByPath[a.path] ?? epoch,
+          );
           return _sort == _SearchSort.modifiedNew ? result : -result;
       }
     });
@@ -313,15 +342,15 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
       } else if (token.startsWith('[')) {
         kind = l10n.searchExplainProperty;
       } else if (RegExp(
-        r'^(path|file|tag|content|line|section|block|match-case|ignore-case|task|task-todo|task-done):',
-        caseSensitive: false,
-      ).hasMatch(token)) {
-        kind = l10n.searchExplainFilter;
-      } else if (RegExp(
         r'^task(-todo|-done)?:',
         caseSensitive: false,
       ).hasMatch(token)) {
         kind = l10n.searchExplainTask;
+      } else if (RegExp(
+        r'^(path|file|tag|content|line|section|block|match-case|ignore-case):',
+        caseSensitive: false,
+      ).hasMatch(token)) {
+        kind = l10n.searchExplainFilter;
       }
       explained.add((token: token, kind: kind));
     }
@@ -407,7 +436,13 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                     icon: LucideIcons.chevronDown,
                     tooltip: l10n.searchCollapse,
                     active: _collapse,
-                    onTap: () => setState(() => _collapse = !_collapse),
+                    onTap: () => setState(() {
+                      _collapse = !_collapse;
+                      _collapsedPaths.clear();
+                      if (_collapse) {
+                        _collapsedPaths.addAll(grouped.keys);
+                      }
+                    }),
                   ),
                   _SearchToggle(
                     icon: LucideIcons.compass,
@@ -552,16 +587,23 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                       _SearchFileHeader(
                         path: entry.key,
                         count: entry.value.length,
-                        collapsed: _collapse,
+                        collapsed: _collapsedPaths.contains(entry.key),
                         onTap: () {
-                          setState(() => _collapse = !_collapse);
+                          setState(() {
+                            if (!_collapsedPaths.remove(entry.key)) {
+                              _collapsedPaths.add(entry.key);
+                            }
+                            _collapse =
+                                grouped.isNotEmpty &&
+                                _collapsedPaths.length == grouped.length;
+                          });
                         },
                         onOpen: () => widget.controller.openNoteByPath(
                           entry.key,
                           openDrawer: true,
                         ),
                       ),
-                      if (!_collapse)
+                      if (!_collapsedPaths.contains(entry.key))
                         for (final hit in entry.value)
                           NoteHoverPreview(
                             controller: widget.controller,
@@ -814,49 +856,107 @@ class WorkspaceBookmarksSidebar extends StatelessWidget {
   const WorkspaceBookmarksSidebar({
     required this.controller,
     required this.l10n,
+    this.onSelectSearch,
+    super.key,
   });
 
   final WorkspaceController controller;
   final AppLocalizations l10n;
+  final ValueChanged<String>? onSelectSearch;
 
   @override
   Widget build(BuildContext context) {
     final paths = controller.bookmarkPaths;
-    if (paths.isEmpty) {
+    final searches = controller.savedSearches;
+    if (paths.isEmpty && searches.isEmpty) {
       return _SidebarMessage(text: l10n.bookmarksEmpty);
     }
-    return ListView.builder(
-      itemCount: paths.length,
-      itemBuilder: (context, index) {
-        final path = paths[index];
-        return InkWell(
-          onTap: () => controller.openNoteByPath(path, openDrawer: true),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space3,
-              vertical: AppTokens.space2,
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  LucideIcons.bookmark,
-                  size: 13,
-                  color: AppTokens.inkMuted,
-                ),
-                const SizedBox(width: AppTokens.space2),
-                Expanded(
-                  child: Text(
-                    p.basenameWithoutExtension(path),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(size: AppTokens.textMeta),
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
+      children: [
+        for (final path in paths)
+          InkWell(
+            onTap: () => controller.openNoteByPath(path, openDrawer: true),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space3,
+                vertical: AppTokens.space2,
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    LucideIcons.bookmark,
+                    size: 13,
+                    color: AppTokens.inkMuted,
                   ),
-                ),
-              ],
+                  const SizedBox(width: AppTokens.space2),
+                  Expanded(
+                    child: Text(
+                      p.basenameWithoutExtension(path),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.ui(size: AppTokens.textMeta),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        );
-      },
+        if (searches.isNotEmpty) ...[
+          if (paths.isNotEmpty) const Divider(height: 1, color: AppTokens.border),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppTokens.space3,
+              AppTokens.space2,
+              AppTokens.space3,
+              AppTokens.space1,
+            ),
+            child: Text(
+              l10n.searchSaved,
+              style: AppTheme.ui(
+                size: AppTokens.textKicker,
+                weight: FontWeight.w600,
+                color: AppTokens.inkMuted,
+              ),
+            ),
+          ),
+          for (final query in searches)
+            InkWell(
+              onTap: () {
+                if (onSelectSearch != null) {
+                  onSelectSearch!(query);
+                } else {
+                  controller.addSearchHistory(query);
+                  controller.openOverlay(WorkspaceOverlay.globalSearch);
+                }
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space3,
+                  vertical: AppTokens.space2,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.search,
+                      size: 13,
+                      color: AppTokens.inkMuted,
+                    ),
+                    const SizedBox(width: AppTokens.space2),
+                    Expanded(
+                      child: Text(
+                        query,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.mono(size: AppTokens.textMeta),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ],
     );
   }
 }
@@ -1049,23 +1149,26 @@ class WorkspaceRightSidebar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
           children: [
             for (final heading in headings)
-              Padding(
-                padding: EdgeInsets.only(
-                  left: AppTokens.space2 + (heading.level - 1) * 12.0,
-                  right: AppTokens.space2,
-                  top: 4,
-                  bottom: 4,
-                ),
-                child: Text(
-                  heading.text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.ui(
-                    size: AppTokens.textMeta,
-                    weight: heading.level == 1
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                    color: AppTokens.inkSecondary,
+              InkWell(
+                onTap: () => controller.selectNode(node.id, openDrawer: true),
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: AppTokens.space2 + (heading.level - 1) * 12.0,
+                    right: AppTokens.space2,
+                    top: 5,
+                    bottom: 5,
+                  ),
+                  child: Text(
+                    heading.text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      weight: heading.level == 1
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: AppTokens.inkSecondary,
+                    ),
                   ),
                 ),
               ),
@@ -1102,8 +1205,15 @@ class WorkspaceRightSidebar extends StatelessWidget {
 
   static List<({int level, String text})> _headings(String body) {
     final result = <({int level, String text})>[];
+    var inCodeFence = false;
     for (final line in body.split('\n')) {
-      final match = RegExp(r'^(#{1,6})\s+(.+)$').firstMatch(line.trim());
+      final trimmed = line.trim();
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+        inCodeFence = !inCodeFence;
+        continue;
+      }
+      if (inCodeFence) continue;
+      final match = RegExp(r'^(#{1,6})\s+(.+)$').firstMatch(trimmed);
       if (match == null) continue;
       result.add((level: match.group(1)!.length, text: match.group(2)!));
     }

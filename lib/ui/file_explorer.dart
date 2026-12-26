@@ -183,13 +183,14 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
   Future<bool> _confirmDelete(String name) async {
     if (!controller.confirmDelete) return true;
     final l10n = AppLocalizations.of(context)!;
+    final isPermanent = controller.trashBehavior == TrashBehavior.permanent;
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppTokens.overlay,
         title: Text(l10n.confirmDeleteTitle(name)),
         content: Text(
-          l10n.confirmDeleteBody,
+          isPermanent ? l10n.deletePermanently : l10n.confirmDeleteBody,
           style: AppTheme.ui(size: AppTokens.textMeta),
         ),
         actions: [
@@ -200,9 +201,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(
-              controller.trashBehavior == TrashBehavior.permanent
-                  ? l10n.deletePermanently
-                  : l10n.deleteToTrashCommand,
+              isPermanent ? l10n.deletePermanently : l10n.deleteToTrashCommand,
             ),
           ),
         ],
