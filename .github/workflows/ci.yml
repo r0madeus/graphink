@@ -13,10 +13,20 @@ concurrency:
 
 jobs:
   flutter-checks:
-    name: Flutter Checks (analyze + test)
-    runs-on: ubuntu-latest
+    name: Flutter Checks (Rust + analyze + test)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
 
       - uses: subosito/flutter-action@v2
         with:
@@ -25,6 +35,32 @@ jobs:
 
       - name: flutter pub get
         run: flutter pub get
+
+      - name: Install flutter_rust_bridge_codegen
+        run: |
+          if ! command -v flutter_rust_bridge_codegen >/dev/null 2>&1; then
+            cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+          fi
+
+      - name: Check generated bindings are up to date
+        run: |
+          flutter_rust_bridge_codegen generate
+          git diff --exit-code -- lib/core/bridge/generated rust/src/frb_generated.rs
+
+      - name: Rust format check
+        working-directory: rust
+        run: cargo fmt --check
+
+      - name: Rust clippy
+        working-directory: rust
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Rust tests
+        working-directory: rust
+        run: cargo test
+
+      - name: Build native core for Flutter tests
+        run: cargo build --release --manifest-path rust/Cargo.toml
 
       - name: flutter analyze
         run: flutter analyze --no-fatal-infos
@@ -41,6 +77,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -55,9 +100,18 @@ jobs:
   flutter-linux:
     name: Flutter Linux (release build)
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
 
       - name: Install Linux desktop build dependencies
         run: |
@@ -78,9 +132,19 @@ jobs:
   flutter-android:
     name: Flutter Android (APK arm64)
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
 
       - uses: actions/setup-java@v4
         with:

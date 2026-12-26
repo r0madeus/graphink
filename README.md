@@ -30,9 +30,20 @@ A cross-platform, local-first concept graph lens for Markdown vaults built with 
 
 ## Development
 
+Graphink uses **Flutter + Dart** for the UI and a native **Rust core**
+(`rust/`, via `flutter_rust_bridge` 2.13.0) for vault storage, watching and
+atomic write operations. See `docs/ARCHITECTURE.md` for the layer map and
+`docs/benchmarks.md` for performance records.
+
 ```bash
 flutter pub get
+tool/build_core.sh          # builds rust/target/release/librust_lib_graphink.so
 flutter analyze --no-fatal-infos
-flutter test
+flutter test                # needs the native library built above
+(cd rust && cargo test && cargo clippy --all-targets -- -D warnings)
 flutter run -d linux
+flutter build linux --release
 ```
+
+After changing the Rust FFI surface in `rust/src/api/`, regenerate bindings with
+`flutter_rust_bridge_codegen generate` (version pinned to 2.13.0).
