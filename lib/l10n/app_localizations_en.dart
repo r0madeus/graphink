@@ -904,4 +904,126 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localGraphHint => 'Tap a neighbour to open it';
+
+  @override
+  String get ribbonFiles => 'Files';
+
+  @override
+  String get ribbonSearch => 'Search';
+
+  @override
+  String get ribbonBookmarks => 'Bookmarks';
+
+  @override
+  String get ribbonQuickSwitcher => 'Quick switcher';
+
+  @override
+  String get ribbonCommands => 'Command palette';
+
+  @override
+  String get ribbonGraph => 'Graph view';
+
+  @override
+  String get ribbonRelations => 'Relation query';
+
+  @override
+  String get ribbonSettings => 'Settings';
+
+  @override
+  String get ribbonPlugins => 'Plugins';
+
+  @override
+  String get newTab => 'New tab';
+
+  @override
+  String get toggleLeftSidebar => 'Toggle left sidebar';
+
+  @override
+  String get toggleRightSidebar => 'Toggle right sidebar';
+
+  @override
+  String get toggleRibbon => 'Toggle ribbon';
+
+  @override
+  String statusBacklinks(Object count) {
+    return '$count backlinks';
+  }
+
+  @override
+  String get statusEditing => 'Editing';
+
+  @override
+  String get statusSource => 'Source';
+
+  @override
+  String get statusReading => 'Reading';
+
+  @override
+  String get commandNewTab => 'New tab';
+
+  @override
+  String get commandCloseTab => 'Close current tab';
+
+  @override
+  String get commandSplitRight => 'Split right';
+
+  @override
+  String get commandSplitDown => 'Split down';
+
+  @override
+  String get commandToggleLeft => 'Toggle left sidebar';
+
+  @override
+  String get commandToggleRight => 'Toggle right sidebar';
+
+  @override
+  String get commandGraphView => 'Open graph view';
+
+  @override
+  String get commandBookmarks => 'Open bookmarks';
+
+  @override
+  String get commandFiles => 'Show files';
+
+  @override
+  String get sidebarFiles => 'Files';
+
+  @override
+  String get sidebarSearch => 'Search';
+
+  @override
+  String get sidebarBookmarks => 'Bookmarks';
+
+  @override
+  String get searchSidebarHint => 'Search notes…';
+
+  @override
+  String get searchEmptyHint => 'Type to search this vault.';
+
+  @override
+  String get panelView => 'Panel';
+
+  @override
+  String get paneEmpty => 'No tabs open. Use the ribbon to open one.';
+
+  @override
+  String get tabMenuClose => 'Close';
+
+  @override
+  String get tabMenuPin => 'Pin';
+
+  @override
+  String get tabMenuUnpin => 'Unpin';
+
+  @override
+  String get tabMenuSplitRight => 'Split right';
+
+  @override
+  String get tabMenuSplitDown => 'Split down';
+
+  @override
+  String get tabMenuNewTab => 'New tab';
+
+  @override
+  String get vaultManagerTitle => 'Manage vaults';
 }

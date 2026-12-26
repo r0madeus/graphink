@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
@@ -27,6 +28,11 @@ import 'relation_query.dart';
 import 'search_overlay.dart';
 import 'settings_screen.dart';
 import 'workspace_overlay.dart';
+import 'workspace/workspace_components.dart';
+import 'workspace/workspace_sidebars.dart';
+import '../core/workspace_v2.dart';
+import '../state/workspace_session.dart';
+import '../state/workspace_controller.dart' show GraphViewMode;
 import 'note_drawer.dart';
 import 'update_dialog.dart';
 
@@ -96,6 +102,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   StreamSubscription<Uri>? _deepLinkSubscription;
   String _moduleStateRoot = '';
   String _pendingModuleRoot = '';
+  late final WorkspaceSession _session;
+  bool _syncingNoteTab = false;
+  String _sessionRootKey = '';
+  bool _noteExpanded = false;
+  bool _lastControllerSidebarOpen = false;
 
   @override
   void initState() {
@@ -105,6 +116,16 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (widget.autoCheckUpdates) {
       _silentUpdateCheck();
     }
+    _session = WorkspaceSession(stateStore: widget.controller.stateStore);
+    _sessionRootKey =
+        '${widget.controller.snapshot.isSample}:${widget.controller.snapshot.rootPath}';
+    _lastControllerSidebarOpen = widget.controller.isSidebarOpen;
+    unawaited(
+      _session.load(
+        rootPath: widget.controller.snapshot.rootPath,
+        isSample: widget.controller.snapshot.isSample,
+      ),
+    );
     _modules = ModuleRegistry();
     _modules.settings.persister = (values) {
       final root = widget.controller.snapshot.rootPath;
@@ -258,6 +279,22 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   void _onControllerChanged() {
     final controller = widget.controller;
     final root = controller.snapshot.rootPath;
+    final rootKey = '${controller.snapshot.isSample}:$root';
+    if (rootKey != _sessionRootKey) {
+      _sessionRootKey = rootKey;
+      unawaited(
+        _session.load(rootPath: root, isSample: controller.snapshot.isSample),
+      );
+    } else {
+      if (controller.isSidebarOpen != _lastControllerSidebarOpen) {
+        _lastControllerSidebarOpen = controller.isSidebarOpen;
+        _session.toggleLeftSidebar(visible: controller.isSidebarOpen);
+        if (controller.isSidebarOpen) {
+          _session.setLeftSection(WorkspaceLeftSection.files);
+        }
+      }
+      _syncSessionWithNoteSelection();
+    }
     if (root != _moduleStateRoot &&
         root.isNotEmpty &&
         !controller.snapshot.isSample) {
@@ -298,6 +335,409 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     unawaited(_syncPluginCommands());
   }
 
+  void _syncSessionWithNoteSelection() {
+    if (_syncingNoteTab) return;
+    final controller = widget.controller;
+    final selectedPath = controller.selectedNode?.note?.relativePath;
+    final hasNoteTabs = _session.state.leaves.any(
+      (leaf) => leaf.tabs.any((tab) => tab.kind == WorkspaceViewKind.note),
+    );
+    if (!controller.isDrawerOpen) {
+      if (hasNoteTabs) {
+        _syncingNoteTab = true;
+        _session.closeActiveNoteTabs();
+        _syncingNoteTab = false;
+      }
+      return;
+    }
+    final activeLeaf = _session.state.activeLeaf;
+    final activeTab = activeLeaf.activeTab;
+    _syncingNoteTab = true;
+    try {
+      if (activeTab?.kind == WorkspaceViewKind.note) {
+        if ((activeTab?.notePath ?? '') != (selectedPath ?? '')) {
+          _session.openNote(selectedPath, paneId: activeLeaf.id);
+        }
+      } else if (selectedPath != null) {
+        _session.openNote(selectedPath);
+      } else if (!hasNoteTabs) {
+        _session.openNote(null);
+      }
+    } finally {
+      _syncingNoteTab = false;
+    }
+  }
+
+  Future<void> _activateWorkspaceTab(
+    WorkspacePaneLeafV2 leaf,
+    WorkspaceTabV2 tab,
+  ) async {
+    _syncingNoteTab = true;
+    try {
+      _session.activateTab(leaf.id, tab.id);
+    } finally {
+      _syncingNoteTab = false;
+    }
+    if (tab.kind == WorkspaceViewKind.note) {
+      final path = tab.notePath ?? '';
+      _syncingNoteTab = true;
+      try {
+        if (path.isNotEmpty) {
+          await widget.controller.openNoteByPath(path, openDrawer: true);
+        } else {
+          widget.controller.setDrawerOpen(true);
+        }
+      } finally {
+        _syncingNoteTab = false;
+      }
+    }
+  }
+
+  Future<void> _closeWorkspaceTab(
+    WorkspacePaneLeafV2 leaf,
+    WorkspaceTabV2 tab,
+  ) async {
+    _syncingNoteTab = true;
+    try {
+      _session.closeTab(leaf.id, tab.id);
+      final hasNoteTabs = _session.state.leaves.any(
+        (l) => l.tabs.any((t) => t.kind == WorkspaceViewKind.note),
+      );
+      if (tab.kind == WorkspaceViewKind.note && !hasNoteTabs) {
+        widget.controller.setDrawerOpen(false);
+      }
+    } finally {
+      _syncingNoteTab = false;
+    }
+  }
+
+  void _openNoteTab() {
+    final controller = widget.controller;
+    final activeTab = _session.state.activeLeaf.activeTab;
+    _syncingNoteTab = true;
+    try {
+      if (activeTab?.kind == WorkspaceViewKind.note) {
+        _session.openView(WorkspaceViewKind.graph);
+      } else if (controller.selectedNode?.note?.relativePath != null) {
+        _session.openNote(controller.selectedNode!.note!.relativePath);
+        controller.setDrawerOpen(true);
+      } else {
+        _showNewNoteDialog();
+      }
+    } finally {
+      _syncingNoteTab = false;
+    }
+  }
+
+  void _cycleActivePaneTab(int delta) {
+    final leaf = _session.state.activeLeaf;
+    if (leaf.tabs.length < 2) return;
+    final current = leaf.tabs.indexWhere((tab) => tab.id == leaf.activeTabId);
+    final next = ((current < 0 ? 0 : current) + delta) % leaf.tabs.length;
+    final tab = leaf.tabs[(next + leaf.tabs.length) % leaf.tabs.length];
+    unawaited(_activateWorkspaceTab(leaf, tab));
+  }
+
+  static int _wordCount(String body) {
+    final trimmed = body.trim();
+    if (trimmed.isEmpty) return 0;
+    return RegExp(r'\S+').allMatches(trimmed).length;
+  }
+
+  Widget _buildDesktopWorkspace(
+    WorkspaceController controller, {
+    required AppLocalizations l10n,
+    required _LayoutTier tier,
+  }) {
+    final state = _session.state;
+    final main = Column(
+      children: [
+        Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space2,
+            vertical: AppTokens.space1,
+          ),
+          decoration: const BoxDecoration(
+            color: AppTokens.surface,
+            border: Border(
+              bottom: BorderSide(color: AppTokens.border, width: 1),
+            ),
+          ),
+          child: Row(
+            children: [
+              _buildTopLeftPill(controller, l10n: l10n, tier: tier),
+              const Spacer(),
+              _buildTopRightPill(controller, l10n: l10n),
+            ],
+          ),
+        ),
+        Expanded(
+          child: WorkspacePaneTree(
+            session: _session,
+            node: state.root,
+            leafBuilder: (context, leaf, isActive) =>
+                _buildWorkspacePane(controller, l10n, tier, leaf, isActive),
+          ),
+        ),
+        WorkspaceStatusBar(
+          l10n: l10n,
+          vaultLabel: controller.snapshot.name.split('·').first.trim(),
+          noteLabel: controller.selectedNode?.label,
+          backlinks: controller.selectedNode == null
+              ? 0
+              : (controller
+                        .graph
+                        .incoming[controller.selectedNode!.id]
+                        ?.length ??
+                    0),
+          words: _wordCount(controller.selectedNode?.note?.body ?? ''),
+          modeLabel: controller.isEditing
+              ? l10n.statusEditing
+              : l10n.statusReading,
+          onToggleRightSidebar: () => _session.toggleRightSidebar(),
+        ),
+      ],
+    );
+    final mainWithOverlays = LayoutBuilder(
+      builder: (context, constraints) {
+        final hasActiveModes =
+            (controller.viewMode == GraphViewMode.lens &&
+                controller.selectedNode != null) ||
+            controller.isLinkMode;
+        return Stack(
+          children: [
+            Positioned.fill(child: main),
+            if (hasActiveModes)
+              Positioned(
+                left: AppTokens.space3,
+                right: AppTokens.space3,
+                top: 52,
+                child: _buildActiveModeBadges(controller, l10n: l10n),
+              ),
+            if (_isFiltersOpen)
+              Positioned(
+                right: AppTokens.space4,
+                top: 52,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: 292,
+                    maxHeight: (constraints.maxHeight - 100).clamp(
+                      160.0,
+                      520.0,
+                    ),
+                  ),
+                  child: _buildFiltersPopover(controller, l10n: l10n),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+
+    return Row(
+      children: [
+        if (state.ribbonVisible)
+          WorkspaceRibbon(
+            l10n: l10n,
+            leftSidebarVisible: state.leftSidebarVisible,
+            rightSidebarVisible: state.rightSidebarVisible,
+            onToggleLeft: () {
+              final next = !state.leftSidebarVisible;
+              _session.toggleLeftSidebar(visible: next);
+              _lastControllerSidebarOpen = next;
+              controller.setSidebarOpen(next);
+            },
+            onToggleRight: () => _session.toggleRightSidebar(),
+            onFiles: () {
+              _session.setLeftSection(WorkspaceLeftSection.files);
+              _lastControllerSidebarOpen = true;
+              controller.setSidebarOpen(true);
+            },
+            onSearch: () {
+              _session.setLeftSection(WorkspaceLeftSection.search);
+              _lastControllerSidebarOpen = true;
+              controller.setSidebarOpen(true);
+            },
+            onBookmarks: () {
+              _session.setLeftSection(WorkspaceLeftSection.bookmarks);
+              _lastControllerSidebarOpen = true;
+              controller.setSidebarOpen(true);
+            },
+            onQuickSwitcher: () =>
+                controller.openOverlay(WorkspaceOverlay.quickSwitcher),
+            onCommandPalette: () =>
+                controller.openOverlay(WorkspaceOverlay.commandPalette),
+            onGraph: () {
+              _session.openOrFocusView(WorkspaceViewKind.graph);
+            },
+            onRelationQuery: () {
+              _session.openOrFocusView(WorkspaceViewKind.relationQuery);
+            },
+            onSettings: () => controller.openOverlay(WorkspaceOverlay.settings),
+            onPlugins: () => controller.openOverlay(WorkspaceOverlay.plugins),
+            onVaultProfile: () =>
+                controller.openOverlay(WorkspaceOverlay.settings),
+          ),
+        if (state.leftSidebarVisible) ...[
+          SizedBox(
+            width: state.leftSidebarWidth,
+            child: WorkspaceLeftSidebar(
+              controller: controller,
+              session: _session,
+              l10n: l10n,
+              onOpenVault: _pickVaultFolder,
+            ),
+          ),
+          WorkspaceResizeHandle(
+            onDrag: (dx) => _session.setLeftWidth(state.leftSidebarWidth + dx),
+            onDoubleTap: () => _session.setLeftWidth(260),
+          ),
+        ],
+        Expanded(child: mainWithOverlays),
+        if (state.rightSidebarVisible) ...[
+          WorkspaceResizeHandle(
+            onDrag: (dx) =>
+                _session.setRightWidth(state.rightSidebarWidth - dx),
+            onDoubleTap: () => _session.setRightWidth(280),
+          ),
+          SizedBox(
+            width: state.rightSidebarWidth,
+            child: WorkspaceRightSidebar(
+              controller: controller,
+              session: _session,
+              l10n: l10n,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildWorkspacePane(
+    WorkspaceController controller,
+    AppLocalizations l10n,
+    _LayoutTier tier,
+    WorkspacePaneLeafV2 leaf,
+    bool isActivePane,
+  ) {
+    final tab = leaf.activeTab;
+    return DragTarget<WorkspaceTabDragData>(
+      onWillAcceptWithDetails: (details) => details.data.paneId != leaf.id,
+      onAcceptWithDetails: (details) {
+        _session.moveTab(details.data.paneId, details.data.tabId, leaf.id);
+      },
+      builder: (context, candidates, rejected) {
+        return Container(
+          decoration: BoxDecoration(
+            color: AppTokens.canvas,
+            border: Border.all(
+              color: candidates.isNotEmpty
+                  ? AppTokens.borderStrong
+                  : isActivePane
+                  ? AppTokens.border
+                  : AppTokens.border,
+              width: 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              WorkspaceTabStrip(
+                session: _session,
+                leaf: leaf,
+                isActivePane: isActivePane,
+                l10n: l10n,
+                onActivate: (tab) => _activateWorkspaceTab(leaf, tab),
+                onClose: (tab) => _closeWorkspaceTab(leaf, tab),
+                onNewTab: _openNoteTab,
+              ),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () {
+                    if (!isActivePane) {
+                      _session.focusPane(leaf.id);
+                      _syncFocusedPaneNote(leaf);
+                    }
+                  },
+                  child: _buildTabContent(
+                    controller,
+                    l10n,
+                    tier,
+                    tab,
+                    isActivePane: isActivePane,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _syncFocusedPaneNote(WorkspacePaneLeafV2 leaf) {
+    final tab = leaf.activeTab;
+    if (tab?.kind != WorkspaceViewKind.note) return;
+    final path = tab?.notePath ?? '';
+    if (path.isEmpty) return;
+    _syncingNoteTab = true;
+    try {
+      unawaited(widget.controller.openNoteByPath(path, openDrawer: true));
+    } finally {
+      _syncingNoteTab = false;
+    }
+  }
+
+  Widget _buildTabContent(
+    WorkspaceController controller,
+    AppLocalizations l10n,
+    _LayoutTier tier,
+    WorkspaceTabV2? tab, {
+    bool isActivePane = true,
+  }) {
+    if (tab == null) {
+      return Center(
+        child: Text(
+          l10n.paneEmpty,
+          style: AppTheme.ui(
+            size: AppTokens.textMeta,
+            color: AppTokens.inkMuted,
+          ),
+        ),
+      );
+    }
+    switch (tab.kind) {
+      case WorkspaceViewKind.graph:
+        return _buildCanvasStage(controller, l10n: l10n, tier: tier);
+      case WorkspaceViewKind.note:
+        if (!isActivePane) {
+          return _InactiveNotePreview(
+            controller: controller,
+            relativePath: tab.notePath ?? '',
+          );
+        }
+        return NoteDrawer(
+          controller: controller,
+          width: double.infinity,
+          isExpanded: _noteExpanded,
+          onToggleExpand: () => setState(() => _noteExpanded = !_noteExpanded),
+        );
+      case WorkspaceViewKind.search:
+        return WorkspaceSearchSidebar(controller: controller, l10n: l10n);
+      case WorkspaceViewKind.bookmarks:
+        return WorkspaceBookmarksSidebar(controller: controller, l10n: l10n);
+      case WorkspaceViewKind.relationQuery:
+        return RelationQueryOverlay(
+          controller: controller,
+          onClose: () => _session.activateTab(
+            _session.state.activeLeaf.id,
+            _session.state.activeLeaf.tabs.first.id,
+          ),
+        );
+    }
+  }
+
   Future<void> _silentUpdateCheck() async {
     try {
       final result = await _updater.checkForUpdates();
@@ -320,6 +760,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   @override
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
+    _session.dispose();
     unawaited(_deepLinkSubscription?.cancel());
     unawaited(_modules.unloadAll());
     _searchController.dispose();
@@ -438,7 +879,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final l10n = AppLocalizations.of(context)!;
 
     return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[widget.controller, _modules]),
+      listenable: Listenable.merge(<Listenable>[
+        widget.controller,
+        _modules,
+        _session,
+      ]),
       builder: (context, _) {
         final controller = widget.controller;
         final size = MediaQuery.sizeOf(context);
@@ -500,6 +945,36 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             } else if (controller.selectedNodeId != null) {
               controller.selectNode(null, openDrawer: false);
             }
+          },
+          const SingleActivator(LogicalKeyboardKey.keyT, control: true): () {
+            _openNoteTab();
+          },
+          const SingleActivator(LogicalKeyboardKey.keyT, meta: true): () {
+            _openNoteTab();
+          },
+          const SingleActivator(LogicalKeyboardKey.keyW, control: true): () {
+            final leaf = _session.state.activeLeaf;
+            final tab = leaf.activeTab;
+            if (tab != null) {
+              unawaited(_closeWorkspaceTab(leaf, tab));
+            }
+          },
+          const SingleActivator(LogicalKeyboardKey.keyW, meta: true): () {
+            final leaf = _session.state.activeLeaf;
+            final tab = leaf.activeTab;
+            if (tab != null) {
+              unawaited(_closeWorkspaceTab(leaf, tab));
+            }
+          },
+          const SingleActivator(LogicalKeyboardKey.tab, control: true): () {
+            _cycleActivePaneTab(1);
+          },
+          const SingleActivator(
+            LogicalKeyboardKey.tab,
+            control: true,
+            shift: true,
+          ): () {
+            _cycleActivePaneTab(-1);
           },
         };
 
@@ -677,25 +1152,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final canvasStage = _buildCanvasStage(controller, l10n: l10n, tier: tier);
 
     if (tier == _LayoutTier.desktop) {
-      return Row(
-        children: [
-          if (controller.isSidebarOpen)
-            FileExplorerSidebar(
-              controller: controller,
-              onClose: () => controller.setSidebarOpen(false),
-              onOpenVault: _pickVaultFolder,
-            ),
-          Expanded(child: canvasStage),
-          if (controller.isDrawerOpen)
-            NoteDrawer(
-              controller: controller,
-              width: _isDrawerExpanded ? 540 : 380,
-              isExpanded: _isDrawerExpanded,
-              onToggleExpand: () =>
-                  setState(() => _isDrawerExpanded = !_isDrawerExpanded),
-            ),
-        ],
-      );
+      return _buildDesktopWorkspace(controller, l10n: l10n, tier: tier);
     }
 
     if (tier == _LayoutTier.tablet) {
@@ -812,21 +1269,24 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 child: _buildPhoneSearchPill(controller, l10n: l10n),
               )
             else ...[
-              Positioned(
-                left: isPhone ? AppTokens.space3 : AppTokens.space4,
-                top: isPhone ? AppTokens.space3 : AppTokens.space4,
-                child: _buildTopLeftPill(controller, l10n: l10n, tier: tier),
-              ),
-              Positioned(
-                right: isPhone ? AppTokens.space3 : AppTokens.space4,
-                top: isPhone ? AppTokens.space3 : AppTokens.space4,
-                child: _buildTopRightPill(controller, l10n: l10n),
-              ),
+              if (tier != _LayoutTier.desktop)
+                Positioned(
+                  left: isPhone ? AppTokens.space3 : AppTokens.space4,
+                  top: isPhone ? AppTokens.space3 : AppTokens.space4,
+                  child: _buildTopLeftPill(controller, l10n: l10n, tier: tier),
+                ),
+              if (tier != _LayoutTier.desktop)
+                Positioned(
+                  right: isPhone ? AppTokens.space3 : AppTokens.space4,
+                  top: isPhone ? AppTokens.space3 : AppTokens.space4,
+                  child: _buildTopRightPill(controller, l10n: l10n),
+                ),
             ],
 
-            if ((controller.viewMode == GraphViewMode.lens &&
-                    controller.selectedNode != null) ||
-                controller.isLinkMode)
+            if (tier != _LayoutTier.desktop &&
+                ((controller.viewMode == GraphViewMode.lens &&
+                        controller.selectedNode != null) ||
+                    controller.isLinkMode))
               Positioned(
                 left: isPhone ? AppTokens.space3 : AppTokens.space4,
                 right: isPhone ? AppTokens.space3 : AppTokens.space4,
@@ -834,7 +1294,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 child: _buildActiveModeBadges(controller, l10n: l10n),
               ),
 
-            if (_isFiltersOpen)
+            if (tier != _LayoutTier.desktop && _isFiltersOpen)
               Positioned(
                 right: isPhone ? AppTokens.space3 : AppTokens.space4,
                 top: isPhone ? 58 : 62,
@@ -2367,6 +2827,61 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Read-only preview used by non-focused note panes in split layouts.
+class _InactiveNotePreview extends StatelessWidget {
+  const _InactiveNotePreview({
+    required this.controller,
+    required this.relativePath,
+  });
+
+  final WorkspaceController controller;
+  final String relativePath;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final notes = controller.snapshot.notes
+        .where((note) => note.relativePath == relativePath)
+        .toList();
+    if (notes.isEmpty) {
+      return Center(
+        child: Text(
+          l10n.paneEmpty,
+          style: AppTheme.ui(
+            size: AppTokens.textMeta,
+            color: AppTokens.inkMuted,
+          ),
+        ),
+      );
+    }
+    final note = notes.first;
+    return Container(
+      color: AppTokens.canvas,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppTokens.space6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(note.title, style: AppTheme.heading(size: AppTokens.textHero)),
+            const SizedBox(height: AppTokens.space4),
+            MarkdownBody(
+              data: note.body,
+              styleSheet: MarkdownStyleSheet.fromTheme(AppTheme.dark())
+                  .copyWith(
+                    p: AppTheme.ui(
+                      size: 15,
+                      color: AppTokens.inkSecondary,
+                      height: 1.6,
+                    ),
+                  ),
+            ),
+          ],
         ),
       ),
     );

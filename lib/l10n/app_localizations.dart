@@ -1786,6 +1786,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a neighbour to open it'**
   String get localGraphHint;
+
+  /// No description provided for @ribbonFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get ribbonFiles;
+
+  /// No description provided for @ribbonSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get ribbonSearch;
+
+  /// No description provided for @ribbonBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get ribbonBookmarks;
+
+  /// No description provided for @ribbonQuickSwitcher.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick switcher'**
+  String get ribbonQuickSwitcher;
+
+  /// No description provided for @ribbonCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Command palette'**
+  String get ribbonCommands;
+
+  /// No description provided for @ribbonGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Graph view'**
+  String get ribbonGraph;
+
+  /// No description provided for @ribbonRelations.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation query'**
+  String get ribbonRelations;
+
+  /// No description provided for @ribbonSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get ribbonSettings;
+
+  /// No description provided for @ribbonPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins'**
+  String get ribbonPlugins;
+
+  /// No description provided for @newTab.
+  ///
+  /// In en, this message translates to:
+  /// **'New tab'**
+  String get newTab;
+
+  /// No description provided for @toggleLeftSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle left sidebar'**
+  String get toggleLeftSidebar;
+
+  /// No description provided for @toggleRightSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle right sidebar'**
+  String get toggleRightSidebar;
+
+  /// No description provided for @toggleRibbon.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle ribbon'**
+  String get toggleRibbon;
+
+  /// No description provided for @statusBacklinks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} backlinks'**
+  String statusBacklinks(Object count);
+
+  /// No description provided for @statusEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing'**
+  String get statusEditing;
+
+  /// No description provided for @statusSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get statusSource;
+
+  /// No description provided for @statusReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get statusReading;
+
+  /// No description provided for @commandNewTab.
+  ///
+  /// In en, this message translates to:
+  /// **'New tab'**
+  String get commandNewTab;
+
+  /// No description provided for @commandCloseTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Close current tab'**
+  String get commandCloseTab;
+
+  /// No description provided for @commandSplitRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Split right'**
+  String get commandSplitRight;
+
+  /// No description provided for @commandSplitDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Split down'**
+  String get commandSplitDown;
+
+  /// No description provided for @commandToggleLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle left sidebar'**
+  String get commandToggleLeft;
+
+  /// No description provided for @commandToggleRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle right sidebar'**
+  String get commandToggleRight;
+
+  /// No description provided for @commandGraphView.
+  ///
+  /// In en, this message translates to:
+  /// **'Open graph view'**
+  String get commandGraphView;
+
+  /// No description provided for @commandBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Open bookmarks'**
+  String get commandBookmarks;
+
+  /// No description provided for @commandFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Show files'**
+  String get commandFiles;
+
+  /// No description provided for @sidebarFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get sidebarFiles;
+
+  /// No description provided for @sidebarSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get sidebarSearch;
+
+  /// No description provided for @sidebarBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get sidebarBookmarks;
+
+  /// No description provided for @searchSidebarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search notes…'**
+  String get searchSidebarHint;
+
+  /// No description provided for @searchEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type to search this vault.'**
+  String get searchEmptyHint;
+
+  /// No description provided for @panelView.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel'**
+  String get panelView;
+
+  /// No description provided for @paneEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tabs open. Use the ribbon to open one.'**
+  String get paneEmpty;
+
+  /// No description provided for @tabMenuClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get tabMenuClose;
+
+  /// No description provided for @tabMenuPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get tabMenuPin;
+
+  /// No description provided for @tabMenuUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get tabMenuUnpin;
+
+  /// No description provided for @tabMenuSplitRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Split right'**
+  String get tabMenuSplitRight;
+
+  /// No description provided for @tabMenuSplitDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Split down'**
+  String get tabMenuSplitDown;
+
+  /// No description provided for @tabMenuNewTab.
+  ///
+  /// In en, this message translates to:
+  /// **'New tab'**
+  String get tabMenuNewTab;
+
+  /// No description provided for @vaultManagerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage vaults'**
+  String get vaultManagerTitle;
 }
 
 class _AppLocalizationsDelegate

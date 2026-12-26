@@ -1,0 +1,710 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:path/path.dart' as p;
+
+import '../../core/workspace_layout.dart' show SplitAxis;
+import '../../core/workspace_v2.dart';
+import '../../l10n/app_localizations.dart';
+import '../../state/workspace_session.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/app_tokens.dart';
+
+class WorkspaceTabDragData {
+  const WorkspaceTabDragData(this.paneId, this.tabId);
+  final String paneId;
+  final String tabId;
+}
+
+String workspaceViewTitle(AppLocalizations l10n, WorkspaceTabV2 tab) {
+  switch (tab.kind) {
+    case WorkspaceViewKind.graph:
+      return l10n.ribbonGraph;
+    case WorkspaceViewKind.note:
+      final path = tab.notePath ?? '';
+      if (path.isEmpty) return l10n.newTab;
+      return p.basenameWithoutExtension(path);
+    case WorkspaceViewKind.search:
+      return l10n.ribbonSearch;
+    case WorkspaceViewKind.bookmarks:
+      return l10n.ribbonBookmarks;
+    case WorkspaceViewKind.relationQuery:
+      return l10n.relationQueryTitle;
+  }
+}
+
+IconData workspaceViewIcon(WorkspaceTabV2 tab) {
+  switch (tab.kind) {
+    case WorkspaceViewKind.graph:
+      return LucideIcons.network;
+    case WorkspaceViewKind.note:
+      return LucideIcons.fileText;
+    case WorkspaceViewKind.search:
+      return LucideIcons.search;
+    case WorkspaceViewKind.bookmarks:
+      return LucideIcons.bookmark;
+    case WorkspaceViewKind.relationQuery:
+      return LucideIcons.table2;
+  }
+}
+
+/// Horizontal tab strip for a single workspace pane.
+class WorkspaceTabStrip extends StatelessWidget {
+  const WorkspaceTabStrip({
+    required this.session,
+    required this.leaf,
+    required this.isActivePane,
+    required this.l10n,
+    required this.onActivate,
+    required this.onClose,
+    required this.onNewTab,
+  });
+
+  final WorkspaceSession session;
+  final WorkspacePaneLeafV2 leaf;
+  final bool isActivePane;
+  final AppLocalizations l10n;
+  final ValueChanged<WorkspaceTabV2> onActivate;
+  final ValueChanged<WorkspaceTabV2> onClose;
+  final VoidCallback onNewTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeId = leaf.activeTab?.id;
+    return Container(
+      height: 34,
+      decoration: BoxDecoration(
+        color: AppTokens.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: isActivePane ? AppTokens.borderStrong : AppTokens.border,
+            width: 1,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: leaf.tabs.length,
+              itemBuilder: (context, index) {
+                final tab = leaf.tabs[index];
+                return _WorkspaceTabItem(
+                  session: session,
+                  leaf: leaf,
+                  tab: tab,
+                  index: index,
+                  selected: tab.id == activeId,
+                  isActivePane: isActivePane,
+                  l10n: l10n,
+                  onActivate: onActivate,
+                  onClose: onClose,
+                );
+              },
+            ),
+          ),
+          Tooltip(
+            message: l10n.newTab,
+            child: InkWell(
+              onTap: onNewTab,
+              child: const SizedBox(
+                width: 32,
+                height: 34,
+                child: Icon(
+                  LucideIcons.plus,
+                  size: 14,
+                  color: AppTokens.inkSecondary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WorkspaceTabItem extends StatelessWidget {
+  const _WorkspaceTabItem({
+    required this.session,
+    required this.leaf,
+    required this.tab,
+    required this.index,
+    required this.selected,
+    required this.isActivePane,
+    required this.l10n,
+    required this.onActivate,
+    required this.onClose,
+  });
+
+  final WorkspaceSession session;
+  final WorkspacePaneLeafV2 leaf;
+  final WorkspaceTabV2 tab;
+  final int index;
+  final bool selected;
+  final bool isActivePane;
+  final AppLocalizations l10n;
+  final ValueChanged<WorkspaceTabV2> onActivate;
+  final ValueChanged<WorkspaceTabV2> onClose;
+
+  Future<void> _showMenu(BuildContext context) async {
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    final box = context.findRenderObject() as RenderBox?;
+    if (overlay == null || box == null) return;
+    final position = RelativeRect.fromRect(
+      Rect.fromPoints(
+        box.localToGlobal(Offset.zero, ancestor: overlay),
+        box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
+      ),
+      Offset.zero & overlay.size,
+    );
+    final selectedValue = await showMenu<String>(
+      context: context,
+      position: position,
+      color: AppTokens.overlay,
+      items: <PopupMenuEntry<String>>[
+        _menuItem('new', LucideIcons.plus, l10n.tabMenuNewTab),
+        _menuItem('close', LucideIcons.x, l10n.tabMenuClose),
+        const PopupMenuDivider(height: 1),
+        _menuItem('splitRight', LucideIcons.columns2, l10n.tabMenuSplitRight),
+        _menuItem('splitDown', LucideIcons.rows2, l10n.tabMenuSplitDown),
+        const PopupMenuDivider(height: 1),
+        _menuItem(
+          'pin',
+          LucideIcons.bookmark,
+          tab.pinned ? l10n.tabMenuUnpin : l10n.tabMenuPin,
+        ),
+      ],
+    );
+    if (selectedValue == null) return;
+    switch (selectedValue) {
+      case 'new':
+        session.openView(WorkspaceViewKind.note, paneId: leaf.id);
+      case 'close':
+        onClose(tab);
+      case 'splitRight':
+        session.splitPane(
+          leaf.id,
+          SplitAxis.horizontal,
+          notePath: tab.notePath,
+        );
+      case 'splitDown':
+        session.splitPane(leaf.id, SplitAxis.vertical, notePath: tab.notePath);
+      case 'pin':
+        session.togglePin(leaf.id, tab.id);
+    }
+  }
+
+  PopupMenuItem<String> _menuItem(String value, IconData icon, String label) {
+    return PopupMenuItem<String>(
+      value: value,
+      height: 34,
+      child: Row(
+        children: [
+          Icon(icon, size: 14, color: AppTokens.inkSecondary),
+          const SizedBox(width: AppTokens.space2),
+          Text(label, style: AppTheme.ui(size: AppTokens.textMeta)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = workspaceViewTitle(l10n, tab);
+    final child = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onActivate(tab),
+      onSecondaryTap: () => _showMenu(context),
+      onLongPress: () => _showMenu(context),
+      child: DragTarget<WorkspaceTabDragData>(
+        onWillAcceptWithDetails: (details) =>
+            details.data.tabId != tab.id && details.data.paneId == leaf.id,
+        onAcceptWithDetails: (details) {
+          final fromIndex = leaf.tabs.indexWhere(
+            (item) => item.id == details.data.tabId,
+          );
+          if (fromIndex != -1) {
+            session.reorderTab(leaf.id, fromIndex, index);
+          }
+        },
+        builder: (context, candidates, rejected) {
+          final acceptHover = candidates.isNotEmpty;
+          return Container(
+            constraints: const BoxConstraints(minWidth: 72, maxWidth: 180),
+            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+            decoration: BoxDecoration(
+              color: selected
+                  ? AppTokens.elevated
+                  : acceptHover
+                  ? AppTokens.elevated.withValues(alpha: 0.6)
+                  : Colors.transparent,
+              border: Border(
+                right: const BorderSide(color: AppTokens.border, width: 1),
+                bottom: BorderSide(
+                  color: selected ? AppTokens.inkPrimary : Colors.transparent,
+                  width: 1.5,
+                ),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  workspaceViewIcon(tab),
+                  size: 13,
+                  color: selected ? AppTokens.inkPrimary : AppTokens.inkMuted,
+                ),
+                const SizedBox(width: AppTokens.space1),
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      weight: selected ? FontWeight.w600 : FontWeight.w400,
+                      color: selected
+                          ? AppTokens.inkPrimary
+                          : AppTokens.inkSecondary,
+                    ),
+                  ),
+                ),
+                if (tab.pinned) ...[
+                  const SizedBox(width: AppTokens.space1),
+                  const Icon(
+                    LucideIcons.bookmark,
+                    size: 10,
+                    color: AppTokens.inkMuted,
+                  ),
+                ],
+                const SizedBox(width: AppTokens.space1),
+                Tooltip(
+                  message: l10n.closeTab,
+                  child: InkWell(
+                    onTap: () => onClose(tab),
+                    child: const Padding(
+                      padding: EdgeInsets.all(2),
+                      child: Icon(
+                        LucideIcons.x,
+                        size: 11,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    return Draggable<WorkspaceTabDragData>(
+      data: WorkspaceTabDragData(leaf.id, tab.id),
+      feedback: Material(
+        color: Colors.transparent,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppTokens.overlay,
+            border: Border.all(color: AppTokens.borderStrong, width: 1),
+            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+          ),
+          child: Text(title, style: AppTheme.ui(size: AppTokens.textMeta)),
+        ),
+      ),
+      childWhenDragging: Opacity(opacity: 0.4, child: child),
+      child: child,
+    );
+  }
+}
+
+/// Recursive renderer for a v2 workspace pane tree with resizable splits.
+class WorkspacePaneTree extends StatelessWidget {
+  const WorkspacePaneTree({
+    required this.session,
+    required this.node,
+    required this.leafBuilder,
+  });
+
+  final WorkspaceSession session;
+  final WorkspacePaneNodeV2 node;
+  final Widget Function(BuildContext, WorkspacePaneLeafV2, bool isActive)
+  leafBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = node;
+    switch (current) {
+      case WorkspacePaneLeafV2():
+        return leafBuilder(
+          context,
+          current,
+          session.state.activeLeaf.id == current.id,
+        );
+      case WorkspacePaneSplitV2():
+        final isRow = current.axis == SplitAxis.horizontal;
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final total = isRow ? constraints.maxWidth : constraints.maxHeight;
+            final available = (total - 5).clamp(1.0, double.infinity);
+            final firstExtent = available * current.ratio;
+            return Flex(
+              direction: isRow ? Axis.horizontal : Axis.vertical,
+              children: [
+                SizedBox(
+                  width: isRow ? firstExtent : null,
+                  height: isRow ? null : firstExtent,
+                  child: WorkspacePaneTree(
+                    session: session,
+                    node: current.first,
+                    leafBuilder: leafBuilder,
+                  ),
+                ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragUpdate: isRow
+                      ? (details) => session.setPaneRatio(
+                          current,
+                          current.ratio + details.delta.dx / available,
+                        )
+                      : null,
+                  onVerticalDragUpdate: isRow
+                      ? null
+                      : (details) => session.setPaneRatio(
+                          current,
+                          current.ratio + details.delta.dy / available,
+                        ),
+                  child: MouseRegion(
+                    cursor: isRow
+                        ? SystemMouseCursors.resizeColumn
+                        : SystemMouseCursors.resizeRow,
+                    child: Container(
+                      width: isRow ? 5 : null,
+                      height: isRow ? null : 5,
+                      color: AppTokens.border,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: WorkspacePaneTree(
+                    session: session,
+                    node: current.second,
+                    leafBuilder: leafBuilder,
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+    }
+  }
+}
+
+/// Vertical ribbon of common commands (left edge, Obsidian-style).
+class WorkspaceRibbon extends StatelessWidget {
+  const WorkspaceRibbon({
+    required this.l10n,
+    required this.leftSidebarVisible,
+    required this.rightSidebarVisible,
+    required this.onToggleLeft,
+    required this.onToggleRight,
+    required this.onFiles,
+    required this.onSearch,
+    required this.onBookmarks,
+    required this.onQuickSwitcher,
+    required this.onCommandPalette,
+    required this.onGraph,
+    required this.onRelationQuery,
+    required this.onSettings,
+    required this.onPlugins,
+    this.onVaultProfile,
+  });
+
+  final AppLocalizations l10n;
+  final bool leftSidebarVisible;
+  final bool rightSidebarVisible;
+  final VoidCallback onToggleLeft;
+  final VoidCallback onToggleRight;
+  final VoidCallback onFiles;
+  final VoidCallback onSearch;
+  final VoidCallback onBookmarks;
+  final VoidCallback onQuickSwitcher;
+  final VoidCallback onCommandPalette;
+  final VoidCallback onGraph;
+  final VoidCallback onRelationQuery;
+  final VoidCallback onSettings;
+  final VoidCallback onPlugins;
+  final VoidCallback? onVaultProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      decoration: const BoxDecoration(
+        color: AppTokens.surface,
+        border: Border(right: BorderSide(color: AppTokens.border, width: 1)),
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: AppTokens.space2),
+          _RibbonButton(
+            icon: leftSidebarVisible
+                ? LucideIcons.layoutPanelLeft
+                : LucideIcons.folderClosed,
+            tooltip: l10n.toggleLeftSidebar,
+            active: leftSidebarVisible,
+            onTap: onToggleLeft,
+          ),
+          _RibbonButton(
+            icon: LucideIcons.files,
+            tooltip: l10n.ribbonFiles,
+            onTap: onFiles,
+          ),
+          _RibbonButton(
+            icon: LucideIcons.search,
+            tooltip: l10n.ribbonSearch,
+            onTap: onSearch,
+          ),
+          _RibbonButton(
+            icon: LucideIcons.bookmark,
+            tooltip: l10n.ribbonBookmarks,
+            onTap: onBookmarks,
+          ),
+          _RibbonButton(
+            icon: LucideIcons.zap,
+            tooltip: l10n.ribbonQuickSwitcher,
+            onTap: onQuickSwitcher,
+          ),
+          _RibbonButton(
+            icon: LucideIcons.terminal,
+            tooltip: l10n.ribbonCommands,
+            onTap: onCommandPalette,
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppTokens.space1),
+            child: SizedBox(width: 24, child: Divider(height: 1)),
+          ),
+          _RibbonButton(
+            icon: LucideIcons.network,
+            tooltip: l10n.ribbonGraph,
+            onTap: onGraph,
+          ),
+          _RibbonButton(
+            icon: LucideIcons.table2,
+            tooltip: l10n.ribbonRelations,
+            onTap: onRelationQuery,
+          ),
+          const Spacer(),
+          _RibbonButton(
+            icon: LucideIcons.panelRight,
+            tooltip: l10n.toggleRightSidebar,
+            active: rightSidebarVisible,
+            onTap: onToggleRight,
+          ),
+          if (onVaultProfile != null)
+            _RibbonButton(
+              icon: LucideIcons.bookOpen,
+              tooltip: l10n.vaultManagerTitle,
+              onTap: onVaultProfile!,
+            ),
+          _RibbonButton(
+            icon: LucideIcons.puzzle,
+            tooltip: l10n.ribbonPlugins,
+            onTap: onPlugins,
+          ),
+          _RibbonButton(
+            icon: LucideIcons.settings,
+            tooltip: l10n.ribbonSettings,
+            onTap: onSettings,
+          ),
+          const SizedBox(height: AppTokens.space2),
+        ],
+      ),
+    );
+  }
+}
+
+class _RibbonButton extends StatelessWidget {
+  const _RibbonButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          width: 32,
+          height: 32,
+          margin: const EdgeInsets.symmetric(vertical: 1),
+          decoration: BoxDecoration(
+            color: active ? AppTokens.elevated : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+          ),
+          child: Icon(
+            icon,
+            size: 16,
+            color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom status strip. Displays active note, mode, backlinks and word count.
+class WorkspaceStatusBar extends StatelessWidget {
+  const WorkspaceStatusBar({
+    required this.l10n,
+    required this.vaultLabel,
+    required this.noteLabel,
+    required this.backlinks,
+    required this.words,
+    required this.modeLabel,
+    this.onToggleRightSidebar,
+    this.noteOpen = false,
+    this.onToggleNote,
+  });
+
+  final AppLocalizations l10n;
+  final String vaultLabel;
+  final String? noteLabel;
+  final int backlinks;
+  final int words;
+  final String modeLabel;
+  final VoidCallback? onToggleRightSidebar;
+  final bool noteOpen;
+  final VoidCallback? onToggleNote;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+      decoration: const BoxDecoration(
+        color: AppTokens.surface,
+        border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
+      ),
+      child: Row(
+        children: [
+          Icon(LucideIcons.bookOpen, size: 12, color: AppTokens.inkMuted),
+          const SizedBox(width: AppTokens.space1),
+          Flexible(
+            child: Text(
+              vaultLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.ui(
+                size: AppTokens.textKicker,
+                color: AppTokens.inkMuted,
+              ),
+            ),
+          ),
+          if (noteLabel != null) ...[
+            const SizedBox(width: AppTokens.space2),
+            Text(
+              '· $noteLabel',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.ui(
+                size: AppTokens.textKicker,
+                color: AppTokens.inkSecondary,
+              ),
+            ),
+          ],
+          const Spacer(),
+          Text(
+            l10n.statusBacklinks(backlinks),
+            style: AppTheme.ui(
+              size: AppTokens.textKicker,
+              color: AppTokens.inkMuted,
+            ),
+          ),
+          const SizedBox(width: AppTokens.space3),
+          Text(
+            modeLabel,
+            style: AppTheme.ui(
+              size: AppTokens.textKicker,
+              color: AppTokens.inkMuted,
+            ),
+          ),
+          const SizedBox(width: AppTokens.space3),
+          Text(
+            l10n.wordCountOnly(words),
+            style: AppTheme.mono(
+              size: AppTokens.textKicker,
+              color: AppTokens.inkMuted,
+            ),
+          ),
+          if (onToggleNote != null) ...[
+            const SizedBox(width: AppTokens.space2),
+            Tooltip(
+              message: noteOpen
+                  ? l10n.hideNotePanelTooltip
+                  : l10n.showNotePanelTooltip,
+              child: InkWell(
+                onTap: onToggleNote,
+                child: Icon(
+                  LucideIcons.fileText,
+                  size: 12,
+                  color: noteOpen ? AppTokens.inkPrimary : AppTokens.inkMuted,
+                ),
+              ),
+            ),
+          ],
+          if (onToggleRightSidebar != null) ...[
+            const SizedBox(width: AppTokens.space2),
+            Tooltip(
+              message: l10n.toggleRightSidebar,
+              child: InkWell(
+                onTap: onToggleRightSidebar,
+                child: const Icon(
+                  LucideIcons.panelRight,
+                  size: 12,
+                  color: AppTokens.inkMuted,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Drag handle used to resize left/right sidebars.
+class WorkspaceResizeHandle extends StatelessWidget {
+  const WorkspaceResizeHandle({
+    required this.onDrag,
+    this.onDoubleTap,
+    super.key,
+  });
+
+  final ValueChanged<double> onDrag;
+  final VoidCallback? onDoubleTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragUpdate: (details) => onDrag(details.delta.dx),
+      onDoubleTap: onDoubleTap,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.resizeColumn,
+        child: Container(width: 5, color: AppTokens.border),
+      ),
+    );
+  }
+}

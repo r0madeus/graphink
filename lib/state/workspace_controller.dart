@@ -1266,10 +1266,15 @@ class WorkspaceController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleDrawer() {
-    _isDrawerOpen = !_isDrawerOpen;
+  void setDrawerOpen(bool value) {
+    if (_isDrawerOpen == value) return;
+    _isDrawerOpen = value;
     if (!_isDrawerOpen) _isEditing = false;
     notifyListeners();
+  }
+
+  void toggleDrawer() {
+    setDrawerOpen(!_isDrawerOpen);
   }
 
   void setEditing(bool value) {

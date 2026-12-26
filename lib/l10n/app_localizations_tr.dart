@@ -907,4 +907,126 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get localGraphHint => 'Açmak için bir komşuya dokun';
+
+  @override
+  String get ribbonFiles => 'Dosyalar';
+
+  @override
+  String get ribbonSearch => 'Ara';
+
+  @override
+  String get ribbonBookmarks => 'Yer imleri';
+
+  @override
+  String get ribbonQuickSwitcher => 'Hızlı geçiş';
+
+  @override
+  String get ribbonCommands => 'Komut paleti';
+
+  @override
+  String get ribbonGraph => 'Graf görünümü';
+
+  @override
+  String get ribbonRelations => 'İlişki sorgusu';
+
+  @override
+  String get ribbonSettings => 'Ayarlar';
+
+  @override
+  String get ribbonPlugins => 'Eklentiler';
+
+  @override
+  String get newTab => 'Yeni sekme';
+
+  @override
+  String get toggleLeftSidebar => 'Sol kenar çubuğunu aç/kapat';
+
+  @override
+  String get toggleRightSidebar => 'Sağ kenar çubuğunu aç/kapat';
+
+  @override
+  String get toggleRibbon => 'Şeridi aç/kapat';
+
+  @override
+  String statusBacklinks(Object count) {
+    return '$count geri bağlantı';
+  }
+
+  @override
+  String get statusEditing => 'Düzenleme';
+
+  @override
+  String get statusSource => 'Kaynak';
+
+  @override
+  String get statusReading => 'Okuma';
+
+  @override
+  String get commandNewTab => 'Yeni sekme';
+
+  @override
+  String get commandCloseTab => 'Aktif sekmeyi kapat';
+
+  @override
+  String get commandSplitRight => 'Sağa böl';
+
+  @override
+  String get commandSplitDown => 'Aşağı böl';
+
+  @override
+  String get commandToggleLeft => 'Sol kenar çubuğunu aç/kapat';
+
+  @override
+  String get commandToggleRight => 'Sağ kenar çubuğunu aç/kapat';
+
+  @override
+  String get commandGraphView => 'Graf görünümünü aç';
+
+  @override
+  String get commandBookmarks => 'Yer imlerini aç';
+
+  @override
+  String get commandFiles => 'Dosyaları göster';
+
+  @override
+  String get sidebarFiles => 'Dosyalar';
+
+  @override
+  String get sidebarSearch => 'Ara';
+
+  @override
+  String get sidebarBookmarks => 'Yer imleri';
+
+  @override
+  String get searchSidebarHint => 'Notlarda ara…';
+
+  @override
+  String get searchEmptyHint => 'Bu kasada aramak için yaz.';
+
+  @override
+  String get panelView => 'Panel';
+
+  @override
+  String get paneEmpty => 'Açık sekme yok. Şeritten bir görünüm aç.';
+
+  @override
+  String get tabMenuClose => 'Kapat';
+
+  @override
+  String get tabMenuPin => 'Sabitle';
+
+  @override
+  String get tabMenuUnpin => 'Sabitlemeyi kaldır';
+
+  @override
+  String get tabMenuSplitRight => 'Sağa böl';
+
+  @override
+  String get tabMenuSplitDown => 'Aşağı böl';
+
+  @override
+  String get tabMenuNewTab => 'Yeni sekme';
+
+  @override
+  String get vaultManagerTitle => 'Kasaları yönet';
 }
