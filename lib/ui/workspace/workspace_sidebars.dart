@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/module.dart';
 import '../../core/workspace_v2.dart';
 import '../../graph/graph_models.dart';
 import '../../l10n/app_localizations.dart';
@@ -16,8 +17,8 @@ import '../file_explorer.dart';
 import 'note_hover_preview.dart';
 import 'note_properties.dart';
 
-/// Left sidebar with Files / Search / Bookmarks tabs.
-class WorkspaceLeftSidebar extends StatelessWidget {
+/// Left sidebar with Files / Search / Bookmarks tabs and contributed panels.
+class WorkspaceLeftSidebar extends StatefulWidget {
   const WorkspaceLeftSidebar({
     required this.controller,
     required this.session,
@@ -25,6 +26,9 @@ class WorkspaceLeftSidebar extends StatelessWidget {
     required this.onOpenVault,
     this.onOpenInNewTab,
     this.onOpenToRight,
+    this.isModuleEnabled,
+    this.extraPanels = const <SidebarPanelContribution>[],
+    super.key,
   });
 
   final WorkspaceController controller;
@@ -33,10 +37,28 @@ class WorkspaceLeftSidebar extends StatelessWidget {
   final VoidCallback onOpenVault;
   final ValueChanged<String>? onOpenInNewTab;
   final ValueChanged<String>? onOpenToRight;
+  final bool Function(String moduleId)? isModuleEnabled;
+  final List<SidebarPanelContribution> extraPanels;
+
+  @override
+  State<WorkspaceLeftSidebar> createState() => _WorkspaceLeftSidebarState();
+}
+
+class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
+  String? _activeExtraPanelId;
+
+  bool _enabled(String moduleId) =>
+      widget.isModuleEnabled?.call(moduleId) ?? true;
 
   @override
   Widget build(BuildContext context) {
-    final section = session.state.leftSidebarSection;
+    final section = widget.session.state.leftSidebarSection;
+    final l10n = widget.l10n;
+    final activeExtra = _activeExtraPanelId == null
+        ? null
+        : widget.extraPanels
+              .where((panel) => panel.id == _activeExtraPanelId)
+              .firstOrNull;
     return Container(
       decoration: const BoxDecoration(
         color: AppTokens.surface,
@@ -51,33 +73,69 @@ class WorkspaceLeftSidebar extends StatelessWidget {
                 bottom: BorderSide(color: AppTokens.border, width: 1),
               ),
             ),
-            child: Row(
-              children: [
-                _SidebarTab(
-                  icon: LucideIcons.files,
-                  label: l10n.sidebarFiles,
-                  selected: section == WorkspaceLeftSection.files,
-                  onTap: () =>
-                      session.setLeftSection(WorkspaceLeftSection.files),
-                ),
-                _SidebarTab(
-                  icon: LucideIcons.search,
-                  label: l10n.sidebarSearch,
-                  selected: section == WorkspaceLeftSection.search,
-                  onTap: () =>
-                      session.setLeftSection(WorkspaceLeftSection.search),
-                ),
-                _SidebarTab(
-                  icon: LucideIcons.bookmark,
-                  label: l10n.sidebarBookmarks,
-                  selected: section == WorkspaceLeftSection.bookmarks,
-                  onTap: () =>
-                      session.setLeftSection(WorkspaceLeftSection.bookmarks),
-                ),
-              ],
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  if (_enabled('files'))
+                    _SidebarTab(
+                      icon: LucideIcons.files,
+                      label: l10n.sidebarFiles,
+                      selected:
+                          activeExtra == null &&
+                          section == WorkspaceLeftSection.files,
+                      onTap: () {
+                        setState(() => _activeExtraPanelId = null);
+                        widget.session.setLeftSection(
+                          WorkspaceLeftSection.files,
+                        );
+                      },
+                    ),
+                  if (_enabled('search'))
+                    _SidebarTab(
+                      icon: LucideIcons.search,
+                      label: l10n.sidebarSearch,
+                      selected:
+                          activeExtra == null &&
+                          section == WorkspaceLeftSection.search,
+                      onTap: () {
+                        setState(() => _activeExtraPanelId = null);
+                        widget.session.setLeftSection(
+                          WorkspaceLeftSection.search,
+                        );
+                      },
+                    ),
+                  if (_enabled('bookmarks'))
+                    _SidebarTab(
+                      icon: LucideIcons.bookmark,
+                      label: l10n.sidebarBookmarks,
+                      selected:
+                          activeExtra == null &&
+                          section == WorkspaceLeftSection.bookmarks,
+                      onTap: () {
+                        setState(() => _activeExtraPanelId = null);
+                        widget.session.setLeftSection(
+                          WorkspaceLeftSection.bookmarks,
+                        );
+                      },
+                    ),
+                  for (final panel in widget.extraPanels)
+                    _SidebarTab(
+                      icon: panel.icon,
+                      label: panel.labelBuilder(l10n),
+                      selected: activeExtra?.id == panel.id,
+                      onTap: () =>
+                          setState(() => _activeExtraPanelId = panel.id),
+                    ),
+                ],
+              ),
             ),
           ),
-          Expanded(child: _buildContent(context, section)),
+          Expanded(
+            child: activeExtra != null
+                ? activeExtra.builder(context, l10n)
+                : _buildContent(context, section),
+          ),
         ],
       ),
     );
@@ -87,17 +145,23 @@ class WorkspaceLeftSidebar extends StatelessWidget {
     switch (section) {
       case WorkspaceLeftSection.files:
         return FileExplorerSidebar(
-          controller: controller,
+          controller: widget.controller,
           width: double.infinity,
-          onClose: () => session.toggleLeftSidebar(visible: false),
-          onOpenVault: onOpenVault,
-          onOpenInNewTab: onOpenInNewTab,
-          onOpenToRight: onOpenToRight,
+          onClose: () => widget.session.toggleLeftSidebar(visible: false),
+          onOpenVault: widget.onOpenVault,
+          onOpenInNewTab: widget.onOpenInNewTab,
+          onOpenToRight: widget.onOpenToRight,
         );
       case WorkspaceLeftSection.search:
-        return WorkspaceSearchSidebar(controller: controller, l10n: l10n);
+        return WorkspaceSearchSidebar(
+          controller: widget.controller,
+          l10n: widget.l10n,
+        );
       case WorkspaceLeftSection.bookmarks:
-        return WorkspaceBookmarksSidebar(controller: controller, l10n: l10n);
+        return WorkspaceBookmarksSidebar(
+          controller: widget.controller,
+          l10n: widget.l10n,
+        );
     }
   }
 }
@@ -961,22 +1025,41 @@ class WorkspaceBookmarksSidebar extends StatelessWidget {
   }
 }
 
-/// Right sidebar with Backlinks / Outgoing / Outline / Tags / Properties.
-class WorkspaceRightSidebar extends StatelessWidget {
+/// Right sidebar with Backlinks / Outgoing / Outline / Tags / Properties
+/// plus module/plugin contributed panels.
+class WorkspaceRightSidebar extends StatefulWidget {
   const WorkspaceRightSidebar({
     required this.controller,
     required this.session,
     required this.l10n,
+    this.extraPanels = const <SidebarPanelContribution>[],
+    super.key,
   });
 
   final WorkspaceController controller;
   final WorkspaceSession session;
   final AppLocalizations l10n;
+  final List<SidebarPanelContribution> extraPanels;
+
+  @override
+  State<WorkspaceRightSidebar> createState() => _WorkspaceRightSidebarState();
+}
+
+class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
+  String? _activeExtraPanelId;
 
   @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final session = widget.session;
+    final l10n = widget.l10n;
     final panel = session.state.rightSidebarPanel;
     final node = controller.selectedNode;
+    final activeExtra = _activeExtraPanelId == null
+        ? null
+        : widget.extraPanels
+              .where((item) => item.id == _activeExtraPanelId)
+              .firstOrNull;
     final pinnedPath = session.state.pinnedSidebarNotePath;
     final pinnedNote = pinnedPath == null
         ? null
@@ -1073,47 +1156,83 @@ class WorkspaceRightSidebar extends StatelessWidget {
                 bottom: BorderSide(color: AppTokens.border, width: 1),
               ),
             ),
-            child: Row(
-              children: [
-                _RightPanelTab(
-                  icon: LucideIcons.link2,
-                  tooltip: l10n.panelBacklinks,
-                  selected: panel == WorkspaceRightPanel.backlinks,
-                  onTap: () =>
-                      session.setRightPanel(WorkspaceRightPanel.backlinks),
-                ),
-                _RightPanelTab(
-                  icon: LucideIcons.arrowUpRight,
-                  tooltip: l10n.panelOutgoing,
-                  selected: panel == WorkspaceRightPanel.outgoing,
-                  onTap: () =>
-                      session.setRightPanel(WorkspaceRightPanel.outgoing),
-                ),
-                _RightPanelTab(
-                  icon: LucideIcons.files,
-                  tooltip: l10n.panelOutline,
-                  selected: panel == WorkspaceRightPanel.outline,
-                  onTap: () =>
-                      session.setRightPanel(WorkspaceRightPanel.outline),
-                ),
-                _RightPanelTab(
-                  icon: LucideIcons.folder,
-                  tooltip: l10n.panelTags,
-                  selected: panel == WorkspaceRightPanel.tags,
-                  onTap: () => session.setRightPanel(WorkspaceRightPanel.tags),
-                ),
-                _RightPanelTab(
-                  icon: LucideIcons.slidersHorizontal,
-                  tooltip: l10n.panelProperties,
-                  selected: panel == WorkspaceRightPanel.properties,
-                  onTap: () =>
-                      session.setRightPanel(WorkspaceRightPanel.properties),
-                ),
-              ],
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _RightPanelTab(
+                    icon: LucideIcons.link2,
+                    tooltip: l10n.panelBacklinks,
+                    selected:
+                        activeExtra == null &&
+                        panel == WorkspaceRightPanel.backlinks,
+                    onTap: () {
+                      setState(() => _activeExtraPanelId = null);
+                      session.setRightPanel(WorkspaceRightPanel.backlinks);
+                    },
+                  ),
+                  _RightPanelTab(
+                    icon: LucideIcons.arrowUpRight,
+                    tooltip: l10n.panelOutgoing,
+                    selected:
+                        activeExtra == null &&
+                        panel == WorkspaceRightPanel.outgoing,
+                    onTap: () {
+                      setState(() => _activeExtraPanelId = null);
+                      session.setRightPanel(WorkspaceRightPanel.outgoing);
+                    },
+                  ),
+                  _RightPanelTab(
+                    icon: LucideIcons.files,
+                    tooltip: l10n.panelOutline,
+                    selected:
+                        activeExtra == null &&
+                        panel == WorkspaceRightPanel.outline,
+                    onTap: () {
+                      setState(() => _activeExtraPanelId = null);
+                      session.setRightPanel(WorkspaceRightPanel.outline);
+                    },
+                  ),
+                  _RightPanelTab(
+                    icon: LucideIcons.folder,
+                    tooltip: l10n.panelTags,
+                    selected:
+                        activeExtra == null &&
+                        panel == WorkspaceRightPanel.tags,
+                    onTap: () {
+                      setState(() => _activeExtraPanelId = null);
+                      session.setRightPanel(WorkspaceRightPanel.tags);
+                    },
+                  ),
+                  _RightPanelTab(
+                    icon: LucideIcons.slidersHorizontal,
+                    tooltip: l10n.panelProperties,
+                    selected:
+                        activeExtra == null &&
+                        panel == WorkspaceRightPanel.properties,
+                    onTap: () {
+                      setState(() => _activeExtraPanelId = null);
+                      session.setRightPanel(WorkspaceRightPanel.properties);
+                    },
+                  ),
+                  for (final extra in widget.extraPanels)
+                    _RightPanelTab(
+                      icon: extra.icon,
+                      tooltip: extra.labelBuilder(l10n),
+                      selected: activeExtra?.id == extra.id,
+                      onTap: () =>
+                          setState(() => _activeExtraPanelId = extra.id),
+                    ),
+                ],
+              ),
             ),
           ),
           Expanded(
-            child: node == null
+            child: activeExtra != null
+                ? activeExtra.builder(context, l10n)
+                : panel == WorkspaceRightPanel.tags
+                ? _TagsPanel(controller: controller, l10n: l10n)
+                : node == null
                 ? _SidebarMessage(text: l10n.panelNoNote)
                 : _buildPanel(node, panel),
           ),
@@ -1123,77 +1242,17 @@ class WorkspaceRightSidebar extends StatelessWidget {
   }
 
   Widget _buildPanel(GraphNode node, WorkspaceRightPanel panel) {
+    final controller = widget.controller;
+    final l10n = widget.l10n;
     switch (panel) {
       case WorkspaceRightPanel.backlinks:
         return _BacklinksPanel(controller: controller, node: node, l10n: l10n);
       case WorkspaceRightPanel.outgoing:
-        final edges = controller.graph.outgoing[node.id] ?? const <GraphEdge>[];
-        if (edges.isEmpty) return _SidebarMessage(text: l10n.panelEmpty);
-        return ListView(
-          padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
-          children: [
-            for (final edge in edges)
-              _PanelRow(
-                title:
-                    controller.graph.nodes[edge.targetId]?.label ??
-                    edge.targetId,
-                subtitle: edge.displayLabel,
-                onTap: () => controller.selectNode(edge.targetId),
-              ),
-          ],
-        );
+        return _OutgoingPanel(controller: controller, node: node, l10n: l10n);
       case WorkspaceRightPanel.outline:
-        final headings = _headings(node.note?.body ?? '');
-        if (headings.isEmpty) return _SidebarMessage(text: l10n.panelEmpty);
-        return ListView(
-          padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
-          children: [
-            for (final heading in headings)
-              InkWell(
-                onTap: () => controller.selectNode(node.id, openDrawer: true),
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: AppTokens.space2 + (heading.level - 1) * 12.0,
-                    right: AppTokens.space2,
-                    top: 5,
-                    bottom: 5,
-                  ),
-                  child: Text(
-                    heading.text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(
-                      size: AppTokens.textMeta,
-                      weight: heading.level == 1
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: AppTokens.inkSecondary,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        );
+        return _OutlinePanel(controller: controller, node: node, l10n: l10n);
       case WorkspaceRightPanel.tags:
-        final counts = <String, int>{};
-        for (final note in controller.snapshot.notes) {
-          for (final tag in note.tags) {
-            counts[tag] = (counts[tag] ?? 0) + 1;
-          }
-        }
-        final tags = counts.keys.toList()..sort();
-        if (tags.isEmpty) return _SidebarMessage(text: l10n.panelEmpty);
-        return ListView(
-          padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
-          children: [
-            for (final tag in tags)
-              _PanelRow(
-                title: '#$tag',
-                subtitle: '${counts[tag]}',
-                onTap: () => controller.toggleTagFilter(tag),
-              ),
-          ],
-        );
+        return _TagsPanel(controller: controller, l10n: l10n);
       case WorkspaceRightPanel.properties:
         if (node.note == null) return _SidebarMessage(text: l10n.panelEmpty);
         return SingleChildScrollView(
@@ -1202,8 +1261,156 @@ class WorkspaceRightSidebar extends StatelessWidget {
         );
     }
   }
+}
 
-  static List<({int level, String text})> _headings(String body) {
+class _OutgoingPanel extends StatefulWidget {
+  const _OutgoingPanel({
+    required this.controller,
+    required this.node,
+    required this.l10n,
+  });
+
+  final WorkspaceController controller;
+  final GraphNode node;
+  final AppLocalizations l10n;
+
+  @override
+  State<_OutgoingPanel> createState() => _OutgoingPanelState();
+}
+
+class _OutgoingPanelState extends State<_OutgoingPanel> {
+  String? _loadedNodeId;
+  DateTime? _loadedScannedAt;
+  int _seq = 0;
+  List<({String title, String? subtitle, VoidCallback onTap})> _items =
+      const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  @override
+  void didUpdateWidget(covariant _OutgoingPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_loadedNodeId != widget.node.id ||
+        _loadedScannedAt != widget.controller.snapshot.scannedAt) {
+      _refresh();
+    }
+  }
+
+  List<({String title, String? subtitle, VoidCallback onTap})> _fallback() {
+    final controller = widget.controller;
+    final edges =
+        controller.graph.outgoing[widget.node.id] ?? const <GraphEdge>[];
+    return [
+      for (final edge in edges)
+        (
+          title: controller.graph.nodes[edge.targetId]?.label ?? edge.targetId,
+          subtitle: edge.displayLabel,
+          onTap: () => controller.selectNode(edge.targetId),
+        ),
+    ];
+  }
+
+  void _refresh() {
+    final controller = widget.controller;
+    final node = widget.node;
+    _loadedNodeId = node.id;
+    _loadedScannedAt = controller.snapshot.scannedAt;
+    final seq = ++_seq;
+    _items = _fallback();
+
+    final note = node.note;
+    if (!controller.snapshot.isSample && note != null && !note.isInMemory) {
+      unawaited(
+        controller
+            .outgoingLinksFor(note.relativePath)
+            .then((entries) {
+              if (!mounted || seq != _seq) return;
+              if (entries.isEmpty && _items.isNotEmpty) return;
+              setState(() {
+                _items = [
+                  for (final entry in entries)
+                    (
+                      title: entry.alias?.isNotEmpty == true
+                          ? entry.alias!
+                          : entry.target,
+                      subtitle: entry.relationType,
+                      onTap: () {
+                        if (entry.resolvedPath != null) {
+                          controller.openNoteByPath(
+                            entry.resolvedPath!,
+                            openDrawer: true,
+                          );
+                        } else {
+                          controller.navigateToWikilink(entry.target);
+                        }
+                      },
+                    ),
+                ];
+              });
+            })
+            .catchError((_) {}),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_items.isEmpty) return _SidebarMessage(text: widget.l10n.panelEmpty);
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
+      children: [
+        for (final item in _items)
+          _PanelRow(
+            title: item.title,
+            subtitle: item.subtitle,
+            onTap: item.onTap,
+          ),
+      ],
+    );
+  }
+}
+
+class _OutlinePanel extends StatefulWidget {
+  const _OutlinePanel({
+    required this.controller,
+    required this.node,
+    required this.l10n,
+  });
+
+  final WorkspaceController controller;
+  final GraphNode node;
+  final AppLocalizations l10n;
+
+  @override
+  State<_OutlinePanel> createState() => _OutlinePanelState();
+}
+
+class _OutlinePanelState extends State<_OutlinePanel> {
+  String? _loadedNodeId;
+  DateTime? _loadedScannedAt;
+  int _seq = 0;
+  List<({int level, String text})> _headings = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  @override
+  void didUpdateWidget(covariant _OutlinePanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_loadedNodeId != widget.node.id ||
+        _loadedScannedAt != widget.controller.snapshot.scannedAt) {
+      _refresh();
+    }
+  }
+
+  static List<({int level, String text})> _parseHeadingsFallback(String body) {
     final result = <({int level, String text})>[];
     var inCodeFence = false;
     for (final line in body.split('\n')) {
@@ -1218,6 +1425,149 @@ class WorkspaceRightSidebar extends StatelessWidget {
       result.add((level: match.group(1)!.length, text: match.group(2)!));
     }
     return result;
+  }
+
+  void _refresh() {
+    final controller = widget.controller;
+    final node = widget.node;
+    _loadedNodeId = node.id;
+    _loadedScannedAt = controller.snapshot.scannedAt;
+    final seq = ++_seq;
+    _headings = _parseHeadingsFallback(node.note?.body ?? '');
+
+    final note = node.note;
+    if (!controller.snapshot.isSample && note != null && !note.isInMemory) {
+      unawaited(
+        controller
+            .outlineFor(note.relativePath)
+            .then((entries) {
+              if (!mounted || seq != _seq) return;
+              setState(() {
+                _headings = [
+                  for (final entry in entries)
+                    (level: entry.level, text: entry.text),
+                ];
+              });
+            })
+            .catchError((_) {}),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_headings.isEmpty) return _SidebarMessage(text: widget.l10n.panelEmpty);
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
+      children: [
+        for (final heading in _headings)
+          InkWell(
+            onTap: () =>
+                widget.controller.selectNode(widget.node.id, openDrawer: true),
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: AppTokens.space2 + (heading.level - 1) * 12.0,
+                right: AppTokens.space2,
+                top: 5,
+                bottom: 5,
+              ),
+              child: Text(
+                heading.text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.ui(
+                  size: AppTokens.textMeta,
+                  weight: heading.level == 1
+                      ? FontWeight.w600
+                      : FontWeight.w400,
+                  color: AppTokens.inkSecondary,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TagsPanel extends StatefulWidget {
+  const _TagsPanel({required this.controller, required this.l10n});
+
+  final WorkspaceController controller;
+  final AppLocalizations l10n;
+
+  @override
+  State<_TagsPanel> createState() => _TagsPanelState();
+}
+
+class _TagsPanelState extends State<_TagsPanel> {
+  DateTime? _loadedScannedAt;
+  int _seq = 0;
+  List<({String tag, int count})> _tags = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TagsPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_loadedScannedAt != widget.controller.snapshot.scannedAt) {
+      _refresh();
+    }
+  }
+
+  List<({String tag, int count})> _fallback() {
+    final counts = <String, int>{};
+    for (final note in widget.controller.snapshot.notes) {
+      for (final tag in note.tags) {
+        counts[tag] = (counts[tag] ?? 0) + 1;
+      }
+    }
+    final keys = counts.keys.toList()..sort();
+    return [for (final key in keys) (tag: key, count: counts[key]!)];
+  }
+
+  void _refresh() {
+    final controller = widget.controller;
+    _loadedScannedAt = controller.snapshot.scannedAt;
+    final seq = ++_seq;
+    _tags = _fallback();
+
+    if (!controller.snapshot.isSample) {
+      unawaited(
+        controller
+            .tagsWithCounts()
+            .then((entries) {
+              if (!mounted || seq != _seq) return;
+              setState(() {
+                _tags = [
+                  for (final entry in entries)
+                    (tag: entry.tag, count: entry.count),
+                ];
+              });
+            })
+            .catchError((_) {}),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_tags.isEmpty) return _SidebarMessage(text: widget.l10n.panelEmpty);
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
+      children: [
+        for (final entry in _tags)
+          _PanelRow(
+            title: '#${entry.tag}',
+            subtitle: '${entry.count}',
+            onTap: () => widget.controller.toggleTagFilter(entry.tag),
+          ),
+      ],
+    );
   }
 }
 

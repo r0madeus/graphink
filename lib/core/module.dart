@@ -8,6 +8,92 @@ import 'settings.dart';
 
 typedef ModuleLabelBuilder = String Function(AppLocalizations l10n);
 
+/// Sidebar side for module-contributed panels.
+enum SidebarSide { left, right }
+
+/// Ribbon icon action contributed by a built-in module or plugin.
+class RibbonActionContribution {
+  const RibbonActionContribution({
+    required this.id,
+    required this.moduleId,
+    required this.icon,
+    required this.tooltipBuilder,
+    required this.onTap,
+    this.order = 100,
+    this.isActive,
+  });
+
+  final String id;
+  final String moduleId;
+  final IconData icon;
+  final ModuleLabelBuilder tooltipBuilder;
+  final VoidCallback onTap;
+  final int order;
+  final bool Function()? isActive;
+}
+
+/// Sidebar panel contributed by a built-in module or plugin.
+class SidebarPanelContribution {
+  const SidebarPanelContribution({
+    required this.id,
+    required this.moduleId,
+    required this.side,
+    required this.icon,
+    required this.labelBuilder,
+    required this.builder,
+    this.order = 100,
+  });
+
+  final String id;
+  final String moduleId;
+  final SidebarSide side;
+  final IconData icon;
+  final ModuleLabelBuilder labelBuilder;
+  final Widget Function(BuildContext context, AppLocalizations l10n) builder;
+  final int order;
+}
+
+/// Main-pane view type contributed by a built-in module or plugin.
+class ViewTypeContribution {
+  const ViewTypeContribution({
+    required this.kind,
+    required this.moduleId,
+    required this.labelBuilder,
+    required this.builder,
+    this.icon,
+  });
+
+  final String kind;
+  final String moduleId;
+  final ModuleLabelBuilder labelBuilder;
+  final Widget Function(
+    BuildContext context,
+    AppLocalizations l10n,
+    String? targetId,
+  )
+  builder;
+  final IconData? icon;
+}
+
+/// Status bar item contributed by a built-in module or plugin.
+class StatusBarItemContribution {
+  const StatusBarItemContribution({
+    required this.id,
+    required this.moduleId,
+    required this.textBuilder,
+    this.tooltipBuilder,
+    this.onTap,
+    this.order = 100,
+  });
+
+  final String id;
+  final String moduleId;
+  final ModuleLabelBuilder textBuilder;
+  final ModuleLabelBuilder? tooltipBuilder;
+  final VoidCallback? onTap;
+  final int order;
+}
+
 /// Executes cleanup callbacks in LIFO order (Obsidian-style unload safety).
 class CleanupStack {
   final List<Cleanup> _cleanups = <Cleanup>[];
@@ -34,9 +120,20 @@ class ModuleContext {
     required this.keybindings,
     required this.settings,
     required this.cleanups,
-    required this._settingsSchemas,
-    required this._layoutReadyCallbacks,
-  });
+    required Map<String, SettingsSchema> settingsSchemas,
+    required List<void Function()> layoutReadyCallbacks,
+    required Map<String, RibbonActionContribution> ribbonActions,
+    required Map<String, SidebarPanelContribution> sidebarPanels,
+    required Map<String, ViewTypeContribution> viewTypes,
+    required Map<String, StatusBarItemContribution> statusBarItems,
+    required VoidCallback onContributionsChanged,
+  }) : _settingsSchemas = settingsSchemas,
+       _layoutReadyCallbacks = layoutReadyCallbacks,
+       _ribbonActions = ribbonActions,
+       _sidebarPanels = sidebarPanels,
+       _viewTypes = viewTypes,
+       _statusBarItems = statusBarItems,
+       _onContributionsChanged = onContributionsChanged;
 
   final String moduleId;
   final CommandRegistry commands;
@@ -45,6 +142,11 @@ class ModuleContext {
   final CleanupStack cleanups;
   final Map<String, SettingsSchema> _settingsSchemas;
   final List<void Function()> _layoutReadyCallbacks;
+  final Map<String, RibbonActionContribution> _ribbonActions;
+  final Map<String, SidebarPanelContribution> _sidebarPanels;
+  final Map<String, ViewTypeContribution> _viewTypes;
+  final Map<String, StatusBarItemContribution> _statusBarItems;
+  final VoidCallback _onContributionsChanged;
 
   /// Registers a command with optional default shortcut chords.
   void registerCommand(AppCommand command, {List<String> defaults = const []}) {
@@ -70,6 +172,46 @@ class ModuleContext {
     _settingsSchemas[schema.moduleId] = schema;
     cleanups.add(() {
       _settingsSchemas.remove(schema.moduleId);
+    });
+  }
+
+  /// Registers a ribbon action icon; automatically removed on module disable.
+  void registerRibbonAction(RibbonActionContribution action) {
+    _ribbonActions[action.id] = action;
+    _onContributionsChanged();
+    cleanups.add(() {
+      _ribbonActions.remove(action.id);
+      _onContributionsChanged();
+    });
+  }
+
+  /// Registers a left or right sidebar panel; automatically removed on disable.
+  void registerSidebarPanel(SidebarPanelContribution panel) {
+    _sidebarPanels[panel.id] = panel;
+    _onContributionsChanged();
+    cleanups.add(() {
+      _sidebarPanels.remove(panel.id);
+      _onContributionsChanged();
+    });
+  }
+
+  /// Registers a custom workspace view type; automatically removed on disable.
+  void registerViewType(ViewTypeContribution viewType) {
+    _viewTypes[viewType.kind] = viewType;
+    _onContributionsChanged();
+    cleanups.add(() {
+      _viewTypes.remove(viewType.kind);
+      _onContributionsChanged();
+    });
+  }
+
+  /// Registers a status bar item; automatically removed on module disable.
+  void registerStatusBarItem(StatusBarItemContribution item) {
+    _statusBarItems[item.id] = item;
+    _onContributionsChanged();
+    cleanups.add(() {
+      _statusBarItems.remove(item.id);
+      _onContributionsChanged();
     });
   }
 
@@ -103,7 +245,7 @@ class _ModuleEntry {
 }
 
 /// Registry that loads built-in modules, tracks enabled state and routes
-/// commands/keybindings/settings through one shared place.
+/// commands/keybindings/settings and UI contributions through one shared place.
 class ModuleRegistry extends ChangeNotifier {
   ModuleRegistry({
     CommandRegistry? commands,
@@ -119,15 +261,88 @@ class ModuleRegistry extends ChangeNotifier {
   final Map<String, _ModuleEntry> _entries = <String, _ModuleEntry>{};
   final Map<String, SettingsSchema> _settingsSchemas =
       <String, SettingsSchema>{};
+  final Map<String, RibbonActionContribution> _ribbonActions =
+      <String, RibbonActionContribution>{};
+  final Map<String, SidebarPanelContribution> _sidebarPanels =
+      <String, SidebarPanelContribution>{};
+  final Map<String, ViewTypeContribution> _viewTypes =
+      <String, ViewTypeContribution>{};
+  final Map<String, StatusBarItemContribution> _statusBarItems =
+      <String, StatusBarItemContribution>{};
   final List<void Function()> _layoutReadyCallbacks = <void Function()>[];
   Future<void> Function(Map<String, bool> enabledMap)? onEnabledChanged;
   bool _layoutReady = false;
+  bool _batching = false;
 
   Iterable<GraphinkModule> get modules =>
       _entries.values.map((entry) => entry.module);
 
   Map<String, SettingsSchema> get settingsSchemas =>
       Map<String, SettingsSchema>.unmodifiable(_settingsSchemas);
+
+  List<RibbonActionContribution> get ribbonActions {
+    final list = _ribbonActions.values.toList(growable: false)
+      ..sort((a, b) => a.order.compareTo(b.order));
+    return list;
+  }
+
+  List<SidebarPanelContribution> sidebarPanelsFor(SidebarSide side) {
+    final list = _sidebarPanels.values
+        .where((panel) => panel.side == side)
+        .toList(growable: false)
+      ..sort((a, b) => a.order.compareTo(b.order));
+    return list;
+  }
+
+  Map<String, ViewTypeContribution> get viewTypes =>
+      Map<String, ViewTypeContribution>.unmodifiable(_viewTypes);
+
+  ViewTypeContribution? viewType(String kind) => _viewTypes[kind];
+
+  List<StatusBarItemContribution> get statusBarItems {
+    final list = _statusBarItems.values.toList(growable: false)
+      ..sort((a, b) => a.order.compareTo(b.order));
+    return list;
+  }
+
+  void _notifyContributionsChanged() {
+    if (!_batching) {
+      notifyListeners();
+    }
+  }
+
+  /// Registers a dynamic ribbon action (e.g. from a QuickJS plugin).
+  void registerExternalRibbonAction(RibbonActionContribution action) {
+    _ribbonActions[action.id] = action;
+    notifyListeners();
+  }
+
+  /// Registers a dynamic sidebar panel (e.g. from a QuickJS plugin).
+  void registerExternalSidebarPanel(SidebarPanelContribution panel) {
+    _sidebarPanels[panel.id] = panel;
+    notifyListeners();
+  }
+
+  /// Registers a dynamic view type (e.g. from a QuickJS plugin).
+  void registerExternalViewType(ViewTypeContribution viewType) {
+    _viewTypes[viewType.kind] = viewType;
+    notifyListeners();
+  }
+
+  /// Registers or updates a dynamic status bar item (e.g. from a plugin).
+  void registerExternalStatusBarItem(StatusBarItemContribution item) {
+    _statusBarItems[item.id] = item;
+    notifyListeners();
+  }
+
+  /// Removes all UI contributions owned by [moduleId].
+  void unregisterExternalContributions(String moduleId) {
+    _ribbonActions.removeWhere((_, item) => item.moduleId == moduleId);
+    _sidebarPanels.removeWhere((_, item) => item.moduleId == moduleId);
+    _viewTypes.removeWhere((_, item) => item.moduleId == moduleId);
+    _statusBarItems.removeWhere((_, item) => item.moduleId == moduleId);
+    notifyListeners();
+  }
 
   bool isEnabled(String moduleId) => _entries[moduleId]?.enabled ?? false;
 
@@ -143,32 +358,37 @@ class ModuleRegistry extends ChangeNotifier {
     Iterable<GraphinkModule> modules, {
     Map<String, bool>? enabledOverrides,
   }) async {
-    for (final module in modules) {
-      _entries[module.id] = _ModuleEntry(module);
-    }
-    final ordered = <String>[];
-    final visiting = <String>{};
-    void visit(String id) {
-      if (ordered.contains(id)) return;
-      final entry = _entries[id];
-      if (entry == null) return;
-      if (!visiting.add(id)) return;
-      for (final dependency in entry.module.requires) {
-        visit(dependency);
+    _batching = true;
+    try {
+      for (final module in modules) {
+        _entries[module.id] = _ModuleEntry(module);
       }
-      visiting.remove(id);
-      ordered.add(id);
-    }
+      final ordered = <String>[];
+      final visiting = <String>{};
+      void visit(String id) {
+        if (ordered.contains(id)) return;
+        final entry = _entries[id];
+        if (entry == null) return;
+        if (!visiting.add(id)) return;
+        for (final dependency in entry.module.requires) {
+          visit(dependency);
+        }
+        visiting.remove(id);
+        ordered.add(id);
+      }
 
-    for (final module in modules) {
-      visit(module.id);
-    }
-    for (final id in ordered) {
-      final entry = _entries[id]!;
-      final wanted = enabledOverrides?[id] ?? entry.module.defaultEnabled;
-      if (wanted) {
-        await _enableEntry(entry);
+      for (final module in modules) {
+        visit(module.id);
       }
+      for (final id in ordered) {
+        final entry = _entries[id]!;
+        final wanted = enabledOverrides?[id] ?? entry.module.defaultEnabled;
+        if (wanted) {
+          await _enableEntry(entry);
+        }
+      }
+    } finally {
+      _batching = false;
     }
     notifyListeners();
   }
@@ -183,6 +403,11 @@ class ModuleRegistry extends ChangeNotifier {
       cleanups: CleanupStack(),
       settingsSchemas: _settingsSchemas,
       layoutReadyCallbacks: _layoutReadyCallbacks,
+      ribbonActions: _ribbonActions,
+      sidebarPanels: _sidebarPanels,
+      viewTypes: _viewTypes,
+      statusBarItems: _statusBarItems,
+      onContributionsChanged: _notifyContributionsChanged,
     );
     entry.context = ctx;
     return ctx;
@@ -216,19 +441,24 @@ class ModuleRegistry extends ChangeNotifier {
   Future<void> setEnabled(String id, bool enabled) async {
     final entry = _entries[id];
     if (entry == null) return;
-    if (enabled) {
-      await _enableEntry(entry);
-    } else {
-      if (!entry.enabled) return;
-      final dependents = _entries.values.where(
-        (other) => other.enabled && other.module.requires.contains(id),
-      );
-      for (final dependent in dependents.toList()) {
-        await setEnabled(dependent.module.id, false);
+    _batching = true;
+    try {
+      if (enabled) {
+        await _enableEntry(entry);
+      } else {
+        if (!entry.enabled) return;
+        final dependents = _entries.values.where(
+          (other) => other.enabled && other.module.requires.contains(id),
+        );
+        for (final dependent in dependents.toList()) {
+          await setEnabled(dependent.module.id, false);
+        }
+        await entry.context?.cleanups.runAll();
+        await entry.module.disable(entry.context!);
+        entry.enabled = false;
       }
-      entry.context?.cleanups.runAll();
-      await entry.module.disable(entry.context!);
-      entry.enabled = false;
+    } finally {
+      _batching = false;
     }
     notifyListeners();
     await onEnabledChanged?.call(enabledMap());
@@ -245,16 +475,25 @@ class ModuleRegistry extends ChangeNotifier {
 
   /// Runs all module cleanups (used on vault switch/dispose).
   Future<void> unloadAll() async {
-    for (final entry in _entries.values.toList().reversed) {
-      if (entry.enabled) {
-        await entry.context?.cleanups.runAll();
-        try {
-          await entry.module.disable(entry.context!);
-        } catch (_) {}
-        entry.enabled = false;
+    _batching = true;
+    try {
+      for (final entry in _entries.values.toList().reversed) {
+        if (entry.enabled) {
+          await entry.context?.cleanups.runAll();
+          try {
+            await entry.module.disable(entry.context!);
+          } catch (_) {}
+          entry.enabled = false;
+        }
       }
+      _settingsSchemas.clear();
+      _ribbonActions.clear();
+      _sidebarPanels.clear();
+      _viewTypes.clear();
+      _statusBarItems.clear();
+    } finally {
+      _batching = false;
     }
-    _settingsSchemas.clear();
     notifyListeners();
   }
 }

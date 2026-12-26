@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/workspace_layout.dart' show SplitAxis;
+import '../../core/module.dart';
 import '../../core/workspace_v2.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/workspace_session.dart';
@@ -432,6 +433,9 @@ class WorkspaceRibbon extends StatelessWidget {
     required this.onSettings,
     required this.onPlugins,
     this.onVaultProfile,
+    this.isModuleEnabled,
+    this.extraActions = const <RibbonActionContribution>[],
+    super.key,
   });
 
   final AppLocalizations l10n;
@@ -449,6 +453,10 @@ class WorkspaceRibbon extends StatelessWidget {
   final VoidCallback onSettings;
   final VoidCallback onPlugins;
   final VoidCallback? onVaultProfile;
+  final bool Function(String moduleId)? isModuleEnabled;
+  final List<RibbonActionContribution> extraActions;
+
+  bool _enabled(String moduleId) => isModuleEnabled?.call(moduleId) ?? true;
 
   @override
   Widget build(BuildContext context) {
@@ -469,45 +477,60 @@ class WorkspaceRibbon extends StatelessWidget {
             active: leftSidebarVisible,
             onTap: onToggleLeft,
           ),
-          _RibbonButton(
-            icon: LucideIcons.files,
-            tooltip: l10n.ribbonFiles,
-            onTap: onFiles,
-          ),
-          _RibbonButton(
-            icon: LucideIcons.search,
-            tooltip: l10n.ribbonSearch,
-            onTap: onSearch,
-          ),
-          _RibbonButton(
-            icon: LucideIcons.bookmark,
-            tooltip: l10n.ribbonBookmarks,
-            onTap: onBookmarks,
-          ),
-          _RibbonButton(
-            icon: LucideIcons.zap,
-            tooltip: l10n.ribbonQuickSwitcher,
-            onTap: onQuickSwitcher,
-          ),
-          _RibbonButton(
-            icon: LucideIcons.terminal,
-            tooltip: l10n.ribbonCommands,
-            onTap: onCommandPalette,
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppTokens.space1),
-            child: SizedBox(width: 24, child: Divider(height: 1)),
-          ),
-          _RibbonButton(
-            icon: LucideIcons.network,
-            tooltip: l10n.ribbonGraph,
-            onTap: onGraph,
-          ),
-          _RibbonButton(
-            icon: LucideIcons.table2,
-            tooltip: l10n.ribbonRelations,
-            onTap: onRelationQuery,
-          ),
+          if (_enabled('files'))
+            _RibbonButton(
+              icon: LucideIcons.files,
+              tooltip: l10n.ribbonFiles,
+              onTap: onFiles,
+            ),
+          if (_enabled('search'))
+            _RibbonButton(
+              icon: LucideIcons.search,
+              tooltip: l10n.ribbonSearch,
+              onTap: onSearch,
+            ),
+          if (_enabled('bookmarks'))
+            _RibbonButton(
+              icon: LucideIcons.bookmark,
+              tooltip: l10n.ribbonBookmarks,
+              onTap: onBookmarks,
+            ),
+          if (_enabled('search'))
+            _RibbonButton(
+              icon: LucideIcons.zap,
+              tooltip: l10n.ribbonQuickSwitcher,
+              onTap: onQuickSwitcher,
+            ),
+          if (_enabled('command-palette'))
+            _RibbonButton(
+              icon: LucideIcons.terminal,
+              tooltip: l10n.ribbonCommands,
+              onTap: onCommandPalette,
+            ),
+          if (_enabled('graph') || extraActions.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppTokens.space1),
+              child: SizedBox(width: 24, child: Divider(height: 1)),
+            ),
+          if (_enabled('graph')) ...[
+            _RibbonButton(
+              icon: LucideIcons.network,
+              tooltip: l10n.ribbonGraph,
+              onTap: onGraph,
+            ),
+            _RibbonButton(
+              icon: LucideIcons.table2,
+              tooltip: l10n.ribbonRelations,
+              onTap: onRelationQuery,
+            ),
+          ],
+          for (final action in extraActions)
+            _RibbonButton(
+              icon: action.icon,
+              tooltip: action.tooltipBuilder(l10n),
+              active: action.isActive?.call() ?? false,
+              onTap: action.onTap,
+            ),
           const Spacer(),
           _RibbonButton(
             icon: LucideIcons.panelRight,
@@ -592,6 +615,8 @@ class WorkspaceStatusBar extends StatelessWidget {
     this.onToggleRightSidebar,
     this.noteOpen = false,
     this.onToggleNote,
+    this.extraItems = const <StatusBarItemContribution>[],
+    super.key,
   });
 
   final AppLocalizations l10n;
@@ -603,6 +628,7 @@ class WorkspaceStatusBar extends StatelessWidget {
   final VoidCallback? onToggleRightSidebar;
   final bool noteOpen;
   final VoidCallback? onToggleNote;
+  final List<StatusBarItemContribution> extraItems;
 
   @override
   Widget build(BuildContext context) {
@@ -641,6 +667,25 @@ class WorkspaceStatusBar extends StatelessWidget {
             ),
           ],
           const Spacer(),
+          for (final item in extraItems) ...[
+            Tooltip(
+              message: item.tooltipBuilder?.call(l10n) ?? item.textBuilder(l10n),
+              child: InkWell(
+                onTap: item.onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    item.textBuilder(l10n),
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppTokens.space2),
+          ],
           Text(
             l10n.statusBacklinks(backlinks),
             style: AppTheme.ui(
