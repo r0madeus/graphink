@@ -95,8 +95,7 @@ void main() {
       session.setLeftSection(WorkspaceLeftSection.search);
       session.toggleRightSidebar(visible: true);
       session.setRightPanel(WorkspaceRightPanel.outline);
-      // Let async persistence finish.
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await session.flush();
 
       final file = File(p.join(dir.path, '.graphink', 'workspace-v2.json'));
       expect(file.existsSync(), isTrue);

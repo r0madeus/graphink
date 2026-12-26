@@ -1076,7 +1076,7 @@ class WorkspaceController extends ChangeNotifier {
       await _watchSub?.cancel();
       _watchSub = null;
       // Let in-flight sidecar writes to the old root finish before moving it.
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
     }
     await Directory(normalized).rename(target);
     await _replaceRecentVaultPath(normalized, target);
@@ -1104,7 +1104,7 @@ class WorkspaceController extends ChangeNotifier {
     if (isActive) {
       await _watchSub?.cancel();
       _watchSub = null;
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
     }
     await Directory(normalized).rename(target);
     await _replaceRecentVaultPath(normalized, target);

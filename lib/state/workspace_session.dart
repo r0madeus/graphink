@@ -14,6 +14,7 @@ class WorkspaceSession extends ChangeNotifier {
   String _rootPath = '';
   bool _isSample = true;
   bool _loaded = false;
+  Future<void> _pendingWrites = Future<void>.value();
 
   WorkspaceV2State get state => _state;
   bool get isLoaded => _loaded;
@@ -52,9 +53,14 @@ class WorkspaceSession extends ChangeNotifier {
     );
   }
 
+  /// Waits for queued workspace sidecar writes to finish.
+  Future<void> flush() => _pendingWrites;
+
   void _changed({bool persist = true}) {
     notifyListeners();
-    if (persist) _persist();
+    if (persist) {
+      _pendingWrites = _pendingWrites.then((_) => _persist());
+    }
   }
 
   WorkspaceTabV2 openNote(String? notePath, {String? paneId}) {
