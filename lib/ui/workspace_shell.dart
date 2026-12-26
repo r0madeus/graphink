@@ -1641,10 +1641,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         };
 
         Widget content = _buildRootLayout(controller, l10n: l10n, tier: tier);
-        if (tier == _LayoutTier.phone) {
+        if (tier != _LayoutTier.desktop) {
           content = _buildPhoneChrome(controller, l10n, content);
         }
-        if (tier == _LayoutTier.tablet && controller.isSidebarOpen) {
+        if (tier == _LayoutTier.tablet &&
+            controller.isSidebarOpen &&
+            !_session.state.leftSidebarVisible) {
           final sidebarWidth = (size.width * 0.86).clamp(260.0, 340.0);
           content = Stack(
             children: [
