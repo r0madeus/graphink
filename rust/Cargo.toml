@@ -21,6 +21,11 @@ sha2 = "0.10"
 serde_yaml_ng = "0.10"
 unicode-normalization = "0.1"
 
+# rquickjs-sys ships pre-generated bindings only for desktop targets; Android
+# bindings are generated with libclang at build time (see CI / NDK env).
+[target.'cfg(target_os = "android")'.dependencies]
+rquickjs = { version = "0.15", features = ["bindgen"] }
+
 [dev-dependencies]
 tempfile = "3"
 
