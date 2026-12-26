@@ -1,26 +1,33 @@
+import 'dart:async';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/module.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/relation_labels.dart';
+import '../modules/builtin_modules.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../update/app_updater.dart';
 import '../vault/mobile_vault_storage.dart';
+import '../vault/models.dart';
+import 'context_panel.dart';
+import 'file_explorer.dart';
 import 'graph_canvas.dart';
+import 'palette_overlay.dart';
+import 'search_overlay.dart';
+import 'settings_screen.dart';
+import 'workspace_overlay.dart';
 import 'note_drawer.dart';
 import 'update_dialog.dart';
 
 /// Responsive form-factor tier for Graphink's workspace shell.
-enum _LayoutTier {
-  phone,
-  tablet,
-  desktop,
-}
+enum _LayoutTier { phone, tablet, desktop }
 
 enum _VaultMenuAction {
   openVault,
@@ -30,6 +37,13 @@ enum _VaultMenuAction {
   languageTurkish,
   languageEnglish,
   checkUpdates,
+  toggleFiles,
+  quickSwitcher,
+  globalSearch,
+  commandPalette,
+  contextPanel,
+  workspace,
+  settings,
 }
 
 class _OpenRecentVault {
@@ -70,6 +84,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   bool _mobileSearchOpen = false;
   bool _isFiltersOpen = false;
   bool _isDrawerExpanded = false;
+  late final ModuleRegistry _modules;
+  bool _modulesReady = false;
+  String _moduleStateRoot = '';
 
   @override
   void initState() {
@@ -78,6 +95,92 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     _updater = widget.updater ?? AppUpdater();
     if (widget.autoCheckUpdates) {
       _silentUpdateCheck();
+    }
+    _modules = ModuleRegistry();
+    _modules.settings.persister = (values) {
+      final root = widget.controller.snapshot.rootPath;
+      if (root.isEmpty || widget.controller.snapshot.isSample) {
+        return Future<void>.value();
+      }
+      return widget.controller.stateStore.saveMap(
+        root,
+        'module-settings.json',
+        values,
+      );
+    };
+    _modules.onEnabledChanged = (map) {
+      final root = widget.controller.snapshot.rootPath;
+      if (root.isEmpty || widget.controller.snapshot.isSample) {
+        return Future<void>.value();
+      }
+      return widget.controller.stateStore.saveMap(
+        root,
+        'modules.json',
+        <String, dynamic>{'enabled': map},
+      );
+    };
+    widget.controller.addListener(_onControllerChanged);
+    _initModules();
+  }
+
+  Future<void> _initModules() async {
+    final controller = widget.controller;
+    Map<String, bool>? overrides;
+    Map<String, dynamic>? storedSettings;
+    final root = controller.snapshot.rootPath;
+    if (root.isNotEmpty && !controller.snapshot.isSample) {
+      final moduleState = await controller.stateStore.loadMap(
+        root,
+        'modules.json',
+      );
+      final rawEnabled = moduleState['enabled'];
+      if (rawEnabled is Map<String, dynamic>) {
+        overrides = <String, bool>{
+          for (final entry in rawEnabled.entries)
+            if (entry.value is bool) entry.key: entry.value as bool,
+        };
+      }
+      storedSettings = await controller.stateStore.loadMap(
+        root,
+        'module-settings.json',
+      );
+      _moduleStateRoot = root;
+    }
+    if (storedSettings != null && storedSettings.isNotEmpty) {
+      _modules.settings.replaceAll(storedSettings);
+    }
+    final actions = ModuleShellActions(
+      newNoteDialog: _showNewNoteDialog,
+      pickVaultFolder: _pickVaultFolder,
+      checkForUpdates: _openUpdateDialog,
+    );
+    await _modules.load(
+      buildBuiltInModules(controller, actions),
+      enabledOverrides: overrides,
+    );
+    if (mounted) {
+      setState(() => _modulesReady = true);
+    }
+  }
+
+  void _onControllerChanged() {
+    final controller = widget.controller;
+    final root = controller.snapshot.rootPath;
+    if (root != _moduleStateRoot &&
+        root.isNotEmpty &&
+        !controller.snapshot.isSample) {
+      _moduleStateRoot = root;
+      unawaited(_reloadModuleSettings(root));
+    }
+  }
+
+  Future<void> _reloadModuleSettings(String root) async {
+    final stored = await widget.controller.stateStore.loadMap(
+      root,
+      'module-settings.json',
+    );
+    if (stored.isNotEmpty && _modulesReady) {
+      _modules.settings.replaceAll(stored);
     }
   }
 
@@ -95,21 +198,61 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   Future<void> _openUpdateDialog() async {
     await showDialog<void>(
       context: context,
-      builder: (_) => UpdateDialog(
-        updater: _updater,
-        initialCheck: _availableUpdate,
-      ),
+      builder: (_) =>
+          UpdateDialog(updater: _updater, initialCheck: _availableUpdate),
     );
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    unawaited(_modules.unloadAll());
     _searchController.dispose();
     _searchFocusNode.dispose();
     if (_ownsUpdater) {
       _updater.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _createNoteFromTemplate(NoteDocument template) async {
+    final l10n = AppLocalizations.of(context)!;
+    final titleController = TextEditingController(text: template.title);
+    final title = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(l10n.newNoteDialogTitle),
+        content: TextField(
+          controller: titleController,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.nameLabel),
+          onSubmitted: (value) => Navigator.of(context).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(titleController.text),
+            child: Text(l10n.create),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(const Duration(milliseconds: 500), titleController.dispose);
+    if (title == null || title.trim().isEmpty) return;
+    final content = widget.controller.renderTemplate(
+      template.rawContent,
+      title: title.trim(),
+    );
+    widget.controller.closeOverlay();
+    await widget.controller.createNote(
+      title: title.trim(),
+      folder: widget.controller.defaultNewNoteFolder,
+      initialBody: content,
+    );
   }
 
   _LayoutTier _tierForWidth(double width) {
@@ -149,10 +292,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
 
     if (result != null && result.$1.trim().isNotEmpty) {
-      await controller.createNote(
-        title: result.$1,
-        folder: result.$2,
-      );
+      await controller.createNote(title: result.$1, folder: result.$2);
     }
   }
 
@@ -180,81 +320,198 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final l10n = AppLocalizations.of(context)!;
 
     return ListenableBuilder(
-      listenable: widget.controller,
+      listenable: Listenable.merge(<Listenable>[widget.controller, _modules]),
       builder: (context, _) {
         final controller = widget.controller;
         final size = MediaQuery.sizeOf(context);
         final tier = _tierForWidth(size.width);
-
-        return CallbackShortcuts(
-          bindings: <ShortcutActivator, VoidCallback>{
-            const SingleActivator(LogicalKeyboardKey.keyK, control: true): () {
-              if (tier == _LayoutTier.phone && !_mobileSearchOpen) {
-                setState(() => _mobileSearchOpen = true);
-              }
-              _searchFocusNode.requestFocus();
-            },
-            const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () {
-              if (tier == _LayoutTier.phone && !_mobileSearchOpen) {
-                setState(() => _mobileSearchOpen = true);
-              }
-              _searchFocusNode.requestFocus();
-            },
-            const SingleActivator(LogicalKeyboardKey.keyN, control: true): () {
-              _showNewNoteDialog();
-            },
-            const SingleActivator(LogicalKeyboardKey.keyN, meta: true): () {
-              _showNewNoteDialog();
-            },
-            const SingleActivator(LogicalKeyboardKey.keyF): () {
-              if (!_isTypingInTextField) controller.requestFitToView();
-            },
-            const SingleActivator(LogicalKeyboardKey.keyR): () {
-              if (!_isTypingInTextField) controller.cycleOcclusionMode();
-            },
-            const SingleActivator(LogicalKeyboardKey.keyL): () {
-              if (!_isTypingInTextField) controller.toggleLinkMode();
-            },
-            const SingleActivator(LogicalKeyboardKey.space): () {
-              if (!_isTypingInTextField) {
-                controller.setViewMode(
-                  controller.viewMode == GraphViewMode.network
-                      ? GraphViewMode.lens
-                      : GraphViewMode.network,
-                );
-              }
-            },
-            const SingleActivator(LogicalKeyboardKey.escape): () {
-              if (controller.isEditing) {
-                controller.setEditing(false);
-              } else if (_isFiltersOpen) {
-                setState(() => _isFiltersOpen = false);
-              } else if (_mobileSearchOpen ||
-                  controller.searchQuery.isNotEmpty) {
-                _searchController.clear();
-                controller.setSearchQuery('');
-                _searchFocusNode.unfocus();
-                if (_mobileSearchOpen) {
-                  setState(() => _mobileSearchOpen = false);
-                }
-              } else if (controller.isDrawerOpen) {
-                controller.toggleDrawer();
-              } else if (controller.selectedNodeId != null) {
-                controller.selectNode(null, openDrawer: false);
-              }
-            },
+        final shortcuts = <ShortcutActivator, VoidCallback>{
+          ..._modules.keybindings.buildBindings(_modules.commands),
+          const SingleActivator(LogicalKeyboardKey.keyK, control: true): () {
+            if (tier == _LayoutTier.phone && !_mobileSearchOpen) {
+              setState(() => _mobileSearchOpen = true);
+            }
+            _searchFocusNode.requestFocus();
           },
-          child: Focus(
-            autofocus: true,
-            child: Scaffold(
-              backgroundColor: AppTokens.canvas,
-              body: SafeArea(
-                child: _buildRootLayout(controller, l10n: l10n, tier: tier),
+          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () {
+            if (tier == _LayoutTier.phone && !_mobileSearchOpen) {
+              setState(() => _mobileSearchOpen = true);
+            }
+            _searchFocusNode.requestFocus();
+          },
+          const SingleActivator(LogicalKeyboardKey.keyN, control: true): () {
+            _showNewNoteDialog();
+          },
+          const SingleActivator(LogicalKeyboardKey.keyN, meta: true): () {
+            _showNewNoteDialog();
+          },
+          const SingleActivator(LogicalKeyboardKey.keyF): () {
+            if (!_isTypingInTextField) controller.requestFitToView();
+          },
+          const SingleActivator(LogicalKeyboardKey.keyR): () {
+            if (!_isTypingInTextField) controller.cycleOcclusionMode();
+          },
+          const SingleActivator(LogicalKeyboardKey.keyL): () {
+            if (!_isTypingInTextField) controller.toggleLinkMode();
+          },
+          const SingleActivator(LogicalKeyboardKey.space): () {
+            if (!_isTypingInTextField) {
+              controller.setViewMode(
+                controller.viewMode == GraphViewMode.network
+                    ? GraphViewMode.lens
+                    : GraphViewMode.network,
+              );
+            }
+          },
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            if (controller.overlay != WorkspaceOverlay.none) {
+              controller.closeOverlay();
+            } else if (controller.isEditing) {
+              controller.setEditing(false);
+            } else if (_isFiltersOpen) {
+              setState(() => _isFiltersOpen = false);
+            } else if (_mobileSearchOpen || controller.searchQuery.isNotEmpty) {
+              _searchController.clear();
+              controller.setSearchQuery('');
+              _searchFocusNode.unfocus();
+              if (_mobileSearchOpen) {
+                setState(() => _mobileSearchOpen = false);
+              }
+            } else if (controller.isDrawerOpen) {
+              controller.toggleDrawer();
+            } else if (controller.selectedNodeId != null) {
+              controller.selectNode(null, openDrawer: false);
+            }
+          },
+        };
+
+        Widget content = _buildRootLayout(controller, l10n: l10n, tier: tier);
+        if (tier != _LayoutTier.desktop && controller.isSidebarOpen) {
+          final sidebarWidth = (size.width * 0.86).clamp(260.0, 340.0);
+          content = Stack(
+            children: [
+              Positioned.fill(child: content),
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => controller.setSidebarOpen(false),
+                  child: ColoredBox(
+                    color: AppTokens.canvas.withValues(alpha: 0.55),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                child: SafeArea(
+                  child: FileExplorerSidebar(
+                    controller: controller,
+                    width: sidebarWidth,
+                    onClose: () => controller.setSidebarOpen(false),
+                    onOpenVault: _pickVaultFolder,
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+
+        final app = MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(controller.fontScale)),
+          child: CallbackShortcuts(
+            bindings: shortcuts,
+            child: Focus(
+              autofocus: true,
+              child: Scaffold(
+                backgroundColor: AppTokens.canvas,
+                body: SafeArea(child: content),
               ),
             ),
           ),
         );
+        return _buildOverlayStack(app, controller: controller, l10n: l10n);
       },
+    );
+  }
+
+  Widget _buildOverlayStack(
+    Widget base, {
+    required WorkspaceController controller,
+    required AppLocalizations l10n,
+  }) {
+    final overlay = controller.overlay;
+    if (overlay == WorkspaceOverlay.none) return base;
+    final Widget panel;
+    switch (overlay) {
+      case WorkspaceOverlay.quickSwitcher:
+        panel = QuickSwitcherOverlay(
+          controller: controller,
+          onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.commandPalette:
+        panel = CommandPaletteOverlay(
+          registry: _modules,
+          controller: controller,
+          onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.globalSearch:
+        panel = GlobalSearchOverlay(
+          controller: controller,
+          onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.contextPanel:
+        panel = ContextPanelOverlay(
+          controller: controller,
+          onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.settings:
+        panel = SettingsOverlay(
+          controller: controller,
+          registry: _modules,
+          onClose: controller.closeOverlay,
+          onOpenVault: _pickVaultFolder,
+          onReloadVault: controller.reloadCurrentVault,
+        );
+      case WorkspaceOverlay.templates:
+        panel = TemplateChooserOverlay(
+          controller: controller,
+          onChoose: _createNoteFromTemplate,
+          onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.bookmarks:
+        panel = BookmarksOverlay(
+          controller: controller,
+          onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.workspace:
+        panel = WorkspaceTabsOverlay(
+          controller: controller,
+          onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.none:
+        return base;
+    }
+    return Stack(
+      children: [
+        Positioned.fill(child: base),
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: controller.closeOverlay,
+            child: ColoredBox(color: AppTokens.canvas.withValues(alpha: 0.6)),
+          ),
+        ),
+        SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(AppTokens.space3),
+              child: panel,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -268,15 +525,20 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (tier == _LayoutTier.desktop) {
       return Row(
         children: [
+          if (controller.isSidebarOpen)
+            FileExplorerSidebar(
+              controller: controller,
+              onClose: () => controller.setSidebarOpen(false),
+              onOpenVault: _pickVaultFolder,
+            ),
           Expanded(child: canvasStage),
           if (controller.isDrawerOpen)
             NoteDrawer(
               controller: controller,
               width: _isDrawerExpanded ? 540 : 380,
               isExpanded: _isDrawerExpanded,
-              onToggleExpand: () => setState(
-                () => _isDrawerExpanded = !_isDrawerExpanded,
-              ),
+              onToggleExpand: () =>
+                  setState(() => _isDrawerExpanded = !_isDrawerExpanded),
             ),
         ],
       );
@@ -310,9 +572,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   controller: controller,
                   width: _isDrawerExpanded ? 480 : 350,
                   isExpanded: _isDrawerExpanded,
-                  onToggleExpand: () => setState(
-                    () => _isDrawerExpanded = !_isDrawerExpanded,
-                  ),
+                  onToggleExpand: () =>
+                      setState(() => _isDrawerExpanded = !_isDrawerExpanded),
                 ),
               ),
             ),
@@ -325,8 +586,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final factor = _isDrawerExpanded ? 0.90 : 0.64;
-        final sheetHeight = (constraints.maxHeight * factor)
-            .clamp(240.0, constraints.maxHeight);
+        final sheetHeight = (constraints.maxHeight * factor).clamp(
+          240.0,
+          constraints.maxHeight,
+        );
         return Stack(
           children: [
             Positioned.fill(child: canvasStage),
@@ -362,9 +625,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     controller: controller,
                     isBottomSheet: true,
                     isExpanded: _isDrawerExpanded,
-                    onToggleExpand: () => setState(
-                      () => _isDrawerExpanded = !_isDrawerExpanded,
-                    ),
+                    onToggleExpand: () =>
+                        setState(() => _isDrawerExpanded = !_isDrawerExpanded),
                   ),
                 ),
               ),
@@ -386,9 +648,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       builder: (context, constraints) {
         return Stack(
           children: [
-            Positioned.fill(
-              child: _buildCanvasContent(controller, l10n: l10n),
-            ),
+            Positioned.fill(child: _buildCanvasContent(controller, l10n: l10n)),
 
             if (isPhone && _mobileSearchOpen)
               Positioned(
@@ -427,10 +687,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     maxWidth: isPhone
-                        ? (constraints.maxWidth - AppTokens.space6)
-                            .clamp(220.0, 310.0)
+                        ? (constraints.maxWidth - AppTokens.space6).clamp(
+                            220.0,
+                            310.0,
+                          )
                         : 292,
-                    maxHeight: (constraints.maxHeight - 104).clamp(160.0, 520.0),
+                    maxHeight: (constraints.maxHeight - 104).clamp(
+                      160.0,
+                      520.0,
+                    ),
                   ),
                   child: _buildFiltersPopover(controller, l10n: l10n),
                 ),
@@ -534,6 +799,20 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   controller.setLocale(const Locale('en'));
                 case _VaultMenuAction.checkUpdates:
                   _openUpdateDialog();
+                case _VaultMenuAction.toggleFiles:
+                  controller.toggleSidebar();
+                case _VaultMenuAction.quickSwitcher:
+                  controller.openOverlay(WorkspaceOverlay.quickSwitcher);
+                case _VaultMenuAction.globalSearch:
+                  controller.openOverlay(WorkspaceOverlay.globalSearch);
+                case _VaultMenuAction.commandPalette:
+                  controller.openOverlay(WorkspaceOverlay.commandPalette);
+                case _VaultMenuAction.contextPanel:
+                  controller.openOverlay(WorkspaceOverlay.contextPanel);
+                case _VaultMenuAction.workspace:
+                  controller.openOverlay(WorkspaceOverlay.workspace);
+                case _VaultMenuAction.settings:
+                  controller.openOverlay(WorkspaceOverlay.settings);
               }
             },
             itemBuilder: (context) {
@@ -654,6 +933,42 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     ),
                   ),
                 ],
+                const PopupMenuDivider(height: 1),
+                _buildActionMenuItem(
+                  value: _VaultMenuAction.toggleFiles,
+                  icon: LucideIcons.folderClosed,
+                  label: l10n.filesTitle,
+                ),
+                _buildActionMenuItem(
+                  value: _VaultMenuAction.quickSwitcher,
+                  icon: LucideIcons.zap,
+                  label: l10n.quickSwitcherTitle,
+                ),
+                _buildActionMenuItem(
+                  value: _VaultMenuAction.globalSearch,
+                  icon: LucideIcons.search,
+                  label: l10n.globalSearchTitle,
+                ),
+                _buildActionMenuItem(
+                  value: _VaultMenuAction.commandPalette,
+                  icon: LucideIcons.terminal,
+                  label: l10n.commandPaletteTitle,
+                ),
+                _buildActionMenuItem(
+                  value: _VaultMenuAction.contextPanel,
+                  icon: LucideIcons.panelRight,
+                  label: l10n.contextPanelTitle,
+                ),
+                _buildActionMenuItem(
+                  value: _VaultMenuAction.workspace,
+                  icon: LucideIcons.layoutPanelLeft,
+                  label: l10n.workspaceTitle,
+                ),
+                _buildActionMenuItem(
+                  value: _VaultMenuAction.settings,
+                  icon: LucideIcons.settings,
+                  label: l10n.settingsTitle,
+                ),
                 const PopupMenuDivider(height: 1),
                 PopupMenuItem<Object>(
                   enabled: false,
@@ -808,6 +1123,24 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  PopupMenuItem<Object> _buildActionMenuItem({
+    required _VaultMenuAction value,
+    required IconData icon,
+    required String label,
+  }) {
+    return PopupMenuItem<Object>(
+      value: value,
+      height: 36,
+      child: Row(
+        children: [
+          Icon(icon, size: 14, color: AppTokens.inkSecondary),
+          const SizedBox(width: AppTokens.space2),
+          Text(label, style: AppTheme.ui(size: AppTokens.textMeta)),
         ],
       ),
     );
@@ -1574,8 +1907,9 @@ class _ModeSegment extends StatelessWidget {
                 style: AppTheme.ui(
                   size: AppTokens.textMeta,
                   weight: isActive ? FontWeight.w600 : FontWeight.w400,
-                  color:
-                      isActive ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+                  color: isActive
+                      ? AppTokens.inkPrimary
+                      : AppTokens.inkSecondary,
                 ),
               ),
             ),
@@ -1681,23 +2015,20 @@ class _FolderFilterChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    LucideIcons.folder,
-                    size: 11,
-                    color: textColor,
-                  ),
+                  Icon(LucideIcons.folder, size: 11, color: textColor),
                   const SizedBox(width: 5),
                   Text(
                     folder,
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      weight: isScoped ? FontWeight.w500 : FontWeight.w400,
-                      color: textColor,
-                    ).copyWith(
-                      decoration: isExcluded
-                          ? TextDecoration.lineThrough
-                          : TextDecoration.none,
-                    ),
+                    style:
+                        AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          weight: isScoped ? FontWeight.w500 : FontWeight.w400,
+                          color: textColor,
+                        ).copyWith(
+                          decoration: isExcluded
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
                   ),
                 ],
               ),
@@ -1798,9 +2129,7 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
                 controller: _titleController,
                 autofocus: true,
                 style: AppTheme.ui(size: AppTokens.textBody),
-                decoration: InputDecoration(
-                  hintText: l10n.newNoteHint,
-                ),
+                decoration: InputDecoration(hintText: l10n.newNoteHint),
                 onSubmitted: (_) => _submit(),
               ),
               if (hasFolders) ...[
@@ -1864,10 +2193,7 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
                     child: Text(l10n.cancel),
                   ),
                   const SizedBox(width: AppTokens.space2),
-                  FilledButton(
-                    onPressed: _submit,
-                    child: Text(l10n.create),
-                  ),
+                  FilledButton(onPressed: _submit, child: Text(l10n.create)),
                 ],
               ),
             ],

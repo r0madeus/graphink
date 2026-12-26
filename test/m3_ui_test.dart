@@ -1,0 +1,282 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:graphink/app.dart';
+import 'package:graphink/core/graphink_core.dart';
+import 'package:graphink/state/workspace_controller.dart';
+import 'package:graphink/ui/context_panel.dart';
+import 'package:graphink/ui/file_explorer.dart';
+import 'package:graphink/ui/palette_overlay.dart';
+import 'package:graphink/ui/search_overlay.dart';
+import 'package:graphink/ui/settings_screen.dart';
+import 'package:graphink/vault/vault_preferences.dart';
+import 'package:path/path.dart' as p;
+
+Future<WorkspaceController> _pumpSample(WidgetTester tester) async {
+  final controller = WorkspaceController();
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(
+    GraphinkApp(
+      controller: controller,
+      locale: const Locale('en'),
+      enableAmbientMotion: false,
+    ),
+  );
+  await tester.pumpAndSettle();
+  return controller;
+}
+
+Future<WorkspaceController> _pumpDiskVault(WidgetTester tester) async {
+  final tempDir = Directory.systemTemp.createTempSync('graphink_ui_');
+  addTearDown(() {
+    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+  });
+  Directory(p.join(tempDir.path, 'Hukuk')).createSync(recursive: true);
+  File(p.join(tempDir.path, 'Hukuk', 'Anayasa.md')).writeAsStringSync('''---
+title: Anayasa
+tags: [hukuk/anayasa]
+status: taslak
+---
+# Anayasa
+
+İstisna hâli ve kuvvetler ayrılığı ilkesi.
+
+Dayanak: [[Kanun]].
+''');
+  File(p.join(tempDir.path, 'Hukuk', 'Kanun.md')).writeAsStringSync('''---
+title: Kanun
+tags: [hukuk]
+---
+# Kanun
+
+[[Anayasa]] ve yargı düzeni.
+''');
+  final controller = WorkspaceController(
+    preferences: VaultPreferences(
+      fileOverride: File(p.join(tempDir.path, 'prefs.json')),
+    ),
+  );
+  addTearDown(controller.dispose);
+  await tester.runAsync(() async {
+    await controller.openVaultDirectory(tempDir.path);
+  });
+  await tester.pumpWidget(
+    GraphinkApp(
+      controller: controller,
+      locale: const Locale('en'),
+      enableAmbientMotion: false,
+    ),
+  );
+  await tester.pumpAndSettle();
+  return controller;
+}
+
+Future<void> _openMenuItem(WidgetTester tester, String label) async {
+  await tester.tap(find.text('Graphink'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 250));
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
+void _setDesktopSize(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1280, 820);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+void main() {
+  setUpAll(() async {
+    await GraphinkCore.ensureInitialized();
+  });
+
+  testWidgets('file explorer browses a disk vault and opens notes', (
+    tester,
+  ) async {
+    _setDesktopSize(tester);
+    final controller = await _pumpDiskVault(tester);
+    await _openMenuItem(tester, 'Files');
+    expect(find.byType(FileExplorerSidebar), findsOneWidget);
+    expect(find.text('Anayasa'), findsWidgets);
+    expect(find.text('Kanun'), findsWidgets);
+    await tester.tap(find.text('Anayasa').last);
+    await tester.pumpAndSettle();
+    expect(controller.selectedNode?.note?.relativePath, 'Hukuk/Anayasa.md');
+    expect(find.text('Edit'), findsOneWidget);
+  });
+
+  testWidgets(
+    'note panels show properties, tags and local graph on sample vault',
+    (tester) async {
+      _setDesktopSize(tester);
+      final controller = await _pumpSample(tester);
+      controller.selectNode('constitution');
+      await tester.pumpAndSettle();
+
+      await _openMenuItem(tester, 'Note panels');
+      expect(find.byType(ContextPanelOverlay), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(find.text('Backlinks'), findsOneWidget);
+
+      await tester.tap(find.text('Properties'));
+      await tester.pumpAndSettle();
+      expect(find.text('title'), findsOneWidget);
+      expect(find.text('Constitution'), findsWidgets);
+      await tester.tap(find.text('title'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Anayasa');
+      await tester.tap(find.text('Save').last);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(controller.selectedNode!.note!.title, 'Anayasa');
+
+      await tester.tap(find.text('Add property'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('add-property-key')),
+        'status',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('add-property-value')),
+        'taslak',
+      );
+      await tester.tap(find.text('Save').last);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(controller.selectedNode!.note!.frontmatter['status'], 'taslak');
+
+      await tester.tap(find.text('Tags'));
+      await tester.pumpAndSettle();
+      expect(find.text('#constitutional'), findsWidgets);
+      await tester.tap(find.text('Local graph'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hierarchy of Norms'), findsWidgets);
+
+      controller.closeOverlay();
+      await tester.pumpAndSettle();
+      await _openMenuItem(tester, 'Settings');
+      expect(find.byType(SettingsOverlay), findsOneWidget);
+      expect(find.text('Settings'), findsWidgets);
+      controller.closeOverlay();
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('quick switcher, global search and command palette work', (
+    tester,
+  ) async {
+    _setDesktopSize(tester);
+    final controller = await _pumpSample(tester);
+
+    await _openMenuItem(tester, 'Quick switcher');
+    expect(find.byType(PaletteOverlay), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'Constitution');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.text('Constitution'), findsWidgets);
+    await tester.tap(find.text('Constitution').last);
+    await tester.pumpAndSettle();
+    expect(controller.selectedNode?.note?.relativePath, 'Constitution.md');
+
+    await _openMenuItem(tester, 'Search in vault');
+    expect(find.byType(GlobalSearchOverlay), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'Supreme');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Supreme'), findsWidgets);
+    controller.closeOverlay();
+    await tester.pumpAndSettle();
+
+    await _openMenuItem(tester, 'Command palette');
+    expect(find.byType(PaletteOverlay), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'Open settings');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open settings').last);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsOverlay), findsOneWidget);
+    controller.closeOverlay();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('editor find bar and version history dialog are available', (
+    tester,
+  ) async {
+    _setDesktopSize(tester);
+    final controller = await _pumpSample(tester);
+    controller.selectNode('constitution');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Find in note'), findsOneWidget);
+    await tester.tap(find.byTooltip('Find in note'));
+    await tester.pumpAndSettle();
+    expect(find.text('Replace'), findsOneWidget);
+    expect(find.text('Replace all'), findsOneWidget);
+    await tester.tap(find.byTooltip('Version history').first);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.text('Version history'), findsOneWidget);
+    expect(find.text('No saved versions yet'), findsOneWidget);
+    await tester.tap(find.text('Close').last);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('phone layout renders overlays without overflow', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = await _pumpSample(tester);
+    controller.openOverlay(WorkspaceOverlay.quickSwitcher);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.byType(PaletteOverlay), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    controller.openOverlay(WorkspaceOverlay.settings);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsOverlay), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('daily note and bookmark commands run from the palette', (
+    tester,
+  ) async {
+    _setDesktopSize(tester);
+    final controller = await _pumpSample(tester);
+
+    await _openMenuItem(tester, 'Command palette');
+    await tester.enterText(
+      find.byType(TextField).last,
+      "Open today's daily note",
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Open today's daily note").last);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    final todayTitle = controller.snapshot.notes
+        .map((note) => note.title)
+        .firstWhere((title) => RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(title));
+    expect(todayTitle, isNotEmpty);
+    expect(controller.selectedNode?.note?.folder, 'Günlük');
+
+    await _openMenuItem(tester, 'Command palette');
+    await tester.enterText(
+      find.byType(TextField).last,
+      'Bookmark / remove bookmark',
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bookmark / remove bookmark').last);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(controller.bookmarkPaths, isNotEmpty);
+  });
+}

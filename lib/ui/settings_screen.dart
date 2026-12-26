@@ -1,0 +1,665 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../core/commands.dart';
+import '../core/module.dart';
+import '../core/settings.dart';
+import '../l10n/app_localizations.dart';
+import '../state/workspace_controller.dart';
+import '../theme/app_theme.dart';
+import '../theme/app_tokens.dart';
+
+/// Full settings overlay: language, appearance, module settings, shortcut
+/// editor and module toggles.
+class SettingsOverlay extends StatefulWidget {
+  const SettingsOverlay({
+    required this.controller,
+    required this.registry,
+    required this.onClose,
+    required this.onOpenVault,
+    required this.onReloadVault,
+  });
+
+  final WorkspaceController controller;
+  final ModuleRegistry registry;
+  final VoidCallback onClose;
+  final Future<void> Function() onOpenVault;
+  final Future<void> Function() onReloadVault;
+
+  @override
+  State<SettingsOverlay> createState() => _SettingsOverlayState();
+}
+
+class _SettingsOverlayState extends State<SettingsOverlay> {
+  late final TextEditingController _dailyController;
+  late final TextEditingController _templatesController;
+
+  @override
+  void initState() {
+    super.initState();
+    _dailyController = TextEditingController(
+      text: widget.controller.dailyFolder,
+    );
+    _templatesController = TextEditingController(
+      text: widget.controller.templatesFolder,
+    );
+  }
+
+  @override
+  void dispose() {
+    _dailyController.dispose();
+    _templatesController.dispose();
+    super.dispose();
+  }
+
+  Widget _sectionTitle(AppLocalizations l10n, String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppTokens.space4,
+        AppTokens.space4,
+        AppTokens.space4,
+        AppTokens.space2,
+      ),
+      child: Text(
+        title,
+        style: AppTheme.ui(
+          size: AppTokens.textMeta,
+          weight: FontWeight.w700,
+          color: AppTokens.inkSecondary,
+        ),
+      ),
+    );
+  }
+
+  Widget _row({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+      horizontal: AppTokens.space4,
+      vertical: AppTokens.space2,
+    ),
+  }) {
+    return Padding(padding: padding, child: child);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = widget.controller;
+    final registry = widget.registry;
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        width: (MediaQuery.sizeOf(context).width - 24).clamp(300.0, 680.0),
+        constraints: const BoxConstraints(maxHeight: 660),
+        decoration: BoxDecoration(
+          color: AppTokens.overlay,
+          border: Border.all(color: AppTokens.borderStrong, width: 1),
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTokens.space4,
+                AppTokens.space2,
+                AppTokens.space2,
+                AppTokens.space2,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.settingsTitle,
+                      style: AppTheme.ui(
+                        size: AppTokens.textSection,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.close,
+                    iconSize: 16,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: widget.onClose,
+                    icon: const Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: AppTokens.border),
+            Flexible(
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: AppTokens.space6),
+                children: [
+                  _sectionTitle(l10n, l10n.settingsGeneral),
+                  _row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.settingsLanguage,
+                          style: AppTheme.ui(size: AppTokens.textBody),
+                        ),
+                        const SizedBox(height: AppTokens.space1),
+                        Wrap(
+                          spacing: AppTokens.space1,
+                          runSpacing: AppTokens.space1,
+                          children: [
+                            _choiceChip(
+                              l10n.languageSystem,
+                              controller.locale == null,
+                              () => controller.setLocale(null),
+                            ),
+                            _choiceChip(
+                              l10n.languageTurkish,
+                              controller.locale?.languageCode == 'tr',
+                              () => controller.setLocale(const Locale('tr')),
+                            ),
+                            _choiceChip(
+                              l10n.languageEnglish,
+                              controller.locale?.languageCode == 'en',
+                              () => controller.setLocale(const Locale('en')),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1, color: AppTokens.border),
+                  _sectionTitle(l10n, l10n.settingsAppearance),
+                  _row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.settingsFontSize,
+                                style: AppTheme.ui(size: AppTokens.textBody),
+                              ),
+                            ),
+                            Text(
+                              '${(controller.fontScale * 100).round()}%',
+                              style: AppTheme.mono(
+                                size: AppTokens.textMeta,
+                                color: AppTokens.inkSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Slider(
+                          value: controller.fontScale.clamp(0.85, 1.35),
+                          min: 0.85,
+                          max: 1.35,
+                          divisions: 10,
+                          onChanged: (value) => controller.setFontScale(value),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _row(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.settingsReducedMotion,
+                            style: AppTheme.ui(size: AppTokens.textBody),
+                          ),
+                        ),
+                        Switch(
+                          value: controller.reducedMotion,
+                          onChanged: (value) =>
+                              controller.setReducedMotion(value),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1, color: AppTokens.border),
+                  _sectionTitle(l10n, l10n.settingsFiles),
+                  _row(
+                    child: Text(
+                      controller.snapshot.rootPath.isEmpty
+                          ? l10n.explorerNoVault
+                          : controller.snapshot.rootPath,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        color: AppTokens.inkSecondary,
+                      ),
+                    ),
+                  ),
+                  _row(
+                    child: Wrap(
+                      spacing: AppTokens.space2,
+                      runSpacing: AppTokens.space2,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: widget.onOpenVault,
+                          icon: const Icon(LucideIcons.folderOpen, size: 14),
+                          label: Text(l10n.openFolder),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: widget.onReloadVault,
+                          icon: const Icon(LucideIcons.refreshCw, size: 14),
+                          label: Text(l10n.reloadFolder),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.settingsDailyFolder,
+                          style: AppTheme.ui(size: AppTokens.textBody),
+                        ),
+                        const SizedBox(height: AppTokens.space1),
+                        TextField(
+                          controller: _dailyController,
+                          onSubmitted: (value) {
+                            controller.setDailyFolder(value);
+                            registry.settings.set(
+                              'daily-notes.folder',
+                              value.trim(),
+                            );
+                          },
+                          onEditingComplete: () {
+                            controller.setDailyFolder(_dailyController.text);
+                            registry.settings.set(
+                              'daily-notes.folder',
+                              _dailyController.text.trim(),
+                            );
+                          },
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.settingsTemplatesFolder,
+                          style: AppTheme.ui(size: AppTokens.textBody),
+                        ),
+                        const SizedBox(height: AppTokens.space1),
+                        TextField(
+                          controller: _templatesController,
+                          onSubmitted: (value) {
+                            controller.setTemplatesFolder(value);
+                            registry.settings.set(
+                              'templates.folder',
+                              value.trim(),
+                            );
+                          },
+                          onEditingComplete: () {
+                            controller.setTemplatesFolder(
+                              _templatesController.text,
+                            );
+                            registry.settings.set(
+                              'templates.folder',
+                              _templatesController.text.trim(),
+                            );
+                          },
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (registry.settingsSchemas.isNotEmpty) ...[
+                    const Divider(height: 1, color: AppTokens.border),
+                    _sectionTitle(l10n, l10n.settingsModules),
+                    for (final schema in registry.settingsSchemas.values)
+                      for (final field in schema.fields)
+                        if (!_isHandledByController(field.key))
+                          _row(child: _buildSchemaField(field, registry)),
+                  ],
+                  const Divider(height: 1, color: AppTokens.border),
+                  _sectionTitle(l10n, l10n.settingsShortcuts),
+                  _row(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.settingsShortcutHint,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              color: AppTokens.inkMuted,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            registry.keybindings.resetAll();
+                            setState(() {});
+                          },
+                          child: Text(
+                            l10n.settingsResetShortcuts,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              color: AppTokens.inkSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (final command in registry.commands.commands)
+                    _shortcutRow(context, registry, command, l10n),
+                  const Divider(height: 1, color: AppTokens.border),
+                  _sectionTitle(l10n, l10n.settingsModules),
+                  for (final module in registry.modules)
+                    _moduleRow(context, registry, module, l10n),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool _isHandledByController(String key) =>
+      key == 'daily-notes.folder' || key == 'templates.folder';
+
+  Widget _choiceChip(String label, bool selected, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space2,
+          vertical: AppTokens.space1,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? AppTokens.elevated : Colors.transparent,
+          border: Border.all(
+            color: selected ? AppTokens.borderStrong : AppTokens.border,
+            width: 1,
+          ),
+          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+        ),
+        child: Text(
+          label,
+          style: AppTheme.ui(
+            size: AppTokens.textMeta,
+            color: selected ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+            weight: selected ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSchemaField(SettingField field, ModuleRegistry registry) {
+    final l10n = AppLocalizations.of(context)!;
+    switch (field.kind) {
+      case SettingKind.toggle:
+        final value = registry.settings.getBool(
+          field.key,
+          fallback: field.defaultValue == true,
+        );
+        return Row(
+          children: [
+            Expanded(
+              child: Text(
+                field.label(l10n),
+                style: AppTheme.ui(size: AppTokens.textBody),
+              ),
+            ),
+            Switch(
+              value: value,
+              onChanged: (next) => registry.settings.set(field.key, next),
+            ),
+          ],
+        );
+      case SettingKind.dropdown:
+        final current = registry.settings.getString(
+          field.key,
+          fallback: field.defaultValue?.toString() ?? '',
+        );
+        return Row(
+          children: [
+            Expanded(
+              child: Text(
+                field.label(l10n),
+                style: AppTheme.ui(size: AppTokens.textBody),
+              ),
+            ),
+            Flexible(
+              child: DropdownButton<String>(
+                value: field.options.contains(current)
+                    ? current
+                    : (field.options.isNotEmpty ? field.options.first : null),
+                items: [
+                  for (final option in field.options)
+                    DropdownMenuItem<String>(
+                      value: option,
+                      child: Text(
+                        field.optionLabelBuilder?.call(l10n, option) ?? option,
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      ),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (value != null) registry.settings.set(field.key, value);
+                },
+              ),
+            ),
+          ],
+        );
+      case SettingKind.number:
+        final value = registry.settings.getInt(
+          field.key,
+          fallback: (field.defaultValue as num?)?.toInt() ?? 0,
+        );
+        return Row(
+          children: [
+            Expanded(
+              child: Text(
+                field.label(l10n),
+                style: AppTheme.ui(size: AppTokens.textBody),
+              ),
+            ),
+            Flexible(
+              child: TextFormField(
+                initialValue: '$value',
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                onFieldSubmitted: (text) {
+                  final parsed = int.tryParse(text.trim());
+                  if (parsed != null) registry.settings.set(field.key, parsed);
+                },
+              ),
+            ),
+          ],
+        );
+      case SettingKind.text:
+        final value = registry.settings.getString(
+          field.key,
+          fallback: field.defaultValue?.toString() ?? '',
+        );
+        return Row(
+          children: [
+            Expanded(
+              child: Text(
+                field.label(l10n),
+                style: AppTheme.ui(size: AppTokens.textBody),
+              ),
+            ),
+            Flexible(
+              child: TextFormField(
+                key: ValueKey<String>('setting-${field.key}'),
+                initialValue: value,
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                onFieldSubmitted: (text) =>
+                    registry.settings.set(field.key, text.trim()),
+              ),
+            ),
+          ],
+        );
+    }
+  }
+
+  Widget _shortcutRow(
+    BuildContext context,
+    ModuleRegistry registry,
+    AppCommand command,
+    AppLocalizations l10n,
+  ) {
+    final bindings = registry.keybindings.bindingsFor(command.id);
+    return InkWell(
+      onTap: () => _editShortcut(context, registry, command, l10n),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space4,
+          vertical: AppTokens.space2,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                command.label(l10n),
+                style: AppTheme.ui(size: AppTokens.textMeta),
+              ),
+            ),
+            Text(
+              bindings.isEmpty ? '—' : bindings.map(KeyChord.format).join(', '),
+              style: AppTheme.mono(
+                size: AppTokens.textKicker,
+                color: AppTokens.inkSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editShortcut(
+    BuildContext context,
+    ModuleRegistry registry,
+    AppCommand command,
+    AppLocalizations l10n,
+  ) async {
+    final current = registry.keybindings
+        .bindingsFor(command.id)
+        .map(KeyChord.format)
+        .join(', ');
+    final controller = TextEditingController(text: current);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(l10n.shortcutEditTitle),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: command.label(l10n),
+            hintText: l10n.shortcutPlaceholder,
+          ),
+          onSubmitted: (value) => Navigator.of(context).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(const Duration(milliseconds: 500), controller.dispose);
+    if (saved == null) return;
+    final chords = saved
+        .split(',')
+        .map((chord) => chord.trim())
+        .where((chord) => chord.isNotEmpty)
+        .toList();
+    final ok = registry.keybindings.bind(command.id, chords);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppTokens.overlay,
+        content: Text(
+          ok ? l10n.shortcutSaved : l10n.shortcutInvalid,
+          style: AppTheme.ui(size: AppTokens.textMeta),
+        ),
+      ),
+    );
+    setState(() {});
+  }
+
+  Widget _moduleRow(
+    BuildContext context,
+    ModuleRegistry registry,
+    GraphinkModule module,
+    AppLocalizations l10n,
+  ) {
+    final enabled = registry.isEnabled(module.id);
+    final requiredBy = registry.modules
+        .where(
+          (other) =>
+              registry.isEnabled(other.id) &&
+              other.requires.contains(module.id),
+        )
+        .map((other) => other.nameBuilder(l10n))
+        .toList();
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space4,
+        vertical: AppTokens.space1,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            module.icon ?? LucideIcons.puzzle,
+            size: 16,
+            color: AppTokens.inkSecondary,
+          ),
+          const SizedBox(width: AppTokens.space2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  module.nameBuilder(l10n),
+                  style: AppTheme.ui(size: AppTokens.textBody),
+                ),
+                if (module.descriptionBuilder != null)
+                  Text(
+                    module.descriptionBuilder!(l10n),
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                if (requiredBy.isNotEmpty)
+                  Text(
+                    l10n.settingsModuleRequiredBy(requiredBy.join(', ')),
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.statusWarn,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Switch(
+            value: enabled,
+            onChanged: (value) async {
+              await registry.setEnabled(module.id, value);
+              if (mounted) setState(() {});
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
