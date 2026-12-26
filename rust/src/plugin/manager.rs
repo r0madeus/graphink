@@ -440,6 +440,9 @@ pub fn drain_events(vault_id: &str) -> Result<Vec<PluginEvent>> {
 
 pub fn plugin_get_data(vault_id: &str, plugin_id: &str) -> Result<String> {
     let manager = manager_for(vault_id)?;
+    if !manager.plugins.lock().unwrap().contains_key(plugin_id) {
+        bail!("Plugin not found: {plugin_id}");
+    }
     let path = manager.plugins_dir.join(plugin_id).join("data.json");
     match std::fs::read_to_string(&path) {
         Ok(raw) => Ok(raw),

@@ -58,8 +58,11 @@ abstract final class DeepLinkService {
   static void _enqueue(String raw) {
     final uri = parse(raw);
     if (uri == null) return;
-    _pending.add(uri);
-    _controller.add(uri);
+    if (_controller.hasListener) {
+      _controller.add(uri);
+    } else {
+      _pending.add(uri);
+    }
   }
 
   /// URIs received before any listener attached; cleared after reading.
