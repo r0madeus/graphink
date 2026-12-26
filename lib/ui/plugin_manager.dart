@@ -30,6 +30,16 @@ class PluginViewPanel extends StatefulWidget {
 
 class _PluginViewPanelState extends State<PluginViewPanel> {
   final Map<String, dynamic> _values = <String, dynamic>{};
+  final Map<String, TextEditingController> _controllers =
+      <String, TextEditingController>{};
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
 
   Future<void> _emit(Map<String, dynamic> event) async {
     await widget.onEvent(<String, dynamic>{
@@ -162,6 +172,15 @@ class _PluginViewPanelState extends State<PluginViewPanel> {
         );
       case 'input':
         final id = node['id']?.toString() ?? '';
+        if (!_values.containsKey(id) && node['value'] != null) {
+          _values[id] = node['value'];
+        }
+        final controller = _controllers.putIfAbsent(
+          id,
+          () => TextEditingController(
+            text: (_values[id] ?? node['value'] ?? '').toString(),
+          ),
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -175,9 +194,7 @@ class _PluginViewPanelState extends State<PluginViewPanel> {
               ),
             TextField(
               style: AppTheme.ui(size: AppTokens.textMeta),
-              controller: TextEditingController(
-                text: (_values[id] ?? node['value'] ?? '').toString(),
-              ),
+              controller: controller,
               onChanged: (value) => _values[id] = value,
               decoration: InputDecoration(
                 hintText: node['placeholder']?.toString(),
@@ -317,6 +334,8 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
   bool _loading = true;
   String? _error;
   String? _openViewKey;
+  final Map<String, Map<String, dynamic>> _pluginData =
+      <String, Map<String, dynamic>>{};
 
   @override
   void initState() {
@@ -335,9 +354,27 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
       final plugins = reload
           ? await widget.controller.reloadPlugins()
           : await widget.controller.listPlugins();
+      final dataMap = <String, Map<String, dynamic>>{};
+      for (final plugin in plugins) {
+        if (plugin.settingsSchemaJson.trim().isEmpty) continue;
+        try {
+          final raw = await widget.controller.pluginGetData(plugin.id);
+          final decoded = jsonDecode(raw);
+          if (decoded is Map<String, dynamic>) {
+            dataMap[plugin.id] = decoded;
+          } else {
+            dataMap[plugin.id] = <String, dynamic>{};
+          }
+        } catch (_) {
+          dataMap[plugin.id] = <String, dynamic>{};
+        }
+      }
       if (!mounted) return;
       setState(() {
         _plugins = plugins;
+        _pluginData
+          ..clear()
+          ..addAll(dataMap);
         _loading = false;
       });
     } catch (err) {
@@ -520,6 +557,142 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
     );
   }
 
+  Widget _buildPluginSettings(
+    plugin_bridge.PluginInfo plugin,
+    AppLocalizations l10n,
+  ) {
+    List<dynamic> fields = const <dynamic>[];
+    try {
+      final decoded = jsonDecode(plugin.settingsSchemaJson);
+      if (decoded is Map<String, dynamic> && decoded['fields'] is List) {
+        fields = decoded['fields'] as List<dynamic>;
+      }
+    } catch (_) {
+      fields = const <dynamic>[];
+    }
+    if (fields.isEmpty) return const SizedBox.shrink();
+    final data = _pluginData.putIfAbsent(plugin.id, () => <String, dynamic>{});
+    return Padding(
+      padding: const EdgeInsets.only(top: AppTokens.space2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.settingsTitle,
+            style: AppTheme.ui(
+              size: AppTokens.textKicker,
+              color: AppTokens.inkMuted,
+            ),
+          ),
+          for (final rawField in fields)
+            if (rawField is Map<String, dynamic>)
+              Padding(
+                padding: const EdgeInsets.only(top: AppTokens.space1),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        rawField['label']?.toString() ??
+                            rawField['key'].toString(),
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      ),
+                    ),
+                    const SizedBox(width: AppTokens.space2),
+                    if (rawField['type'] == 'toggle')
+                      Switch(
+                        value:
+                            (data[rawField['key']] ??
+                                rawField['defaultValue'] ??
+                                false) ==
+                            true,
+                        onChanged: (value) {
+                          setState(
+                            () => data[rawField['key']!.toString()] = value,
+                          );
+                        },
+                      )
+                    else if (rawField['type'] == 'select' &&
+                        rawField['options'] is List &&
+                        (rawField['options'] as List).isNotEmpty)
+                      DropdownButton<String>(
+                        value:
+                            (data[rawField['key']] ??
+                                    rawField['defaultValue'] ??
+                                    (rawField['options'] as List).first)
+                                .toString(),
+                        items: [
+                          for (final option in rawField['options'] as List)
+                            DropdownMenuItem<String>(
+                              value: option.toString(),
+                              child: Text(
+                                option.toString(),
+                                style: AppTheme.ui(size: AppTokens.textMeta),
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(
+                              () => data[rawField['key']!.toString()] = value,
+                            );
+                          }
+                        },
+                      )
+                    else
+                      SizedBox(
+                        width: 180,
+                        child: TextFormField(
+                          key: ValueKey<String>(
+                            'plugin-setting-${plugin.id}-${rawField['key']}',
+                          ),
+                          initialValue:
+                              (data[rawField['key']] ??
+                                      rawField['defaultValue'] ??
+                                      '')
+                                  .toString(),
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                          onChanged: (value) {
+                            data[rawField['key']!.toString()] = value;
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () async {
+                try {
+                  await widget.controller.pluginSaveData(
+                    plugin.id,
+                    jsonEncode(data),
+                  );
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: AppTokens.overlay,
+                        content: Text(
+                          l10n.pluginSettingsSaved,
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                        ),
+                      ),
+                    );
+                  }
+                  await _load();
+                } catch (_) {}
+              },
+              child: Text(
+                l10n.pluginSaveSettings,
+                style: AppTheme.ui(size: AppTokens.textKicker),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBody(AppLocalizations l10n) {
     if (_loading && _plugins.isEmpty) {
       return const Padding(
@@ -652,6 +825,19 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                 ),
             ],
           ),
+          if (plugin.statusText.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: AppTokens.space1),
+              child: Text(
+                plugin.statusText,
+                style: AppTheme.mono(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkSecondary,
+                ),
+              ),
+            ),
+          if (plugin.settingsSchemaJson.trim().isNotEmpty)
+            _buildPluginSettings(plugin, l10n),
           if (plugin.error != null) ...[
             const SizedBox(height: AppTokens.space2),
             Text(

@@ -872,4 +872,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginRunCommand => 'Run';
+
+  @override
+  String get pluginSaveSettings => 'Ayarları kaydet';
+
+  @override
+  String get pluginSettingsSaved => 'Ayarlar kaydedildi';
 }

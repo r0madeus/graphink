@@ -53,6 +53,24 @@ Future<void> pluginUiEvent({
 Future<List<PluginEvent>> pluginDrainEvents({required String vaultId}) =>
     RustLib.instance.api.crateApiPluginApiPluginDrainEvents(vaultId: vaultId);
 
+Future<String> pluginGetData({
+  required String vaultId,
+  required String pluginId,
+}) => RustLib.instance.api.crateApiPluginApiPluginGetData(
+  vaultId: vaultId,
+  pluginId: pluginId,
+);
+
+Future<void> pluginSaveData({
+  required String vaultId,
+  required String pluginId,
+  required String dataJson,
+}) => RustLib.instance.api.crateApiPluginApiPluginSaveData(
+  vaultId: vaultId,
+  pluginId: pluginId,
+  dataJson: dataJson,
+);
+
 class PluginCommandInfo {
   final String pluginId;
   final String id;
@@ -124,6 +142,7 @@ class PluginInfo {
   final List<PluginCommandInfo> commands;
   final List<PluginViewInfo> views;
   final String settingsSchemaJson;
+  final String statusText;
 
   const PluginInfo({
     required this.id,
@@ -141,6 +160,7 @@ class PluginInfo {
     required this.commands,
     required this.views,
     required this.settingsSchemaJson,
+    required this.statusText,
   });
 
   @override
@@ -159,7 +179,8 @@ class PluginInfo {
       logs.hashCode ^
       commands.hashCode ^
       views.hashCode ^
-      settingsSchemaJson.hashCode;
+      settingsSchemaJson.hashCode ^
+      statusText.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -180,7 +201,8 @@ class PluginInfo {
           logs == other.logs &&
           commands == other.commands &&
           views == other.views &&
-          settingsSchemaJson == other.settingsSchemaJson;
+          settingsSchemaJson == other.settingsSchemaJson &&
+          statusText == other.statusText;
 }
 
 class PluginViewInfo {

@@ -875,4 +875,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginRunCommand => 'Çalıştır';
+
+  @override
+  String get pluginSaveSettings => 'Ayarları kaydet';
+
+  @override
+  String get pluginSettingsSaved => 'Ayarlar kaydedildi';
 }

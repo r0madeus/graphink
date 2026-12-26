@@ -1726,6 +1726,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Run'**
   String get pluginRunCommand;
+
+  /// No description provided for @pluginSaveSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayarları kaydet'**
+  String get pluginSaveSettings;
+
+  /// No description provided for @pluginSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayarlar kaydedildi'**
+  String get pluginSettingsSaved;
 }
 
 class _AppLocalizationsDelegate

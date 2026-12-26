@@ -323,5 +323,7 @@
   "pluginNotLoaded": "Yüklenmedi",
   "pluginApproved": "Onaylı",
   "pluginDataFolderHint": "Eklenti verisi .graphink/plugins/{id}/data.json içinde tutulur",
-  "pluginRunCommand": "Çalıştır"
+  "pluginRunCommand": "Çalıştır",
+  "pluginSaveSettings": "Ayarları kaydet",
+  "pluginSettingsSaved": "Ayarlar kaydedildi"
 }

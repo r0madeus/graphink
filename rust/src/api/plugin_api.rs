@@ -19,6 +19,7 @@ pub struct PluginInfo {
     pub commands: Vec<PluginCommandInfo>,
     pub views: Vec<PluginViewInfo>,
     pub settings_schema_json: String,
+    pub status_text: String,
 }
 
 #[derive(Clone, Debug)]
@@ -90,4 +91,16 @@ pub async fn plugin_ui_event(
 
 pub async fn plugin_drain_events(vault_id: String) -> Result<Vec<PluginEvent>> {
     blocking(move || manager::drain_events(&vault_id)).await
+}
+
+pub async fn plugin_get_data(vault_id: String, plugin_id: String) -> Result<String> {
+    blocking(move || manager::plugin_get_data(&vault_id, &plugin_id)).await
+}
+
+pub async fn plugin_save_data(
+    vault_id: String,
+    plugin_id: String,
+    data_json: String,
+) -> Result<()> {
+    blocking(move || manager::plugin_save_data(&vault_id, &plugin_id, &data_json)).await
 }

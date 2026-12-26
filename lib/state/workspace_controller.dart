@@ -639,6 +639,20 @@ class WorkspaceController extends ChangeNotifier {
     await core.pluginUiEvent(vaultId, pluginId, viewId, eventJson);
   }
 
+  Future<String> pluginGetData(String pluginId) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return '{}';
+    final core = await GraphinkCore.ensureInitialized();
+    return core.pluginGetData(vaultId, pluginId);
+  }
+
+  Future<void> pluginSaveData(String pluginId, String dataJson) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return;
+    final core = await GraphinkCore.ensureInitialized();
+    await core.pluginSaveData(vaultId, pluginId, dataJson);
+  }
+
   Future<void> setSelectedNoteProperty(String key, Object? value) async {
     final note = selectedNode?.note;
     if (note == null) return;

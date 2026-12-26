@@ -44,6 +44,7 @@ pub struct PluginLiveState {
     pub settings_schema_json: Mutex<String>,
     pub logs: Mutex<Vec<String>>,
     pub loaded: AtomicBool,
+    pub status_text: Mutex<String>,
 }
 
 pub struct HostContext {
@@ -234,6 +235,13 @@ fn host_notify(host: &HostContext, message: &str) -> String {
     json_ok(Value::Null)
 }
 
+fn host_status_bar(host: &HostContext, text: &str) -> String {
+    if let Ok(mut slot) = host.state.status_text.lock() {
+        *slot = text.chars().take(200).collect();
+    }
+    json_ok(Value::Null)
+}
+
 fn host_data_load(host: &HostContext) -> String {
     let path = host.data_path();
     let raw = std::fs::read_to_string(&path).unwrap_or_else(|_| "null".to_string());
@@ -274,7 +282,11 @@ fn host_vault_read(host: &HostContext, path: &str) -> String {
     if let Err(err) = host.require("vault.read") {
         return json_err(err);
     }
-    match vault::read_text(&host.vault_id, path) {
+    let normalized = match crate::vault::paths::normalize_rel_path(path, false) {
+        Ok(path) => path,
+        Err(err) => return json_err(err.to_string()),
+    };
+    match vault::read_text(&host.vault_id, &normalized) {
         Ok(result) => json_ok(Value::String(result.content)),
         Err(err) => json_err(err.to_string()),
     }
@@ -438,6 +450,9 @@ const JS_WRAPPER: &str = r#"
     },
     log(message) { call('__host_log', String(message)); },
     notify(message) { call('__host_notify', String(message)); },
+    statusBar: {
+      set(text) { call('__host_status_bar', String(text)); },
+    },
     data: {
       load() {
         const raw = call('__host_data_load');
@@ -545,6 +560,13 @@ fn setup_host_functions<'js>(ctx: Ctx<'js>, host: Arc<HostContext>) -> rquickjs:
         "__host_notify",
         Function::new(ctx.clone(), move |message: String| -> String {
             host_notify(&h, &message)
+        })?,
+    )?;
+    let h = host.clone();
+    globals.set(
+        "__host_status_bar",
+        Function::new(ctx.clone(), move |text: String| -> String {
+            host_status_bar(&h, &text)
         })?,
     )?;
     let h = host.clone();

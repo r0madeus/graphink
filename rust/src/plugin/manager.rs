@@ -210,6 +210,12 @@ impl VaultPlugins {
             .lock()
             .map(|guard| guard.clone())
             .unwrap_or_default();
+        let status_text = entry
+            .state
+            .status_text
+            .lock()
+            .map(|guard| guard.clone())
+            .unwrap_or_default();
         PluginInfo {
             id: entry.manifest.id.clone(),
             name: entry.manifest.name.clone(),
@@ -226,6 +232,7 @@ impl VaultPlugins {
             commands,
             views,
             settings_schema_json,
+            status_text,
         }
     }
 
@@ -429,4 +436,31 @@ pub fn drain_events(vault_id: &str) -> Result<Vec<PluginEvent>> {
     let manager = manager_for(vault_id)?;
     let mut events = manager.events.lock().unwrap();
     Ok(events.drain(..).collect())
+}
+
+pub fn plugin_get_data(vault_id: &str, plugin_id: &str) -> Result<String> {
+    let manager = manager_for(vault_id)?;
+    let path = manager.plugins_dir.join(plugin_id).join("data.json");
+    match std::fs::read_to_string(&path) {
+        Ok(raw) => Ok(raw),
+        Err(_) => Ok("{}".to_string()),
+    }
+}
+
+pub fn plugin_save_data(vault_id: &str, plugin_id: &str, data_json: &str) -> Result<()> {
+    let manager = manager_for(vault_id)?;
+    let _value: Value = serde_json::from_str(data_json)
+        .map_err(|err| anyhow!("Plugin data must be valid JSON: {err}"))?;
+    let Some(entry) = manager
+        .plugins
+        .lock()
+        .unwrap()
+        .get(plugin_id)
+        .map(|e| e.dir.clone())
+    else {
+        bail!("Plugin not found: {plugin_id}");
+    };
+    let _ = entry;
+    let path = manager.plugins_dir.join(plugin_id).join("data.json");
+    atomic_write(&path, data_json.as_bytes())
 }

@@ -417,5 +417,7 @@
       }
     }
   },
-  "pluginRunCommand": "Run"
+  "pluginRunCommand": "Run",
+  "pluginSaveSettings": "Ayarları kaydet",
+  "pluginSettingsSaved": "Ayarlar kaydedildi"
 }

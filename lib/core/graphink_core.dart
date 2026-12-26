@@ -368,6 +368,22 @@ class GraphinkCore {
   Future<List<plugin_bridge.PluginEvent>> pluginDrainEvents(String vaultId) {
     return plugin_bridge.pluginDrainEvents(vaultId: vaultId);
   }
+
+  Future<String> pluginGetData(String vaultId, String pluginId) {
+    return plugin_bridge.pluginGetData(vaultId: vaultId, pluginId: pluginId);
+  }
+
+  Future<void> pluginSaveData(
+    String vaultId,
+    String pluginId,
+    String dataJson,
+  ) {
+    return plugin_bridge.pluginSaveData(
+      vaultId: vaultId,
+      pluginId: pluginId,
+      dataJson: dataJson,
+    );
+  }
 }
 
 class _CoreDirs {

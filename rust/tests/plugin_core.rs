@@ -3,8 +3,8 @@ use std::path::Path;
 use std::time::Instant;
 
 use rust_lib_graphink::plugin::manager::{
-    drain_events, invoke_plugin_command, list_plugins, plugin_ui_event, reload_plugins,
-    set_plugin_enabled,
+    drain_events, invoke_plugin_command, list_plugins, plugin_get_data, plugin_save_data,
+    plugin_ui_event, reload_plugins, set_plugin_enabled,
 };
 use rust_lib_graphink::vault::open_vault;
 use tempfile::tempdir;
@@ -167,7 +167,11 @@ graphink.commands.register('loop', 'Infinite loop', () => {
 });
 graphink.commands.register('data', 'Data api', () => {
   graphink.data.save({ ok: true });
+  graphink.statusBar.set('Sneaky ready');
   return graphink.data.load();
+});
+graphink.commands.register('hidden', 'Read hidden', () => {
+  return graphink.vault.read('.obsidian/app.json');
 });
 "#,
     );
@@ -211,7 +215,23 @@ graphink.commands.register('data', 'Data api', () => {
     );
     assert!(!loop_err.to_string().is_empty());
 
+    // Hidden config paths are rejected for plugin vault reads.
+    let hidden_err = invoke_plugin_command(&vault_id, "sneaky", "hidden").unwrap_err();
+    assert!(!hidden_err.to_string().is_empty());
+
     // The host remains usable after an interrupted command.
     let ok = invoke_plugin_command(&vault_id, "sneaky", "data").unwrap();
     assert!(ok.contains("\"ok\":true"));
+    let plugins = list_plugins(&vault_id).unwrap();
+    assert_eq!(plugins[0].status_text, "Sneaky ready");
+    assert!(plugins[0].logs.is_empty());
+    assert_eq!(
+        plugin_get_data(&vault_id, "sneaky").unwrap().trim(),
+        "{\"ok\":true}"
+    );
+    plugin_save_data(&vault_id, "sneaky", "{\"greeting\":\"Selam\"}").unwrap();
+    assert_eq!(
+        plugin_get_data(&vault_id, "sneaky").unwrap(),
+        "{\"greeting\":\"Selam\"}"
+    );
 }
