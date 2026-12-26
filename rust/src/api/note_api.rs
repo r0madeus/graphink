@@ -1,6 +1,7 @@
 use anyhow::Result;
 
 use crate::doc::parser;
+use crate::index::search as search_impl;
 use crate::index::sync;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -88,4 +89,133 @@ pub async fn list_notes(vault_id: String) -> Result<Vec<ParsedNote>> {
 
 pub async fn refresh_note(vault_id: String, path: String) -> Result<Option<ParsedNote>> {
     blocking(move || sync::refresh_note(&vault_id, &path)).await
+}
+
+#[derive(Clone, Debug)]
+pub struct SearchSpan {
+    pub start_u16: i64,
+    pub end_u16: i64,
+}
+
+#[derive(Clone, Debug)]
+pub struct SearchHit {
+    pub path: String,
+    pub title: String,
+    pub line: i32,
+    pub line_text: String,
+    pub spans: Vec<SearchSpan>,
+    pub score: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct SearchResults {
+    pub total: i32,
+    pub hits: Vec<SearchHit>,
+    pub took_ms: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct QuickSwitchEntry {
+    pub path: String,
+    pub title: String,
+    pub score: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct BacklinkEntry {
+    pub source_path: String,
+    pub source_title: String,
+    pub relation_type: Option<String>,
+    pub alias: Option<String>,
+    pub heading: Option<String>,
+    pub note: Option<String>,
+    pub origin: RelationOrigin,
+    pub line: i32,
+    pub context: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct OutgoingLinkEntry {
+    pub target: String,
+    pub resolved_path: Option<String>,
+    pub relation_type: Option<String>,
+    pub alias: Option<String>,
+    pub heading: Option<String>,
+    pub note: Option<String>,
+    pub origin: RelationOrigin,
+    pub line: i32,
+    pub context: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct UnlinkedMentionEntry {
+    pub path: String,
+    pub title: String,
+    pub line: i32,
+    pub line_text: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct TagCount {
+    pub tag: String,
+    pub count: i32,
+}
+
+#[derive(Clone, Debug)]
+pub struct OutlineEntry {
+    pub level: i32,
+    pub text: String,
+    pub start_u16: i64,
+}
+
+#[derive(Clone, Debug)]
+pub struct PropertySummary {
+    pub key: String,
+    pub count: i32,
+    pub types: Vec<String>,
+}
+
+pub async fn search_notes(
+    vault_id: String,
+    query: String,
+    limit: i32,
+    offset: i32,
+) -> Result<SearchResults> {
+    blocking(move || search_impl::search_notes(&vault_id, &query, limit, offset)).await
+}
+
+pub async fn quick_switch(
+    vault_id: String,
+    query: String,
+    recent_paths: Vec<String>,
+    limit: i32,
+) -> Result<Vec<QuickSwitchEntry>> {
+    blocking(move || search_impl::quick_switch(&vault_id, &query, recent_paths, limit)).await
+}
+
+pub async fn backlinks(vault_id: String, path: String) -> Result<Vec<BacklinkEntry>> {
+    blocking(move || search_impl::backlinks(&vault_id, &path)).await
+}
+
+pub async fn outgoing_links(vault_id: String, path: String) -> Result<Vec<OutgoingLinkEntry>> {
+    blocking(move || search_impl::outgoing_links(&vault_id, &path)).await
+}
+
+pub async fn unlinked_mentions(
+    vault_id: String,
+    path: String,
+) -> Result<Vec<UnlinkedMentionEntry>> {
+    blocking(move || search_impl::unlinked_mentions(&vault_id, &path)).await
+}
+
+pub async fn tags_with_counts(vault_id: String) -> Result<Vec<TagCount>> {
+    blocking(move || search_impl::tags_with_counts(&vault_id)).await
+}
+
+pub async fn note_outline(vault_id: String, path: String) -> Result<Vec<OutlineEntry>> {
+    blocking(move || search_impl::note_outline(&vault_id, &path)).await
+}
+
+pub async fn all_properties(vault_id: String) -> Result<Vec<PropertySummary>> {
+    blocking(move || search_impl::all_properties(&vault_id)).await
 }

@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `blocking`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Parses a Markdown note synchronously without touching a vault.
 /// Used by Dart's thin `MarkdownNoteParser` facade and tests.
@@ -38,6 +38,117 @@ Future<ParsedNote?> refreshNote({
   vaultId: vaultId,
   path: path,
 );
+
+Future<SearchResults> searchNotes({
+  required String vaultId,
+  required String query,
+  required int limit,
+  required int offset,
+}) => RustLib.instance.api.crateApiNoteApiSearchNotes(
+  vaultId: vaultId,
+  query: query,
+  limit: limit,
+  offset: offset,
+);
+
+Future<List<QuickSwitchEntry>> quickSwitch({
+  required String vaultId,
+  required String query,
+  required List<String> recentPaths,
+  required int limit,
+}) => RustLib.instance.api.crateApiNoteApiQuickSwitch(
+  vaultId: vaultId,
+  query: query,
+  recentPaths: recentPaths,
+  limit: limit,
+);
+
+Future<List<BacklinkEntry>> backlinks({
+  required String vaultId,
+  required String path,
+}) =>
+    RustLib.instance.api.crateApiNoteApiBacklinks(vaultId: vaultId, path: path);
+
+Future<List<OutgoingLinkEntry>> outgoingLinks({
+  required String vaultId,
+  required String path,
+}) => RustLib.instance.api.crateApiNoteApiOutgoingLinks(
+  vaultId: vaultId,
+  path: path,
+);
+
+Future<List<UnlinkedMentionEntry>> unlinkedMentions({
+  required String vaultId,
+  required String path,
+}) => RustLib.instance.api.crateApiNoteApiUnlinkedMentions(
+  vaultId: vaultId,
+  path: path,
+);
+
+Future<List<TagCount>> tagsWithCounts({required String vaultId}) =>
+    RustLib.instance.api.crateApiNoteApiTagsWithCounts(vaultId: vaultId);
+
+Future<List<OutlineEntry>> noteOutline({
+  required String vaultId,
+  required String path,
+}) => RustLib.instance.api.crateApiNoteApiNoteOutline(
+  vaultId: vaultId,
+  path: path,
+);
+
+Future<List<PropertySummary>> allProperties({required String vaultId}) =>
+    RustLib.instance.api.crateApiNoteApiAllProperties(vaultId: vaultId);
+
+class BacklinkEntry {
+  final String sourcePath;
+  final String sourceTitle;
+  final String? relationType;
+  final String? alias;
+  final String? heading;
+  final String? note;
+  final RelationOrigin origin;
+  final int line;
+  final String context;
+
+  const BacklinkEntry({
+    required this.sourcePath,
+    required this.sourceTitle,
+    this.relationType,
+    this.alias,
+    this.heading,
+    this.note,
+    required this.origin,
+    required this.line,
+    required this.context,
+  });
+
+  @override
+  int get hashCode =>
+      sourcePath.hashCode ^
+      sourceTitle.hashCode ^
+      relationType.hashCode ^
+      alias.hashCode ^
+      heading.hashCode ^
+      note.hashCode ^
+      origin.hashCode ^
+      line.hashCode ^
+      context.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BacklinkEntry &&
+          runtimeType == other.runtimeType &&
+          sourcePath == other.sourcePath &&
+          sourceTitle == other.sourceTitle &&
+          relationType == other.relationType &&
+          alias == other.alias &&
+          heading == other.heading &&
+          note == other.note &&
+          origin == other.origin &&
+          line == other.line &&
+          context == other.context;
+}
 
 class HeadingInfo {
   final int level;
@@ -89,6 +200,81 @@ class IndexSyncSummary {
           removed == other.removed &&
           total == other.total &&
           tookMs == other.tookMs;
+}
+
+class OutgoingLinkEntry {
+  final String target;
+  final String? resolvedPath;
+  final String? relationType;
+  final String? alias;
+  final String? heading;
+  final String? note;
+  final RelationOrigin origin;
+  final int line;
+  final String context;
+
+  const OutgoingLinkEntry({
+    required this.target,
+    this.resolvedPath,
+    this.relationType,
+    this.alias,
+    this.heading,
+    this.note,
+    required this.origin,
+    required this.line,
+    required this.context,
+  });
+
+  @override
+  int get hashCode =>
+      target.hashCode ^
+      resolvedPath.hashCode ^
+      relationType.hashCode ^
+      alias.hashCode ^
+      heading.hashCode ^
+      note.hashCode ^
+      origin.hashCode ^
+      line.hashCode ^
+      context.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OutgoingLinkEntry &&
+          runtimeType == other.runtimeType &&
+          target == other.target &&
+          resolvedPath == other.resolvedPath &&
+          relationType == other.relationType &&
+          alias == other.alias &&
+          heading == other.heading &&
+          note == other.note &&
+          origin == other.origin &&
+          line == other.line &&
+          context == other.context;
+}
+
+class OutlineEntry {
+  final int level;
+  final String text;
+  final PlatformInt64 startU16;
+
+  const OutlineEntry({
+    required this.level,
+    required this.text,
+    required this.startU16,
+  });
+
+  @override
+  int get hashCode => level.hashCode ^ text.hashCode ^ startU16.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OutlineEntry &&
+          runtimeType == other.runtimeType &&
+          level == other.level &&
+          text == other.text &&
+          startU16 == other.startU16;
 }
 
 class ParsedNote {
@@ -209,4 +395,179 @@ class ParsedRelation {
           endU16 == other.endU16;
 }
 
+class PropertySummary {
+  final String key;
+  final int count;
+  final List<String> types;
+
+  const PropertySummary({
+    required this.key,
+    required this.count,
+    required this.types,
+  });
+
+  @override
+  int get hashCode => key.hashCode ^ count.hashCode ^ types.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PropertySummary &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          count == other.count &&
+          types == other.types;
+}
+
+class QuickSwitchEntry {
+  final String path;
+  final String title;
+  final double score;
+
+  const QuickSwitchEntry({
+    required this.path,
+    required this.title,
+    required this.score,
+  });
+
+  @override
+  int get hashCode => path.hashCode ^ title.hashCode ^ score.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is QuickSwitchEntry &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          title == other.title &&
+          score == other.score;
+}
+
 enum RelationOrigin { frontmatter, inlineTyped, wikilink }
+
+class SearchHit {
+  final String path;
+  final String title;
+  final int line;
+  final String lineText;
+  final List<SearchSpan> spans;
+  final double score;
+
+  const SearchHit({
+    required this.path,
+    required this.title,
+    required this.line,
+    required this.lineText,
+    required this.spans,
+    required this.score,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^
+      title.hashCode ^
+      line.hashCode ^
+      lineText.hashCode ^
+      spans.hashCode ^
+      score.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SearchHit &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          title == other.title &&
+          line == other.line &&
+          lineText == other.lineText &&
+          spans == other.spans &&
+          score == other.score;
+}
+
+class SearchResults {
+  final int total;
+  final List<SearchHit> hits;
+  final double tookMs;
+
+  const SearchResults({
+    required this.total,
+    required this.hits,
+    required this.tookMs,
+  });
+
+  @override
+  int get hashCode => total.hashCode ^ hits.hashCode ^ tookMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SearchResults &&
+          runtimeType == other.runtimeType &&
+          total == other.total &&
+          hits == other.hits &&
+          tookMs == other.tookMs;
+}
+
+class SearchSpan {
+  final PlatformInt64 startU16;
+  final PlatformInt64 endU16;
+
+  const SearchSpan({required this.startU16, required this.endU16});
+
+  @override
+  int get hashCode => startU16.hashCode ^ endU16.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SearchSpan &&
+          runtimeType == other.runtimeType &&
+          startU16 == other.startU16 &&
+          endU16 == other.endU16;
+}
+
+class TagCount {
+  final String tag;
+  final int count;
+
+  const TagCount({required this.tag, required this.count});
+
+  @override
+  int get hashCode => tag.hashCode ^ count.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TagCount &&
+          runtimeType == other.runtimeType &&
+          tag == other.tag &&
+          count == other.count;
+}
+
+class UnlinkedMentionEntry {
+  final String path;
+  final String title;
+  final int line;
+  final String lineText;
+
+  const UnlinkedMentionEntry({
+    required this.path,
+    required this.title,
+    required this.line,
+    required this.lineText,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^ title.hashCode ^ line.hashCode ^ lineText.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnlinkedMentionEntry &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          title == other.title &&
+          line == other.line &&
+          lineText == other.lineText;
+}

@@ -247,6 +247,70 @@ class GraphinkCore {
   Future<note_bridge.ParsedNote?> refreshNote(String vaultId, String path) {
     return note_bridge.refreshNote(vaultId: vaultId, path: path);
   }
+
+  Future<note_bridge.SearchResults> searchNotes(
+    String vaultId,
+    String query, {
+    int limit = 50,
+    int offset = 0,
+  }) {
+    return note_bridge.searchNotes(
+      vaultId: vaultId,
+      query: query,
+      limit: limit,
+      offset: offset,
+    );
+  }
+
+  Future<List<note_bridge.QuickSwitchEntry>> quickSwitch(
+    String vaultId,
+    String query, {
+    List<String> recentPaths = const <String>[],
+    int limit = 20,
+  }) {
+    return note_bridge.quickSwitch(
+      vaultId: vaultId,
+      query: query,
+      recentPaths: recentPaths,
+      limit: limit,
+    );
+  }
+
+  Future<List<note_bridge.BacklinkEntry>> backlinks(
+    String vaultId,
+    String path,
+  ) {
+    return note_bridge.backlinks(vaultId: vaultId, path: path);
+  }
+
+  Future<List<note_bridge.OutgoingLinkEntry>> outgoingLinks(
+    String vaultId,
+    String path,
+  ) {
+    return note_bridge.outgoingLinks(vaultId: vaultId, path: path);
+  }
+
+  Future<List<note_bridge.UnlinkedMentionEntry>> unlinkedMentions(
+    String vaultId,
+    String path,
+  ) {
+    return note_bridge.unlinkedMentions(vaultId: vaultId, path: path);
+  }
+
+  Future<List<note_bridge.TagCount>> tagsWithCounts(String vaultId) {
+    return note_bridge.tagsWithCounts(vaultId: vaultId);
+  }
+
+  Future<List<note_bridge.OutlineEntry>> noteOutline(
+    String vaultId,
+    String path,
+  ) {
+    return note_bridge.noteOutline(vaultId: vaultId, path: path);
+  }
+
+  Future<List<note_bridge.PropertySummary>> allProperties(String vaultId) {
+    return note_bridge.allProperties(vaultId: vaultId);
+  }
 }
 
 class _CoreDirs {

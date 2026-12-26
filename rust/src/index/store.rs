@@ -322,6 +322,22 @@ impl IndexStore {
         Ok(())
     }
 
+    /// Loads only the fields needed by full-text search evaluation, skipping
+    /// relation/heading joins used by the graph and outline APIs.
+    pub fn load_note_for_search(&self, path: &str) -> Result<Option<ParsedNote>> {
+        let row = self
+            .conn
+            .query_row(
+                "SELECT path, note_id, title, aliases_json, tags_json, body, raw_content,
+                        frontmatter_json, summary, modified_at_ms, word_count, char_count
+                 FROM notes WHERE path = ?1",
+                params![path],
+                note_from_row,
+            )
+            .optional()?;
+        Ok(row)
+    }
+
     pub fn load_note(&self, path: &str) -> Result<Option<ParsedNote>> {
         let row = self
             .conn

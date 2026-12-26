@@ -1,0 +1,214 @@
+use std::fs;
+use std::path::Path;
+
+use rust_lib_graphink::api::note_api::RelationOrigin;
+use rust_lib_graphink::doc::parser::{parse_content, utf16_to_byte};
+use rust_lib_graphink::index::search::{
+    all_properties, backlinks, note_outline, outgoing_links, quick_switch, search_notes,
+    tags_with_counts, unlinked_mentions,
+};
+use rust_lib_graphink::index::sync::sync_vault_notes;
+use rust_lib_graphink::vault::open_vault;
+use tempfile::tempdir;
+
+fn write_file(root: &Path, rel: &str, content: &str) {
+    let path = root.join(rel);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).unwrap();
+    }
+    fs::write(path, content).unwrap();
+}
+
+fn build_vault() -> (tempfile::TempDir, String) {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    write_file(
+        root,
+        "Hukuk/Anayasa.md",
+        "---\ntitle: Anayasa Hukuku\naliases: [Anayasa, Temel Kanun]\ntags: [hukuk/anayasa]\nsummary: Anayasa özeti\ndate: 2026-12-26\n---\n# Anayasa\n\nİstisna hâli ve kuvvetler ayrılığı ilkesi.\n\nDayanak: [[Kanun]] ve [[Yok]].\n\n## Madde 1\n\nBu bölümde istisna kelimesi geçer.\n",
+    );
+    write_file(
+        root,
+        "Hukuk/Kanun.md",
+        "---\ntitle: Kanun\ntags: [hukuk]\n---\n# Kanun\n\n[[Anayasa Hukuku]] ve yargı düzeni.\n^blok-1\n",
+    );
+    write_file(
+        root,
+        "Notlar/Diğer.md",
+        "# Diğer\n\nBurada Anayasa hukuku anılıyor ama bağlantı yok.\n",
+    );
+    write_file(root, "notlar.txt", "yok sayılır");
+    let info = open_vault(root.to_str().unwrap()).unwrap();
+    sync_vault_notes(&info.vault_id).unwrap();
+    (dir, info.vault_id)
+}
+
+fn snippet_for(raw: &str, start_u16: i64, end_u16: i64) -> &str {
+    let start = utf16_to_byte(raw, start_u16);
+    let end = utf16_to_byte(raw, end_u16);
+    &raw[start..end]
+}
+
+#[test]
+fn parser_ranges_are_utf16_accurate_with_turkish_and_emoji() {
+    let content = "---\ntitle: Test\n---\n# Başlık 🎯\n\nMerhaba dünya, [[Hedef|takma]] ve ikinci [[İkinci]].\n";
+    let note = parse_content("Notlar/Test.md", content).unwrap();
+    assert_eq!(note.headings.len(), 1);
+    assert_eq!(note.headings[0].text, "Başlık 🎯");
+    let emoji = content.find("🎯").unwrap();
+    let emoji_u16 = content[..emoji].encode_utf16().count() as i64;
+    assert!(note.headings[0].start_u16 < emoji_u16);
+    let link = note.relations.iter().find(|r| r.target == "Hedef").unwrap();
+    assert_eq!(
+        snippet_for(content, link.start_u16, link.end_u16),
+        "[[Hedef|takma]]"
+    );
+    assert_eq!(link.origin, RelationOrigin::Wikilink);
+    assert_eq!(link.alias.as_deref(), Some("takma"));
+    let second = note
+        .relations
+        .iter()
+        .find(|r| r.target == "İkinci")
+        .unwrap();
+    assert_eq!(
+        snippet_for(content, second.start_u16, second.end_u16),
+        "[[İkinci]]"
+    );
+}
+
+#[test]
+fn search_supports_terms_filters_boolean_scopes_and_regex() {
+    let (_dir, vault_id) = build_vault();
+
+    // Turkish case/diacritic folding: İSTİSNA/istisna.
+    let result = search_notes(&vault_id, "istisna", 50, 0).unwrap();
+    assert_eq!(result.total, 2);
+    assert!(result.hits.iter().all(|h| h.path == "Hukuk/Anayasa.md"));
+    assert!(result.hits.iter().all(|h| !h.spans.is_empty()));
+
+    // tag filter matches hierarchical tags (#hukuk -> hukuk/anayasa).
+    let result = search_notes(&vault_id, "tag:hukuk istisna", 50, 0).unwrap();
+    assert_eq!(result.total, 2);
+    let result = search_notes(&vault_id, "tag:hukuk/yok", 50, 0).unwrap();
+    assert_eq!(result.total, 0);
+
+    // path and file filters.
+    let result = search_notes(&vault_id, "path:Hukuk file:Kanun", 50, 0).unwrap();
+    assert_eq!(result.total, 1);
+    assert_eq!(result.hits[0].path, "Hukuk/Kanun.md");
+
+    // Quoted phrase and Turkish folding.
+    let result = search_notes(&vault_id, "\"kuvvetler ayriligi\"", 50, 0).unwrap();
+    assert_eq!(result.total, 1);
+    assert_eq!(result.hits[0].path, "Hukuk/Anayasa.md");
+
+    // Scope operators: line / section.
+    let result = search_notes(&vault_id, "line:(istisna kuvvetler)", 50, 0).unwrap();
+    assert_eq!(result.total, 1);
+    let result = search_notes(&vault_id, "line:(istisna yargi)", 50, 0).unwrap();
+    assert_eq!(
+        result.total, 0,
+        "line scope must require both terms on one line"
+    );
+    let result = search_notes(&vault_id, "section:(istisna kuvvetler)", 50, 0).unwrap();
+    assert_eq!(result.total, 1);
+    let result = search_notes(&vault_id, "block:(kuvvetler ayriligi)", 50, 0).unwrap();
+    assert_eq!(result.total, 1);
+
+    // Boolean OR / negation / parentheses.
+    let result = search_notes(&vault_id, "istisna OR yargi", 50, 0).unwrap();
+    assert!(result.total >= 2);
+    let result = search_notes(&vault_id, "tag:hukuk -kuvvetler", 50, 0).unwrap();
+    assert!(result.hits.iter().all(|h| h.path != "Hukuk/Anayasa.md"));
+    let result = search_notes(&vault_id, "(yargi OR istisna) path:Hukuk/Anayasa", 50, 0).unwrap();
+    assert_eq!(result.total, 2);
+
+    // Regex query and invalid regex error.
+    let result = search_notes(&vault_id, "/kuvvetler.*ayr/", 50, 0).unwrap();
+    assert_eq!(result.total, 1);
+    assert!(search_notes(&vault_id, "/[/", 50, 0).is_err());
+
+    // Pagination.
+    let page1 = search_notes(&vault_id, "istisna", 1, 0).unwrap();
+    let page2 = search_notes(&vault_id, "istisna", 1, 1).unwrap();
+    assert_eq!(page1.total, 2);
+    assert_eq!(page1.hits.len(), 1);
+    assert_eq!(page2.hits.len(), 1);
+    assert_ne!(page1.hits[0].line, page2.hits[0].line);
+
+    // Empty query.
+    let empty = search_notes(&vault_id, "   ", 50, 0).unwrap();
+    assert_eq!(empty.total, 0);
+}
+
+#[test]
+fn quick_switch_fuzzy_matches_titles_aliases_and_recency() {
+    let (_dir, vault_id) = build_vault();
+
+    let results = quick_switch(&vault_id, "anh", Vec::new(), 10).unwrap();
+    assert!(!results.is_empty());
+    assert!(results.iter().any(|r| r.path == "Hukuk/Anayasa.md"));
+
+    let results = quick_switch(&vault_id, "temel", Vec::new(), 10).unwrap();
+    assert_eq!(results[0].path, "Hukuk/Anayasa.md"); // alias match
+
+    let results = quick_switch(&vault_id, "", vec!["Hukuk/Kanun.md".to_string()], 10).unwrap();
+    assert_eq!(results[0].path, "Hukuk/Kanun.md");
+    assert_eq!(results.len(), 3);
+}
+
+#[test]
+fn backlinks_outgoing_unlinked_mentions_tags_outline_properties() {
+    let (dir, vault_id) = build_vault();
+
+    let out = outgoing_links(&vault_id, "Hukuk/Anayasa.md").unwrap();
+    assert_eq!(out.len(), 2);
+    let kanun_link = out.iter().find(|l| l.target == "Kanun").unwrap();
+    assert_eq!(kanun_link.resolved_path.as_deref(), Some("Hukuk/Kanun.md"));
+    let ghost = out.iter().find(|l| l.target == "Yok").unwrap();
+    assert!(ghost.resolved_path.is_none());
+
+    // Add a title-based link source and verify backlinks across path/title/alias forms.
+    write_file(
+        dir.path(),
+        "Notlar/Geri.md",
+        "# Geri\n\nBak [[Anayasa]] ve [[Hukuk/Anayasa|metin]].\n",
+    );
+    let info = open_vault(dir.path().to_str().unwrap()).unwrap();
+    sync_vault_notes(&info.vault_id).unwrap();
+    let back = backlinks(&vault_id, "Hukuk/Anayasa.md").unwrap();
+    let sources: Vec<&str> = back.iter().map(|b| b.source_path.as_str()).collect();
+    assert!(sources.contains(&"Hukuk/Kanun.md"));
+    assert!(sources.contains(&"Notlar/Geri.md"));
+    assert!(back.iter().all(|b| !b.context.is_empty() && b.line >= 1));
+    let geri_links: Vec<_> = back
+        .iter()
+        .filter(|b| b.source_path == "Notlar/Geri.md")
+        .collect();
+    assert_eq!(geri_links.len(), 2);
+
+    // Unlinked mention: Diğer.md mentions the title but has no link; Geri/Kanun are linked.
+    let mentions = unlinked_mentions(&vault_id, "Hukuk/Anayasa.md").unwrap();
+    let mention_paths: Vec<&str> = mentions.iter().map(|m| m.path.as_str()).collect();
+    assert!(mention_paths.contains(&"Notlar/Diğer.md"));
+    assert!(!mention_paths.contains(&"Hukuk/Kanun.md"));
+    assert!(!mention_paths.contains(&"Notlar/Geri.md"));
+
+    let tags = tags_with_counts(&vault_id).unwrap();
+    assert!(tags
+        .iter()
+        .any(|t| t.tag == "hukuk/anayasa" && t.count == 1));
+    assert!(tags.iter().any(|t| t.tag == "hukuk" && t.count == 1));
+
+    let outline = note_outline(&vault_id, "Hukuk/Anayasa.md").unwrap();
+    let texts: Vec<&str> = outline.iter().map(|o| o.text.as_str()).collect();
+    assert_eq!(texts, vec!["Anayasa", "Madde 1"]);
+    assert_eq!(outline[0].level, 1);
+    assert_eq!(outline[1].level, 2);
+
+    let props = all_properties(&vault_id).unwrap();
+    let title_prop = props.iter().find(|p| p.key == "title").unwrap();
+    assert_eq!(title_prop.count, 2);
+    let date_prop = props.iter().find(|p| p.key == "date").unwrap();
+    assert_eq!(date_prop.types, vec!["date".to_string()]);
+}

@@ -33,6 +33,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  BacklinkEntry dco_decode_backlink_entry(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -72,6 +75,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<BacklinkEntry> dco_decode_list_backlink_entry(dynamic raw);
+
+  @protected
   List<FileEntry> dco_decode_list_file_entry(dynamic raw);
 
   @protected
@@ -79,6 +85,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MarkdownFileData> dco_decode_list_markdown_file_data(dynamic raw);
+
+  @protected
+  List<OutgoingLinkEntry> dco_decode_list_outgoing_link_entry(dynamic raw);
+
+  @protected
+  List<OutlineEntry> dco_decode_list_outline_entry(dynamic raw);
 
   @protected
   List<ParsedNote> dco_decode_list_parsed_note(dynamic raw);
@@ -90,7 +102,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<PropertySummary> dco_decode_list_property_summary(dynamic raw);
+
+  @protected
+  List<QuickSwitchEntry> dco_decode_list_quick_switch_entry(dynamic raw);
+
+  @protected
   List<RecoveryEntry> dco_decode_list_recovery_entry(dynamic raw);
+
+  @protected
+  List<SearchHit> dco_decode_list_search_hit(dynamic raw);
+
+  @protected
+  List<SearchSpan> dco_decode_list_search_span(dynamic raw);
+
+  @protected
+  List<TagCount> dco_decode_list_tag_count(dynamic raw);
+
+  @protected
+  List<UnlinkedMentionEntry> dco_decode_list_unlinked_mention_entry(
+    dynamic raw,
+  );
 
   @protected
   MarkdownFileData dco_decode_markdown_file_data(dynamic raw);
@@ -102,10 +134,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParsedNote? dco_decode_opt_box_autoadd_parsed_note(dynamic raw);
 
   @protected
+  OutgoingLinkEntry dco_decode_outgoing_link_entry(dynamic raw);
+
+  @protected
+  OutlineEntry dco_decode_outline_entry(dynamic raw);
+
+  @protected
   ParsedNote dco_decode_parsed_note(dynamic raw);
 
   @protected
   ParsedRelation dco_decode_parsed_relation(dynamic raw);
+
+  @protected
+  PropertySummary dco_decode_property_summary(dynamic raw);
+
+  @protected
+  QuickSwitchEntry dco_decode_quick_switch_entry(dynamic raw);
 
   @protected
   ReadTextResult dco_decode_read_text_result(dynamic raw);
@@ -120,6 +164,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RenameResult dco_decode_rename_result(dynamic raw);
 
   @protected
+  SearchHit dco_decode_search_hit(dynamic raw);
+
+  @protected
+  SearchResults dco_decode_search_results(dynamic raw);
+
+  @protected
+  SearchSpan dco_decode_search_span(dynamic raw);
+
+  @protected
+  TagCount dco_decode_tag_count(dynamic raw);
+
+  @protected
   TrashResult dco_decode_trash_result(dynamic raw);
 
   @protected
@@ -127,6 +183,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void dco_decode_unit(dynamic raw);
+
+  @protected
+  UnlinkedMentionEntry dco_decode_unlinked_mention_entry(dynamic raw);
 
   @protected
   VaultEvent dco_decode_vault_event(dynamic raw);
@@ -153,6 +212,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  BacklinkEntry sse_decode_backlink_entry(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
@@ -194,6 +256,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<BacklinkEntry> sse_decode_list_backlink_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<FileEntry> sse_decode_list_file_entry(SseDeserializer deserializer);
 
   @protected
@@ -201,6 +268,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MarkdownFileData> sse_decode_list_markdown_file_data(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<OutgoingLinkEntry> sse_decode_list_outgoing_link_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<OutlineEntry> sse_decode_list_outline_entry(
     SseDeserializer deserializer,
   );
 
@@ -216,7 +293,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<PropertySummary> sse_decode_list_property_summary(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<QuickSwitchEntry> sse_decode_list_quick_switch_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<RecoveryEntry> sse_decode_list_recovery_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SearchHit> sse_decode_list_search_hit(SseDeserializer deserializer);
+
+  @protected
+  List<SearchSpan> sse_decode_list_search_span(SseDeserializer deserializer);
+
+  @protected
+  List<TagCount> sse_decode_list_tag_count(SseDeserializer deserializer);
+
+  @protected
+  List<UnlinkedMentionEntry> sse_decode_list_unlinked_mention_entry(
     SseDeserializer deserializer,
   );
 
@@ -232,10 +333,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  OutgoingLinkEntry sse_decode_outgoing_link_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  OutlineEntry sse_decode_outline_entry(SseDeserializer deserializer);
+
+  @protected
   ParsedNote sse_decode_parsed_note(SseDeserializer deserializer);
 
   @protected
   ParsedRelation sse_decode_parsed_relation(SseDeserializer deserializer);
+
+  @protected
+  PropertySummary sse_decode_property_summary(SseDeserializer deserializer);
+
+  @protected
+  QuickSwitchEntry sse_decode_quick_switch_entry(SseDeserializer deserializer);
 
   @protected
   ReadTextResult sse_decode_read_text_result(SseDeserializer deserializer);
@@ -250,6 +365,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RenameResult sse_decode_rename_result(SseDeserializer deserializer);
 
   @protected
+  SearchHit sse_decode_search_hit(SseDeserializer deserializer);
+
+  @protected
+  SearchResults sse_decode_search_results(SseDeserializer deserializer);
+
+  @protected
+  SearchSpan sse_decode_search_span(SseDeserializer deserializer);
+
+  @protected
+  TagCount sse_decode_tag_count(SseDeserializer deserializer);
+
+  @protected
   TrashResult sse_decode_trash_result(SseDeserializer deserializer);
 
   @protected
@@ -257,6 +384,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  UnlinkedMentionEntry sse_decode_unlinked_mention_entry(
+    SseDeserializer deserializer,
+  );
 
   @protected
   VaultEvent sse_decode_vault_event(SseDeserializer deserializer);
@@ -287,6 +419,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_backlink_entry(BacklinkEntry self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
@@ -337,6 +472,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_backlink_entry(
+    List<BacklinkEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_file_entry(
     List<FileEntry> self,
     SseSerializer serializer,
@@ -351,6 +492,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_markdown_file_data(
     List<MarkdownFileData> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_outgoing_link_entry(
+    List<OutgoingLinkEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_outline_entry(
+    List<OutlineEntry> self,
     SseSerializer serializer,
   );
 
@@ -373,8 +526,41 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_property_summary(
+    List<PropertySummary> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_quick_switch_entry(
+    List<QuickSwitchEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_recovery_entry(
     List<RecoveryEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_search_hit(
+    List<SearchHit> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_search_span(
+    List<SearchSpan> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_tag_count(List<TagCount> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_unlinked_mention_entry(
+    List<UnlinkedMentionEntry> self,
     SseSerializer serializer,
   );
 
@@ -394,11 +580,32 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_outgoing_link_entry(
+    OutgoingLinkEntry self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_outline_entry(OutlineEntry self, SseSerializer serializer);
+
+  @protected
   void sse_encode_parsed_note(ParsedNote self, SseSerializer serializer);
 
   @protected
   void sse_encode_parsed_relation(
     ParsedRelation self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_property_summary(
+    PropertySummary self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_quick_switch_entry(
+    QuickSwitchEntry self,
     SseSerializer serializer,
   );
 
@@ -421,6 +628,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_rename_result(RenameResult self, SseSerializer serializer);
 
   @protected
+  void sse_encode_search_hit(SearchHit self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_search_results(SearchResults self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_search_span(SearchSpan self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tag_count(TagCount self, SseSerializer serializer);
+
+  @protected
   void sse_encode_trash_result(TrashResult self, SseSerializer serializer);
 
   @protected
@@ -428,6 +647,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_unlinked_mention_entry(
+    UnlinkedMentionEntry self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_vault_event(VaultEvent self, SseSerializer serializer);

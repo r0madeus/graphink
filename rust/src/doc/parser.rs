@@ -962,3 +962,26 @@ pub fn normalize_tag_public(raw: &str) -> String {
 pub fn nfc(input: &str) -> String {
     input.nfc().collect()
 }
+
+/// Converts a UTF-16 code-unit offset (Dart string indexing) into a byte
+/// offset in `text`, clamping to valid character boundaries.
+pub fn utf16_to_byte(text: &str, u16_offset: i64) -> usize {
+    if u16_offset <= 0 {
+        return 0;
+    }
+    let target = u16_offset as usize;
+    let mut units = 0usize;
+    for (byte_idx, ch) in text.char_indices() {
+        if units >= target {
+            return byte_idx;
+        }
+        units += ch.len_utf16();
+    }
+    text.len()
+}
+
+/// Byte offset where the Markdown body starts (after frontmatter).
+pub fn body_offset(raw: &str) -> usize {
+    let cleaned = strip_bom(raw);
+    split_frontmatter(cleaned).body_start
+}

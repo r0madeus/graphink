@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
+use rust_lib_graphink::index::search::{quick_switch, search_notes};
+use rust_lib_graphink::index::sync::sync_vault_notes;
 use rust_lib_graphink::vault::{open_vault, read_markdown_files};
 
 fn main() {
@@ -29,13 +31,31 @@ fn main() {
     };
     let read_elapsed = read_started.elapsed();
     let total_bytes: usize = files.iter().map(|f| f.content.len()).sum();
+    let index_started = Instant::now();
+    let notes = sync_vault_notes(&info.vault_id).expect("sync index");
+    let index_elapsed = index_started.elapsed();
+    let cold_search_started = Instant::now();
+    let results = search_notes(&info.vault_id, "performans", 20, 0).expect("search");
+    let search_elapsed = cold_search_started.elapsed();
+    let quick_started = Instant::now();
+    let quick = quick_switch(&info.vault_id, "konu 00042", Vec::new(), 10).expect("quick switch");
+    let quick_elapsed = quick_started.elapsed();
+    let second_started = Instant::now();
+    let _summary = rust_lib_graphink::index::sync::sync_vault(&info.vault_id).expect("resync");
+    let resync_elapsed = second_started.elapsed();
     println!(
-        "vault={} notes={} bytes={} open_ms={:.1} read_all_ms={:.1} total_ms={:.1}",
+        "vault={} notes={} indexed_notes={} bytes={} open_ms={:.1} read_all_ms={:.1} index_sync_ms={:.1} resync_noop_ms={:.1} search_total={} search_ms={:.1} quick_top={} quick_ms={:.1}",
         info.root,
         files.len(),
+        notes.len(),
         total_bytes,
         open_elapsed.as_secs_f64() * 1000.0,
         read_elapsed.as_secs_f64() * 1000.0,
-        started.elapsed().as_secs_f64() * 1000.0,
+        index_elapsed.as_secs_f64() * 1000.0,
+        resync_elapsed.as_secs_f64() * 1000.0,
+        results.total,
+        search_elapsed.as_secs_f64() * 1000.0,
+        quick.first().map(|q| q.path.as_str()).unwrap_or("-"),
+        quick_elapsed.as_secs_f64() * 1000.0,
     );
 }
