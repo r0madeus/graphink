@@ -1128,6 +1128,94 @@ class _BacklinksPanel extends StatefulWidget {
 
 class _BacklinksPanelState extends State<_BacklinksPanel> {
   String _filter = '';
+  String? _loadedNodeId;
+  DateTime? _loadedScannedAt;
+  List<GraphNode> _unlinked = const <GraphNode>[];
+  int _requestSeq = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshUnlinked();
+  }
+
+  @override
+  void didUpdateWidget(covariant _BacklinksPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_loadedNodeId != widget.node.id ||
+        _loadedScannedAt != widget.controller.snapshot.scannedAt) {
+      _refreshUnlinked();
+    }
+  }
+
+  void _refreshUnlinked() {
+    final controller = widget.controller;
+    final node = widget.node;
+    _loadedNodeId = node.id;
+    _loadedScannedAt = controller.snapshot.scannedAt;
+    final seq = ++_requestSeq;
+
+    final note = node.note;
+    if (!controller.snapshot.isSample && note != null && !note.isInMemory) {
+      unawaited(
+        controller
+            .unlinkedMentionsFor(note.relativePath)
+            .then((mentions) {
+              if (!mounted || seq != _requestSeq) return;
+              final byPath = <String, GraphNode>{
+                for (final item in controller.graph.nodes.values)
+                  if (item.note != null) item.note!.relativePath: item,
+              };
+              final seen = <String>{};
+              final resolved = <GraphNode>[];
+              for (final mention in mentions) {
+                final candidate = byPath[mention.path];
+                if (candidate != null && seen.add(candidate.id)) {
+                  resolved.add(candidate);
+                }
+              }
+              setState(() => _unlinked = resolved);
+            })
+            .catchError((_) {
+              if (!mounted || seq != _requestSeq) return;
+              setState(() => _unlinked = _computeUnlinkedFallback(controller, node));
+            }),
+      );
+      return;
+    }
+
+    _unlinked = _computeUnlinkedFallback(controller, node);
+  }
+
+  static List<GraphNode> _computeUnlinkedFallback(
+    WorkspaceController controller,
+    GraphNode node,
+  ) {
+    final edges = controller.graph.incoming[node.id] ?? const <GraphEdge>[];
+    final incomingSources = edges.map((edge) => edge.sourceId).toSet();
+    final needles = <String>{
+      if (node.label.trim().length >= 2) node.label.trim().toLowerCase(),
+      for (final alias in node.note?.aliases ?? const <String>[])
+        if (alias.trim().length >= 2) alias.trim().toLowerCase(),
+    };
+    if (needles.isEmpty) return const <GraphNode>[];
+
+    final unlinked = <GraphNode>[];
+    for (final candidate in controller.graph.nodes.values) {
+      if (candidate.id == node.id ||
+          candidate.isGhost ||
+          incomingSources.contains(candidate.id)) {
+        continue;
+      }
+      final outgoing = controller.graph.outgoing[candidate.id] ?? const [];
+      if (outgoing.any((edge) => edge.targetId == node.id)) continue;
+      final body = candidate.note?.body.toLowerCase() ?? '';
+      if (body.isNotEmpty && needles.any(body.contains)) {
+        unlinked.add(candidate);
+      }
+    }
+    return unlinked;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1135,29 +1223,7 @@ class _BacklinksPanelState extends State<_BacklinksPanel> {
     final node = widget.node;
     final l10n = widget.l10n;
     final edges = controller.graph.incoming[node.id] ?? const <GraphEdge>[];
-    final incomingSources = edges.map((edge) => edge.sourceId).toSet();
-    final unlinked = <GraphNode>[];
-    final needle = node.label.toLowerCase();
-    if (needle.length >= 2) {
-      for (final candidate in controller.graph.nodes.values) {
-        if (candidate.id == node.id ||
-            candidate.isGhost ||
-            incomingSources.contains(candidate.id)) {
-          continue;
-        }
-        final outgoing = controller.graph.outgoing[candidate.id] ?? const [];
-        if (outgoing.any((edge) => edge.targetId == node.id)) continue;
-        final body = candidate.note?.body.toLowerCase() ?? '';
-        final aliasMatch = candidate.note?.aliases.any(
-          (alias) =>
-              alias.toLowerCase().isNotEmpty &&
-              body.contains(alias.toLowerCase()),
-        );
-        if (body.contains(needle) || aliasMatch == true) {
-          unlinked.add(candidate);
-        }
-      }
-    }
+    final unlinked = _unlinked;
     final query = _filter.trim().toLowerCase();
     final filteredEdges = query.isEmpty
         ? edges

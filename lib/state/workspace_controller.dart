@@ -591,16 +591,7 @@ class WorkspaceController extends ChangeNotifier {
       return trashEntry(relativePath);
     }
     if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return null;
-    final targetPath = p.joinAll(<String>[
-      _snapshot.rootPath,
-      ...relativePath.split('/'),
-    ]);
-    final entity = FileSystemEntity.typeSync(targetPath);
-    if (entity == FileSystemEntityType.directory) {
-      await Directory(targetPath).delete(recursive: true);
-    } else if (entity == FileSystemEntityType.file) {
-      await File(targetPath).delete();
-    }
+    await scanner.deletePermanently(_snapshot.rootPath, relativePath);
     final selectedPath = selectedNode?.note?.relativePath;
     if (selectedPath != null &&
         (selectedPath == relativePath ||
@@ -1557,6 +1548,26 @@ class WorkspaceController extends ChangeNotifier {
   }) async {
     final note = selectedNode?.note;
     if (note == null) return;
+    await saveNoteById(note.id, updatedContent, exitEditMode: exitEditMode);
+  }
+
+  /// Persists edited Markdown content for a specific note [noteId], even if
+  /// another note has already become active (e.g. flushing pending autosave on
+  /// note switch or editor disposal).
+  Future<void> saveNoteById(
+    String noteId,
+    String updatedContent, {
+    bool exitEditMode = false,
+  }) async {
+    final note = _snapshot.notes.where((n) => n.id == noteId).firstOrNull;
+    if (note == null) return;
+    if (note.rawContent == updatedContent) {
+      if (exitEditMode && _selectedNodeId == noteId && _isEditing) {
+        _isEditing = false;
+        notifyListeners();
+      }
+      return;
+    }
 
     _suppressNextWatch = !note.isInMemory;
     final updatedNote = await scanner.saveNote(
@@ -1568,6 +1579,7 @@ class WorkspaceController extends ChangeNotifier {
         .map((n) => n.id == note.id ? updatedNote : n)
         .toList(growable: false);
 
+    final wasSelected = _selectedNodeId == noteId;
     _applySnapshot(
       VaultSnapshot(
         rootPath: _snapshot.rootPath,
@@ -1577,9 +1589,11 @@ class WorkspaceController extends ChangeNotifier {
         isSample: _snapshot.isSample,
       ),
     );
-    _selectedNodeId = updatedNote.id;
-    if (exitEditMode) {
-      _isEditing = false;
+    if (wasSelected) {
+      _selectedNodeId = updatedNote.id;
+      if (exitEditMode) {
+        _isEditing = false;
+      }
     }
     notifyListeners();
   }

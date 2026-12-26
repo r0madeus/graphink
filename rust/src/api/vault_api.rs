@@ -165,6 +165,10 @@ pub async fn move_to_trash(vault_id: String, path: String) -> Result<TrashResult
     blocking(move || vault::move_to_trash(&vault_id, &path)).await
 }
 
+pub async fn delete_permanently(vault_id: String, path: String) -> Result<()> {
+    blocking(move || vault::delete_permanently(&vault_id, &path)).await
+}
+
 pub async fn restore_from_trash(
     vault_id: String,
     trash_path: String,

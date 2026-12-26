@@ -780,14 +780,13 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     }
                   },
                   child: leaf.stacked && leaf.tabs.length > 1
-                      ? PageView(
-                          scrollDirection: Axis.vertical,
-                          controller: PageController(
-                            initialPage: leaf.tabs
-                                .indexWhere((t) => t.id == leaf.activeTabId)
-                                .clamp(0, leaf.tabs.length - 1),
-                          ),
+                      ? _StackedTabsPageView(
+                          key: ValueKey('stacked-${leaf.id}'),
+                          activeIndex: leaf.tabs
+                              .indexWhere((t) => t.id == leaf.activeTabId)
+                              .clamp(0, leaf.tabs.length - 1),
                           onPageChanged: (index) {
+                            if (index < 0 || index >= leaf.tabs.length) return;
                             final target = leaf.tabs[index];
                             if (target.id != leaf.activeTabId) {
                               unawaited(_activateWorkspaceTab(leaf, target));
@@ -3572,3 +3571,58 @@ class _InactiveNotePreview extends StatelessWidget {
     );
   }
 }
+
+class _StackedTabsPageView extends StatefulWidget {
+  const _StackedTabsPageView({
+    required this.activeIndex,
+    required this.onPageChanged,
+    required this.children,
+    super.key,
+  });
+
+  final int activeIndex;
+  final ValueChanged<int> onPageChanged;
+  final List<Widget> children;
+
+  @override
+  State<_StackedTabsPageView> createState() => _StackedTabsPageViewState();
+}
+
+class _StackedTabsPageViewState extends State<_StackedTabsPageView> {
+  late final PageController _pageController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: widget.activeIndex);
+  }
+
+  @override
+  void didUpdateWidget(covariant _StackedTabsPageView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activeIndex != widget.activeIndex &&
+        _pageController.hasClients) {
+      final currentPage = _pageController.page?.round();
+      if (currentPage != widget.activeIndex) {
+        _pageController.jumpToPage(widget.activeIndex);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageView(
+      scrollDirection: Axis.vertical,
+      controller: _pageController,
+      onPageChanged: widget.onPageChanged,
+      children: widget.children,
+    );
+  }
+}
+

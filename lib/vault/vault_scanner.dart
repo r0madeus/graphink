@@ -170,6 +170,12 @@ class VaultScanner {
     return result.trashPath;
   }
 
+  Future<void> deletePermanently(String rootPath, String relativePath) async {
+    final core = await GraphinkCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(p.normalize(rootPath));
+    await core.deletePermanently(vaultId, relativePath);
+  }
+
   Future<void> restoreFromTrash(
     String rootPath,
     String trashPath, {

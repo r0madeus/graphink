@@ -692,8 +692,7 @@ class QuickSwitcherOverlay extends StatelessWidget {
           addEntry(entry.path, entry.title);
         }
         if (trimmed.isNotEmpty) {
-          entries.insert(
-            0,
+          entries.add(
             PaletteEntry(
               id: 'create:$trimmed',
               title: l10n.quickCreate(trimmed),

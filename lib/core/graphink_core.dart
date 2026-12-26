@@ -205,6 +205,10 @@ class GraphinkCore {
     return rust.moveToTrash(vaultId: vaultId, path: path);
   }
 
+  Future<void> deletePermanently(String vaultId, String path) {
+    return rust.deletePermanently(vaultId: vaultId, path: path);
+  }
+
   Future<rust.FileEntry> restoreFromTrash(
     String vaultId,
     String trashPath, {

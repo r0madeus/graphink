@@ -66,6 +66,7 @@ class NoteDrawerState extends State<NoteDrawer> {
   int _activeSlashIndex = 0;
   bool _isSaving = false;
   bool _hasUnsavedChanges = false;
+  bool _isSyncingControllers = false;
   bool _isAddingRelation = false;
   bool _isFindOpen = false;
   String? _saveError;
@@ -96,8 +97,8 @@ class NoteDrawerState extends State<NoteDrawer> {
   void initState() {
     super.initState();
     _liveMode = widget.controller.defaultLivePreview;
-    _editorController.addListener(_onEditorChanged);
-    _liveController.addListener(_onEditorChanged);
+    _editorController.addListener(_onSourceControllerChanged);
+    _liveController.addListener(_onLiveControllerChanged);
     _relationTargetController.addListener(_onRelationTargetChanged);
     _syncEditorText();
   }
@@ -110,9 +111,9 @@ class NoteDrawerState extends State<NoteDrawer> {
 
   @override
   void dispose() {
-    _autoSaveTimer?.cancel();
-    _editorController.removeListener(_onEditorChanged);
-    _liveController.removeListener(_onEditorChanged);
+    _flushPendingChanges();
+    _editorController.removeListener(_onSourceControllerChanged);
+    _liveController.removeListener(_onLiveControllerChanged);
     _relationTargetController.removeListener(_onRelationTargetChanged);
     _editorController.dispose();
     _liveController.dispose();
@@ -124,10 +125,102 @@ class NoteDrawerState extends State<NoteDrawer> {
     super.dispose();
   }
 
+  Future<void>? _pendingFlush;
+
+  /// In-flight flush future started when switching notes or disposing with
+  /// unsaved edits.
+  Future<void>? get pendingFlush => _pendingFlush;
+
+  void _flushPendingChanges() {
+    _autoSaveTimer?.cancel();
+    _autoSaveTimer = null;
+    final pendingNoteId = _loadedNoteId;
+    if (!_hasUnsavedChanges || pendingNoteId == null || _isSaving) return;
+    final pendingContent = _composeFullDocument();
+    _hasUnsavedChanges = false;
+    final future = widget.controller.saveNoteById(
+      pendingNoteId,
+      pendingContent,
+      exitEditMode: false,
+    );
+    _pendingFlush = future;
+    unawaited(future);
+  }
+
+  void _loadBothControllers(String nextText, {TextSelection? selection}) {
+    final targetSelection =
+        selection ?? TextSelection.collapsed(offset: nextText.length);
+    _isSyncingControllers = true;
+    try {
+      if (_editorController.text != nextText ||
+          _editorController.selection != targetSelection) {
+        _editorController.value = TextEditingValue(
+          text: nextText,
+          selection: targetSelection,
+        );
+      }
+      if (_liveController.text != nextText ||
+          _liveController.selection != targetSelection) {
+        _liveController.setText(
+          nextText,
+          selection: targetSelection,
+          addToHistory: false,
+        );
+      }
+    } finally {
+      _isSyncingControllers = false;
+    }
+  }
+
+  void _setLiveMode(bool nextLiveMode) {
+    if (_liveMode == nextLiveMode) return;
+    final currentText = _activeText;
+    final currentSelection = _activeSelection;
+    final clampedSelection = currentSelection.isValid
+        ? TextSelection(
+            baseOffset: currentSelection.baseOffset.clamp(
+              0,
+              currentText.length,
+            ),
+            extentOffset: currentSelection.extentOffset.clamp(
+              0,
+              currentText.length,
+            ),
+          )
+        : TextSelection.collapsed(offset: currentText.length);
+
+    _isSyncingControllers = true;
+    try {
+      if (nextLiveMode) {
+        if (_liveController.text != currentText ||
+            _liveController.selection != clampedSelection) {
+          _liveController.setText(
+            currentText,
+            selection: clampedSelection,
+            addToHistory: false,
+          );
+        }
+      } else {
+        if (_editorController.text != currentText ||
+            _editorController.selection != clampedSelection) {
+          _editorController.value = TextEditingValue(
+            text: currentText,
+            selection: clampedSelection,
+          );
+        }
+      }
+    } finally {
+      _isSyncingControllers = false;
+    }
+
+    setState(() => _liveMode = nextLiveMode);
+  }
+
   void _syncEditorText() {
     final node = widget.controller.selectedNode;
     final note = node?.note;
     if (note == null) {
+      _flushPendingChanges();
       _loadedNoteId = null;
       _preservedFrontmatter = '';
       _hasUnsavedChanges = false;
@@ -136,26 +229,20 @@ class NoteDrawerState extends State<NoteDrawer> {
 
     final noteChanged = _loadedNoteId != note.id;
     final enteringEdit = widget.controller.isEditing && !_wasEditing;
+    final exitingEdit = !widget.controller.isEditing && _wasEditing;
     _wasEditing = widget.controller.isEditing;
     if (noteChanged || !widget.controller.isEditing || enteringEdit) {
-      _autoSaveTimer?.cancel();
+      if (noteChanged || exitingEdit) {
+        _flushPendingChanges();
+      } else {
+        _autoSaveTimer?.cancel();
+        _autoSaveTimer = null;
+      }
       _loadedNoteId = note.id;
       final (fm, body) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
       _preservedFrontmatter = fm;
       final nextText = _showRawFrontmatter ? note.rawContent : body;
-      if (_editorController.text != nextText) {
-        _editorController.value = TextEditingValue(
-          text: nextText,
-          selection: TextSelection.collapsed(offset: nextText.length),
-        );
-      }
-      if (_liveController.text != nextText) {
-        _liveController.setText(
-          nextText,
-          selection: TextSelection.collapsed(offset: nextText.length),
-          addToHistory: false,
-        );
-      }
+      _loadBothControllers(nextText);
       _hasUnsavedChanges = false;
       _wikilinkStartOffset = null;
       _wikilinkQuery = '';
@@ -188,8 +275,18 @@ class NoteDrawerState extends State<NoteDrawer> {
     return '$_preservedFrontmatter$_activeText';
   }
 
+  void _onSourceControllerChanged() {
+    if (_isSyncingControllers || _liveMode) return;
+    _onEditorChanged();
+  }
+
+  void _onLiveControllerChanged() {
+    if (_isSyncingControllers || !_liveMode) return;
+    _onEditorChanged();
+  }
+
   void _onEditorChanged() {
-    if (!widget.controller.isEditing) return;
+    if (_isSyncingControllers || !widget.controller.isEditing) return;
 
     // 1. Detect active unclosed `[[query` and `/slash` at cursor.
     final text = _activeText;
@@ -412,7 +509,7 @@ class NoteDrawerState extends State<NoteDrawer> {
     if (_liveMode) _liveController.redo();
   }
 
-  void toolbarToggleMode() => setState(() => _liveMode = !_liveMode);
+  void toolbarToggleMode() => _setLiveMode(!_liveMode);
 
   void toolbarInsertAtCursor(String snippet) => _insertSnippet(snippet);
 
@@ -464,15 +561,7 @@ class NoteDrawerState extends State<NoteDrawer> {
       _preservedFrontmatter = fm;
       _showRawFrontmatter = !_showRawFrontmatter;
       final nextText = _showRawFrontmatter ? fullDoc : body;
-      _editorController.value = TextEditingValue(
-        text: nextText,
-        selection: TextSelection.collapsed(offset: nextText.length),
-      );
-      _liveController.setText(
-        nextText,
-        selection: TextSelection.collapsed(offset: nextText.length),
-        addToHistory: false,
-      );
+      _loadBothControllers(nextText);
     });
   }
 
@@ -881,9 +970,9 @@ class NoteDrawerState extends State<NoteDrawer> {
                         node.note!.rawContent,
                       );
                       _preservedFrontmatter = fm;
-                      _editorController.text = _showRawFrontmatter
-                          ? node.note!.rawContent
-                          : body;
+                      _loadBothControllers(
+                        _showRawFrontmatter ? node.note!.rawContent : body,
+                      );
                       _hasUnsavedChanges = false;
                       controller.setEditing(true);
                     },
@@ -1222,12 +1311,12 @@ class NoteDrawerState extends State<NoteDrawer> {
                 _EditorToolChip(
                   label: l10n.editorModeLive,
                   isSignal: _liveMode,
-                  onTap: () => setState(() => _liveMode = true),
+                  onTap: () => _setLiveMode(true),
                 ),
                 _EditorToolChip(
                   label: l10n.editorModeSource,
                   isSignal: !_liveMode,
-                  onTap: () => setState(() => _liveMode = false),
+                  onTap: () => _setLiveMode(false),
                 ),
                 const SizedBox(width: AppTokens.space1),
                 _EditorToolChip(

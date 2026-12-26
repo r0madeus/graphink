@@ -391,6 +391,62 @@ pub fn move_to_trash(vault_id: &str, path: &str) -> Result<TrashResult> {
     })
 }
 
+fn snapshot_markdown_tree(vault_id: &str, vault_root: &Path, dir: &Path) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(ft) = entry.file_type() else { continue };
+        if ft.is_symlink() {
+            continue;
+        }
+        if ft.is_dir() {
+            snapshot_markdown_tree(vault_id, vault_root, &path);
+        } else if ft.is_file() {
+            if let Ok(rel) = path.strip_prefix(vault_root) {
+                let rel_str = rel.to_string_lossy().replace('\\', "/");
+                if is_markdown_path(&rel_str) {
+                    if let Ok(bytes) = fs::read(&path) {
+                        let _ = recovery::save_snapshot(vault_id, &rel_str, &bytes);
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub fn delete_permanently(vault_id: &str, path: &str) -> Result<()> {
+    let vault = get_vault(vault_id)?;
+    let _guard = vault.io_lock.lock().unwrap();
+    let rel = normalize_rel_path(path, false)?;
+    let full = full_path(&vault, &rel);
+    let meta = match fs::symlink_metadata(&full) {
+        Ok(m) => m,
+        Err(_) => bail!("NotFound: {rel}"),
+    };
+    if meta.file_type().is_symlink() {
+        fs::remove_file(&full)
+            .with_context(|| format!("Failed to delete symlink permanently: {rel}"))?;
+    } else if meta.is_dir() {
+        snapshot_markdown_tree(&vault.id, &vault.root, &full);
+        fs::remove_dir_all(&full)
+            .with_context(|| format!("Failed to delete folder permanently: {rel}"))?;
+    } else {
+        if is_markdown_path(&rel) {
+            if let Ok(bytes) = fs::read(&full) {
+                let _ = recovery::save_snapshot(&vault.id, &rel, &bytes);
+            }
+        }
+        fs::remove_file(&full)
+            .with_context(|| format!("Failed to delete file permanently: {rel}"))?;
+    }
+    remove_known_prefix(&vault, &rel);
+    remove_realpath_prefix(&vault, &rel);
+    let _ = sync_vault_locked(&vault);
+    Ok(())
+}
+
 pub fn restore_from_trash(
     vault_id: &str,
     trash_path: &str,

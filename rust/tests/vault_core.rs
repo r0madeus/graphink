@@ -4,8 +4,9 @@ use std::time::Duration;
 
 use rust_lib_graphink::api::vault_api::{CoreConfig, FileKind, WriteStatus};
 use rust_lib_graphink::vault::{
-    core_state, create_folder, create_note, list_recovery, list_tree, move_to_trash, open_vault,
-    read_text, rename_entry, restore_from_trash, restore_recovery, write_note,
+    core_state, create_folder, create_note, delete_permanently, list_recovery, list_tree,
+    move_to_trash, open_vault, read_text, rename_entry, restore_from_trash, restore_recovery,
+    write_note,
 };
 use tempfile::tempdir;
 
@@ -254,4 +255,39 @@ fn watcher_emits_external_change_events() {
     std::thread::sleep(Duration::from_millis(10));
     let tree = list_tree(&vault_id).unwrap();
     assert!(!tree.iter().any(|e| e.path == "A.md"));
+}
+
+#[test]
+fn permanent_delete_saves_recovery_and_enforces_containment() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let data_dir = tempdir().unwrap();
+    let cache_dir = tempdir().unwrap();
+    core_state::set_config(CoreConfig {
+        app_data_dir: data_dir.path().to_str().unwrap().to_string(),
+        cache_dir: cache_dir.path().to_str().unwrap().to_string(),
+    })
+    .unwrap();
+    let vault_id = open_temp_vault(root);
+
+    create_note(&vault_id, "Silinecek.md", "important body\n").unwrap();
+    delete_permanently(&vault_id, "Silinecek.md").unwrap();
+    assert!(!root.join("Silinecek.md").exists());
+    assert!(!root.join(".trash/Silinecek.md").exists());
+    let snaps = list_recovery(&vault_id, "Silinecek.md").unwrap();
+    assert_eq!(snaps.len(), 1);
+    restore_recovery(&vault_id, "Silinecek.md", &snaps[0].id).unwrap();
+    assert_eq!(
+        read_text(&vault_id, "Silinecek.md").unwrap().content,
+        "important body\n"
+    );
+
+    create_note(&vault_id, "Klasor/IcNot.md", "nested body\n").unwrap();
+    delete_permanently(&vault_id, "Klasor").unwrap();
+    assert!(!root.join("Klasor").exists());
+    let nested_snaps = list_recovery(&vault_id, "Klasor/IcNot.md").unwrap();
+    assert_eq!(nested_snaps.len(), 1);
+
+    assert!(delete_permanently(&vault_id, "../outside.md").is_err());
+    assert!(delete_permanently(&vault_id, ".graphink/settings.json").is_err());
 }

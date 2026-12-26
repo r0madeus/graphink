@@ -78,6 +78,14 @@ Future<TrashResult> moveToTrash({
   path: path,
 );
 
+Future<void> deletePermanently({
+  required String vaultId,
+  required String path,
+}) => RustLib.instance.api.crateApiVaultApiDeletePermanently(
+  vaultId: vaultId,
+  path: path,
+);
+
 Future<FileEntry> restoreFromTrash({
   required String vaultId,
   required String trashPath,
