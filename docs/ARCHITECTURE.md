@@ -157,6 +157,21 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
   host API; plugin settings JSON form backed by `plugin_get_data`/`plugin_save_data`;
   `PluginViewPanel` input controllers are owned/disposed properly.
 
+## M6 — Hardening, CI and 0.5.0 readiness (2026-12-26)
+
+- Resilience tests: 5 MB note pipeline, read-only directory write failures with
+  no temp leaks, recovery snapshot cap (20/note), corrupt SQLite cache rebuild,
+  corrupt `.graphink` sidecar fallback, Turkish search/property/file-name tests.
+- Quality: `tool/check_l10n.dart` verifies EN/TR ARB key and placeholder parity and
+  runs in CI; keyboard focus color token added; local mini graph exposes Semantics.
+- CI: `flutter-checks` runs l10n check, FRB binding drift check, Rust fmt/clippy/tests,
+  release native core build, analyze and Flutter tests; release workflow carries the
+  same pinned Rust toolchain/targets for Windows/Linux/Android. Android relies on
+  cargokit's NDK/clang wiring for `rquickjs-sys`.
+- Version bumped to `0.5.0+7` (`rust` crate 0.5.0); `CHANGELOG.md` added. **No 1.0
+  tag or GitHub Release is cut in M6** — that requires Melih's explicit approval after
+  CI/device verification.
+
 ## Roadmap state
 
 - ✅ M0: FRB integration, Rust toolchain, CI, benchmark harness, architecture docs.
@@ -172,5 +187,7 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
   declarative views, plugin manager UI and samples (local folder install only).
 - ✅ M5: local mini graph, typed relation query, `graphink://` deep links with Linux
   and Android single-instance forwarding, mobile back/edge-to-edge/reduced-motion polish.
-- Next (M6): hardening, release/CI verification on all targets, benchmarks, 1.0
-  readiness. Canvas/Bases full compatibility, CSS snippets and sync remain post-1.0.
+- ✅ M6: hardening tests, l10n check/CI, benchmarks, docs, 0.5.0 version bump (1.0
+  tag deliberately not cut). Next: verify CI on push (Linux/Windows/Android), device
+  tests, then decide 1.0. Canvas/Bases full compatibility, CSS snippets and sync remain
+  post-1.0.

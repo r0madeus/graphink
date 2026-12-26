@@ -104,30 +104,35 @@ class LocalMiniGraph extends StatelessWidget {
                     centerPoint.dy + radius * math.sin(angle),
                   );
                 }
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (details) {
-                    String? hit;
-                    var bestDistance = double.infinity;
-                    for (final neighbor in neighbors) {
-                      final point = points[neighbor.id]!;
-                      final distance = (point - details.localPosition).distance;
-                      if (distance < 22 && distance < bestDistance) {
-                        bestDistance = distance;
-                        hit = neighbor.id;
+                return Semantics(
+                  label: l10n.panelLocalGraph,
+                  value: l10n.localGraphHint,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (details) {
+                      String? hit;
+                      var bestDistance = double.infinity;
+                      for (final neighbor in neighbors) {
+                        final point = points[neighbor.id]!;
+                        final distance =
+                            (point - details.localPosition).distance;
+                        if (distance < 22 && distance < bestDistance) {
+                          bestDistance = distance;
+                          hit = neighbor.id;
+                        }
                       }
-                    }
-                    if (hit != null) {
-                      controller.selectNode(hit);
-                    }
-                  },
-                  child: CustomPaint(
-                    size: size,
-                    painter: _MiniGraphPainter(
-                      centerId: focusNodeId,
-                      neighbors: neighbors,
-                      edges: edges,
-                      points: points,
+                      if (hit != null) {
+                        controller.selectNode(hit);
+                      }
+                    },
+                    child: CustomPaint(
+                      size: size,
+                      painter: _MiniGraphPainter(
+                        centerId: focusNodeId,
+                        neighbors: neighbors,
+                        edges: edges,
+                        points: points,
+                      ),
                     ),
                   ),
                 );

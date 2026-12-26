@@ -40,6 +40,24 @@ search benchmark is a worst-case "matches every note" query (1000 line hits);
 typical selective queries are much faster. 10k-note measurements still require
 Melih's explicit approval.
 
+## M6 — hardening benchmark (2026-12-26, release build)
+
+Same 1000-note vault after M3–M6 (`scan_bench` release):
+
+| Run | open_ms | read_all_ms | index_sync_ms | resync_noop_ms | search_ms (1000 hits) | quick_ms |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 8.3 | 8.3 | 31.5 | 2.9 | 41.6 | 2.1 |
+| 2 | 4.0 | 8.0 | 29.1 | 2.7 | 42.9 | 2.2 |
+| 3 | 4.0 | 7.6 | 29.1 | 2.7 | 41.3 | 2.1 |
+
+Hardening tests (`cargo test --test hardening`, debug): 5 MB Markdown note is
+parsed/indexed/searched and snapshotted/restored in ~9 s (debug; release is
+faster); read-only directory permission errors leave original content intact
+with no temp-file leaks; recovery snapshots are capped at 20 per note; corrupt
+`index.sqlite` self-heals; Dart sidecar/workspace/settings corrupt state falls
+back to defaults. 10k-note and 50k-file stress measurements still require
+Melih's explicit approval before running (not executed here).
+
 ## Targets introduced from M2 onward
 
 | Metric | Target |

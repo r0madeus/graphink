@@ -38,6 +38,7 @@ atomic write operations. See `docs/ARCHITECTURE.md` for the layer map and
 ```bash
 flutter pub get
 tool/build_core.sh          # builds rust/target/release/librust_lib_graphink.so
+dart run tool/check_l10n.dart
 flutter analyze --no-fatal-infos
 flutter test                # needs the native library built above
 (cd rust && cargo test && cargo clippy --all-targets -- -D warnings)

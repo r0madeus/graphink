@@ -113,6 +113,7 @@ abstract final class AppTheme {
       splashFactory: NoSplash.splashFactory,
       highlightColor: AppTokens.elevated,
       hoverColor: AppTokens.elevated,
+      focusColor: AppTokens.borderStrong,
       textTheme: TextTheme(
         headlineMedium: heading(size: AppTokens.textHero),
         headlineSmall: heading(size: AppTokens.textPageTitle),
@@ -130,10 +131,7 @@ abstract final class AppTheme {
         thickness: 1,
         space: 1,
       ),
-      iconTheme: const IconThemeData(
-        color: AppTokens.inkSecondary,
-        size: 16,
-      ),
+      iconTheme: const IconThemeData(color: AppTokens.inkSecondary, size: 16),
       inputDecorationTheme: InputDecorationTheme(
         isDense: true,
         filled: true,
@@ -194,7 +192,10 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppTokens.radiusXs),
           border: Border.all(color: AppTokens.borderStrong, width: 1),
         ),
-        textStyle: mono(size: AppTokens.textKicker, color: AppTokens.inkPrimary),
+        textStyle: mono(
+          size: AppTokens.textKicker,
+          color: AppTokens.inkPrimary,
+        ),
       ),
     );
   }
