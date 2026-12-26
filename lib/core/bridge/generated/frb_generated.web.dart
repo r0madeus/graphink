@@ -7,6 +7,7 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/core_api.dart';
+import 'api/note_api.dart';
 import 'api/vault_api.dart';
 
 import 'dart:async';
@@ -52,16 +53,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FileKind dco_decode_file_kind(dynamic raw);
 
   @protected
+  HeadingInfo dco_decode_heading_info(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
   List<FileEntry> dco_decode_list_file_entry(dynamic raw);
 
   @protected
+  List<HeadingInfo> dco_decode_list_heading_info(dynamic raw);
+
+  @protected
   List<MarkdownFileData> dco_decode_list_markdown_file_data(dynamic raw);
+
+  @protected
+  List<ParsedRelation> dco_decode_list_parsed_relation(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -76,10 +89,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  ParsedNote dco_decode_parsed_note(dynamic raw);
+
+  @protected
+  ParsedRelation dco_decode_parsed_relation(dynamic raw);
+
+  @protected
   ReadTextResult dco_decode_read_text_result(dynamic raw);
 
   @protected
   RecoveryEntry dco_decode_recovery_entry(dynamic raw);
+
+  @protected
+  RelationOrigin dco_decode_relation_origin(dynamic raw);
 
   @protected
   RenameResult dco_decode_rename_result(dynamic raw);
@@ -138,16 +160,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FileKind sse_decode_file_kind(SseDeserializer deserializer);
 
   @protected
+  HeadingInfo sse_decode_heading_info(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
   List<FileEntry> sse_decode_list_file_entry(SseDeserializer deserializer);
 
   @protected
+  List<HeadingInfo> sse_decode_list_heading_info(SseDeserializer deserializer);
+
+  @protected
   List<MarkdownFileData> sse_decode_list_markdown_file_data(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ParsedRelation> sse_decode_list_parsed_relation(
     SseDeserializer deserializer,
   );
 
@@ -166,10 +202,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  ParsedNote sse_decode_parsed_note(SseDeserializer deserializer);
+
+  @protected
+  ParsedRelation sse_decode_parsed_relation(SseDeserializer deserializer);
+
+  @protected
   ReadTextResult sse_decode_read_text_result(SseDeserializer deserializer);
 
   @protected
   RecoveryEntry sse_decode_recovery_entry(SseDeserializer deserializer);
+
+  @protected
+  RelationOrigin sse_decode_relation_origin(SseDeserializer deserializer);
 
   @protected
   RenameResult sse_decode_rename_result(SseDeserializer deserializer);
@@ -235,10 +280,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_file_kind(FileKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_heading_info(HeadingInfo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_file_entry(
@@ -247,8 +298,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_heading_info(
+    List<HeadingInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_markdown_file_data(
     List<MarkdownFileData> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_parsed_relation(
+    List<ParsedRelation> self,
     SseSerializer serializer,
   );
 
@@ -274,6 +337,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_parsed_note(ParsedNote self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_parsed_relation(
+    ParsedRelation self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_read_text_result(
     ReadTextResult self,
     SseSerializer serializer,
@@ -281,6 +353,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_recovery_entry(RecoveryEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_relation_origin(
+    RelationOrigin self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_rename_result(RenameResult self, SseSerializer serializer);

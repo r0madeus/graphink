@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:graphink/core/graphink_core.dart';
 import 'package:graphink/graph/force_layout.dart';
 import 'package:graphink/graph/graph_builder.dart';
 import 'package:graphink/graph/graph_models.dart';
@@ -8,6 +9,10 @@ import 'package:graphink/vault/models.dart';
 import 'package:graphink/vault/sample_vault.dart';
 
 void main() {
+  setUpAll(() async {
+    await GraphinkCore.ensureInitialized();
+  });
+
   group('ForceLayoutEngine', () {
     test('initializes node positions deterministically for the same graph', () {
       const builder = GraphBuilder();

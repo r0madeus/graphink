@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:graphink/core/graphink_core.dart';
 import 'package:graphink/app.dart';
 import 'package:graphink/state/workspace_controller.dart';
 import 'package:graphink/ui/note_drawer.dart';
 
 void main() {
+  setUpAll(() async {
+    await GraphinkCore.ensureInitialized();
+  });
+
   Future<void> pumpDesktopApp(
     WidgetTester tester, {
     WorkspaceController? controller,

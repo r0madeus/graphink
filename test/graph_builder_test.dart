@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:graphink/core/graphink_core.dart';
 import 'package:graphink/graph/graph_builder.dart';
 import 'package:graphink/graph/graph_models.dart';
 import 'package:graphink/vault/markdown_parser.dart';
@@ -9,6 +10,10 @@ import 'package:graphink/vault/vault_scanner.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
+  setUpAll(() async {
+    await GraphinkCore.ensureInitialized();
+  });
+
   const parser = MarkdownNoteParser();
   const builder = GraphBuilder();
   final now = DateTime.utc(2026, 12, 6);
