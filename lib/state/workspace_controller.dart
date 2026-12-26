@@ -15,18 +15,10 @@ import '../vault/vault_preferences.dart';
 import '../vault/vault_scanner.dart';
 
 /// Primary visualization mode for the concept graph canvas.
-enum GraphViewMode {
-  network,
-  lens,
-}
+enum GraphViewMode { network, lens }
 
 /// Active recall (occlusion) mode for self-testing concept names and relations.
-enum OcclusionMode {
-  off,
-  nodeLabels,
-  relationLabels,
-  both,
-}
+enum OcclusionMode { off, nodeLabels, relationLabels, both }
 
 /// Central workspace state coordinating the local Markdown vault, indexed
 /// concept graph, view mode, filters, recall occlusion, and note drawer.
@@ -221,7 +213,10 @@ class WorkspaceController extends ChangeNotifier {
     notifyListeners();
 
     if (!_snapshot.isSample && _snapshot.rootPath.isNotEmpty) {
-      await preferences.saveExcludedFolders(_snapshot.rootPath, _excludedFolders);
+      await preferences.saveExcludedFolders(
+        _snapshot.rootPath,
+        _excludedFolders,
+      );
     }
   }
 
@@ -232,7 +227,10 @@ class WorkspaceController extends ChangeNotifier {
     notifyListeners();
 
     if (!_snapshot.isSample && _snapshot.rootPath.isNotEmpty) {
-      await preferences.saveExcludedFolders(_snapshot.rootPath, _excludedFolders);
+      await preferences.saveExcludedFolders(
+        _snapshot.rootPath,
+        _excludedFolders,
+      );
     }
   }
 
@@ -246,9 +244,7 @@ class WorkspaceController extends ChangeNotifier {
     if (tag == null) return const <String>{};
     return _graph.nodes.values
         .where(
-          (node) => node.tags.any(
-            (t) => t == tag || t.startsWith('$tag/'),
-          ),
+          (node) => node.tags.any((t) => t == tag || t.startsWith('$tag/')),
         )
         .map((node) => node.id)
         .toSet();
@@ -258,18 +254,20 @@ class WorkspaceController extends ChangeNotifier {
   /// optional context-tag slice filters.
   List<GraphEdge> get visibleEdges {
     final taggedIds = contextTaggedNodeIds;
-    return _graph.edges.where((edge) {
-      if (taggedIds.isNotEmpty &&
-          !taggedIds.contains(edge.sourceId) &&
-          !taggedIds.contains(edge.targetId)) {
-        return false;
-      }
-      if (edge.rawType == null) {
-        return _showUntypedLinks && _activeRelationTypes.isEmpty;
-      }
-      if (_activeRelationTypes.isEmpty) return true;
-      return _activeRelationTypes.contains(edge.rawType);
-    }).toList(growable: false);
+    return _graph.edges
+        .where((edge) {
+          if (taggedIds.isNotEmpty &&
+              !taggedIds.contains(edge.sourceId) &&
+              !taggedIds.contains(edge.targetId)) {
+            return false;
+          }
+          if (edge.rawType == null) {
+            return _showUntypedLinks && _activeRelationTypes.isEmpty;
+          }
+          if (_activeRelationTypes.isEmpty) return true;
+          return _activeRelationTypes.contains(edge.rawType);
+        })
+        .toList(growable: false);
   }
 
   /// Returns node IDs matching the current search query (empty when no query).
@@ -287,14 +285,16 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   bool isNodeLabelHidden(String nodeId) {
-    final hidesNodes = _occlusionMode == OcclusionMode.nodeLabels ||
+    final hidesNodes =
+        _occlusionMode == OcclusionMode.nodeLabels ||
         _occlusionMode == OcclusionMode.both;
     if (!hidesNodes) return false;
     return !_revealedNodeIds.contains(nodeId);
   }
 
   bool isEdgeLabelHidden(String edgeId) {
-    final hidesRelations = _occlusionMode == OcclusionMode.relationLabels ||
+    final hidesRelations =
+        _occlusionMode == OcclusionMode.relationLabels ||
         _occlusionMode == OcclusionMode.both;
     if (!hidesRelations) return false;
     return !_revealedEdgeIds.contains(edgeId);
@@ -375,19 +375,21 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   void _rebuildGraph() {
-    final notes = _snapshot.notes.where((note) {
-      final folder = note.folder;
-      if (_excludedFolders.isNotEmpty && folder.isNotEmpty) {
-        for (final excluded in _excludedFolders) {
-          if (_matchesFolderPrefix(folder, excluded)) return false;
-        }
-      }
-      final scope = _activeFolder;
-      if (scope != null && scope.isNotEmpty) {
-        return _matchesFolderPrefix(folder, scope);
-      }
-      return true;
-    }).toList(growable: false);
+    final notes = _snapshot.notes
+        .where((note) {
+          final folder = note.folder;
+          if (_excludedFolders.isNotEmpty && folder.isNotEmpty) {
+            for (final excluded in _excludedFolders) {
+              if (_matchesFolderPrefix(folder, excluded)) return false;
+            }
+          }
+          final scope = _activeFolder;
+          if (scope != null && scope.isNotEmpty) {
+            return _matchesFolderPrefix(folder, scope);
+          }
+          return true;
+        })
+        .toList(growable: false);
 
     final scopedSnapshot = VaultSnapshot(
       rootPath: _snapshot.rootPath,
@@ -444,8 +446,7 @@ class WorkspaceController extends ChangeNotifier {
 
     final rootPath = _snapshot.rootPath;
     final notesByPath = <String, NoteDocument>{
-      for (final note in _snapshot.notes)
-        p.normalize(note.absolutePath): note,
+      for (final note in _snapshot.notes) p.normalize(note.absolutePath): note,
     };
 
     var mutated = false;
@@ -633,25 +634,23 @@ class WorkspaceController extends ChangeNotifier {
     final node = _graph.nodes[ghostId];
     if (node == null || !node.isGhost || _snapshot.isSample) return;
 
-    final safeName = node.label
-        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '-')
-        .trim();
+    final safeName = node.label.replaceAll(RegExp(r'[\\/:*?"<>|]'), '-').trim();
     if (safeName.isEmpty) return;
 
     final targetFolder = defaultNewNoteFolder;
-    final targetPath = targetFolder.isEmpty
-        ? p.join(_snapshot.rootPath, '$safeName.md')
-        : p.joinAll(<String>[
-            _snapshot.rootPath,
-            ...targetFolder.split('/'),
-            '$safeName.md',
-          ]);
-    final file = File(targetPath);
-    if (!await file.exists()) {
-      _suppressNextWatch = true;
-      await file.parent.create(recursive: true);
-      await file.writeAsString('# ${node.label}\n\n');
-    }
+    final relativeTarget = targetFolder.isEmpty
+        ? '$safeName.md'
+        : '$targetFolder/$safeName.md';
+    final targetPath = p.joinAll(<String>[
+      _snapshot.rootPath,
+      ...relativeTarget.split('/'),
+    ]);
+    final created = await scanner.createNoteFile(
+      rootPath: _snapshot.rootPath,
+      relativePath: relativeTarget,
+      content: '# ${node.label}\n\n',
+    );
+    if (created) _suppressNextWatch = true;
     await applyIncrementalFileChanges(<String>{targetPath});
     final createdId = _graph.findNodeByQuery(node.label);
     if (createdId != null) {
@@ -689,11 +688,12 @@ class WorkspaceController extends ChangeNotifier {
     final content = initialBody.trim().isNotEmpty
         ? initialBody
         : (cleanSummary.isNotEmpty
-            ? '---\ntitle: $trimmed\n---\n# $trimmed\n\n$cleanSummary\n'
-            : '---\ntitle: $trimmed\n---\n# $trimmed\n\n');
+              ? '---\ntitle: $trimmed\n---\n# $trimmed\n\n$cleanSummary\n'
+              : '---\ntitle: $trimmed\n---\n# $trimmed\n\n');
 
-    final relativePath =
-        cleanFolder.isEmpty ? '$safeName.md' : '$cleanFolder/$safeName.md';
+    final relativePath = cleanFolder.isEmpty
+        ? '$safeName.md'
+        : '$cleanFolder/$safeName.md';
 
     if (_snapshot.isSample) {
       final newNote = await scanner.saveNote(
@@ -737,19 +737,16 @@ class WorkspaceController extends ChangeNotifier {
       return newNote.id;
     }
 
-    final targetPath = cleanFolder.isEmpty
-        ? p.join(_snapshot.rootPath, '$safeName.md')
-        : p.joinAll(<String>[
-            _snapshot.rootPath,
-            ...cleanFolder.split('/'),
-            '$safeName.md',
-          ]);
-    final file = File(targetPath);
-    if (!await file.exists()) {
-      _suppressNextWatch = true;
-      await file.parent.create(recursive: true);
-      await file.writeAsString(content);
-    }
+    final targetPath = p.joinAll(<String>[
+      _snapshot.rootPath,
+      ...relativePath.split('/'),
+    ]);
+    final created = await scanner.createNoteFile(
+      rootPath: _snapshot.rootPath,
+      relativePath: relativePath,
+      content: content,
+    );
+    if (created) _suppressNextWatch = true;
 
     final expectedId = MarkdownNoteParser.normalizeKey(
       relativePath.substring(0, relativePath.length - 3),
@@ -796,8 +793,9 @@ class WorkspaceController extends ChangeNotifier {
     if (targetDoc == null || cleanType.isEmpty || cleanTarget.isEmpty) return;
 
     final resolvedTargetId = _graph.findNodeByQuery(cleanTarget);
-    final resolvedTargetNode =
-        resolvedTargetId != null ? _graph.nodes[resolvedTargetId] : null;
+    final resolvedTargetNode = resolvedTargetId != null
+        ? _graph.nodes[resolvedTargetId]
+        : null;
     final wikilink = NoteEditorOps.formatWikilinkForTarget(
       targetTitle: cleanTarget,
       targetNode: resolvedTargetNode,
@@ -824,8 +822,7 @@ class WorkspaceController extends ChangeNotifier {
     if (note == null) return;
 
     final targetNamesLower = <String>{
-      if (targetNode != null)
-        MarkdownNoteParser.normalizeKey(targetNode.label),
+      if (targetNode != null) MarkdownNoteParser.normalizeKey(targetNode.label),
       if (targetNode?.note != null)
         MarkdownNoteParser.normalizeKey(
           p.basenameWithoutExtension(targetNode!.note!.relativePath),
@@ -833,8 +830,10 @@ class WorkspaceController extends ChangeNotifier {
       if (targetNode?.note != null)
         MarkdownNoteParser.normalizeKey(
           targetNode!.note!.relativePath.endsWith('.md')
-              ? targetNode.note!.relativePath
-                  .substring(0, targetNode.note!.relativePath.length - 3)
+              ? targetNode.note!.relativePath.substring(
+                  0,
+                  targetNode.note!.relativePath.length - 3,
+                )
               : targetNode.note!.relativePath,
         ),
       if (targetNode?.note != null)

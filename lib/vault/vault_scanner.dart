@@ -1,19 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 
+import '../core/bridge/generated/api/vault_api.dart' as rust;
+import '../core/graphink_core.dart';
 import 'markdown_parser.dart';
 import 'models.dart';
 
-/// Scans a local folder of Markdown notes into a [VaultSnapshot].
-///
-/// Runs parsing in a background isolate so large Obsidian vaults never jank the
-/// UI thread, while skipping hidden/system directories like `.obsidian` and
-/// `.git` as well as patterns declared in `.obsidian/app.json`
-/// (`userIgnoreFilters`).
+/// Scans a local folder of Markdown notes into a [VaultSnapshot] through the
+/// native Rust vault core (filesystem adapter, ignore filters, watcher and
+/// atomic writes live in Rust; Markdown parsing is still in Dart until the
+/// parser moves to Rust in M2).
 class VaultScanner {
   const VaultScanner();
 
@@ -26,18 +24,52 @@ class VaultScanner {
     'node_modules',
   };
 
-  /// Scans [rootPath] inside a background [Isolate].
-  Future<VaultSnapshot> scan(String rootPath) {
-    return Isolate.run(() => scanSync(rootPath));
+  /// Scans [rootPath] via the native core and parses Markdown notes.
+  Future<VaultSnapshot> scan(String rootPath) async {
+    final core = await GraphinkCore.ensureInitialized();
+    final normalizedRoot = p.normalize(rootPath);
+    final info = await core.openVault(normalizedRoot);
+    final files = await core.readMarkdownFiles(info.vaultId);
+    const parser = MarkdownNoteParser();
+    final notes = <NoteDocument>[];
+    for (final file in files) {
+      try {
+        final absolutePath = p.joinAll(<String>[
+          normalizedRoot,
+          ...file.path.split('/'),
+        ]);
+        notes.add(
+          parser.parse(
+            rawContent: file.content,
+            relativePath: file.path,
+            absolutePath: absolutePath,
+            modifiedAt: DateTime.fromMillisecondsSinceEpoch(
+              file.mtimeMs.toInt(),
+            ),
+          ),
+        );
+      } catch (_) {
+        // Skip unreadable or non-UTF8 files rather than aborting the vault.
+      }
+    }
+    notes.sort((a, b) => a.relativePath.compareTo(b.relativePath));
+    return VaultSnapshot(
+      rootPath: normalizedRoot,
+      name: p.basename(normalizedRoot),
+      notes: notes,
+      scannedAt: DateTime.now(),
+    );
   }
 
-  /// Reads Obsidian's `.obsidian/app.json` `userIgnoreFilters` (if present)
-  /// and compiles them into [RegExp] matchers.
-  static List<RegExp> loadObsidianIgnoreFilters(String rootPath) {
-    final appJson = File(p.join(rootPath, '.obsidian', 'app.json'));
-    if (!appJson.existsSync()) return const <RegExp>[];
+  /// Loads Obsidian's `.obsidian/app.json` `userIgnoreFilters` through the
+  /// native core and compiles them with Obsidian semantics (slash-wrapped
+  /// entries are case-insensitive regexes, others are prefix matches).
+  Future<List<RegExp>> loadObsidianIgnoreFilters(String rootPath) async {
+    final core = await GraphinkCore.ensureInitialized();
     try {
-      final decoded = jsonDecode(appJson.readAsStringSync());
+      final vaultId = await core.ensureVaultId(rootPath);
+      final result = await core.readText(vaultId, '.obsidian/app.json');
+      final decoded = jsonDecode(result.content);
       if (decoded is! Map<String, dynamic>) return const <RegExp>[];
       final rawFilters = decoded['userIgnoreFilters'];
       if (rawFilters is! List) return const <RegExp>[];
@@ -46,11 +78,25 @@ class VaultScanner {
         if (item is! String) continue;
         final trimmed = item.trim();
         if (trimmed.isEmpty) continue;
-        try {
-          matchers.add(RegExp(trimmed, caseSensitive: false));
-        } catch (_) {
-          // Treat invalid regex strings as literal path prefixes.
-          matchers.add(RegExp(RegExp.escape(trimmed), caseSensitive: false));
+        if (trimmed.length >= 2 &&
+            trimmed.startsWith('/') &&
+            trimmed.endsWith('/')) {
+          try {
+            matchers.add(
+              RegExp(
+                trimmed.substring(1, trimmed.length - 1),
+                caseSensitive: false,
+              ),
+            );
+          } catch (_) {
+            matchers.add(
+              RegExp('^${RegExp.escape(trimmed)}', caseSensitive: false),
+            );
+          }
+        } else {
+          matchers.add(
+            RegExp('^${RegExp.escape(trimmed)}', caseSensitive: false),
+          );
         }
       }
       return matchers;
@@ -71,7 +117,6 @@ class VaultScanner {
 
   static bool _isPathInHiddenOrIgnoredDir(String posixRelative) {
     final segments = posixRelative.split('/');
-    // Check directory segments (all except the final filename).
     for (var i = 0; i < segments.length - 1; i++) {
       final seg = segments[i];
       if (seg.startsWith('.') || ignoredDirectories.contains(seg)) {
@@ -81,109 +126,42 @@ class VaultScanner {
     return false;
   }
 
-  /// Synchronous scan entry point (also used directly in unit tests).
-  static VaultSnapshot scanSync(String rootPath) {
-    final rootDir = Directory(rootPath);
-    if (!rootDir.existsSync()) {
-      throw FileSystemException('Vault directory does not exist', rootPath);
-    }
-
-    final ignoreFilters = loadObsidianIgnoreFilters(rootPath);
-    const parser = MarkdownNoteParser();
-    final notes = <NoteDocument>[];
-
-    void walk(Directory dir) {
-      List<FileSystemEntity> entries;
-      try {
-        entries = dir.listSync(followLinks: false);
-      } catch (_) {
-        return;
-      }
-
-      for (final entity in entries) {
-        final name = p.basename(entity.path);
-        if (entity is Directory) {
-          if (name.startsWith('.') || ignoredDirectories.contains(name)) {
-            continue;
-          }
-          final relDir =
-              p.relative(entity.path, from: rootDir.path).replaceAll('\\', '/');
-          if (_matchesIgnoreFilters('$relDir/', ignoreFilters) ||
-              _matchesIgnoreFilters(relDir, ignoreFilters)) {
-            continue;
-          }
-          walk(entity);
-        } else if (entity is File && name.toLowerCase().endsWith('.md')) {
-          try {
-            final relative = p.relative(entity.path, from: rootDir.path);
-            final posixRel = relative.replaceAll('\\', '/');
-            if (_matchesIgnoreFilters(posixRel, ignoreFilters)) {
-              continue;
-            }
-            final content = entity.readAsStringSync();
-            final stat = entity.statSync();
-            notes.add(
-              parser.parse(
-                rawContent: content,
-                relativePath: relative,
-                absolutePath: entity.path,
-                modifiedAt: stat.modified,
-              ),
-            );
-          } catch (_) {
-            // Skip unreadable or non-UTF8 files rather than aborting the vault.
-          }
-        }
-      }
-    }
-
-    walk(rootDir);
-    notes.sort((a, b) => a.relativePath.compareTo(b.relativePath));
-
-    return VaultSnapshot(
-      rootPath: rootDir.path,
-      name: p.basename(rootDir.path),
-      notes: notes,
-      scannedAt: DateTime.now(),
-    );
-  }
-
-  /// Parses a single Markdown file at [absolutePath] inside [rootPath] for
-  /// incremental file-watcher updates. Returns `null` if the file no longer
-  /// exists, is outside/ignored, or cannot be read.
+  /// Parses a single Markdown file inside [rootPath] for incremental
+  /// file-watcher updates. Returns `null` if the file no longer exists, is
+  /// outside/ignored, or cannot be read.
   Future<NoteDocument?> parseSingleFile({
     required String rootPath,
     required String absolutePath,
   }) async {
-    final file = File(absolutePath);
-    if (!await file.exists()) return null;
-    if (!absolutePath.toLowerCase().endsWith('.md')) return null;
-
-    final relative = p.relative(absolutePath, from: rootPath);
+    final normalizedRoot = p.normalize(rootPath);
+    final normPath = p.normalize(absolutePath);
+    if (!normPath.toLowerCase().endsWith('.md')) return null;
+    final relative = p.relative(normPath, from: normalizedRoot);
     final posixRel = relative.replaceAll('\\', '/');
     if (posixRel.startsWith('..') || _isPathInHiddenOrIgnoredDir(posixRel)) {
       return null;
     }
-    final ignoreFilters = loadObsidianIgnoreFilters(rootPath);
+    final ignoreFilters = await loadObsidianIgnoreFilters(normalizedRoot);
     if (_matchesIgnoreFilters(posixRel, ignoreFilters)) return null;
 
+    final core = await GraphinkCore.ensureInitialized();
     try {
-      final content = await file.readAsString();
-      final stat = await file.stat();
+      final vaultId = await core.ensureVaultId(normalizedRoot);
+      final result = await core.readText(vaultId, posixRel);
       const parser = MarkdownNoteParser();
       return parser.parse(
-        rawContent: content,
-        relativePath: relative,
-        absolutePath: absolutePath,
-        modifiedAt: stat.modified,
+        rawContent: result.content,
+        relativePath: posixRel,
+        absolutePath: normPath,
+        modifiedAt: DateTime.fromMillisecondsSinceEpoch(result.mtimeMs.toInt()),
       );
     } catch (_) {
       return null;
     }
   }
 
-  /// Writes updated Markdown [content] back to disk and returns the re-parsed
-  /// [NoteDocument].
+  /// Persists updated Markdown [content] through the native atomic write path
+  /// and returns the re-parsed [NoteDocument].
   Future<NoteDocument> saveNote({
     required NoteDocument note,
     required String content,
@@ -198,28 +176,67 @@ class VaultScanner {
       );
     }
 
-    final file = File(note.absolutePath);
-    await file.writeAsString(content);
-    final stat = await file.stat();
+    final rootPath = _rootForNote(note);
+    final core = await GraphinkCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(rootPath);
+    final result = await core.writeNote(
+      vaultId,
+      path: note.relativePath.replaceAll('\\', '/'),
+      content: content,
+    );
     const parser = MarkdownNoteParser();
     return parser.parse(
       rawContent: content,
       relativePath: note.relativePath,
       absolutePath: note.absolutePath,
-      modifiedAt: stat.modified,
+      modifiedAt: DateTime.fromMillisecondsSinceEpoch(
+        result.entry.mtimeMs.toInt(),
+      ),
     );
   }
 
-  /// Watches [rootPath] for Markdown edits and emits debounced batches of
-  /// affected absolute `.md` file paths for incremental re-indexing.
+  /// Creates a new note file through the native create operation. Existing
+  /// files are never overwritten (`AlreadyExists` is treated as a no-op).
+  Future<bool> createNoteFile({
+    required String rootPath,
+    required String relativePath,
+    required String content,
+  }) async {
+    final core = await GraphinkCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(p.normalize(rootPath));
+    try {
+      await core.createNote(
+        vaultId,
+        path: relativePath.replaceAll('\\', '/'),
+        content: content,
+      );
+      return true;
+    } catch (err) {
+      if (err.toString().contains('AlreadyExists')) return false;
+      rethrow;
+    }
+  }
+
+  static String _rootForNote(NoteDocument note) {
+    var root = p.dirname(p.normalize(note.absolutePath));
+    final parts = note.relativePath.replaceAll('\\', '/').split('/');
+    for (var i = 1; i < parts.length; i++) {
+      root = p.dirname(root);
+    }
+    return root;
+  }
+
+  /// Watches [rootPath] through the native reconciling watcher and emits
+  /// debounced batches of affected absolute `.md` file paths.
   Stream<Set<String>> watchVaultPaths(
     String rootPath, {
     Duration debounce = const Duration(milliseconds: 350),
   }) {
+    final normalizedRoot = p.normalize(rootPath);
     final controller = StreamController<Set<String>>.broadcast();
     final pendingPaths = <String>{};
     Timer? timer;
-    StreamSubscription<FileSystemEvent>? sub;
+    StreamSubscription<rust.VaultEvent>? subscription;
 
     void schedule(String path) {
       pendingPaths.add(path);
@@ -233,38 +250,40 @@ class VaultScanner {
       });
     }
 
-    controller.onListen = () {
+    Future<void> start() async {
       try {
-        sub = Directory(rootPath).watch(recursive: true).listen((event) {
-          final path = event.path;
-          if (!path.toLowerCase().endsWith('.md')) return;
-          if (path.contains('/.obsidian/') ||
-              path.contains('\\.obsidian\\') ||
-              path.contains('/.git/') ||
-              path.contains('\\.git\\') ||
-              path.contains('/.trash/') ||
-              path.contains('\\.trash\\')) {
+        final core = await GraphinkCore.ensureInitialized();
+        final vaultId = await core.ensureVaultId(normalizedRoot);
+        if (controller.isClosed) return;
+        subscription = core.watchVault(vaultId).listen((event) {
+          if (event.kind != rust.VaultEventKind.fileCreated &&
+              event.kind != rust.VaultEventKind.fileModified &&
+              event.kind != rust.VaultEventKind.fileDeleted) {
             return;
           }
-          schedule(path);
-          if (event is FileSystemMoveEvent && event.destination != null) {
-            final dest = event.destination!;
-            if (dest.toLowerCase().endsWith('.md')) {
-              schedule(dest);
-            }
+          if (event.path.isEmpty || !event.path.toLowerCase().endsWith('.md')) {
+            return;
           }
-        });
+          final absolutePath = p.joinAll(<String>[
+            normalizedRoot,
+            ...event.path.split('/'),
+          ]);
+          schedule(absolutePath);
+        }, onError: (_) {});
       } catch (_) {
         // Watching may be unsupported on some platforms; manual refresh still works.
       }
-    };
+    }
 
+    controller.onListen = () {
+      unawaited(start());
+    };
     controller.onCancel = () async {
       timer?.cancel();
       pendingPaths.clear();
-      await sub?.cancel();
+      await subscription?.cancel();
+      subscription = null;
     };
-
     return controller.stream;
   }
 

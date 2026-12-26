@@ -41,18 +41,9 @@ void main() {
         GraphBuilder.classifyRelation('istisna'),
         RelationCategory.exception,
       );
-      expect(
-        GraphBuilder.classifyRelation('basis'),
-        RelationCategory.basis,
-      );
-      expect(
-        GraphBuilder.classifyRelation('dayanak'),
-        RelationCategory.basis,
-      );
-      expect(
-        GraphBuilder.classifyRelation('parent'),
-        RelationCategory.parent,
-      );
+      expect(GraphBuilder.classifyRelation('basis'), RelationCategory.basis);
+      expect(GraphBuilder.classifyRelation('dayanak'), RelationCategory.basis);
+      expect(GraphBuilder.classifyRelation('parent'), RelationCategory.parent);
       expect(
         GraphBuilder.classifyRelation('ust_kavram'),
         RelationCategory.parent,
@@ -61,10 +52,7 @@ void main() {
         GraphBuilder.classifyRelation('üst_kavram'),
         RelationCategory.parent,
       );
-      expect(
-        GraphBuilder.classifyRelation('child'),
-        RelationCategory.child,
-      );
+      expect(GraphBuilder.classifyRelation('child'), RelationCategory.child);
       expect(
         GraphBuilder.classifyRelation('alt_kavram'),
         RelationCategory.child,
@@ -81,72 +69,45 @@ void main() {
         GraphBuilder.classifyRelation('karşıt'),
         RelationCategory.contrast,
       );
-      expect(
-        GraphBuilder.classifyRelation('cause'),
-        RelationCategory.cause,
-      );
-      expect(
-        GraphBuilder.classifyRelation('neden'),
-        RelationCategory.cause,
-      );
+      expect(GraphBuilder.classifyRelation('cause'), RelationCategory.cause);
+      expect(GraphBuilder.classifyRelation('neden'), RelationCategory.cause);
       expect(
         GraphBuilder.classifyRelation('related_to'),
         RelationCategory.custom,
       );
-      expect(
-        GraphBuilder.classifyRelation(null),
-        RelationCategory.untyped,
-      );
-      expect(
-        GraphBuilder.classifyRelation('   '),
-        RelationCategory.untyped,
-      );
+      expect(GraphBuilder.classifyRelation(null), RelationCategory.untyped);
+      expect(GraphBuilder.classifyRelation('   '), RelationCategory.untyped);
     });
   });
 
   group('GraphBuilder.build', () {
     test('resolves targets by priority: path > stem > title > alias', () {
-      final pathTarget = makeNote(
-        'alpha/Target.md',
-        '''---
+      final pathTarget = makeNote('alpha/Target.md', '''---
 title: Path Node Title
 ---
-''',
-      );
-      final stemTarget = makeNote(
-        'beta/StemName.md',
-        '''---
+''');
+      final stemTarget = makeNote('beta/StemName.md', '''---
 title: Different Stem Title
 ---
-''',
-      );
-      final titleTarget = makeNote(
-        'gamma/FileOne.md',
-        '''---
+''');
+      final titleTarget = makeNote('gamma/FileOne.md', '''---
 title: StemName
 aliases:
   - SharedName
 ---
-''',
-      );
-      final aliasOnlyTarget = makeNote(
-        'delta/FileTwo.md',
-        '''---
+''');
+      final aliasOnlyTarget = makeNote('delta/FileTwo.md', '''---
 title: Distinct Title
 aliases:
   - Unique Alias
 ---
-''',
-      );
-      final source = makeNote(
-        'Source.md',
-        '''
+''');
+      final source = makeNote('Source.md', '''
 - by_path:: [[alpha/Target]]
 - by_stem:: [[StemName]]
 - by_title:: [[Different Stem Title]]
 - by_alias:: [[Unique Alias]]
-''',
-      );
+''');
 
       final graph = builder.build(
         makeSnapshot([
@@ -169,34 +130,31 @@ aliases:
       expect(byType['by_alias'], 'delta/filetwo');
     });
 
-    test('deduplicates identical relations declared in both frontmatter and body',
-        () {
-      final a = makeNote(
-        'A.md',
-        '''---
+    test(
+      'deduplicates identical relations declared in both frontmatter and body',
+      () {
+        final a = makeNote('A.md', '''---
 relations:
   basis:
     - "[[B]]"
 ---
 basis:: [[B]]
-''',
-      );
-      final b = makeNote('B.md', '# B');
+''');
+        final b = makeNote('B.md', '# B');
 
-      final graph = builder.build(makeSnapshot([a, b]));
+        final graph = builder.build(makeSnapshot([a, b]));
 
-      expect(graph.edgeCount, 1);
-      expect(graph.edges.single.sourceId, 'a');
-      expect(graph.edges.single.targetId, 'b');
-      expect(graph.edges.single.category, RelationCategory.basis);
-      expect(graph.nodes['a']!.outDegree, 1);
-      expect(graph.nodes['b']!.inDegree, 1);
-    });
+        expect(graph.edgeCount, 1);
+        expect(graph.edges.single.sourceId, 'a');
+        expect(graph.edges.single.targetId, 'b');
+        expect(graph.edges.single.category, RelationCategory.basis);
+        expect(graph.nodes['a']!.outDegree, 1);
+        expect(graph.nodes['b']!.inDegree, 1);
+      },
+    );
 
     test('filters out self-loops by path, title, or alias', () {
-      final selfNote = makeNote(
-        'Concept.md',
-        '''---
+      final selfNote = makeNote('Concept.md', '''---
 title: Main Concept
 aliases:
   - Self Alias
@@ -205,8 +163,7 @@ relations:
     - "[[Concept]]"
 ---
 See [[Main Concept]] and contrast:: [[Self Alias]].
-''',
-      );
+''');
 
       final graph = builder.build(makeSnapshot([selfNote]));
 
@@ -216,13 +173,10 @@ See [[Main Concept]] and contrast:: [[Self Alias]].
     });
 
     test('creates ghost nodes for unresolved links', () {
-      final note = makeNote(
-        'Constitution.md',
-        '''
+      final note = makeNote('Constitution.md', '''
 exception:: [[Missing Emergency Law]]
 Also mentions [[Missing Emergency Law]].
-''',
-      );
+''');
 
       final graph = builder.build(makeSnapshot([note]));
 
@@ -238,8 +192,8 @@ Also mentions [[Missing Emergency Law]].
     });
   });
 
-  group('VaultScanner.scanSync', () {
-    test('scans nested markdown files and skips .obsidian directory', () {
+  group('VaultScanner.scan', () {
+    test('scans nested markdown files and skips .obsidian directory', () async {
       final tempDir = Directory.systemTemp.createTempSync('graphink_vault_');
       addTearDown(() {
         if (tempDir.existsSync()) {
@@ -263,14 +217,14 @@ Also mentions [[Missing Emergency Law]].
       File(p.join(nestedDir.path, 'diagram.png'))
           .writeAsBytesSync(<int>[0, 1, 2, 3]);
 
-      final snapshot = VaultScanner.scanSync(tempDir.path);
+      final snapshot = await const VaultScanner().scan(tempDir.path);
 
       expect(snapshot.rootPath, tempDir.path);
       expect(snapshot.isSample, isFalse);
-      expect(
-        snapshot.notes.map((n) => n.relativePath).toList(),
-        <String>['Root.md', 'constitutional/Sub Note.md'],
-      );
+      expect(snapshot.notes.map((n) => n.relativePath).toList(), <String>[
+        'Root.md',
+        'constitutional/Sub Note.md',
+      ]);
     });
   });
 }
