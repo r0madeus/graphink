@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use rust_lib_graphink::index::search::{quick_switch, search_notes};
 use rust_lib_graphink::index::sync::sync_vault_notes;
-use rust_lib_graphink::vault::{open_vault, read_markdown_files};
+use rust_lib_graphink::vault::{open_vault, read_markdown_files, write_note};
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -43,8 +43,23 @@ fn main() {
     let second_started = Instant::now();
     let _summary = rust_lib_graphink::index::sync::sync_vault(&info.vault_id).expect("resync");
     let resync_elapsed = second_started.elapsed();
+    // Incremental update: modify one existing note and re-sync.
+    let mut incremental_elapsed = std::time::Duration::ZERO;
+    if let Some(target) = quick.first() {
+        if let Ok(read) = rust_lib_graphink::vault::read_text(&info.vault_id, &target.path) {
+            let updated = format!(
+                "{}\nbenchmark guncelleme {}\n",
+                read.content,
+                quick_elapsed.as_nanos()
+            );
+            let started = Instant::now();
+            let _ = write_note(&info.vault_id, &target.path, &updated, None);
+            let _ = rust_lib_graphink::index::sync::sync_vault(&info.vault_id);
+            incremental_elapsed = started.elapsed();
+        }
+    }
     println!(
-        "vault={} notes={} indexed_notes={} bytes={} open_ms={:.1} read_all_ms={:.1} index_sync_ms={:.1} resync_noop_ms={:.1} search_total={} search_ms={:.1} quick_top={} quick_ms={:.1}",
+        "vault={} notes={} indexed_notes={} bytes={} open_ms={:.1} read_all_ms={:.1} index_sync_ms={:.1} resync_noop_ms={:.1} incremental_ms={:.1} search_total={} search_ms={:.1} quick_top={} quick_ms={:.1}",
         info.root,
         files.len(),
         notes.len(),
@@ -53,6 +68,7 @@ fn main() {
         read_elapsed.as_secs_f64() * 1000.0,
         index_elapsed.as_secs_f64() * 1000.0,
         resync_elapsed.as_secs_f64() * 1000.0,
+        incremental_elapsed.as_secs_f64() * 1000.0,
         results.total,
         search_elapsed.as_secs_f64() * 1000.0,
         quick.first().map(|q| q.path.as_str()).unwrap_or("-"),

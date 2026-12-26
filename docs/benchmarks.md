@@ -44,11 +44,17 @@ Melih's explicit approval.
 
 Same 1000-note vault after M3–M6 (`scan_bench` release):
 
-| Run | open_ms | read_all_ms | index_sync_ms | resync_noop_ms | search_ms (1000 hits) | quick_ms |
-|---|---:|---:|---:|---:|---:|---:|
-| 1 | 8.3 | 8.3 | 31.5 | 2.9 | 41.6 | 2.1 |
-| 2 | 4.0 | 8.0 | 29.1 | 2.7 | 42.9 | 2.2 |
-| 3 | 4.0 | 7.6 | 29.1 | 2.7 | 41.3 | 2.1 |
+| Run | open_ms | read_all_ms | index_sync_ms | resync_noop_ms | incremental_ms (1 file) | search_ms (1000 hits) | quick_ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 5.7 | 7.9 | 28.7 | 2.8 | 6.9 | 40.8 | 2.1 |
+| 2 | 4.1 | 7.5 | 29.0 | 2.9 | 6.4 | 41.7 | 2.1 |
+| 3 | 4.1 | 7.5 | 29.2 | 2.8 | 6.0 | 41.7 | 2.1 |
+
+`incremental_ms` covers writing one changed note plus re-syncing the SQLite/FTS
+index. `/usr/bin/time -v` on the same 1000-note run reports ~15 MB maximum RSS
+for the Rust benchmark binary (includes process, Rust core and SQLite cache).
+Desktop release bundle idle RSS and first-frame time are not captured by the
+headless benchmark and remain to be measured in a manual desktop session.
 
 Hardening tests (`cargo test --test hardening`, debug): 5 MB Markdown note is
 parsed/indexed/searched and snapshotted/restored in ~9 s (debug; release is

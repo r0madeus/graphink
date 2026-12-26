@@ -64,7 +64,10 @@ Rust core (rust/src)
 - `write_note` is atomic, snapshots the previous version for Markdown notes, returns
   `written` / `unchanged` / `conflict`, and updates the watcher's known-stat map so
   own writes never echo back as external events.
-- Marks: Dart `core/` must not import Flutter widgets. Tests build the native library
+- Flutter-free core modules: `graphink_core.dart`, DTO facades, `vault_state_store.dart`
+  and `workspace_layout.dart` have no Flutter imports. `commands.dart`, `module.dart`
+  and `settings.dart` intentionally use Flutter `foundation/services/widgets` for
+  `ChangeNotifier`, `ShortcutActivator` and `IconData`. Tests build the native library
   first with `tool/build_core.sh` (release) so the generated FRB loader finds
   `rust/target/release/librust_lib_graphink.so` when `flutter test` runs.
 - Coordinate rule: Rust works in UTF-8 bytes internally; all Dart-facing ranges
@@ -166,8 +169,11 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
   runs in CI; keyboard focus color token added; local mini graph exposes Semantics.
 - CI: `flutter-checks` runs l10n check, FRB binding drift check, Rust fmt/clippy/tests,
   release native core build, analyze and Flutter tests; release workflow carries the
-  same pinned Rust toolchain/targets for Windows/Linux/Android. Android relies on
-  cargokit's NDK/clang wiring for `rquickjs-sys`.
+  same pinned Rust toolchain/targets for Windows/Linux/Android. Desktop targets use
+  rquickjs-sys's bundled bindings; Android enables rquickjs's `bindgen` feature
+  (target-specific dependency) and CI/release install `libclang-dev`, wiring
+  `BINDGEN_EXTRA_CLANG_ARGS_aarch64-linux-android` to the Android NDK sysroot before
+  `flutter build apk`.
 - Version bumped to `0.5.0+7` (`rust` crate 0.5.0); `CHANGELOG.md` added. **No 1.0
   tag or GitHub Release is cut in M6** — that requires Melih's explicit approval after
   CI/device verification.
@@ -181,13 +187,27 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
   Obsidian compatibility tests run through Rust), persistent SQLite/FTS5 metadata
   index synced with ops/watcher, full-text search with operators, quick switcher,
   backlinks/outgoing links/unlinked mentions, tags/outline/properties queries.
+  Note: the parser is an Obsidian-oriented extension layer (frontmatter, Properties,
+  Dataview fields, wikilinks, md links, tags, headings, block ids) rather than a full
+  CommonMark AST; GraphBuilder target resolution stays in Dart while the Rust
+  `Resolver` powers backlinks/outgoing queries. Index sync is an async blocking FFI
+  call (no progress stream).
 - ✅ M3: Flutter module protocol, module registry, file explorer, palette/search
   overlays, note panels, settings, workspace tabs/splits, editor stage 1.
+  Notes: the existing graph stays in `lib/graph` + `lib/ui/graph_canvas.dart` exposed
+  through the module registry; workspace tab/split layout is persisted and managed
+  through `WorkspaceTabsOverlay` (the note drawer still edits one active note; full
+  multi-pane note rendering and tab drag-and-drop are not wired). Light theme, editor
+  auto-pair/list continuation/Tab indent/line numbers, Ctrl-click links, and Live
+  Preview are not implemented yet. Module enabled state persists per vault in
+  `.graphink/modules.json`.
 - ✅ M4: QuickJS sandboxed plugin host with manifest/trust, capabilities, commands,
   declarative views, plugin manager UI and samples (local folder install only).
 - ✅ M5: local mini graph, typed relation query, `graphink://` deep links with Linux
   and Android single-instance forwarding, mobile back/edge-to-edge/reduced-motion polish.
 - ✅ M6: hardening tests, l10n check/CI, benchmarks, docs, 0.5.0 version bump (1.0
-  tag deliberately not cut). Next: verify CI on push (Linux/Windows/Android), device
-  tests, then decide 1.0. Canvas/Bases full compatibility, CSS snippets and sync remain
-  post-1.0.
+  tag deliberately not cut). CI verified Linux, Windows and Android release builds on
+  dispatch. Not covered yet: 10k/50k stress runs (need Melih's approval), manual desktop
+  idle RSS/first-frame and device deep-link tests, full accessibility audit. Next:
+  device tests, then decide 1.0. Canvas/Bases full compatibility, CSS snippets and sync
+  remain post-1.0.

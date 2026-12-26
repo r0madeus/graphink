@@ -89,6 +89,18 @@ menu or command palette, review its permissions and enable it. Disabling unloads
 worker; `onUnload` handlers run in LIFO order. Shared local registry/marketplace is out
 of scope for v1.
 
+## v1 limitations (not wired yet)
+
+- `graphink.keybindings.register`, `graphink.protocol.register`,
+  `graphink.markdown.registerPostProcessor` and `registerCodeBlockRenderer` are not
+  exposed in M4 v1.
+- `graphink.http.fetch` checks capabilities and host allow-lists but does not perform
+  real HTTP requests in this build.
+- Plugin installation is local-folder based (copy to `.graphink/plugins/<id>/`);
+  zip/remote registry install, uninstall UI and plugin event streaming are later work.
+- Audience: Graphink's own plugin API; Obsidian `.obsidian/plugins` JS/DOM plugins are
+  intentionally not executed.
+
 ## Samples
 
 See `examples/plugins/word-count`, `examples/plugins/table-view`,

@@ -17,6 +17,8 @@ All notable changes to Graphink are documented here. Versions follow
   intent filter; mobile back handling, edge-to-edge, reduced motion.
 - Hardening: corrupt index/sidecar recovery, 5 MB note pipeline, permission
   errors, atomic sidecar writes, EN/TR l10n key CI check, benchmarks.
+- Android release builds compile rquickjs bindings with bindgen against the NDK
+  sysroot (desktop keeps bundled bindings).
 
 ## 0.4.0+6 — M0–M2 (Rust core)
 
