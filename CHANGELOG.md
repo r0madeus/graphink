@@ -3,6 +3,21 @@
 All notable changes to Graphink are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`.
 
+## 0.6.0+8 — UI/UX parity release (2026-12-27)
+
+- Obsidian-level workspace: ribbon, tabbed split panes, left/right sidebars, stacked tabs,
+  pinned notes, named workspace layouts, unified `workspace.json` v2 with v1 migration.
+- Live Preview editor (`livemd_flutter`), Source/Reading modes, inline Properties, slash
+  commands, `[[note#heading]]`/`[[#^block]]` completion, callouts/tasks/embeds/code copy.
+- Vault manager + onboarding, full file explorer (multi-select, bulk actions, sort,
+  actions, drag-drop, configurable deletion), rich search operator engine and sidebar,
+  pinned/recent command palette, quick-switcher file menu, hover previews.
+- Catalogue Settings (General/Editor/Files/Appearance/Hotkeys/Core plugins/Plugins/About),
+  Neomodern theme, phone/tablet mobile shell with tab switcher, side drawers and editor
+  toolbar.
+- Hardening: 105 Flutter tests, 30 Rust tests, EN/TR l10n CI check, Linux/Windows/Android
+  release builds verified on main push.
+
 ## 0.5.0+7 — M3–M6 (hardening, not a 1.0 release)
 
 - Modular Flutter workspace: module registry, command palette, quick switcher,

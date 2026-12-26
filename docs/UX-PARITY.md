@@ -112,7 +112,7 @@ Decisions in force (K8, 2026-12-26):
 - Appearance: Neomodern (Monokrom + REC) theme identity, font scale, reduced motion.
 - Hotkeys: searchable command list, edit multi-chord binding, reset all defaults.
 - Core plugins: module toggles with dependency protection, module settings forms.
-- Plugins: plugin manager entry point; About shows version `0.5.0+7`.
+- Plugins: plugin manager entry point; About shows version `0.6.0+8`.
 
 ## U6 — Mobile core (implemented)
 - Phone shell: top header (left sidebar, vault title, more-options menu, right sidebar),

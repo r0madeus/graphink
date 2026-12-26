@@ -986,7 +986,7 @@ dependencies = [
 
 [[package]]
 name = "rust_lib_graphink"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "flutter_rust_bridge",

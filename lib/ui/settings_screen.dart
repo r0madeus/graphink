@@ -373,7 +373,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                   ),
                 ),
                 Text(
-                  '0.5.0+7',
+                  '0.6.0+8',
                   style: AppTheme.mono(
                     size: AppTokens.textMeta,
                     color: AppTokens.inkSecondary,
@@ -714,7 +714,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           ),
           _row(
             child: Text(
-              'Graphink 0.5.0+7',
+              'Graphink 0.6.0+8',
               style: AppTheme.mono(
                 size: AppTokens.textMeta,
                 color: AppTokens.inkMuted,
