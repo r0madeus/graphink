@@ -419,5 +419,20 @@
   },
   "pluginRunCommand": "Run",
   "pluginSaveSettings": "Ayarları kaydet",
-  "pluginSettingsSaved": "Ayarlar kaydedildi"
+  "pluginSettingsSaved": "Ayarlar kaydedildi",
+  "relationQueryTitle": "Relation query",
+  "relationQueryAllTypes": "All types",
+  "relationQueryQualifiedOnly": "Qualified only",
+  "relationQueryEmpty": "No relations match",
+  "relationQueryCount": "{count} relations",
+  "@relationQueryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "relationQueryFilterHint": "Filter relations…",
+  "commandRelationQuery": "Open relation query",
+  "localGraphHint": "Tap a neighbour to open it"
 }

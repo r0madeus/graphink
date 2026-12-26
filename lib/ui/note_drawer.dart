@@ -15,6 +15,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../vault/markdown_parser.dart';
 import '../vault/vault_scanner.dart';
+import 'local_graph.dart';
 import 'markdown_editing_controller.dart';
 
 /// Right-hand (desktop/tablet) or bottom-sheet (phone) reading and
@@ -1139,6 +1140,10 @@ class _NoteDrawerState extends State<NoteDrawer> {
         else
           _buildMarkdownContent(node, controller, l10n),
 
+        if (!node.isGhost && totalConnections > 0) ...[
+          const SizedBox(height: AppTokens.space4),
+          LocalMiniGraph(controller: controller, focusNodeId: node.id),
+        ],
         const SizedBox(height: AppTokens.space6),
         const Divider(),
         const SizedBox(height: AppTokens.space4),

@@ -35,6 +35,7 @@ enum WorkspaceOverlay {
   bookmarks,
   workspace,
   plugins,
+  relationQuery,
 }
 
 enum OcclusionMode { off, nodeLabels, relationLabels, both }
@@ -67,6 +68,7 @@ class WorkspaceController extends ChangeNotifier {
   String _dailyFolder = 'Günlük';
   String _templatesFolder = 'Templates';
   List<String> _trashEntries = const <String>[];
+  String? _pendingSearchQuery;
 
   StreamSubscription<Set<String>>? _watchSub;
   bool _suppressNextWatch = false;
@@ -130,6 +132,73 @@ class WorkspaceController extends ChangeNotifier {
   int get lensDepth => _lensDepth;
   bool get isLinkMode => _isLinkMode;
   Locale? get locale => _locale;
+
+  String? takePendingSearchQuery() {
+    final query = _pendingSearchQuery;
+    _pendingSearchQuery = null;
+    return query;
+  }
+
+  void openSearchOverlay({String? query}) {
+    _pendingSearchQuery = query;
+    _overlay = WorkspaceOverlay.globalSearch;
+    notifyListeners();
+  }
+
+  /// Handles `graphink://open`, `graphink://search` and `graphink://new`.
+  Future<void> handleDeepLink(Uri uri) async {
+    if (uri.scheme.toLowerCase() != 'graphink') return;
+    final action = uri.host.isNotEmpty
+        ? uri.host.toLowerCase()
+        : (uri.pathSegments.isNotEmpty
+              ? uri.pathSegments.first.toLowerCase()
+              : '');
+    final params = uri.queryParameters;
+    switch (action) {
+      case 'open':
+        final vault = params['vault']?.trim();
+        if (vault != null && vault.isNotEmpty) {
+          final currentMatch =
+              vault == _snapshot.rootPath ||
+              vault == _snapshot.name ||
+              p.basename(vault) == _snapshot.name;
+          if (!currentMatch) {
+            String? target;
+            if (Directory(vault).existsSync()) {
+              target = vault;
+            } else {
+              for (final recent in _recentVaultPaths) {
+                if (recent == vault || p.basename(recent) == vault) {
+                  target = recent;
+                  break;
+                }
+              }
+            }
+            if (target != null) {
+              await openVaultDirectory(target);
+            }
+          }
+        }
+        final file = params['file']?.trim();
+        if (file != null && file.isNotEmpty) {
+          await openNoteByPath(Uri.decodeComponent(file));
+        }
+      case 'search':
+        final query = params['query'] ?? params['q'] ?? '';
+        openSearchOverlay(query: query);
+      case 'new':
+        final title = (params['title'] ?? params['name'] ?? '').trim();
+        if (title.isEmpty) return;
+        final folder = params['folder'] ?? defaultNewNoteFolder;
+        final content = params['content'] ?? '';
+        closeOverlay();
+        await createNote(
+          title: title,
+          folder: folder,
+          initialBody: content.isNotEmpty ? content : '# $title\n\n',
+        );
+    }
+  }
 
   WorkspaceOverlay get overlay => _overlay;
   bool get isSidebarOpen => _isSidebarOpen;

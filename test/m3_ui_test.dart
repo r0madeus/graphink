@@ -152,7 +152,7 @@ void main() {
       await tester.tap(find.text('Tags'));
       await tester.pumpAndSettle();
       expect(find.text('#constitutional'), findsWidgets);
-      await tester.tap(find.text('Local graph'));
+      await tester.tap(find.text('Local graph').last);
       await tester.pumpAndSettle();
       expect(find.text('Hierarchy of Norms'), findsWidgets);
 

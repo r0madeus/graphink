@@ -1738,6 +1738,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ayarlar kaydedildi'**
   String get pluginSettingsSaved;
+
+  /// No description provided for @relationQueryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation query'**
+  String get relationQueryTitle;
+
+  /// No description provided for @relationQueryAllTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All types'**
+  String get relationQueryAllTypes;
+
+  /// No description provided for @relationQueryQualifiedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Qualified only'**
+  String get relationQueryQualifiedOnly;
+
+  /// No description provided for @relationQueryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No relations match'**
+  String get relationQueryEmpty;
+
+  /// No description provided for @relationQueryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} relations'**
+  String relationQueryCount(int count);
+
+  /// No description provided for @relationQueryFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter relations…'**
+  String get relationQueryFilterHint;
+
+  /// No description provided for @commandRelationQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Open relation query'**
+  String get commandRelationQuery;
+
+  /// No description provided for @localGraphHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a neighbour to open it'**
+  String get localGraphHint;
 }
 
 class _AppLocalizationsDelegate

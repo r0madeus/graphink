@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/commands.dart';
+import '../core/deep_link_service.dart';
 import '../core/module.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/relation_labels.dart';
@@ -22,6 +23,7 @@ import 'file_explorer.dart';
 import 'graph_canvas.dart';
 import 'palette_overlay.dart';
 import 'plugin_manager.dart';
+import 'relation_query.dart';
 import 'search_overlay.dart';
 import 'settings_screen.dart';
 import 'workspace_overlay.dart';
@@ -47,6 +49,7 @@ enum _VaultMenuAction {
   workspace,
   settings,
   plugins,
+  relationQuery,
 }
 
 class _OpenRecentVault {
@@ -90,6 +93,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   late final ModuleRegistry _modules;
   bool _modulesReady = false;
   final Set<String> _pluginCommandIds = <String>{};
+  StreamSubscription<Uri>? _deepLinkSubscription;
   String _moduleStateRoot = '';
 
   @override
@@ -124,6 +128,16 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       );
     };
     widget.controller.addListener(_onControllerChanged);
+    _deepLinkSubscription = DeepLinkService.stream.listen((uri) {
+      unawaited(widget.controller.handleDeepLink(uri));
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final pending = DeepLinkService.takePending();
+      for (final uri in pending) {
+        unawaited(widget.controller.handleDeepLink(uri));
+      }
+    });
     _initModules();
   }
 
@@ -248,6 +262,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   @override
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
+    unawaited(_deepLinkSubscription?.cancel());
     unawaited(_modules.unloadAll());
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -467,11 +482,18 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               .copyWith(textScaler: TextScaler.linear(controller.fontScale)),
           child: CallbackShortcuts(
             bindings: shortcuts,
-            child: Focus(
-              autofocus: true,
-              child: Scaffold(
-                backgroundColor: AppTokens.canvas,
-                body: SafeArea(child: content),
+            child: PopScope(
+              canPop: false,
+              onPopInvokedWithResult: (didPop, result) {
+                if (didPop) return;
+                _handleBack(controller);
+              },
+              child: Focus(
+                autofocus: true,
+                child: Scaffold(
+                  backgroundColor: AppTokens.canvas,
+                  body: SafeArea(child: content),
+                ),
               ),
             ),
           ),
@@ -479,6 +501,24 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         return _buildOverlayStack(app, controller: controller, l10n: l10n);
       },
     );
+  }
+
+  void _handleBack(WorkspaceController controller) {
+    if (controller.overlay != WorkspaceOverlay.none) {
+      controller.closeOverlay();
+    } else if (controller.isSidebarOpen) {
+      controller.setSidebarOpen(false);
+    } else if (_isFiltersOpen) {
+      setState(() => _isFiltersOpen = false);
+    } else if (_mobileSearchOpen) {
+      setState(() => _mobileSearchOpen = false);
+    } else if (controller.isDrawerOpen) {
+      controller.toggleDrawer();
+    } else if (controller.selectedNodeId != null) {
+      controller.selectNode(null, openDrawer: false);
+    } else {
+      SystemNavigator.pop();
+    }
   }
 
   Widget _buildOverlayStack(
@@ -540,6 +580,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           controller: controller,
           onClose: controller.closeOverlay,
           onPluginsChanged: () => unawaited(_syncPluginCommands()),
+        );
+      case WorkspaceOverlay.relationQuery:
+        panel = RelationQueryOverlay(
+          controller: controller,
+          onClose: controller.closeOverlay,
         );
       case WorkspaceOverlay.none:
         return base;
@@ -799,7 +844,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
     return GraphCanvas(
       controller: controller,
-      enableAmbientMotion: widget.enableAmbientMotion,
+      enableAmbientMotion:
+          widget.enableAmbientMotion && !controller.reducedMotion,
     );
   }
 
@@ -866,6 +912,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   controller.openOverlay(WorkspaceOverlay.settings);
                 case _VaultMenuAction.plugins:
                   controller.openOverlay(WorkspaceOverlay.plugins);
+                case _VaultMenuAction.relationQuery:
+                  controller.openOverlay(WorkspaceOverlay.relationQuery);
               }
             },
             itemBuilder: (context) {
@@ -1016,6 +1064,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   value: _VaultMenuAction.workspace,
                   icon: LucideIcons.layoutPanelLeft,
                   label: l10n.workspaceTitle,
+                ),
+                _buildActionMenuItem(
+                  value: _VaultMenuAction.relationQuery,
+                  icon: LucideIcons.table2,
+                  label: l10n.relationQueryTitle,
                 ),
                 _buildActionMenuItem(
                   value: _VaultMenuAction.plugins,

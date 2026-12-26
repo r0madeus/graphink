@@ -325,5 +325,13 @@
   "pluginDataFolderHint": "Eklenti verisi .graphink/plugins/{id}/data.json içinde tutulur",
   "pluginRunCommand": "Çalıştır",
   "pluginSaveSettings": "Ayarları kaydet",
-  "pluginSettingsSaved": "Ayarlar kaydedildi"
+  "pluginSettingsSaved": "Ayarlar kaydedildi",
+  "relationQueryTitle": "İlişki sorgusu",
+  "relationQueryAllTypes": "Tüm türler",
+  "relationQueryQualifiedOnly": "Sadece koşullu",
+  "relationQueryEmpty": "Eşleşen ilişki yok",
+  "relationQueryCount": "{count} ilişki",
+  "relationQueryFilterHint": "İlişkileri filtrele…",
+  "commandRelationQuery": "İlişki sorgusunu aç",
+  "localGraphHint": "Açmak için bir komşuya dokun"
 }

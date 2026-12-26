@@ -881,4 +881,30 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginSettingsSaved => 'Ayarlar kaydedildi';
+
+  @override
+  String get relationQueryTitle => 'İlişki sorgusu';
+
+  @override
+  String get relationQueryAllTypes => 'Tüm türler';
+
+  @override
+  String get relationQueryQualifiedOnly => 'Sadece koşullu';
+
+  @override
+  String get relationQueryEmpty => 'Eşleşen ilişki yok';
+
+  @override
+  String relationQueryCount(int count) {
+    return '$count ilişki';
+  }
+
+  @override
+  String get relationQueryFilterHint => 'İlişkileri filtrele…';
+
+  @override
+  String get commandRelationQuery => 'İlişki sorgusunu aç';
+
+  @override
+  String get localGraphHint => 'Açmak için bir komşuya dokun';
 }

@@ -878,4 +878,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginSettingsSaved => 'Ayarlar kaydedildi';
+
+  @override
+  String get relationQueryTitle => 'Relation query';
+
+  @override
+  String get relationQueryAllTypes => 'All types';
+
+  @override
+  String get relationQueryQualifiedOnly => 'Qualified only';
+
+  @override
+  String get relationQueryEmpty => 'No relations match';
+
+  @override
+  String relationQueryCount(int count) {
+    return '$count relations';
+  }
+
+  @override
+  String get relationQueryFilterHint => 'Filter relations…';
+
+  @override
+  String get commandRelationQuery => 'Open relation query';
+
+  @override
+  String get localGraphHint => 'Tap a neighbour to open it';
 }

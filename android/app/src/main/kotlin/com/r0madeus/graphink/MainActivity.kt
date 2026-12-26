@@ -19,11 +19,14 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     companion object {
         private const val STORAGE_CHANNEL = "com.r0madeus.graphink/storage"
+        private const val DEEP_LINK_CHANNEL = "com.r0madeus.graphink/deep_link"
         private const val REQUEST_MANAGE_STORAGE_CODE = 4201
         private const val REQUEST_LEGACY_STORAGE_CODE = 4202
     }
 
     private var pendingPermissionResult: MethodChannel.Result? = null
+    private var deepLinkChannel: MethodChannel? = null
+    private val pendingDeepLinks = ArrayList<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +35,23 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        val deepLink = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            DEEP_LINK_CHANNEL,
+        )
+        deepLinkChannel = deepLink
+        deepLink.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getPendingUris" -> {
+                    val pending = ArrayList(pendingDeepLinks)
+                    pendingDeepLinks.clear()
+                    result.success(pending)
+                }
+                else -> result.notImplemented()
+            }
+        }
+        handleInitialDeepLink(intent)
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -69,6 +89,28 @@ class MainActivity : FlutterActivity() {
                 }
 
                 else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun handleInitialDeepLink(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "graphink") {
+            pendingDeepLinks.add(data.toString())
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val data = intent.data ?: return
+        if (data.scheme == "graphink") {
+            val uri = data.toString()
+            val channel = deepLinkChannel
+            if (channel != null) {
+                channel.invokeMethod("onUri", uri)
+            } else {
+                pendingDeepLinks.add(uri)
             }
         }
     }

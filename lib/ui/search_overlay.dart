@@ -32,6 +32,18 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
   int _generation = 0;
 
   @override
+  void initState() {
+    super.initState();
+    final initial = widget.controller.takePendingSearchQuery();
+    if (initial != null && initial.trim().isNotEmpty) {
+      _queryController.text = initial;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _run(initial);
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _debounce?.cancel();
     _queryController.dispose();

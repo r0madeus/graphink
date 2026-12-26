@@ -72,6 +72,16 @@ class _GraphModule extends GraphinkModule {
         callback: () async => controller.toggleLinkMode(),
       ),
     );
+    ctx.registerCommand(
+      AppCommand(
+        id: 'graph.relationQuery',
+        labelBuilder: (l10n) => l10n.commandRelationQuery,
+        groupBuilder: (l10n) => l10n.moduleGraphName,
+        callback: () async =>
+            controller.openOverlay(WorkspaceOverlay.relationQuery),
+      ),
+      defaults: const <String>['Alt+Q'],
+    );
   }
 }
 
