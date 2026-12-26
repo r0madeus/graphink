@@ -14,6 +14,8 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../vault/markdown_parser.dart';
+import '../vault/vault_scanner.dart';
+import 'markdown_editing_controller.dart';
 
 /// Right-hand (desktop/tablet) or bottom-sheet (phone) reading and
 /// quick-edit drawer for the selected concept node.
@@ -38,9 +40,13 @@ class NoteDrawer extends StatefulWidget {
 }
 
 class _NoteDrawerState extends State<NoteDrawer> {
-  final TextEditingController _editorController = TextEditingController();
-  final TextEditingController _relationTypeController =
-      TextEditingController(text: 'basis');
+  final MarkdownEditingController _editorController =
+      MarkdownEditingController();
+  final TextEditingController _findController = TextEditingController();
+  final TextEditingController _replaceController = TextEditingController();
+  final TextEditingController _relationTypeController = TextEditingController(
+    text: 'basis',
+  );
   final TextEditingController _relationTargetController =
       TextEditingController();
   final TextEditingController _relationNoteController = TextEditingController();
@@ -51,6 +57,8 @@ class _NoteDrawerState extends State<NoteDrawer> {
   bool _isSaving = false;
   bool _hasUnsavedChanges = false;
   bool _isAddingRelation = false;
+  bool _isFindOpen = false;
+  String? _saveError;
   Timer? _autoSaveTimer;
 
   // Active `[[query` autocomplete state in editor.
@@ -72,9 +80,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
     caseSensitive: false,
   );
 
-  static final RegExp _wikilinkPattern = RegExp(
-    r'(?<!!)\[\[([^\r\n\]]+)\]\]',
-  );
+  static final RegExp _wikilinkPattern = RegExp(r'(?<!!)\[\[([^\r\n\]]+)\]\]');
 
   @override
   void initState() {
@@ -96,6 +102,8 @@ class _NoteDrawerState extends State<NoteDrawer> {
     _editorController.removeListener(_onEditorChanged);
     _relationTargetController.removeListener(_onRelationTargetChanged);
     _editorController.dispose();
+    _findController.dispose();
+    _replaceController.dispose();
     _relationTypeController.dispose();
     _relationTargetController.dispose();
     _relationNoteController.dispose();
@@ -211,7 +219,10 @@ class _NoteDrawerState extends State<NoteDrawer> {
         contains.add(node);
       }
     }
-    return <GraphNode>[...prefix, ...contains].take(limit).toList(growable: false);
+    return <GraphNode>[
+      ...prefix,
+      ...contains,
+    ].take(limit).toList(growable: false);
   }
 
   void _applyWikilinkSuggestion(GraphNode target) {
@@ -238,8 +249,10 @@ class _NoteDrawerState extends State<NoteDrawer> {
     final end = sel.isValid ? sel.end.clamp(0, text.length) : text.length;
 
     final updated = text.replaceRange(start, end, snippet);
-    final nextCursor =
-        (start + snippet.length - cursorOffsetFromEnd).clamp(0, updated.length);
+    final nextCursor = (start + snippet.length - cursorOffsetFromEnd).clamp(
+      0,
+      updated.length,
+    );
 
     _editorController.value = TextEditingValue(
       text: updated,
@@ -264,7 +277,10 @@ class _NoteDrawerState extends State<NoteDrawer> {
   Future<void> _saveEdit({bool exitEditMode = true}) async {
     if (_isSaving) return;
     _autoSaveTimer?.cancel();
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
     try {
       await widget.controller.saveSelectedNote(
         _composeFullDocument(),
@@ -273,9 +289,166 @@ class _NoteDrawerState extends State<NoteDrawer> {
       if (mounted) {
         setState(() => _hasUnsavedChanges = false);
       }
+    } on NoteSaveConflictException {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        setState(() => _saveError = l10n.saveConflict);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTokens.overlay,
+            content: Text(
+              l10n.saveConflict,
+              style: AppTheme.ui(size: AppTokens.textMeta),
+            ),
+          ),
+        );
+      }
+    } catch (err) {
+      if (mounted) {
+        setState(() => _saveError = '$err');
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  int get _wordCount {
+    final note = widget.controller.selectedNode?.note;
+    if (note == null) return 0;
+    final text = widget.controller.isEditing
+        ? _editorController.text
+        : note.body;
+    return text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
+  }
+
+  void _findNext() {
+    final query = _findController.text;
+    if (query.isEmpty) return;
+    final text = _editorController.text;
+    final lowerText = text.toLowerCase();
+    final lowerQuery = query.toLowerCase();
+    final selection = _editorController.selection;
+    final start = selection.isValid ? selection.end.clamp(0, text.length) : 0;
+    var index = lowerText.indexOf(lowerQuery, start);
+    if (index == -1 && start > 0) {
+      index = lowerText.indexOf(lowerQuery);
+    }
+    if (index == -1) return;
+    _editorController.selection = TextSelection(
+      baseOffset: index,
+      extentOffset: index + query.length,
+    );
+  }
+
+  void _replaceOne() {
+    final query = _findController.text;
+    if (query.isEmpty) return;
+    final selection = _editorController.selection;
+    if (selection.isValid &&
+        !selection.isCollapsed &&
+        selection.end - selection.start == query.length) {
+      _editorController.value = TextEditingValue(
+        text: _editorController.text.replaceRange(
+          selection.start,
+          selection.end,
+          _replaceController.text,
+        ),
+        selection: TextSelection.collapsed(
+          offset: selection.start + _replaceController.text.length,
+        ),
+      );
+    }
+    _findNext();
+  }
+
+  void _replaceAll() {
+    final query = _findController.text;
+    if (query.isEmpty) return;
+    final pattern = RegExp(RegExp.escape(query), caseSensitive: false);
+    final updated = _editorController.text.replaceAll(
+      pattern,
+      _replaceController.text,
+    );
+    _editorController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: updated.length),
+    );
+  }
+
+  Future<void> _openHistory() async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = widget.controller;
+    final entries = await controller.versionHistoryForSelected();
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(l10n.historyTitle),
+        content: SizedBox(
+          width: 420,
+          child: entries.isEmpty
+              ? Text(
+                  l10n.historyEmpty,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    color: AppTokens.inkMuted,
+                  ),
+                )
+              : ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: entries.length,
+                  itemBuilder: (context, index) {
+                    final entry = entries[index];
+                    final date = DateTime.fromMillisecondsSinceEpoch(
+                      entry.createdAtMs.toInt(),
+                    );
+                    String two(int value) => value.toString().padLeft(2, '0');
+                    final label =
+                        '${date.year}-${two(date.month)}-${two(date.day)} ${two(date.hour)}:${two(date.minute)}:${two(date.second)}';
+                    return ListTile(
+                      dense: true,
+                      title: Text(
+                        l10n.historySnapshotAt(label),
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      ),
+                      subtitle: Text(
+                        '${entry.size} B',
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                      trailing: TextButton(
+                        onPressed: () async {
+                          Navigator.of(context).pop();
+                          await controller.restoreHistoryVersion(entry.id);
+                          if (this.context.mounted) {
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              SnackBar(
+                                backgroundColor: AppTokens.overlay,
+                                content: Text(
+                                  l10n.historyRestored,
+                                  style: AppTheme.ui(size: AppTokens.textMeta),
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        child: Text(l10n.historyRestore),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Transforms Obsidian wikilinks and image embeds into standard Markdown links
@@ -318,8 +491,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
       final fromRoot = File(p.join(vaultRoot, cleaned));
       if (fromRoot.existsSync()) return fromRoot;
 
-      final fromAttachments =
-          File(p.join(vaultRoot, 'attachments', p.basename(cleaned)));
+      final fromAttachments = File(
+        p.join(vaultRoot, 'attachments', p.basename(cleaned)),
+      );
       if (fromAttachments.existsSync()) return fromAttachments;
     }
     return null;
@@ -338,9 +512,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
             ? const Border(
                 top: BorderSide(color: AppTokens.borderStrong, width: 1),
               )
-            : const Border(
-                left: BorderSide(color: AppTokens.border, width: 1),
-              ),
+            : const Border(left: BorderSide(color: AppTokens.border, width: 1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -468,7 +640,40 @@ class _NoteDrawerState extends State<NoteDrawer> {
                 ),
               ],
               if (node.note != null) ...[
-                const SizedBox(width: AppTokens.space2),
+                const SizedBox(width: AppTokens.space1),
+                Tooltip(
+                  message: l10n.toggleBookmarkCommand,
+                  child: InkWell(
+                    onTap: () => controller.toggleBookmark(),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTokens.space1),
+                      child: Icon(
+                        controller.isBookmarked(node.note!.relativePath)
+                            ? LucideIcons.bookmarkCheck
+                            : LucideIcons.bookmark,
+                        size: 14,
+                        color: controller.isBookmarked(node.note!.relativePath)
+                            ? AppTokens.inkPrimary
+                            : AppTokens.inkMuted,
+                      ),
+                    ),
+                  ),
+                ),
+                Tooltip(
+                  message: l10n.editorHistoryTooltip,
+                  child: InkWell(
+                    onTap: _openHistory,
+                    child: const Padding(
+                      padding: EdgeInsets.all(AppTokens.space1),
+                      child: Icon(
+                        LucideIcons.history,
+                        size: 14,
+                        color: AppTokens.inkSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space1),
                 if (controller.isEditing)
                   FilledButton.icon(
                     onPressed: _isSaving ? null : () => _saveEdit(),
@@ -482,8 +687,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
                         node.note!.rawContent,
                       );
                       _preservedFrontmatter = fm;
-                      _editorController.text =
-                          _showRawFrontmatter ? node.note!.rawContent : body;
+                      _editorController.text = _showRawFrontmatter
+                          ? node.note!.rawContent
+                          : body;
                       _hasUnsavedChanges = false;
                       controller.setEditing(true);
                     },
@@ -633,6 +839,44 @@ class _NoteDrawerState extends State<NoteDrawer> {
                     ),
                   ),
                 ),
+                Text(
+                  l10n.wordCountOnly(_wordCount),
+                  style: AppTheme.mono(
+                    size: AppTokens.textKicker,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space2),
+                Tooltip(
+                  message: l10n.editorFindHint,
+                  child: InkWell(
+                    onTap: () => setState(() => _isFindOpen = !_isFindOpen),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        LucideIcons.search,
+                        size: 13,
+                        color: _isFindOpen
+                            ? AppTokens.inkPrimary
+                            : AppTokens.inkMuted,
+                      ),
+                    ),
+                  ),
+                ),
+                Tooltip(
+                  message: l10n.editorHistoryTooltip,
+                  child: InkWell(
+                    onTap: _openHistory,
+                    child: const Padding(
+                      padding: EdgeInsets.all(4),
+                      child: Icon(
+                        LucideIcons.history,
+                        size: 13,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
+                  ),
+                ),
                 Tooltip(
                   message: l10n.advancedFrontmatterTooltip,
                   child: InkWell(
@@ -667,6 +911,88 @@ class _NoteDrawerState extends State<NoteDrawer> {
             ),
           ),
           const Divider(),
+          if (_saveError != null)
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space4,
+                vertical: AppTokens.space1,
+              ),
+              color: AppTokens.signalRec.withValues(alpha: 0.12),
+              child: Text(
+                _saveError!,
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.signalRec,
+                ),
+              ),
+            ),
+          if (_isFindOpen) ...[
+            Container(
+              padding: const EdgeInsets.fromLTRB(
+                AppTokens.space3,
+                AppTokens.space2,
+                AppTokens.space3,
+                AppTokens.space1,
+              ),
+              color: AppTokens.canvas,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _findController,
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                          decoration: InputDecoration(
+                            hintText: l10n.editorFindHint,
+                            isDense: true,
+                          ),
+                          onSubmitted: (_) => _findNext(),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l10n.editorFindNext,
+                        iconSize: 14,
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _findNext,
+                        icon: const Icon(Icons.keyboard_arrow_down),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppTokens.space1),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _replaceController,
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                          decoration: InputDecoration(
+                            hintText: l10n.editorReplaceHint,
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _replaceOne,
+                        child: Text(
+                          l10n.editorReplace,
+                          style: AppTheme.ui(size: AppTokens.textKicker),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _replaceAll,
+                        child: Text(
+                          l10n.editorReplaceAll,
+                          style: AppTheme.ui(size: AppTokens.textKicker),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const Divider(),
+          ],
 
           // Quick-insert formatting & link toolbar
           Container(
@@ -693,10 +1019,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
                   label: 'H2',
                   onTap: () => _insertSnippet('## '),
                 ),
-                _EditorToolChip(
-                  label: '•',
-                  onTap: () => _insertSnippet('- '),
-                ),
+                _EditorToolChip(label: '•', onTap: () => _insertSnippet('- ')),
                 _EditorToolChip(
                   label: 'B',
                   onTap: () => _insertSnippet('****', cursorOffsetFromEnd: 2),
@@ -741,8 +1064,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
                               color: i == clampedIndex
                                   ? AppTokens.accentPrimary
                                   : AppTokens.canvas,
-                              borderRadius:
-                                  BorderRadius.circular(AppTokens.radiusXs),
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusXs,
+                              ),
                               border: Border.all(
                                 color: i == clampedIndex
                                     ? AppTokens.accentPrimary
@@ -896,12 +1220,12 @@ class _NoteDrawerState extends State<NoteDrawer> {
                     relationLabel: controller.isEdgeLabelHidden(edge.id)
                         ? '[ ??? ]'
                         : (edge.rawType != null
-                            ? localizedRelationLabel(l10n, edge.rawType!)
-                            : edge.displayLabel),
+                              ? localizedRelationLabel(l10n, edge.rawType!)
+                              : edge.displayLabel),
                     targetLabel: controller.isNodeLabelHidden(edge.targetId)
                         ? '••••••'
                         : (controller.graph.nodes[edge.targetId]?.label ??
-                            edge.targetId),
+                              edge.targetId),
                     qualificationNote: controller.isEdgeLabelHidden(edge.id)
                         ? null
                         : edge.note,
@@ -917,12 +1241,12 @@ class _NoteDrawerState extends State<NoteDrawer> {
                     relationLabel: controller.isEdgeLabelHidden(edge.id)
                         ? '[ ??? ]'
                         : (edge.rawType != null
-                            ? localizedRelationLabel(l10n, edge.rawType!)
-                            : edge.inverseDisplayLabel),
+                              ? localizedRelationLabel(l10n, edge.rawType!)
+                              : edge.inverseDisplayLabel),
                     targetLabel: controller.isNodeLabelHidden(edge.sourceId)
                         ? '••••••'
                         : (controller.graph.nodes[edge.sourceId]?.label ??
-                            edge.sourceId),
+                              edge.sourceId),
                     qualificationNote: controller.isEdgeLabelHidden(edge.id)
                         ? null
                         : edge.note,
@@ -937,8 +1261,10 @@ class _NoteDrawerState extends State<NoteDrawer> {
   }
 
   Widget _buildQuickRelationForm(GraphNode node, AppLocalizations l10n) {
-    final targetSuggestions =
-        _matchingConcepts(_relationTargetController.text, limit: 5);
+    final targetSuggestions = _matchingConcepts(
+      _relationTargetController.text,
+      limit: 5,
+    );
 
     return Container(
       padding: const EdgeInsets.all(AppTokens.space3),
@@ -953,42 +1279,45 @@ class _NoteDrawerState extends State<NoteDrawer> {
           Wrap(
             spacing: AppTokens.space1,
             runSpacing: AppTokens.space1,
-            children: _presetRelationTypes.map((preset) {
-              final selected = _relationTypeController.text.trim() == preset;
-              return InkWell(
-                onTap: () {
-                  setState(() => _relationTypeController.text = preset);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? AppTokens.accentPrimary
-                        : AppTokens.surface,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                    border: Border.all(
-                      color: selected
-                          ? AppTokens.accentPrimary
-                          : AppTokens.border,
-                      width: 1,
+            children: _presetRelationTypes
+                .map((preset) {
+                  final selected =
+                      _relationTypeController.text.trim() == preset;
+                  return InkWell(
+                    onTap: () {
+                      setState(() => _relationTypeController.text = preset);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppTokens.accentPrimary
+                            : AppTokens.surface,
+                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                        border: Border.all(
+                          color: selected
+                              ? AppTokens.accentPrimary
+                              : AppTokens.border,
+                          width: 1,
+                        ),
+                      ),
+                      child: Text(
+                        localizedRelationLabel(l10n, preset),
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          weight: selected ? FontWeight.w500 : FontWeight.w400,
+                          color: selected
+                              ? AppTokens.accentOnPrimary
+                              : AppTokens.inkSecondary,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    localizedRelationLabel(l10n, preset),
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      weight: selected ? FontWeight.w500 : FontWeight.w400,
-                      color: selected
-                          ? AppTokens.accentOnPrimary
-                          : AppTokens.inkSecondary,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(growable: false),
+                  );
+                })
+                .toList(growable: false),
           ),
           const SizedBox(height: AppTokens.space2),
           Row(
@@ -1019,9 +1348,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
           TextField(
             controller: _relationNoteController,
             style: AppTheme.ui(size: AppTokens.textKicker),
-            decoration: InputDecoration(
-              hintText: l10n.optionalConditionHint,
-            ),
+            decoration: InputDecoration(hintText: l10n.optionalConditionHint),
             onSubmitted: (_) => _submitQuickRelation(node),
           ),
           if (targetSuggestions.isNotEmpty) ...[
@@ -1043,12 +1370,10 @@ class _NoteDrawerState extends State<NoteDrawer> {
                         ),
                         decoration: BoxDecoration(
                           color: AppTokens.surface,
-                          borderRadius:
-                              BorderRadius.circular(AppTokens.radiusXs),
-                          border: Border.all(
-                            color: AppTokens.border,
-                            width: 1,
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusXs,
                           ),
+                          border: Border.all(color: AppTokens.border, width: 1),
                         ),
                         child: Text(
                           candidate.label,
@@ -1209,14 +1534,15 @@ class _NoteDrawerState extends State<NoteDrawer> {
           color: AppTokens.inkPrimary,
           height: 1.55,
         ),
-        a: AppTheme.ui(
-          size: AppTokens.textBody,
-          weight: FontWeight.w600,
-          color: AppTokens.inkPrimary,
-        ).copyWith(
-          decoration: TextDecoration.underline,
-          decorationColor: AppTokens.borderStrong,
-        ),
+        a:
+            AppTheme.ui(
+              size: AppTokens.textBody,
+              weight: FontWeight.w600,
+              color: AppTokens.inkPrimary,
+            ).copyWith(
+              decoration: TextDecoration.underline,
+              decorationColor: AppTokens.borderStrong,
+            ),
         code: AppTheme.mono(
           size: AppTokens.textMeta,
           color: AppTokens.inkPrimary,
@@ -1325,9 +1651,7 @@ class _RelationRow extends StatelessWidget {
           vertical: AppTokens.space2,
         ),
         decoration: const BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: AppTokens.border, width: 1),
-          ),
+          border: Border(bottom: BorderSide(color: AppTokens.border, width: 1)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
