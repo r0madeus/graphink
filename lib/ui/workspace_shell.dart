@@ -35,6 +35,7 @@ import '../state/workspace_session.dart';
 import '../state/workspace_controller.dart' show GraphViewMode;
 import 'note_drawer.dart';
 import 'update_dialog.dart';
+import 'vault_manager.dart';
 
 /// Responsive form-factor tier for Graphink's workspace shell.
 enum _LayoutTier { phone, tablet, desktop }
@@ -56,6 +57,7 @@ enum _VaultMenuAction {
   settings,
   plugins,
   relationQuery,
+  vaultManager,
 }
 
 class _OpenRecentVault {
@@ -577,7 +579,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             onSettings: () => controller.openOverlay(WorkspaceOverlay.settings),
             onPlugins: () => controller.openOverlay(WorkspaceOverlay.plugins),
             onVaultProfile: () =>
-                controller.openOverlay(WorkspaceOverlay.settings),
+                controller.openOverlay(WorkspaceOverlay.vaultManager),
           ),
         if (state.leftSidebarVisible) ...[
           SizedBox(
@@ -952,6 +954,16 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           const SingleActivator(LogicalKeyboardKey.keyT, meta: true): () {
             _openNoteTab();
           },
+          const SingleActivator(LogicalKeyboardKey.keyE, control: true): () {
+            if (controller.overlay == WorkspaceOverlay.none) {
+              controller.toggleEditing();
+            }
+          },
+          const SingleActivator(LogicalKeyboardKey.keyE, meta: true): () {
+            if (controller.overlay == WorkspaceOverlay.none) {
+              controller.toggleEditing();
+            }
+          },
           const SingleActivator(LogicalKeyboardKey.keyW, control: true): () {
             final leaf = _session.state.activeLeaf;
             final tab = leaf.activeTab;
@@ -1118,6 +1130,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         panel = RelationQueryOverlay(
           controller: controller,
           onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.vaultManager:
+        panel = VaultManagerOverlay(
+          controller: controller,
+          onClose: controller.closeOverlay,
+          onOpenVault: _pickVaultFolder,
         );
       case WorkspaceOverlay.none:
         return base;
@@ -1432,6 +1450,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   controller.openOverlay(WorkspaceOverlay.plugins);
                 case _VaultMenuAction.relationQuery:
                   controller.openOverlay(WorkspaceOverlay.relationQuery);
+                case _VaultMenuAction.vaultManager:
+                  controller.openOverlay(WorkspaceOverlay.vaultManager);
               }
             },
             itemBuilder: (context) {
@@ -1587,6 +1607,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   value: _VaultMenuAction.relationQuery,
                   icon: LucideIcons.table2,
                   label: l10n.relationQueryTitle,
+                ),
+                _buildActionMenuItem(
+                  value: _VaultMenuAction.vaultManager,
+                  icon: LucideIcons.bookOpen,
+                  label: l10n.vaultManagerTitle,
                 ),
                 _buildActionMenuItem(
                   value: _VaultMenuAction.plugins,

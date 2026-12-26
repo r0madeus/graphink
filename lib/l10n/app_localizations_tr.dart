@@ -1029,4 +1029,107 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get vaultManagerTitle => 'Kasaları yönet';
+
+  @override
+  String get explorerSortNameAsc => 'Ad (A → Z)';
+
+  @override
+  String get explorerSortNameDesc => 'Ad (Z → A)';
+
+  @override
+  String get explorerSortModifiedNew => 'Değiştirilme (yeniden eskiye)';
+
+  @override
+  String get explorerSortModifiedOld => 'Değiştirilme (eskiden yeniye)';
+
+  @override
+  String get explorerSortTooltip => 'Sıralamayı değiştir';
+
+  @override
+  String get explorerExpandAll => 'Tümünü aç';
+
+  @override
+  String get explorerCollapseAll => 'Tümünü kapat';
+
+  @override
+  String get explorerAutoReveal => 'Aktif dosyayı otomatik göster';
+
+  @override
+  String get duplicateCommand => 'Çoğalt';
+
+  @override
+  String get copyPathCommand => 'Yolu kopyala';
+
+  @override
+  String get copyGraphinkUrlCommand => 'Graphink URL\'sini kopyala';
+
+  @override
+  String get copyPathDone => 'Panoya kopyalandı';
+
+  @override
+  String get vaultCreateTitle => 'Yeni kasa oluştur';
+
+  @override
+  String get vaultOpenFolder => 'Klasörü kasa olarak aç';
+
+  @override
+  String get vaultNameLabel => 'Kasa adı';
+
+  @override
+  String get vaultParentLabel => 'Üst klasör';
+
+  @override
+  String get vaultBrowseFolder => 'Gözat…';
+
+  @override
+  String get vaultCreateAction => 'Kasa oluştur';
+
+  @override
+  String get vaultOpenAction => 'Aç';
+
+  @override
+  String get vaultRenameAction => 'Kasayı yeniden adlandır';
+
+  @override
+  String get vaultMoveAction => 'Kasayı taşı';
+
+  @override
+  String get vaultCopyPathAction => 'Yolu kopyala';
+
+  @override
+  String get vaultCopyIdAction => 'Kasa kimliğini kopyala';
+
+  @override
+  String get vaultRemoveAction => 'Listeden kaldır';
+
+  @override
+  String get vaultActiveBadge => 'Açık';
+
+  @override
+  String get vaultCreatedNotice => 'Kasa oluşturuldu';
+
+  @override
+  String get vaultRenamedNotice => 'Kasa yeniden adlandırıldı';
+
+  @override
+  String get vaultMovedNotice => 'Kasa taşındı';
+
+  @override
+  String get vaultManagerEmpty =>
+      'Henüz kasa yok. Bir klasör aç ya da yeni kasa oluştur.';
+
+  @override
+  String get vaultRenameTitle => 'Kasayı yeniden adlandır';
+
+  @override
+  String get vaultMoveTitle => 'Kasayı taşı';
+
+  @override
+  String get vaultMoveParentLabel => 'Yeni üst klasör';
+
+  @override
+  String get vaultExistsError => 'Bu adda bir klasör zaten var.';
+
+  @override
+  String get vaultPathLabel => 'Yol';
 }

@@ -2026,6 +2026,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Manage vaults'**
   String get vaultManagerTitle;
+
+  /// No description provided for @explorerSortNameAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (A to Z)'**
+  String get explorerSortNameAsc;
+
+  /// No description provided for @explorerSortNameDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (Z to A)'**
+  String get explorerSortNameDesc;
+
+  /// No description provided for @explorerSortModifiedNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified (new to old)'**
+  String get explorerSortModifiedNew;
+
+  /// No description provided for @explorerSortModifiedOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified (old to new)'**
+  String get explorerSortModifiedOld;
+
+  /// No description provided for @explorerSortTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change sort order'**
+  String get explorerSortTooltip;
+
+  /// No description provided for @explorerExpandAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand all'**
+  String get explorerExpandAll;
+
+  /// No description provided for @explorerCollapseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse all'**
+  String get explorerCollapseAll;
+
+  /// No description provided for @explorerAutoReveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-reveal active file'**
+  String get explorerAutoReveal;
+
+  /// No description provided for @duplicateCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get duplicateCommand;
+
+  /// No description provided for @copyPathCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get copyPathCommand;
+
+  /// No description provided for @copyGraphinkUrlCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Graphink URL'**
+  String get copyGraphinkUrlCommand;
+
+  /// No description provided for @copyPathDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get copyPathDone;
+
+  /// No description provided for @vaultCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create new vault'**
+  String get vaultCreateTitle;
+
+  /// No description provided for @vaultOpenFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open folder as vault'**
+  String get vaultOpenFolder;
+
+  /// No description provided for @vaultNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault name'**
+  String get vaultNameLabel;
+
+  /// No description provided for @vaultParentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent folder'**
+  String get vaultParentLabel;
+
+  /// No description provided for @vaultBrowseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse…'**
+  String get vaultBrowseFolder;
+
+  /// No description provided for @vaultCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create vault'**
+  String get vaultCreateAction;
+
+  /// No description provided for @vaultOpenAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get vaultOpenAction;
+
+  /// No description provided for @vaultRenameAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename vault'**
+  String get vaultRenameAction;
+
+  /// No description provided for @vaultMoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move vault'**
+  String get vaultMoveAction;
+
+  /// No description provided for @vaultCopyPathAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get vaultCopyPathAction;
+
+  /// No description provided for @vaultCopyIdAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy vault ID'**
+  String get vaultCopyIdAction;
+
+  /// No description provided for @vaultRemoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from list'**
+  String get vaultRemoveAction;
+
+  /// No description provided for @vaultActiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get vaultActiveBadge;
+
+  /// No description provided for @vaultCreatedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault created'**
+  String get vaultCreatedNotice;
+
+  /// No description provided for @vaultRenamedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault renamed'**
+  String get vaultRenamedNotice;
+
+  /// No description provided for @vaultMovedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault moved'**
+  String get vaultMovedNotice;
+
+  /// No description provided for @vaultManagerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No vaults yet. Open a folder or create a new vault.'**
+  String get vaultManagerEmpty;
+
+  /// No description provided for @vaultRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename vault'**
+  String get vaultRenameTitle;
+
+  /// No description provided for @vaultMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move vault'**
+  String get vaultMoveTitle;
+
+  /// No description provided for @vaultMoveParentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New parent folder'**
+  String get vaultMoveParentLabel;
+
+  /// No description provided for @vaultExistsError.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder with that name already exists.'**
+  String get vaultExistsError;
+
+  /// No description provided for @vaultPathLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Path'**
+  String get vaultPathLabel;
 }
 
 class _AppLocalizationsDelegate

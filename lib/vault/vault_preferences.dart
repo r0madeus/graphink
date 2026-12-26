@@ -41,7 +41,13 @@ class VaultPreferences {
       final userProfile = env['USERPROFILE'];
       if (userProfile != null && userProfile.isNotEmpty) {
         return File(
-          p.join(userProfile, 'AppData', 'Roaming', _appDirName, _prefsFileName),
+          p.join(
+            userProfile,
+            'AppData',
+            'Roaming',
+            _appDirName,
+            _prefsFileName,
+          ),
         );
       }
       return null;
@@ -115,7 +121,9 @@ class VaultPreferences {
     return <String, dynamic>{};
   }
 
-  Future<void> _updateData(void Function(Map<String, dynamic> data) mutate) async {
+  Future<void> _updateData(
+    void Function(Map<String, dynamic> data) mutate,
+  ) async {
     final file = await _resolveFileAsync();
     if (file == null) return;
 
@@ -180,10 +188,30 @@ class VaultPreferences {
       }
     }
     final last = data[_lastVaultPathKey];
-    if (last is String && last.trim().isNotEmpty && !result.contains(last.trim())) {
+    if (last is String &&
+        last.trim().isNotEmpty &&
+        !result.contains(last.trim())) {
       result.insert(0, last.trim());
     }
     return result;
+  }
+
+  /// Replaces the persisted recent vault path list.
+  Future<void> saveRecentVaultPaths(List<String> paths) async {
+    final cleaned = <String>[];
+    for (final path in paths) {
+      final trimmed = path.trim();
+      if (trimmed.isNotEmpty && !cleaned.contains(trimmed)) {
+        cleaned.add(trimmed);
+      }
+    }
+    await _updateData((data) {
+      if (cleaned.isEmpty) {
+        data.remove(_recentVaultPathsKey);
+      } else {
+        data[_recentVaultPathsKey] = cleaned;
+      }
+    });
   }
 
   /// Loads user-excluded folder prefixes for [vaultPath].
@@ -207,11 +235,9 @@ class VaultPreferences {
     Set<String> folders,
   ) async {
     if (vaultPath.trim().isEmpty) return;
-    final sorted = folders
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList()
-      ..sort();
+    final sorted =
+        folders.map((s) => s.trim()).where((s) => s.isNotEmpty).toList()
+          ..sort();
     await _updateData((data) {
       final rawMap = data[_excludedFoldersKey];
       final map = rawMap is Map

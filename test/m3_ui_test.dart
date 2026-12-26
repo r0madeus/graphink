@@ -124,9 +124,9 @@ void main() {
 
       await tester.tap(find.text('Properties'));
       await tester.pumpAndSettle();
-      expect(find.text('title'), findsOneWidget);
+      expect(find.text('title'), findsWidgets);
       expect(find.text('Constitution'), findsWidgets);
-      await tester.tap(find.text('title'));
+      await tester.tap(find.text('title').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Anayasa');
       await tester.tap(find.text('Save').last);
@@ -134,7 +134,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.selectedNode!.note!.title, 'Anayasa');
 
-      await tester.tap(find.text('Add property'));
+      await tester.tap(find.text('Add property').last);
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey<String>('add-property-key')),

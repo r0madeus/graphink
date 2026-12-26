@@ -16,6 +16,7 @@ import '../theme/app_tokens.dart';
 import '../vault/markdown_parser.dart';
 import '../vault/vault_scanner.dart';
 import 'local_graph.dart';
+import 'workspace/note_properties.dart';
 import 'markdown_editing_controller.dart';
 
 /// Right-hand (desktop/tablet) or bottom-sheet (phone) reading and
@@ -55,6 +56,7 @@ class _NoteDrawerState extends State<NoteDrawer> {
   String? _loadedNoteId;
   String _preservedFrontmatter = '';
   bool _showRawFrontmatter = false;
+  bool _wasEditing = false;
   bool _isSaving = false;
   bool _hasUnsavedChanges = false;
   bool _isAddingRelation = false;
@@ -122,7 +124,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
     }
 
     final noteChanged = _loadedNoteId != note.id;
-    if (noteChanged || !widget.controller.isEditing) {
+    final enteringEdit = widget.controller.isEditing && !_wasEditing;
+    _wasEditing = widget.controller.isEditing;
+    if (noteChanged || !widget.controller.isEditing || enteringEdit) {
       _autoSaveTimer?.cancel();
       _loadedNoteId = note.id;
       final (fm, body) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
@@ -1134,6 +1138,9 @@ class _NoteDrawerState extends State<NoteDrawer> {
     return ListView(
       padding: const EdgeInsets.all(AppTokens.space4),
       children: [
+        // Obsidian-style structured properties at the top of the note.
+        if (!node.isGhost)
+          NotePropertiesPanel(controller: controller, node: node),
         // 1. Note body FIRST — calm, readable, immediate.
         if (node.isGhost)
           _buildGhostCard(node, controller, l10n)

@@ -36,6 +36,7 @@ enum WorkspaceOverlay {
   workspace,
   plugins,
   relationQuery,
+  vaultManager,
 }
 
 enum OcclusionMode { off, nodeLabels, relationLabels, both }
@@ -1032,6 +1033,123 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
+  Future<void> removeRecentVault(String path) async {
+    final next = _recentVaultPaths.where((item) => item != path).toList();
+    _recentVaultPaths = next;
+    await preferences.saveRecentVaultPaths(next);
+    notifyListeners();
+  }
+
+  /// Creates a new empty vault directory and opens it.
+  Future<bool> createVault(String parentPath, String name) async {
+    final cleanName = name.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '-');
+    if (cleanName.isEmpty) return false;
+    final target = p.join(parentPath.trim(), cleanName);
+    final dir = Directory(target);
+    if (dir.existsSync()) return false;
+    await dir.create(recursive: true);
+    await openVaultDirectory(target);
+    return true;
+  }
+
+  Future<void> _replaceRecentVaultPath(String oldPath, String newPath) async {
+    final next = <String>[
+      for (final item in _recentVaultPaths)
+        if (item == oldPath) newPath else item,
+    ];
+    if (!next.contains(newPath)) next.insert(0, newPath);
+    _recentVaultPaths = next;
+    await preferences.saveRecentVaultPaths(next);
+  }
+
+  Future<bool> renameVault(String path, String newName) async {
+    final cleanName = newName.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '-');
+    if (cleanName.isEmpty) return false;
+    final normalized = p.normalize(path);
+    final parent = p.dirname(normalized);
+    final target = p.join(parent, cleanName);
+    if (p.equals(normalized, target)) return true;
+    if (Directory(target).existsSync()) return false;
+    final isActive =
+        !_snapshot.isSample && p.equals(_snapshot.rootPath, normalized);
+    if (isActive) {
+      await _watchSub?.cancel();
+      _watchSub = null;
+      // Let in-flight sidecar writes to the old root finish before moving it.
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    }
+    await Directory(normalized).rename(target);
+    await _replaceRecentVaultPath(normalized, target);
+    if (isActive) {
+      await openVaultDirectory(target);
+    } else {
+      notifyListeners();
+    }
+    return true;
+  }
+
+  Future<bool> moveVault(String path, String newParentPath) async {
+    final normalized = p.normalize(path);
+    final cleanParent = newParentPath.trim();
+    if (cleanParent.isEmpty) return false;
+    final parentDir = Directory(cleanParent);
+    if (!parentDir.existsSync()) {
+      await parentDir.create(recursive: true);
+    }
+    final target = p.join(cleanParent, p.basename(normalized));
+    if (p.equals(normalized, target)) return true;
+    if (Directory(target).existsSync()) return false;
+    final isActive =
+        !_snapshot.isSample && p.equals(_snapshot.rootPath, normalized);
+    if (isActive) {
+      await _watchSub?.cancel();
+      _watchSub = null;
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    }
+    await Directory(normalized).rename(target);
+    await _replaceRecentVaultPath(normalized, target);
+    if (isActive) {
+      await openVaultDirectory(target);
+    } else {
+      notifyListeners();
+    }
+    return true;
+  }
+
+  /// Creates a timestamped copy of [relativePath] in the same folder.
+  Future<String?> duplicateNote(String relativePath) async {
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return null;
+    final existing = _snapshot.notes.where(
+      (note) => note.relativePath == relativePath,
+    );
+    if (existing.isEmpty) return null;
+    final note = existing.first;
+    final folder = note.folder;
+    final baseTitle = note.title;
+    var index = 1;
+    String targetRelative = '';
+    while (true) {
+      final suffix = index == 1 ? ' copy' : ' copy $index';
+      final candidate = '$baseTitle$suffix.md';
+      final rel = folder.isEmpty ? candidate : '$folder/$candidate';
+      final abs = p.joinAll(<String>[_snapshot.rootPath, ...rel.split('/')]);
+      if (!_snapshot.notes.any((n) => n.relativePath == rel) &&
+          !File(abs).existsSync()) {
+        targetRelative = rel;
+        break;
+      }
+      index += 1;
+    }
+    await scanner.createNoteFile(
+      rootPath: _snapshot.rootPath,
+      relativePath: targetRelative,
+      content: note.rawContent,
+    );
+    await reloadCurrentVault();
+    await openNoteByPath(targetRelative, openDrawer: true);
+    return targetRelative;
+  }
+
   /// Restores the saved locale, recent vaults list, and last opened local
   /// vault directory if it still exists on disk.
   Future<void> restoreLastVault() async {
@@ -1281,6 +1399,11 @@ class WorkspaceController extends ChangeNotifier {
     if (selectedNode?.note == null) return;
     _isEditing = value;
     notifyListeners();
+  }
+
+  void toggleEditing() {
+    if (selectedNode?.note == null) return;
+    setEditing(!_isEditing);
   }
 
   /// Navigates to a wikilink target clicked inside the note drawer.

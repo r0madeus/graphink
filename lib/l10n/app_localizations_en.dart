@@ -1026,4 +1026,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vaultManagerTitle => 'Manage vaults';
+
+  @override
+  String get explorerSortNameAsc => 'Name (A to Z)';
+
+  @override
+  String get explorerSortNameDesc => 'Name (Z to A)';
+
+  @override
+  String get explorerSortModifiedNew => 'Modified (new to old)';
+
+  @override
+  String get explorerSortModifiedOld => 'Modified (old to new)';
+
+  @override
+  String get explorerSortTooltip => 'Change sort order';
+
+  @override
+  String get explorerExpandAll => 'Expand all';
+
+  @override
+  String get explorerCollapseAll => 'Collapse all';
+
+  @override
+  String get explorerAutoReveal => 'Auto-reveal active file';
+
+  @override
+  String get duplicateCommand => 'Duplicate';
+
+  @override
+  String get copyPathCommand => 'Copy path';
+
+  @override
+  String get copyGraphinkUrlCommand => 'Copy Graphink URL';
+
+  @override
+  String get copyPathDone => 'Copied to clipboard';
+
+  @override
+  String get vaultCreateTitle => 'Create new vault';
+
+  @override
+  String get vaultOpenFolder => 'Open folder as vault';
+
+  @override
+  String get vaultNameLabel => 'Vault name';
+
+  @override
+  String get vaultParentLabel => 'Parent folder';
+
+  @override
+  String get vaultBrowseFolder => 'Browse…';
+
+  @override
+  String get vaultCreateAction => 'Create vault';
+
+  @override
+  String get vaultOpenAction => 'Open';
+
+  @override
+  String get vaultRenameAction => 'Rename vault';
+
+  @override
+  String get vaultMoveAction => 'Move vault';
+
+  @override
+  String get vaultCopyPathAction => 'Copy path';
+
+  @override
+  String get vaultCopyIdAction => 'Copy vault ID';
+
+  @override
+  String get vaultRemoveAction => 'Remove from list';
+
+  @override
+  String get vaultActiveBadge => 'Open';
+
+  @override
+  String get vaultCreatedNotice => 'Vault created';
+
+  @override
+  String get vaultRenamedNotice => 'Vault renamed';
+
+  @override
+  String get vaultMovedNotice => 'Vault moved';
+
+  @override
+  String get vaultManagerEmpty =>
+      'No vaults yet. Open a folder or create a new vault.';
+
+  @override
+  String get vaultRenameTitle => 'Rename vault';
+
+  @override
+  String get vaultMoveTitle => 'Move vault';
+
+  @override
+  String get vaultMoveParentLabel => 'New parent folder';
+
+  @override
+  String get vaultExistsError => 'A folder with that name already exists.';
+
+  @override
+  String get vaultPathLabel => 'Path';
 }
