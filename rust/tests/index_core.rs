@@ -149,3 +149,17 @@ fn vault_ops_keep_index_in_sync() {
         .iter()
         .any(|n| n.path == "Yeni Hedef.md"));
 }
+
+#[test]
+fn corrupt_index_database_is_recreated_automatically() {
+    use rust_lib_graphink::index::IndexStore;
+    let id = format!("corrupt-test-{}", std::process::id());
+    let cache_root = std::env::temp_dir().join("graphink_core_cache");
+    let db_dir = cache_root.join("vaults").join(&id);
+    fs::create_dir_all(&db_dir).unwrap();
+    fs::write(db_dir.join("index.sqlite"), b"not a sqlite database").unwrap();
+    let store = IndexStore::open(&id).expect("index should recover from corrupt file");
+    let summary = store.find_existing_paths().unwrap();
+    assert!(summary.is_empty());
+    let _ = fs::remove_dir_all(db_dir);
+}

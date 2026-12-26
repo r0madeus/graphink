@@ -31,7 +31,23 @@ impl IndexStore {
         fs::create_dir_all(&dir)
             .with_context(|| format!("Failed to create index directory: {}", dir.display()))?;
         let db_path = dir.join("index.sqlite");
-        let conn = Connection::open(&db_path)
+        match Self::open_and_migrate(&db_path) {
+            Ok(store) => Ok(store),
+            Err(first_err) => {
+                // Derived cache is always safe to rebuild: delete a corrupt or
+                // incompatible database once and retry from a clean file.
+                let _ = fs::remove_file(&db_path);
+                let _ = fs::remove_file(dir.join("index.sqlite-wal"));
+                let _ = fs::remove_file(dir.join("index.sqlite-shm"));
+                Self::open_and_migrate(&db_path).with_context(|| {
+                    format!("Index database could not be recreated after error: {first_err}")
+                })
+            }
+        }
+    }
+
+    fn open_and_migrate(db_path: &std::path::Path) -> Result<Self> {
+        let conn = Connection::open(db_path)
             .with_context(|| format!("Failed to open index database: {}", db_path.display()))?;
         conn.busy_timeout(Duration::from_millis(5000))?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
