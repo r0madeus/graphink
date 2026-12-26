@@ -56,3 +56,14 @@ command palette) are toggleable modules registered through the shared
 sandboxed QuickJS worker with explicit permission approval; see
 [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) and `examples/plugins/`. Architecture is
 documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Deep links
+
+Graphink accepts `graphink://` URIs from the command line, Linux second-instance
+forwarding and Android intents:
+
+```bash
+graphink 'graphink://open?file=Hukuk/Anayasa.md'
+graphink 'graphink://search?query=istisna'
+graphink 'graphink://new?title=Yeni%20Not&folder=Hukuk'
+```

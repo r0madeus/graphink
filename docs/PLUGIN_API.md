@@ -53,6 +53,7 @@ graphink.onUiEvent((viewId, event) => {})
 graphink.onUnload(() => {})
 graphink.log(message)                     // shown in plugin manager logs
 graphink.notify(message)                  // requires "notifications"
+graphink.statusBar.set(text)              // status text shown for the plugin
 graphink.data.load() / .save(object)      // plugin data.json
 graphink.vault.list()                     // ["Note.md", ...]      (vault.read)
 graphink.vault.read(path)                 // string                 (vault.read)

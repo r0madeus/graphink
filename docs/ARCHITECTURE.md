@@ -135,6 +135,28 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
   remote registry), `http.fetch` capability boundary only, plugin post-processors/code
   block renderers not yet wired in the host.
 
+## M5 — Graph differentiation, deep links & mobile polish (2026-12-26)
+
+- Note view local mini graph (`lib/ui/local_graph.dart`): interactive 1-hop
+  neighbourhood rendered with CustomPainter; taps open the neighbour note.
+- Relation query view (`lib/ui/relation_query.dart`, "Graphink Bases"): filter typed
+  relations by type, qualified-only and free-text; jump to relation endpoints.
+  Registered as command `graph.relationQuery` (`Alt+Q`) and in the vault menu.
+- `graphink://` deep links (`lib/core/deep_link_service.dart`):
+  `open?file=&vault=`, `search?query=`, `new?title=&folder=&content=`.
+  - Linux: GApplication `G_APPLICATION_HANDLES_OPEN` forwards URIs from a second
+    instance to the primary via the `com.r0madeus.graphink/deep_link` method channel;
+    pending URIs are fetched by Dart on startup (`linux/runner/my_application.cc`).
+  - Android: `VIEW`/`BROWSABLE` intent filter for `graphink` scheme; MainActivity
+    forwards initial/new-intent URIs over the same method channel.
+  - CLI arguments containing `graphink://` are parsed by Dart `main`.
+- Mobile shell: `PopScope` back handling closes overlay → sidebar → filters/search →
+  drawer → selection before exiting; Android edge-to-edge + transparent system bars;
+  reduced-motion preference also disables ambient canvas motion.
+- Plugin host polish: hidden vault paths rejected for plugin reads; `statusBar.set`
+  host API; plugin settings JSON form backed by `plugin_get_data`/`plugin_save_data`;
+  `PluginViewPanel` input controllers are owned/disposed properly.
+
 ## Roadmap state
 
 - ✅ M0: FRB integration, Rust toolchain, CI, benchmark harness, architecture docs.
@@ -148,5 +170,7 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
   overlays, note panels, settings, workspace tabs/splits, editor stage 1.
 - ✅ M4: QuickJS sandboxed plugin host with manifest/trust, capabilities, commands,
   declarative views, plugin manager UI and samples (local folder install only).
-- Next: M5 (graph differentiation, URI protocol, mobile polish) and M6 (hardening,
-  release/CI verification on all targets, benchmarks).
+- ✅ M5: local mini graph, typed relation query, `graphink://` deep links with Linux
+  and Android single-instance forwarding, mobile back/edge-to-edge/reduced-motion polish.
+- Next (M6): hardening, release/CI verification on all targets, benchmarks, 1.0
+  readiness. Canvas/Bases full compatibility, CSS snippets and sync remain post-1.0.
