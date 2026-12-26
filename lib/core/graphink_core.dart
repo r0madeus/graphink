@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'bridge/generated/api/core_api.dart' as core_api;
+import 'bridge/generated/api/note_api.dart' as note_bridge;
 import 'bridge/generated/api/vault_api.dart' as rust;
 import 'bridge/generated/frb_generated.dart';
 
@@ -229,6 +230,22 @@ class GraphinkCore {
 
   Stream<rust.VaultEvent> watchVault(String vaultId) {
     return rust.watchVault(vaultId: vaultId);
+  }
+
+  Future<note_bridge.IndexSyncSummary> syncIndex(String vaultId) {
+    return note_bridge.syncIndex(vaultId: vaultId);
+  }
+
+  Future<List<note_bridge.ParsedNote>> syncVaultNotes(String vaultId) {
+    return note_bridge.syncVaultNotes(vaultId: vaultId);
+  }
+
+  Future<List<note_bridge.ParsedNote>> listNotes(String vaultId) {
+    return note_bridge.listNotes(vaultId: vaultId);
+  }
+
+  Future<note_bridge.ParsedNote?> refreshNote(String vaultId, String path) {
+    return note_bridge.refreshNote(vaultId: vaultId, path: path);
   }
 }
 

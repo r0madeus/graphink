@@ -1,6 +1,7 @@
 use anyhow::Result;
 
 use crate::doc::parser;
+use crate::index::sync;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RelationOrigin {
@@ -53,4 +54,38 @@ pub fn parse_note_text(path: String, content: String, modified_at_ms: i64) -> Re
     let mut note = parser::parse_content(&path, &content)?;
     note.modified_at_ms = modified_at_ms;
     Ok(note)
+}
+
+#[derive(Clone, Debug)]
+pub struct IndexSyncSummary {
+    pub indexed: i32,
+    pub removed: i32,
+    pub total: i32,
+    pub took_ms: f64,
+}
+
+async fn blocking<T, F>(f: F) -> Result<T>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T> + Send + 'static,
+{
+    flutter_rust_bridge::spawn_blocking_with(f, || unreachable!())
+        .await
+        .map_err(|err| anyhow::anyhow!("Rust task failed: {err}"))?
+}
+
+pub async fn sync_index(vault_id: String) -> Result<IndexSyncSummary> {
+    blocking(move || sync::sync_vault(&vault_id)).await
+}
+
+pub async fn sync_vault_notes(vault_id: String) -> Result<Vec<ParsedNote>> {
+    blocking(move || sync::sync_vault_notes(&vault_id)).await
+}
+
+pub async fn list_notes(vault_id: String) -> Result<Vec<ParsedNote>> {
+    blocking(move || sync::list_notes(&vault_id)).await
+}
+
+pub async fn refresh_note(vault_id: String, path: String) -> Result<Option<ParsedNote>> {
+    blocking(move || sync::refresh_note(&vault_id, &path)).await
 }

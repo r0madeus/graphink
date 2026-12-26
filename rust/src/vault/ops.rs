@@ -5,6 +5,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use crate::api::vault_api::*;
+use crate::doc::parser;
+use crate::index::sync::sync_vault_locked;
+use crate::index::IndexStore;
 use crate::vault::filters::IgnoreFilters;
 use crate::vault::fs_atomic::{atomic_write, read_text_file, system_time_to_ms};
 use crate::vault::links::rewrite_links_after_rename;
@@ -27,6 +30,25 @@ fn entry_for_path(path: &str, full: &Path) -> Result<FileEntry> {
         size: if is_folder { 0 } else { meta.len() as i64 },
         mtime_ms: system_time_to_ms(meta.modified()),
     })
+}
+
+fn update_index_for_content(vault: &Arc<Vault>, rel: &str, content: &str, entry: &FileEntry) {
+    if !is_markdown_path(rel) {
+        return;
+    }
+    let Ok(mut note) = parser::parse_content(rel, content) else {
+        return;
+    };
+    note.modified_at_ms = entry.mtime_ms;
+    let hash = sha256_hex(content.as_bytes());
+    let mut guard = vault.index.lock().unwrap();
+    if guard.is_none() {
+        *guard = IndexStore::open(&vault.id).ok();
+    }
+    if let Some(index) = guard.as_mut() {
+        let _ = index.upsert_note(&note, &hash);
+        let _ = index.update_file_stat(rel, entry.size, entry.mtime_ms);
+    }
 }
 
 fn record_known(vault: &Arc<Vault>, entry: &FileEntry) {
@@ -190,6 +212,7 @@ fn write_note_locked(
     }
     let entry = entry_for_path(rel, &full)?;
     record_known(vault, &entry);
+    update_index_for_content(vault, rel, content, &entry);
     Ok(WriteResult {
         status: WriteStatus::Written,
         entry,
@@ -222,6 +245,7 @@ pub fn create_note(vault_id: &str, path: &str, content: &str) -> Result<FileEntr
     set_realpath(&vault, &rel, &rel);
     let entry = entry_for_path(&rel, &full)?;
     record_known(&vault, &entry);
+    update_index_for_content(&vault, &rel, content, &entry);
     Ok(entry)
 }
 
@@ -309,6 +333,7 @@ pub fn rename_entry(
     if update_links {
         updated_links = rewrite_links_after_rename(&vault, &old_rel, &new_rel)?;
     }
+    let _ = sync_vault_locked(&vault);
     let entry = entry_for_path(&new_rel, &new_full)?;
     Ok(RenameResult {
         entry,
@@ -360,6 +385,7 @@ pub fn move_to_trash(vault_id: &str, path: &str) -> Result<TrashResult> {
     fs::rename(&full, &trash_full).with_context(|| format!("Failed to move to trash: {rel}"))?;
     remove_known_prefix(&vault, &rel);
     remove_realpath_prefix(&vault, &rel);
+    let _ = sync_vault_locked(&vault);
     Ok(TrashResult {
         trash_path: trash_rel,
     })
@@ -393,6 +419,7 @@ pub fn restore_from_trash(
     set_realpath(&vault, &target_rel, &target_rel);
     let entry = entry_for_path(&target_rel, &target_full)?;
     record_known(&vault, &entry);
+    let _ = sync_vault_locked(&vault);
     Ok(entry)
 }
 

@@ -44,3 +44,11 @@ pub fn app_data_dir() -> Result<PathBuf> {
 pub fn cache_dir() -> Result<PathBuf> {
     Ok(PathBuf::from(ensure_config()?.cache_dir))
 }
+
+pub fn cache_dir_or_temp() -> PathBuf {
+    cache_dir().unwrap_or_else(|_| std::env::temp_dir().join("graphink_core_cache"))
+}
+
+pub fn app_data_dir_or_temp() -> PathBuf {
+    app_data_dir().unwrap_or_else(|_| std::env::temp_dir().join("graphink_core_data"))
+}

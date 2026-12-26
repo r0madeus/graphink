@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::api::vault_api::{FileEntry, FileKind, VaultInfo};
+use crate::index::IndexStore;
 use crate::vault::filters::IgnoreFilters;
 use crate::vault::paths::is_markdown_path;
 use crate::vault::scan::scan_tree;
@@ -21,6 +22,8 @@ pub struct Vault {
     pub realpaths: Mutex<HashMap<String, String>>,
     /// Serializes mutating operations on this vault (one writer at a time).
     pub io_lock: Mutex<()>,
+    /// Derived metadata/full-text index (SQLite cache outside the vault).
+    pub index: Mutex<Option<IndexStore>>,
     pub closed: AtomicBool,
 }
 
@@ -70,6 +73,7 @@ pub fn open_vault(root: &str) -> Result<VaultInfo> {
         known: Mutex::new(known),
         realpaths: Mutex::new(scan.realpaths),
         io_lock: Mutex::new(()),
+        index: Mutex::new(IndexStore::open(&id).ok()),
         closed: AtomicBool::new(false),
     });
     {

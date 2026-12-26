@@ -7,7 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `blocking`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Parses a Markdown note synchronously without touching a vault.
 /// Used by Dart's thin `MarkdownNoteParser` facade and tests.
@@ -19,6 +20,23 @@ ParsedNote parseNoteText({
   path: path,
   content: content,
   modifiedAtMs: modifiedAtMs,
+);
+
+Future<IndexSyncSummary> syncIndex({required String vaultId}) =>
+    RustLib.instance.api.crateApiNoteApiSyncIndex(vaultId: vaultId);
+
+Future<List<ParsedNote>> syncVaultNotes({required String vaultId}) =>
+    RustLib.instance.api.crateApiNoteApiSyncVaultNotes(vaultId: vaultId);
+
+Future<List<ParsedNote>> listNotes({required String vaultId}) =>
+    RustLib.instance.api.crateApiNoteApiListNotes(vaultId: vaultId);
+
+Future<ParsedNote?> refreshNote({
+  required String vaultId,
+  required String path,
+}) => RustLib.instance.api.crateApiNoteApiRefreshNote(
+  vaultId: vaultId,
+  path: path,
 );
 
 class HeadingInfo {
@@ -43,6 +61,34 @@ class HeadingInfo {
           level == other.level &&
           text == other.text &&
           startU16 == other.startU16;
+}
+
+class IndexSyncSummary {
+  final int indexed;
+  final int removed;
+  final int total;
+  final double tookMs;
+
+  const IndexSyncSummary({
+    required this.indexed,
+    required this.removed,
+    required this.total,
+    required this.tookMs,
+  });
+
+  @override
+  int get hashCode =>
+      indexed.hashCode ^ removed.hashCode ^ total.hashCode ^ tookMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is IndexSyncSummary &&
+          runtimeType == other.runtimeType &&
+          indexed == other.indexed &&
+          removed == other.removed &&
+          total == other.total &&
+          tookMs == other.tookMs;
 }
 
 class ParsedNote {

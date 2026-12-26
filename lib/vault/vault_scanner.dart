@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:path/path.dart' as p;
 
@@ -7,49 +6,33 @@ import '../core/bridge/generated/api/vault_api.dart' as rust;
 import '../core/graphink_core.dart';
 import 'markdown_parser.dart';
 import 'models.dart';
+import 'note_mapper.dart';
 
-/// Scans a local folder of Markdown notes into a [VaultSnapshot] through the
-/// native Rust vault core (filesystem adapter, ignore filters, watcher and
-/// atomic writes live in Rust; Markdown parsing is still in Dart until the
-/// parser moves to Rust in M2).
+/// Vault scanning, watching and writes through the native Rust vault core.
+///
+/// The Rust core owns the filesystem adapter, ignore filters, Markdown parser,
+/// persisted SQLite metadata/FTS index and atomic writes. This class exposes
+/// the Dart-facing API used by [WorkspaceController].
 class VaultScanner {
   const VaultScanner();
 
-  static const Set<String> ignoredDirectories = <String>{
-    '.obsidian',
-    '.graphink',
-    '.git',
-    '.trash',
-    '.smart-env',
-    'node_modules',
-  };
-
-  /// Scans [rootPath] via the native core and parses Markdown notes.
+  /// Scans [rootPath] via the native core, synchronizes the persistent index
+  /// and returns the parsed [VaultSnapshot].
   Future<VaultSnapshot> scan(String rootPath) async {
     final core = await GraphinkCore.ensureInitialized();
     final normalizedRoot = p.normalize(rootPath);
     final info = await core.openVault(normalizedRoot);
-    final files = await core.readMarkdownFiles(info.vaultId);
-    const parser = MarkdownNoteParser();
+    final parsedNotes = await core.syncVaultNotes(info.vaultId);
     final notes = <NoteDocument>[];
-    for (final file in files) {
+    for (final parsed in parsedNotes) {
       try {
         final absolutePath = p.joinAll(<String>[
           normalizedRoot,
-          ...file.path.split('/'),
+          ...parsed.path.split('/'),
         ]);
-        notes.add(
-          parser.parse(
-            rawContent: file.content,
-            relativePath: file.path,
-            absolutePath: absolutePath,
-            modifiedAt: DateTime.fromMillisecondsSinceEpoch(
-              file.mtimeMs.toInt(),
-            ),
-          ),
-        );
+        notes.add(noteFromParsed(parsed, absolutePath: absolutePath));
       } catch (_) {
-        // Skip unreadable or non-UTF8 files rather than aborting the vault.
+        // Skip malformed entries rather than aborting the vault.
       }
     }
     notes.sort((a, b) => a.relativePath.compareTo(b.relativePath));
@@ -61,74 +44,9 @@ class VaultScanner {
     );
   }
 
-  /// Loads Obsidian's `.obsidian/app.json` `userIgnoreFilters` through the
-  /// native core and compiles them with Obsidian semantics (slash-wrapped
-  /// entries are case-insensitive regexes, others are prefix matches).
-  Future<List<RegExp>> loadObsidianIgnoreFilters(String rootPath) async {
-    final core = await GraphinkCore.ensureInitialized();
-    try {
-      final vaultId = await core.ensureVaultId(rootPath);
-      final result = await core.readText(vaultId, '.obsidian/app.json');
-      final decoded = jsonDecode(result.content);
-      if (decoded is! Map<String, dynamic>) return const <RegExp>[];
-      final rawFilters = decoded['userIgnoreFilters'];
-      if (rawFilters is! List) return const <RegExp>[];
-      final matchers = <RegExp>[];
-      for (final item in rawFilters) {
-        if (item is! String) continue;
-        final trimmed = item.trim();
-        if (trimmed.isEmpty) continue;
-        if (trimmed.length >= 2 &&
-            trimmed.startsWith('/') &&
-            trimmed.endsWith('/')) {
-          try {
-            matchers.add(
-              RegExp(
-                trimmed.substring(1, trimmed.length - 1),
-                caseSensitive: false,
-              ),
-            );
-          } catch (_) {
-            matchers.add(
-              RegExp('^${RegExp.escape(trimmed)}', caseSensitive: false),
-            );
-          }
-        } else {
-          matchers.add(
-            RegExp('^${RegExp.escape(trimmed)}', caseSensitive: false),
-          );
-        }
-      }
-      return matchers;
-    } catch (_) {
-      return const <RegExp>[];
-    }
-  }
-
-  static bool _matchesIgnoreFilters(
-    String posixRelative,
-    List<RegExp> filters,
-  ) {
-    for (final filter in filters) {
-      if (filter.hasMatch(posixRelative)) return true;
-    }
-    return false;
-  }
-
-  static bool _isPathInHiddenOrIgnoredDir(String posixRelative) {
-    final segments = posixRelative.split('/');
-    for (var i = 0; i < segments.length - 1; i++) {
-      final seg = segments[i];
-      if (seg.startsWith('.') || ignoredDirectories.contains(seg)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /// Parses a single Markdown file inside [rootPath] for incremental
-  /// file-watcher updates. Returns `null` if the file no longer exists, is
-  /// outside/ignored, or cannot be read.
+  /// Re-parses a single Markdown file inside [rootPath] for incremental
+  /// watcher updates and refreshes its index rows. Returns `null` if the file
+  /// no longer exists, is outside/ignored, or cannot be read.
   Future<NoteDocument?> parseSingleFile({
     required String rootPath,
     required String absolutePath,
@@ -138,30 +56,21 @@ class VaultScanner {
     if (!normPath.toLowerCase().endsWith('.md')) return null;
     final relative = p.relative(normPath, from: normalizedRoot);
     final posixRel = relative.replaceAll('\\', '/');
-    if (posixRel.startsWith('..') || _isPathInHiddenOrIgnoredDir(posixRel)) {
-      return null;
-    }
-    final ignoreFilters = await loadObsidianIgnoreFilters(normalizedRoot);
-    if (_matchesIgnoreFilters(posixRel, ignoreFilters)) return null;
+    if (posixRel.startsWith('..')) return null;
 
     final core = await GraphinkCore.ensureInitialized();
     try {
       final vaultId = await core.ensureVaultId(normalizedRoot);
-      final result = await core.readText(vaultId, posixRel);
-      const parser = MarkdownNoteParser();
-      return parser.parse(
-        rawContent: result.content,
-        relativePath: posixRel,
-        absolutePath: normPath,
-        modifiedAt: DateTime.fromMillisecondsSinceEpoch(result.mtimeMs.toInt()),
-      );
+      final parsed = await core.refreshNote(vaultId, posixRel);
+      if (parsed == null) return null;
+      return noteFromParsed(parsed, absolutePath: normPath);
     } catch (_) {
       return null;
     }
   }
 
-  /// Persists updated Markdown [content] through the native atomic write path
-  /// and returns the re-parsed [NoteDocument].
+  /// Persists updated Markdown [content] through the native atomic write path,
+  /// refreshes the index and returns the re-parsed [NoteDocument].
   Future<NoteDocument> saveNote({
     required NoteDocument note,
     required String content,
@@ -179,20 +88,19 @@ class VaultScanner {
     final rootPath = _rootForNote(note);
     final core = await GraphinkCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(rootPath);
-    final result = await core.writeNote(
-      vaultId,
-      path: note.relativePath.replaceAll('\\', '/'),
-      content: content,
-    );
-    const parser = MarkdownNoteParser();
-    return parser.parse(
-      rawContent: content,
-      relativePath: note.relativePath,
-      absolutePath: note.absolutePath,
-      modifiedAt: DateTime.fromMillisecondsSinceEpoch(
-        result.entry.mtimeMs.toInt(),
-      ),
-    );
+    final posixRel = note.relativePath.replaceAll('\\', '/');
+    await core.writeNote(vaultId, path: posixRel, content: content);
+    final parsed = await core.refreshNote(vaultId, posixRel);
+    if (parsed == null) {
+      const parser = MarkdownNoteParser();
+      return parser.parse(
+        rawContent: content,
+        relativePath: posixRel,
+        absolutePath: note.absolutePath,
+        modifiedAt: DateTime.now(),
+      );
+    }
+    return noteFromParsed(parsed, absolutePath: note.absolutePath);
   }
 
   /// Creates a new note file through the native create operation. Existing

@@ -11,7 +11,7 @@ const MAX_SNAPSHOTS_PER_PATH: usize = 20;
 
 fn snapshots_dir(vault_id: &str, rel: &str) -> Result<PathBuf> {
     let path_hash = &sha256_hex(rel.as_bytes())[..16];
-    Ok(core_state::app_data_dir()?
+    Ok(core_state::app_data_dir_or_temp()
         .join("recovery")
         .join(vault_id)
         .join(path_hash))

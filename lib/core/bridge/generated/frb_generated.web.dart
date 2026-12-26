@@ -41,10 +41,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreConfig dco_decode_box_autoadd_core_config(dynamic raw);
 
   @protected
+  ParsedNote dco_decode_box_autoadd_parsed_note(dynamic raw);
+
+  @protected
   CoreConfig dco_decode_core_config(dynamic raw);
 
   @protected
   CoreInfo dco_decode_core_info(dynamic raw);
+
+  @protected
+  double dco_decode_f_64(dynamic raw);
 
   @protected
   FileEntry dco_decode_file_entry(dynamic raw);
@@ -62,6 +68,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  IndexSyncSummary dco_decode_index_sync_summary(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
@@ -72,6 +81,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MarkdownFileData> dco_decode_list_markdown_file_data(dynamic raw);
+
+  @protected
+  List<ParsedNote> dco_decode_list_parsed_note(dynamic raw);
 
   @protected
   List<ParsedRelation> dco_decode_list_parsed_relation(dynamic raw);
@@ -87,6 +99,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  ParsedNote? dco_decode_opt_box_autoadd_parsed_note(dynamic raw);
 
   @protected
   ParsedNote dco_decode_parsed_note(dynamic raw);
@@ -148,10 +163,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreConfig sse_decode_box_autoadd_core_config(SseDeserializer deserializer);
 
   @protected
+  ParsedNote sse_decode_box_autoadd_parsed_note(SseDeserializer deserializer);
+
+  @protected
   CoreConfig sse_decode_core_config(SseDeserializer deserializer);
 
   @protected
   CoreInfo sse_decode_core_info(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
   FileEntry sse_decode_file_entry(SseDeserializer deserializer);
@@ -169,6 +190,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
+  IndexSyncSummary sse_decode_index_sync_summary(SseDeserializer deserializer);
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
@@ -181,6 +205,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MarkdownFileData> sse_decode_list_markdown_file_data(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<ParsedNote> sse_decode_list_parsed_note(SseDeserializer deserializer);
 
   @protected
   List<ParsedRelation> sse_decode_list_parsed_relation(
@@ -200,6 +227,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  ParsedNote? sse_decode_opt_box_autoadd_parsed_note(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ParsedNote sse_decode_parsed_note(SseDeserializer deserializer);
@@ -268,10 +300,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_parsed_note(
+    ParsedNote self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_core_config(CoreConfig self, SseSerializer serializer);
 
   @protected
   void sse_encode_core_info(CoreInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_file_entry(FileEntry self, SseSerializer serializer);
@@ -287,6 +328,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_index_sync_summary(
+    IndexSyncSummary self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
@@ -306,6 +353,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_markdown_file_data(
     List<MarkdownFileData> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_parsed_note(
+    List<ParsedNote> self,
     SseSerializer serializer,
   );
 
@@ -335,6 +388,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_parsed_note(
+    ParsedNote? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_parsed_note(ParsedNote self, SseSerializer serializer);
