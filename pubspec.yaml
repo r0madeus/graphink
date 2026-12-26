@@ -49,6 +49,7 @@ dependencies:
   rust_lib_graphink:
     path: rust_builder
   flutter_rust_bridge: 2.13.0
+  livemd_flutter: ^0.6.1
 
 dev_dependencies:
   flutter_test:

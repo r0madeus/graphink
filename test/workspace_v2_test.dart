@@ -97,7 +97,7 @@ void main() {
       session.setRightPanel(WorkspaceRightPanel.outline);
       await session.flush();
 
-      final file = File(p.join(dir.path, '.graphink', 'workspace-v2.json'));
+      final file = File(p.join(dir.path, '.graphink', 'workspace.json'));
       expect(file.existsSync(), isTrue);
 
       final restored = WorkspaceSession();

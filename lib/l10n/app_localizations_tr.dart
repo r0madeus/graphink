@@ -1132,4 +1132,107 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get vaultPathLabel => 'Yol';
+
+  @override
+  String get editorModeLive => 'Canlı önizleme';
+
+  @override
+  String get editorModeSource => 'Kaynak';
+
+  @override
+  String get tabMenuStack => 'Sekmeleri yığ';
+
+  @override
+  String get tabMenuUnstack => 'Sekmeleri ayır';
+
+  @override
+  String get openInNewTab => 'Yeni sekmede aç';
+
+  @override
+  String get openToRight => 'Sağda aç';
+
+  @override
+  String get revealInFilesystem => 'Dosya yöneticisinde göster';
+
+  @override
+  String get openInDefaultApp => 'Varsayılan uygulamada aç';
+
+  @override
+  String get searchInFolder => 'Klasörde ara';
+
+  @override
+  String get trashSelected => 'Seçilenleri çöp kutusuna taşı';
+
+  @override
+  String get moveSelected => 'Seçilenleri klasöre taşı…';
+
+  @override
+  String selectedCount(int count) {
+    return '$count seçili';
+  }
+
+  @override
+  String confirmDeleteTitle(String name) {
+    return '$name silinsin mi?';
+  }
+
+  @override
+  String get confirmDeleteBody => 'Dosya kasa çöp kutusuna taşınacak.';
+
+  @override
+  String get deletePermanently => 'Kalıcı olarak sil';
+
+  @override
+  String get settingsTrashBehavior => 'Silinen dosyalar';
+
+  @override
+  String get settingsTrashVault => 'Kasa çöp kutusuna taşı (.trash)';
+
+  @override
+  String get settingsTrashPermanent => 'Kalıcı olarak sil';
+
+  @override
+  String get settingsConfirmDelete => 'Dosya silmeden önce onay sor';
+
+  @override
+  String get slashHeading1 => 'Başlık 1';
+
+  @override
+  String get slashHeading2 => 'Başlık 2';
+
+  @override
+  String get slashBulletList => 'Madde listesi';
+
+  @override
+  String get slashNumberedList => 'Numaralı liste';
+
+  @override
+  String get slashTaskList => 'Görev listesi';
+
+  @override
+  String get slashQuote => 'Alıntı';
+
+  @override
+  String get slashCallout => 'Çağrı bloğu';
+
+  @override
+  String get slashCodeBlock => 'Kod bloğu';
+
+  @override
+  String get slashTable => 'Tablo';
+
+  @override
+  String get slashDivider => 'Ayırıcı';
+
+  @override
+  String get slashInternalLink => 'İç bağlantı';
+
+  @override
+  String get pinnedNoteTitle => 'Sabitlenmiş not';
+
+  @override
+  String get calloutTitle => 'Çağrı';
+
+  @override
+  String get copyCode => 'Kodu kopyala';
 }

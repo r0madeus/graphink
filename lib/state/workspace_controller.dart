@@ -41,6 +41,8 @@ enum WorkspaceOverlay {
 
 enum OcclusionMode { off, nodeLabels, relationLabels, both }
 
+enum TrashBehavior { vaultTrash, permanent }
+
 /// Central workspace state coordinating the local Markdown vault, indexed
 /// concept graph, view mode, filters, recall occlusion, and note drawer.
 class WorkspaceController extends ChangeNotifier {
@@ -66,6 +68,8 @@ class WorkspaceController extends ChangeNotifier {
   bool _isSidebarOpen = false;
   double _fontScale = 1.0;
   bool _reducedMotion = false;
+  TrashBehavior _trashBehavior = TrashBehavior.vaultTrash;
+  bool _confirmDelete = true;
   String _dailyFolder = 'Günlük';
   String _templatesFolder = 'Templates';
   List<String> _trashEntries = const <String>[];
@@ -212,6 +216,8 @@ class WorkspaceController extends ChangeNotifier {
       List<String>.unmodifiable(_recentNotePaths);
   double get fontScale => _fontScale;
   bool get reducedMotion => _reducedMotion;
+  TrashBehavior get trashBehavior => _trashBehavior;
+  bool get confirmDelete => _confirmDelete;
   String get dailyFolder => _dailyFolder;
   String get templatesFolder => _templatesFolder;
   List<String> get trashEntries => List<String>.unmodifiable(_trashEntries);
@@ -283,6 +289,8 @@ class WorkspaceController extends ChangeNotifier {
         'reducedMotion': _reducedMotion,
         'dailyFolder': _dailyFolder,
         'templatesFolder': _templatesFolder,
+        'trashBehavior': _trashBehavior.name,
+        'confirmDelete': _confirmDelete,
       },
     );
   }
@@ -313,6 +321,20 @@ class WorkspaceController extends ChangeNotifier {
     await _saveUiSettings();
   }
 
+  Future<void> setTrashBehavior(TrashBehavior value) async {
+    if (_trashBehavior == value) return;
+    _trashBehavior = value;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
+  Future<void> setConfirmDelete(bool value) async {
+    if (_confirmDelete == value) return;
+    _confirmDelete = value;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
   Future<void> setTemplatesFolder(String folder) async {
     final cleaned = folder
         .trim()
@@ -329,6 +351,10 @@ class WorkspaceController extends ChangeNotifier {
     _fontScale =
         (settings['fontScale'] as num?)?.toDouble().clamp(0.85, 1.35) ?? 1.0;
     _reducedMotion = settings['reducedMotion'] == true;
+    _trashBehavior = settings['trashBehavior'] == 'permanent'
+        ? TrashBehavior.permanent
+        : TrashBehavior.vaultTrash;
+    _confirmDelete = settings['confirmDelete'] != false;
     final daily = settings['dailyFolder'];
     _dailyFolder = daily is String && daily.trim().isNotEmpty
         ? daily.trim()
@@ -351,23 +377,14 @@ class WorkspaceController extends ChangeNotifier {
         (searchData['history'] as List<dynamic>? ?? const <dynamic>[])
             .whereType<String>(),
       );
-    final rawLayout = await stateStore.loadString(rootPath, 'workspace.json');
-    if (rawLayout != null && rawLayout.trim().isNotEmpty) {
-      final loaded = WorkspaceLayout.decode(rawLayout);
-      _workspaceLayout.root = loaded.root;
-    } else {
-      _workspaceLayout.root = WorkspaceLayout.empty().root;
-    }
+    // v2 workspace layout lives in workspace.json and is owned by
+    // WorkspaceSession; keep the in-memory legacy tree for old overlay APIs.
+    _workspaceLayout.root = WorkspaceLayout.empty().root;
     _trashEntries = const <String>[];
   }
 
   Future<void> _saveWorkspaceLayout() async {
-    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return;
-    await stateStore.saveString(
-      _snapshot.rootPath,
-      'workspace.json',
-      _workspaceLayout.encode(),
-    );
+    // Persisted by WorkspaceSession (v2 workspace.json).
   }
 
   void _rememberRecentNote(String path) {
@@ -385,12 +402,7 @@ class WorkspaceController extends ChangeNotifier {
     final beforeLength = leaf.tabs.length;
     _workspaceLayout.openNote(path);
     if (leaf.activePath != beforeActive || leaf.tabs.length != beforeLength) {
-      // Layout changes are persisted asynchronously; selection already notifies.
-      stateStore.saveString(
-        _snapshot.rootPath,
-        'workspace.json',
-        _workspaceLayout.encode(),
-      );
+      // Selection notifies listeners; v2 persistence is handled by the shell.
     }
   }
 
@@ -477,6 +489,35 @@ class WorkspaceController extends ChangeNotifier {
     }
     await reloadCurrentVault();
     return trashPath;
+  }
+
+  /// Deletes an entry according to the configured trash behavior.
+  /// Returns the trash path, or null for permanent deletion.
+  Future<String?> deleteEntry(String relativePath) async {
+    if (_trashBehavior == TrashBehavior.vaultTrash) {
+      return trashEntry(relativePath);
+    }
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return null;
+    final targetPath = p.joinAll(<String>[
+      _snapshot.rootPath,
+      ...relativePath.split('/'),
+    ]);
+    final entity = FileSystemEntity.typeSync(targetPath);
+    if (entity == FileSystemEntityType.directory) {
+      await Directory(targetPath).delete(recursive: true);
+    } else if (entity == FileSystemEntityType.file) {
+      await File(targetPath).delete();
+    }
+    final selectedPath = selectedNode?.note?.relativePath;
+    if (selectedPath != null &&
+        (selectedPath == relativePath ||
+            selectedPath.startsWith('$relativePath/'))) {
+      _selectedNodeId = null;
+      _isDrawerOpen = false;
+      _isEditing = false;
+    }
+    await reloadCurrentVault();
+    return null;
   }
 
   Future<void> restoreTrashEntry(String trashPath) async {

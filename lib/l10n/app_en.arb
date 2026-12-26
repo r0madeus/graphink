@@ -508,5 +508,52 @@
   "vaultMoveTitle": "Move vault",
   "vaultMoveParentLabel": "New parent folder",
   "vaultExistsError": "A folder with that name already exists.",
-  "vaultPathLabel": "Path"
+  "vaultPathLabel": "Path",
+  "editorModeLive": "Live Preview",
+  "editorModeSource": "Source",
+  "tabMenuStack": "Stack tabs",
+  "tabMenuUnstack": "Unstack tabs",
+  "openInNewTab": "Open in new tab",
+  "openToRight": "Open to the right",
+  "revealInFilesystem": "Reveal in file system",
+  "openInDefaultApp": "Open in default app",
+  "searchInFolder": "Search in folder",
+  "trashSelected": "Move selected to trash",
+  "moveSelected": "Move selected to folder…",
+  "selectedCount": "{count} selected",
+  "confirmDeleteTitle": "Delete {name}?",
+  "confirmDeleteBody": "The file will be moved to the vault trash.",
+  "deletePermanently": "Delete permanently",
+  "settingsTrashBehavior": "Deleted files",
+  "settingsTrashVault": "Move to vault trash (.trash)",
+  "settingsTrashPermanent": "Delete permanently",
+  "settingsConfirmDelete": "Confirm file deletion",
+  "slashHeading1": "Heading 1",
+  "slashHeading2": "Heading 2",
+  "slashBulletList": "Bulleted list",
+  "slashNumberedList": "Numbered list",
+  "slashTaskList": "Task list",
+  "slashQuote": "Quote",
+  "slashCallout": "Callout",
+  "slashCodeBlock": "Code block",
+  "slashTable": "Table",
+  "slashDivider": "Divider",
+  "slashInternalLink": "Internal link",
+  "pinnedNoteTitle": "Pinned note",
+  "calloutTitle": "Callout",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@confirmDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyCode": "Copy code"
 }

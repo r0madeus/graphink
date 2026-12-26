@@ -310,6 +310,58 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                       ],
                     ),
                   ),
+                  _row(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.settingsConfirmDelete,
+                            style: AppTheme.ui(size: AppTokens.textBody),
+                          ),
+                        ),
+                        Switch(
+                          value: controller.confirmDelete,
+                          onChanged: (value) =>
+                              controller.setConfirmDelete(value),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _row(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.settingsTrashBehavior,
+                            style: AppTheme.ui(size: AppTokens.textBody),
+                          ),
+                        ),
+                        DropdownButton<TrashBehavior>(
+                          value: controller.trashBehavior,
+                          dropdownColor: AppTokens.overlay,
+                          style: AppTheme.ui(
+                            size: AppTokens.textMeta,
+                            color: AppTokens.inkPrimary,
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                              value: TrashBehavior.vaultTrash,
+                              child: Text(l10n.settingsTrashVault),
+                            ),
+                            DropdownMenuItem(
+                              value: TrashBehavior.permanent,
+                              child: Text(l10n.settingsTrashPermanent),
+                            ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              controller.setTrashBehavior(value);
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
                   if (registry.settingsSchemas.isNotEmpty) ...[
                     const Divider(height: 1, color: AppTokens.border),
                     _sectionTitle(l10n, l10n.settingsModules),

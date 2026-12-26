@@ -20,12 +20,16 @@ class WorkspaceLeftSidebar extends StatelessWidget {
     required this.session,
     required this.l10n,
     required this.onOpenVault,
+    this.onOpenInNewTab,
+    this.onOpenToRight,
   });
 
   final WorkspaceController controller;
   final WorkspaceSession session;
   final AppLocalizations l10n;
   final VoidCallback onOpenVault;
+  final ValueChanged<String>? onOpenInNewTab;
+  final ValueChanged<String>? onOpenToRight;
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +88,8 @@ class WorkspaceLeftSidebar extends StatelessWidget {
           width: double.infinity,
           onClose: () => session.toggleLeftSidebar(visible: false),
           onOpenVault: onOpenVault,
+          onOpenInNewTab: onOpenInNewTab,
+          onOpenToRight: onOpenToRight,
         );
       case WorkspaceLeftSection.search:
         return WorkspaceSearchSidebar(controller: controller, l10n: l10n);
@@ -356,6 +362,13 @@ class WorkspaceRightSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final panel = session.state.rightSidebarPanel;
     final node = controller.selectedNode;
+    final pinnedPath = session.state.pinnedSidebarNotePath;
+    final pinnedNote = pinnedPath == null
+        ? null
+        : controller.snapshot.notes
+              .where((note) => note.relativePath == pinnedPath)
+              .cast<dynamic>()
+              .firstOrNull;
     return Container(
       decoration: const BoxDecoration(
         color: AppTokens.surface,
@@ -363,6 +376,81 @@ class WorkspaceRightSidebar extends StatelessWidget {
       ),
       child: Column(
         children: [
+          if (pinnedNote != null)
+            Expanded(
+              flex: 4,
+              child: Column(
+                children: [
+                  Container(
+                    height: 30,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space2,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: AppTokens.elevated,
+                      border: Border(
+                        bottom: BorderSide(color: AppTokens.border, width: 1),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          LucideIcons.bookmark,
+                          size: 12,
+                          color: AppTokens.inkSecondary,
+                        ),
+                        const SizedBox(width: AppTokens.space1),
+                        Expanded(
+                          child: Text(
+                            l10n.pinnedNoteTitle,
+                            style: AppTheme.ui(
+                              size: AppTokens.textKicker,
+                              weight: FontWeight.w600,
+                              color: AppTokens.inkSecondary,
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: session.closePinnedSidebarNote,
+                          child: const Icon(
+                            LucideIcons.x,
+                            size: 12,
+                            color: AppTokens.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(AppTokens.space3),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            pinnedNote.title as String,
+                            style: AppTheme.ui(
+                              size: AppTokens.textSection,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: AppTokens.space2),
+                          SelectableText(
+                            pinnedNote.body as String,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              color: AppTokens.inkSecondary,
+                              height: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (pinnedNote != null) const Divider(height: 1),
           Container(
             height: 34,
             decoration: const BoxDecoration(

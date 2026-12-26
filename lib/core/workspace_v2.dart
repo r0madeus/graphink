@@ -69,10 +69,12 @@ class WorkspacePaneLeafV2 extends WorkspacePaneNodeV2 {
     required super.id,
     List<WorkspaceTabV2>? tabs,
     this.activeTabId,
+    this.stacked = false,
   }) : tabs = tabs ?? <WorkspaceTabV2>[];
 
   final List<WorkspaceTabV2> tabs;
   String? activeTabId;
+  bool stacked;
 
   WorkspaceTabV2? get activeTab {
     if (tabs.isEmpty) return null;
@@ -88,6 +90,7 @@ class WorkspacePaneLeafV2 extends WorkspacePaneNodeV2 {
     'id': id,
     'tabs': tabs.map((tab) => tab.toJson()).toList(growable: false),
     if (activeTabId != null) 'activeTabId': activeTabId,
+    if (stacked) 'stacked': true,
   };
 
   factory WorkspacePaneLeafV2.fromJson(Map<String, dynamic> json) {
@@ -100,6 +103,7 @@ class WorkspacePaneLeafV2 extends WorkspacePaneNodeV2 {
       id: json['id'] as String? ?? 'pane',
       tabs: tabs,
       activeTabId: tabs.any((tab) => tab.id == active) ? active : null,
+      stacked: json['stacked'] == true,
     );
   }
 }
@@ -159,6 +163,7 @@ class WorkspaceV2State {
     this.rightSidebarWidth = 280,
     this.rightSidebarPanel = WorkspaceRightPanel.backlinks,
     this.ribbonVisible = true,
+    this.pinnedSidebarNotePath,
   });
 
   WorkspacePaneNodeV2 root;
@@ -170,6 +175,7 @@ class WorkspaceV2State {
   double rightSidebarWidth;
   WorkspaceRightPanel rightSidebarPanel;
   bool ribbonVisible;
+  String? pinnedSidebarNotePath;
 
   static int _counter = 0;
 
@@ -291,6 +297,40 @@ class WorkspaceV2State {
     if (!leaf.tabs.any((tab) => tab.id == tabId)) return;
     leaf.activeTabId = tabId;
     activePaneId = paneId;
+  }
+
+  void toggleStacked(String paneId) {
+    final leaf = paneById(paneId);
+    if (leaf == null) return;
+    leaf.stacked = !leaf.stacked;
+  }
+
+  void splitPaneWithTab(String paneId, SplitAxis axis, WorkspaceTabV2 tab) {
+    final target = paneById(paneId) ?? activeLeaf;
+    final newLeaf = WorkspacePaneLeafV2(
+      id: nextId('pane'),
+      tabs: <WorkspaceTabV2>[
+        WorkspaceTabV2(
+          id: nextId('tab'),
+          kind: tab.kind,
+          notePath: tab.notePath,
+        ),
+      ],
+    );
+    newLeaf.activeTabId = newLeaf.tabs.first.id;
+    final newSplit = WorkspacePaneSplitV2(
+      id: nextId('split'),
+      axis: axis,
+      first: WorkspacePaneLeafV2(
+        id: target.id,
+        tabs: target.tabs,
+        activeTabId: target.activeTabId,
+        stacked: target.stacked,
+      ),
+      second: newLeaf,
+    );
+    root = _replaceLeaf(root, paneId, newSplit);
+    activePaneId = newLeaf.id;
   }
 
   void closeTab(String paneId, String tabId) {
@@ -436,6 +476,8 @@ class WorkspaceV2State {
       'panel': rightSidebarPanel.name,
     },
     'ribbonVisible': ribbonVisible,
+    if (pinnedSidebarNotePath != null)
+      'pinnedSidebarNotePath': pinnedSidebarNotePath,
   };
 
   factory WorkspaceV2State.fromJson(Map<String, dynamic> json) {
@@ -470,6 +512,7 @@ class WorkspaceV2State {
       );
     }
     base.ribbonVisible = json['ribbonVisible'] != false;
+    base.pinnedSidebarNotePath = json['pinnedSidebarNotePath'] as String?;
     if (base.paneById(base.activePaneId ?? '') == null) {
       base.activePaneId = base.leaves.first.id;
     }

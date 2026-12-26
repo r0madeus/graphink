@@ -169,6 +169,11 @@ class _WorkspaceTabItem extends StatelessWidget {
         const PopupMenuDivider(height: 1),
         _menuItem('splitRight', LucideIcons.columns2, l10n.tabMenuSplitRight),
         _menuItem('splitDown', LucideIcons.rows2, l10n.tabMenuSplitDown),
+        _menuItem(
+          'stack',
+          LucideIcons.layoutGrid,
+          leaf.stacked ? l10n.tabMenuUnstack : l10n.tabMenuStack,
+        ),
         const PopupMenuDivider(height: 1),
         _menuItem(
           'pin',
@@ -191,6 +196,8 @@ class _WorkspaceTabItem extends StatelessWidget {
         );
       case 'splitDown':
         session.splitPane(leaf.id, SplitAxis.vertical, notePath: tab.notePath);
+      case 'stack':
+        session.toggleStacked(leaf.id);
       case 'pin':
         session.togglePin(leaf.id, tab.id);
     }

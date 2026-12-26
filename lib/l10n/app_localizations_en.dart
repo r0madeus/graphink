@@ -1129,4 +1129,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vaultPathLabel => 'Path';
+
+  @override
+  String get editorModeLive => 'Live Preview';
+
+  @override
+  String get editorModeSource => 'Source';
+
+  @override
+  String get tabMenuStack => 'Stack tabs';
+
+  @override
+  String get tabMenuUnstack => 'Unstack tabs';
+
+  @override
+  String get openInNewTab => 'Open in new tab';
+
+  @override
+  String get openToRight => 'Open to the right';
+
+  @override
+  String get revealInFilesystem => 'Reveal in file system';
+
+  @override
+  String get openInDefaultApp => 'Open in default app';
+
+  @override
+  String get searchInFolder => 'Search in folder';
+
+  @override
+  String get trashSelected => 'Move selected to trash';
+
+  @override
+  String get moveSelected => 'Move selected to folder…';
+
+  @override
+  String selectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String confirmDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get confirmDeleteBody => 'The file will be moved to the vault trash.';
+
+  @override
+  String get deletePermanently => 'Delete permanently';
+
+  @override
+  String get settingsTrashBehavior => 'Deleted files';
+
+  @override
+  String get settingsTrashVault => 'Move to vault trash (.trash)';
+
+  @override
+  String get settingsTrashPermanent => 'Delete permanently';
+
+  @override
+  String get settingsConfirmDelete => 'Confirm file deletion';
+
+  @override
+  String get slashHeading1 => 'Heading 1';
+
+  @override
+  String get slashHeading2 => 'Heading 2';
+
+  @override
+  String get slashBulletList => 'Bulleted list';
+
+  @override
+  String get slashNumberedList => 'Numbered list';
+
+  @override
+  String get slashTaskList => 'Task list';
+
+  @override
+  String get slashQuote => 'Quote';
+
+  @override
+  String get slashCallout => 'Callout';
+
+  @override
+  String get slashCodeBlock => 'Code block';
+
+  @override
+  String get slashTable => 'Table';
+
+  @override
+  String get slashDivider => 'Divider';
+
+  @override
+  String get slashInternalLink => 'Internal link';
+
+  @override
+  String get pinnedNoteTitle => 'Pinned note';
+
+  @override
+  String get calloutTitle => 'Callout';
+
+  @override
+  String get copyCode => 'Copy code';
 }

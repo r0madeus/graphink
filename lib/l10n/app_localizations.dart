@@ -2230,6 +2230,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Path'**
   String get vaultPathLabel;
+
+  /// No description provided for @editorModeLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Preview'**
+  String get editorModeLive;
+
+  /// No description provided for @editorModeSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get editorModeSource;
+
+  /// No description provided for @tabMenuStack.
+  ///
+  /// In en, this message translates to:
+  /// **'Stack tabs'**
+  String get tabMenuStack;
+
+  /// No description provided for @tabMenuUnstack.
+  ///
+  /// In en, this message translates to:
+  /// **'Unstack tabs'**
+  String get tabMenuUnstack;
+
+  /// No description provided for @openInNewTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in new tab'**
+  String get openInNewTab;
+
+  /// No description provided for @openToRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to the right'**
+  String get openToRight;
+
+  /// No description provided for @revealInFilesystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal in file system'**
+  String get revealInFilesystem;
+
+  /// No description provided for @openInDefaultApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in default app'**
+  String get openInDefaultApp;
+
+  /// No description provided for @searchInFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in folder'**
+  String get searchInFolder;
+
+  /// No description provided for @trashSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Move selected to trash'**
+  String get trashSelected;
+
+  /// No description provided for @moveSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Move selected to folder…'**
+  String get moveSelected;
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String selectedCount(int count);
+
+  /// No description provided for @confirmDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String confirmDeleteTitle(String name);
+
+  /// No description provided for @confirmDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The file will be moved to the vault trash.'**
+  String get confirmDeleteBody;
+
+  /// No description provided for @deletePermanently.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get deletePermanently;
+
+  /// No description provided for @settingsTrashBehavior.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted files'**
+  String get settingsTrashBehavior;
+
+  /// No description provided for @settingsTrashVault.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to vault trash (.trash)'**
+  String get settingsTrashVault;
+
+  /// No description provided for @settingsTrashPermanent.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get settingsTrashPermanent;
+
+  /// No description provided for @settingsConfirmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm file deletion'**
+  String get settingsConfirmDelete;
+
+  /// No description provided for @slashHeading1.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 1'**
+  String get slashHeading1;
+
+  /// No description provided for @slashHeading2.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 2'**
+  String get slashHeading2;
+
+  /// No description provided for @slashBulletList.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulleted list'**
+  String get slashBulletList;
+
+  /// No description provided for @slashNumberedList.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbered list'**
+  String get slashNumberedList;
+
+  /// No description provided for @slashTaskList.
+  ///
+  /// In en, this message translates to:
+  /// **'Task list'**
+  String get slashTaskList;
+
+  /// No description provided for @slashQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get slashQuote;
+
+  /// No description provided for @slashCallout.
+  ///
+  /// In en, this message translates to:
+  /// **'Callout'**
+  String get slashCallout;
+
+  /// No description provided for @slashCodeBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Code block'**
+  String get slashCodeBlock;
+
+  /// No description provided for @slashTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get slashTable;
+
+  /// No description provided for @slashDivider.
+  ///
+  /// In en, this message translates to:
+  /// **'Divider'**
+  String get slashDivider;
+
+  /// No description provided for @slashInternalLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal link'**
+  String get slashInternalLink;
+
+  /// No description provided for @pinnedNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned note'**
+  String get pinnedNoteTitle;
+
+  /// No description provided for @calloutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Callout'**
+  String get calloutTitle;
+
+  /// No description provided for @copyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get copyCode;
 }
 
 class _AppLocalizationsDelegate

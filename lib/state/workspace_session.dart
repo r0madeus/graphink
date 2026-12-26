@@ -1,7 +1,11 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/vault_state_store.dart';
-import '../core/workspace_layout.dart' show SplitAxis;
+
+import 'dart:convert';
+
+import '../core/workspace_layout.dart'
+    show SplitAxis, WorkspaceLayout, PaneLeaf, PaneSplit, PaneNode;
 import '../core/workspace_v2.dart';
 
 /// Owns the v2 workspace layout and persists it per vault in
@@ -14,10 +18,12 @@ class WorkspaceSession extends ChangeNotifier {
   String _rootPath = '';
   bool _isSample = true;
   bool _loaded = false;
+  bool _hadSavedState = false;
   Future<void> _pendingWrites = Future<void>.value();
 
   WorkspaceV2State get state => _state;
   bool get isLoaded => _loaded;
+  bool get hadSavedState => _hadSavedState;
   String get rootPath => _rootPath;
 
   Future<void> load({required String rootPath, required bool isSample}) async {
@@ -25,16 +31,29 @@ class WorkspaceSession extends ChangeNotifier {
     _isSample = isSample;
     if (isSample || rootPath.isEmpty) {
       _state = WorkspaceV2State.initial();
+      _hadSavedState = false;
       _loaded = true;
       notifyListeners();
       return;
     }
+    _hadSavedState = false;
     try {
-      final file = stateStore.fileFor(rootPath, 'workspace-v2.json');
+      final file = stateStore.fileFor(rootPath, 'workspace.json');
       final raw = file.existsSync() ? file.readAsStringSync() : null;
-      _state = raw == null || raw.trim().isEmpty
-          ? WorkspaceV2State.initial()
-          : WorkspaceV2State.decode(raw);
+      if (raw != null && raw.trim().isNotEmpty) {
+        _hadSavedState = true;
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic> && decoded['version'] == 2) {
+          _state = WorkspaceV2State.fromJson(decoded);
+        } else if (decoded is Map<String, dynamic>) {
+          _state = _migrateLegacy(raw);
+          _changed();
+        } else {
+          _state = WorkspaceV2State.initial();
+        }
+      } else {
+        _state = WorkspaceV2State.initial();
+      }
     } catch (_) {
       _state = WorkspaceV2State.initial();
     }
@@ -42,15 +61,68 @@ class WorkspaceSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  WorkspaceV2State _migrateLegacy(String raw) {
+    try {
+      final legacy = WorkspaceLayout.decode(raw);
+      WorkspacePaneNodeV2 convert(PaneNode node) {
+        switch (node) {
+          case PaneLeaf():
+            final tabs = <WorkspaceTabV2>[];
+            for (final path in node.tabs) {
+              tabs.add(
+                WorkspaceTabV2(
+                  id: WorkspaceV2State.nextId('tab'),
+                  kind: WorkspaceViewKind.note,
+                  notePath: path,
+                ),
+              );
+            }
+            if (tabs.isEmpty) {
+              tabs.add(
+                WorkspaceTabV2(
+                  id: WorkspaceV2State.nextId('tab'),
+                  kind: WorkspaceViewKind.graph,
+                ),
+              );
+            }
+            final active = node.activePath == null
+                ? tabs.first.id
+                : tabs
+                      .firstWhere(
+                        (tab) => tab.notePath == node.activePath,
+                        orElse: () => tabs.first,
+                      )
+                      .id;
+            return WorkspacePaneLeafV2(
+              id: node.id,
+              tabs: tabs,
+              activeTabId: active,
+            );
+          case PaneSplit():
+            return WorkspacePaneSplitV2(
+              id: node.id,
+              axis: node.axis,
+              ratio: node.ratio,
+              first: convert(node.first),
+              second: convert(node.second),
+            );
+        }
+      }
+
+      final root = convert(legacy.root);
+      final migrated = WorkspaceV2State(root: root);
+      migrated.activePaneId = migrated.leaves.first.id;
+      return migrated;
+    } catch (_) {
+      return WorkspaceV2State.initial();
+    }
+  }
+
   Future<void> reload() => load(rootPath: _rootPath, isSample: _isSample);
 
   Future<void> _persist() async {
     if (_isSample || _rootPath.isEmpty) return;
-    await stateStore.saveString(
-      _rootPath,
-      'workspace-v2.json',
-      _state.encode(),
-    );
+    await stateStore.saveString(_rootPath, 'workspace.json', _state.encode());
   }
 
   /// Waits for queued workspace sidecar writes to finish.
@@ -103,6 +175,45 @@ class WorkspaceSession extends ChangeNotifier {
       }
     }
     _state.openView(kind);
+    _changed();
+  }
+
+  WorkspaceTabV2 openNoteInNewTab(String path) {
+    final leaf = _state.activeLeaf;
+    final tab = WorkspaceTabV2(
+      id: WorkspaceV2State.nextId('tab'),
+      kind: WorkspaceViewKind.note,
+      notePath: path,
+    );
+    leaf.tabs.add(tab);
+    leaf.activeTabId = tab.id;
+    _changed();
+    return tab;
+  }
+
+  String openNoteToRight(String path) {
+    final paneId = _state.splitPane(
+      _state.activeLeaf.id,
+      SplitAxis.horizontal,
+      notePath: path,
+    );
+    _changed();
+    return paneId;
+  }
+
+  void toggleStacked(String paneId) {
+    _state.toggleStacked(paneId);
+    _changed();
+  }
+
+  void setPinnedSidebarNote(String? path) {
+    _state.pinnedSidebarNotePath = path;
+    _state.rightSidebarVisible = path != null;
+    _changed();
+  }
+
+  void closePinnedSidebarNote() {
+    _state.pinnedSidebarNotePath = null;
     _changed();
   }
 

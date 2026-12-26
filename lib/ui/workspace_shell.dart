@@ -122,12 +122,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     _sessionRootKey =
         '${widget.controller.snapshot.isSample}:${widget.controller.snapshot.rootPath}';
     _lastControllerSidebarOpen = widget.controller.isSidebarOpen;
-    unawaited(
-      _session.load(
-        rootPath: widget.controller.snapshot.rootPath,
-        isSample: widget.controller.snapshot.isSample,
-      ),
-    );
+    unawaited(_loadSessionForCurrentVault());
     _modules = ModuleRegistry();
     _modules.settings.persister = (values) {
       final root = widget.controller.snapshot.rootPath;
@@ -284,9 +279,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final rootKey = '${controller.snapshot.isSample}:$root';
     if (rootKey != _sessionRootKey) {
       _sessionRootKey = rootKey;
-      unawaited(
-        _session.load(rootPath: root, isSample: controller.snapshot.isSample),
-      );
+      unawaited(_loadSessionForCurrentVault());
     } else {
       if (controller.isSidebarOpen != _lastControllerSidebarOpen) {
         _lastControllerSidebarOpen = controller.isSidebarOpen;
@@ -335,6 +328,75 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       }
     }
     unawaited(_syncPluginCommands());
+  }
+
+  Future<void> _loadSessionForCurrentVault() async {
+    final controller = widget.controller;
+    await _session.load(
+      rootPath: controller.snapshot.rootPath,
+      isSample: controller.snapshot.isSample,
+    );
+    if (!mounted) return;
+    if (!controller.snapshot.isSample &&
+        !_session.hadSavedState &&
+        controller.selectedNode?.note?.relativePath != null) {
+      _syncingNoteTab = true;
+      try {
+        _session.openNote(controller.selectedNode!.note!.relativePath);
+        if (!_session.state.leftSidebarVisible) {
+          _session.toggleLeftSidebar(visible: true);
+        }
+        if (!controller.isDrawerOpen) {
+          controller.setDrawerOpen(true);
+        }
+      } finally {
+        _syncingNoteTab = false;
+      }
+    }
+    // Real first run (owned controller, no saved vault): open Vault Manager.
+    if (mounted &&
+        widget.autoCheckUpdates &&
+        controller.snapshot.isSample &&
+        controller.overlay == WorkspaceOverlay.none) {
+      final last = await controller.preferences.loadLastVaultPath();
+      if (mounted && last == null && controller.snapshot.isSample) {
+        controller.openOverlay(WorkspaceOverlay.vaultManager);
+      }
+    }
+  }
+
+  Future<void> _openNoteInNewTab(String relativePath) async {
+    _syncingNoteTab = true;
+    try {
+      _session.openNoteInNewTab(relativePath);
+      await widget.controller.openNoteByPath(relativePath, openDrawer: true);
+    } finally {
+      _syncingNoteTab = false;
+    }
+  }
+
+  Future<void> _openNoteToRight(String relativePath) async {
+    _syncingNoteTab = true;
+    try {
+      _session.openNoteToRight(relativePath);
+      await widget.controller.openNoteByPath(relativePath, openDrawer: true);
+    } finally {
+      _syncingNoteTab = false;
+    }
+  }
+
+  String? _draggedNotePath(Object? data) {
+    if (data is NoteDocument) {
+      return data.relativePath;
+    }
+    if (data is WorkspaceTabDragData) {
+      for (final leaf in _session.state.leaves) {
+        for (final tab in leaf.tabs) {
+          if (tab.id == data.tabId) return tab.notePath;
+        }
+      }
+    }
+    return null;
   }
 
   void _syncSessionWithNoteSelection() {
@@ -584,11 +646,28 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         if (state.leftSidebarVisible) ...[
           SizedBox(
             width: state.leftSidebarWidth,
-            child: WorkspaceLeftSidebar(
-              controller: controller,
-              session: _session,
-              l10n: l10n,
-              onOpenVault: _pickVaultFolder,
+            child: DragTarget<Object>(
+              onWillAcceptWithDetails: (details) =>
+                  _draggedNotePath(details.data) != null,
+              onAcceptWithDetails: (details) {
+                final path = _draggedNotePath(details.data);
+                if (path != null) _openNoteInNewTab(path);
+              },
+              builder: (context, candidates, rejected) => Container(
+                decoration: BoxDecoration(
+                  border: candidates.isNotEmpty
+                      ? Border.all(color: AppTokens.signalRec, width: 1)
+                      : null,
+                ),
+                child: WorkspaceLeftSidebar(
+                  controller: controller,
+                  session: _session,
+                  l10n: l10n,
+                  onOpenVault: _pickVaultFolder,
+                  onOpenInNewTab: (path) => _openNoteInNewTab(path),
+                  onOpenToRight: (path) => _openNoteToRight(path),
+                ),
+              ),
             ),
           ),
           WorkspaceResizeHandle(
@@ -605,10 +684,25 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           ),
           SizedBox(
             width: state.rightSidebarWidth,
-            child: WorkspaceRightSidebar(
-              controller: controller,
-              session: _session,
-              l10n: l10n,
+            child: DragTarget<Object>(
+              onWillAcceptWithDetails: (details) =>
+                  _draggedNotePath(details.data) != null,
+              onAcceptWithDetails: (details) {
+                final path = _draggedNotePath(details.data);
+                if (path != null) _session.setPinnedSidebarNote(path);
+              },
+              builder: (context, candidates, rejected) => Container(
+                decoration: BoxDecoration(
+                  border: candidates.isNotEmpty
+                      ? Border.all(color: AppTokens.signalRec, width: 1)
+                      : null,
+                ),
+                child: WorkspaceRightSidebar(
+                  controller: controller,
+                  session: _session,
+                  l10n: l10n,
+                ),
+              ),
             ),
           ),
         ],
@@ -662,13 +756,40 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                       _syncFocusedPaneNote(leaf);
                     }
                   },
-                  child: _buildTabContent(
-                    controller,
-                    l10n,
-                    tier,
-                    tab,
-                    isActivePane: isActivePane,
-                  ),
+                  child: leaf.stacked && leaf.tabs.length > 1
+                      ? PageView(
+                          scrollDirection: Axis.vertical,
+                          controller: PageController(
+                            initialPage: leaf.tabs
+                                .indexWhere((t) => t.id == leaf.activeTabId)
+                                .clamp(0, leaf.tabs.length - 1),
+                          ),
+                          onPageChanged: (index) {
+                            final target = leaf.tabs[index];
+                            if (target.id != leaf.activeTabId) {
+                              unawaited(_activateWorkspaceTab(leaf, target));
+                            }
+                          },
+                          children: [
+                            for (final stackedTab in leaf.tabs)
+                              _buildTabContent(
+                                controller,
+                                l10n,
+                                tier,
+                                stackedTab,
+                                isActivePane:
+                                    isActivePane &&
+                                    stackedTab.id == leaf.activeTabId,
+                              ),
+                          ],
+                        )
+                      : _buildTabContent(
+                          controller,
+                          l10n,
+                          tier,
+                          tab,
+                          isActivePane: isActivePane,
+                        ),
                 ),
               ),
             ],

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -17,6 +19,8 @@ class FileExplorerSidebar extends StatefulWidget {
     required this.controller,
     required this.onClose,
     this.onOpenVault,
+    this.onOpenInNewTab,
+    this.onOpenToRight,
     this.width = 290,
     super.key,
   });
@@ -24,6 +28,8 @@ class FileExplorerSidebar extends StatefulWidget {
   final WorkspaceController controller;
   final VoidCallback onClose;
   final VoidCallback? onOpenVault;
+  final ValueChanged<String>? onOpenInNewTab;
+  final ValueChanged<String>? onOpenToRight;
   final double width;
 
   @override
@@ -32,6 +38,9 @@ class FileExplorerSidebar extends StatefulWidget {
 
 class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
   final Set<String> _collapsed = <String>{};
+  final Set<String> _selectedPaths = <String>{};
+  String? _selectionAnchor;
+  List<NoteDocument> _orderedNotes = const [];
   _ExplorerSort _sort = _ExplorerSort.nameAsc;
   bool _autoReveal = true;
   bool _showTrash = false;
@@ -170,12 +179,190 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     }
   }
 
+  Future<bool> _confirmDelete(String name) async {
+    if (!controller.confirmDelete) return true;
+    final l10n = AppLocalizations.of(context)!;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(l10n.confirmDeleteTitle(name)),
+        content: Text(
+          l10n.confirmDeleteBody,
+          style: AppTheme.ui(size: AppTokens.textMeta),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              controller.trashBehavior == TrashBehavior.permanent
+                  ? l10n.deletePermanently
+                  : l10n.deleteToTrashCommand,
+            ),
+          ),
+        ],
+      ),
+    );
+    return result == true;
+  }
+
   Future<void> _trashNote(NoteDocument note) async {
+    if (!await _confirmDelete(note.title)) return;
     try {
-      await controller.trashEntry(note.relativePath);
+      await controller.deleteEntry(note.relativePath);
+      _selectedPaths.remove(note.relativePath);
     } catch (err) {
       _showError(err);
     }
+  }
+
+  Future<void> _openInNewTab(NoteDocument note) async {
+    final callback = widget.onOpenInNewTab;
+    if (callback != null) {
+      callback(note.relativePath);
+    } else {
+      await controller.openNoteByPath(note.relativePath, openDrawer: true);
+    }
+  }
+
+  Future<void> _openToRight(NoteDocument note) async {
+    final callback = widget.onOpenToRight;
+    if (callback != null) {
+      callback(note.relativePath);
+    } else {
+      await controller.openNoteByPath(note.relativePath, openDrawer: true);
+    }
+  }
+
+  Future<void> _runSystemCommand(List<String> command, String path) async {
+    try {
+      await Process.run(command.first, [...command.skip(1), path]);
+    } catch (err) {
+      _showError(err);
+    }
+  }
+
+  Future<void> _revealInFilesystem(NoteDocument note) async {
+    final target = p.dirname(note.absolutePath);
+    if (Platform.isWindows) {
+      await _runSystemCommand(['explorer'], target);
+    } else if (Platform.isMacOS) {
+      await _runSystemCommand(['open'], target);
+    } else if (Platform.isLinux) {
+      await _runSystemCommand(['xdg-open'], target);
+    }
+  }
+
+  Future<void> _openInDefaultApp(NoteDocument note) async {
+    if (note.absolutePath.isEmpty) return;
+    if (Platform.isWindows) {
+      await _runSystemCommand(['cmd', '/c', 'start', ''], note.absolutePath);
+    } else if (Platform.isMacOS) {
+      await _runSystemCommand(['open'], note.absolutePath);
+    } else if (Platform.isLinux) {
+      await _runSystemCommand(['xdg-open'], note.absolutePath);
+    }
+  }
+
+  void _handleNoteTap(NoteDocument note) {
+    final keyboard = HardwareKeyboard.instance;
+    final shift = keyboard.isShiftPressed;
+    final toggle =
+        keyboard.isAltPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isMetaPressed;
+    if (shift && _selectionAnchor != null) {
+      final paths = _orderedNotes.map((n) => n.relativePath).toList();
+      final a = paths.indexOf(_selectionAnchor!);
+      final b = paths.indexOf(note.relativePath);
+      if (a != -1 && b != -1) {
+        final start = a < b ? a : b;
+        final end = a < b ? b : a;
+        setState(() {
+          _selectedPaths
+            ..clear()
+            ..addAll(paths.sublist(start, end + 1));
+        });
+        return;
+      }
+    }
+    if (toggle) {
+      setState(() {
+        if (_selectedPaths.contains(note.relativePath)) {
+          _selectedPaths.remove(note.relativePath);
+        } else {
+          _selectedPaths.add(note.relativePath);
+        }
+        _selectionAnchor = note.relativePath;
+      });
+      return;
+    }
+    if (_selectedPaths.isNotEmpty) {
+      setState(() {
+        _selectedPaths.clear();
+        _selectionAnchor = null;
+      });
+    }
+    controller.openNoteByPath(note.relativePath);
+  }
+
+  Future<void> _trashSelected() async {
+    if (_selectedPaths.isEmpty) return;
+    final paths = _selectedPaths.toList();
+    if (!await _confirmDelete(
+      AppLocalizations.of(context)!.selectedCount(paths.length),
+    )) {
+      return;
+    }
+    try {
+      for (final path in paths) {
+        await controller.deleteEntry(path);
+      }
+      if (mounted) setState(_selectedPaths.clear);
+    } catch (err) {
+      _showError(err);
+    }
+  }
+
+  Future<void> _moveSelected() async {
+    if (_selectedPaths.isEmpty) return;
+    final l10n = AppLocalizations.of(context)!;
+    final folder = await _promptText(
+      title: l10n.moveDialogTitle,
+      label: l10n.nameLabel,
+      hint: l10n.folderPathHint,
+    );
+    if (folder == null) return;
+    final cleanFolder = folder
+        .replaceAll('\\', '/')
+        .replaceAll(RegExp(r'^/+|/+$'), '');
+    try {
+      for (final path in _selectedPaths.toList()) {
+        final fileName = p.basename(path);
+        final target = cleanFolder.isEmpty
+            ? fileName
+            : '$cleanFolder/$fileName';
+        if (target != path) {
+          await controller.renameEntry(path, target);
+        }
+      }
+      if (mounted) setState(_selectedPaths.clear);
+    } catch (err) {
+      _showError(err);
+    }
+  }
+
+  Future<void> _bookmarkSelected() async {
+    for (final path in _selectedPaths.toList()) {
+      if (!controller.isBookmarked(path)) {
+        await controller.toggleBookmark(path);
+      }
+    }
+    if (mounted) setState(_selectedPaths.clear);
   }
 
   Future<void> _renameFolder(String folder) async {
@@ -199,8 +386,9 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
   }
 
   Future<void> _trashFolder(String folder) async {
+    if (!await _confirmDelete(p.basename(folder))) return;
     try {
-      await controller.trashEntry(folder);
+      await controller.deleteEntry(folder);
     } catch (err) {
       _showError(err);
     }
@@ -306,6 +494,22 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     for (final entry in notesByFolder.entries) {
       notesByFolder[entry.key] = _sortedNotes(entry.value);
     }
+    final ordered = <NoteDocument>[];
+    void collect(String folder) {
+      for (final note in notesByFolder[folder] ?? const <NoteDocument>[]) {
+        ordered.add(note);
+      }
+      for (final child in folders) {
+        final isChild = folder.isEmpty
+            ? !child.contains('/')
+            : child.startsWith('$folder/') &&
+                  !child.substring(folder.length + 1).contains('/');
+        if (isChild) collect(child);
+      }
+    }
+
+    collect('');
+    _orderedNotes = ordered;
     final selectedPath = controller.selectedNode?.note?.relativePath;
     if (_autoReveal && selectedPath != null && selectedPath.isNotEmpty) {
       _expandAncestors(selectedPath);
@@ -451,6 +655,88 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
             ),
           ),
           const Divider(height: 1, color: AppTokens.border),
+          if (_selectedPaths.isNotEmpty && !_showTrash)
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space2,
+                vertical: AppTokens.space1,
+              ),
+              decoration: const BoxDecoration(
+                color: AppTokens.elevated,
+                border: Border(
+                  bottom: BorderSide(color: AppTokens.border, width: 1),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.selectedCount(_selectedPaths.length),
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.inkSecondary,
+                      ),
+                    ),
+                  ),
+                  Tooltip(
+                    message: l10n.toggleBookmarkCommand,
+                    child: InkWell(
+                      onTap: _bookmarkSelected,
+                      child: const Padding(
+                        padding: EdgeInsets.all(3),
+                        child: Icon(
+                          LucideIcons.bookmark,
+                          size: 13,
+                          color: AppTokens.inkSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.space1),
+                  Tooltip(
+                    message: l10n.moveSelected,
+                    child: InkWell(
+                      onTap: _moveSelected,
+                      child: const Padding(
+                        padding: EdgeInsets.all(3),
+                        child: Icon(
+                          LucideIcons.folderOpen,
+                          size: 13,
+                          color: AppTokens.inkSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.space1),
+                  Tooltip(
+                    message: l10n.trashSelected,
+                    child: InkWell(
+                      onTap: _trashSelected,
+                      child: const Padding(
+                        padding: EdgeInsets.all(3),
+                        child: Icon(
+                          LucideIcons.trash2,
+                          size: 13,
+                          color: AppTokens.signalRec,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.space1),
+                  InkWell(
+                    onTap: () => setState(_selectedPaths.clear),
+                    child: const Padding(
+                      padding: EdgeInsets.all(3),
+                      child: Icon(
+                        LucideIcons.x,
+                        size: 13,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: _showTrash
                 ? _buildTrash(l10n)
@@ -561,6 +847,8 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                       switch (action) {
                         case 'newNote':
                           _newNote(folder);
+                        case 'search':
+                          controller.openSearchOverlay(query: 'path:"$folder"');
                         case 'rename':
                           _renameFolder(folder);
                         case 'trash':
@@ -572,6 +860,11 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                         value: 'newNote',
                         height: 34,
                         child: Text(l10n.newNoteDialogTitle),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'search',
+                        height: 34,
+                        child: Text(l10n.searchInFolder),
                       ),
                       PopupMenuItem<String>(
                         value: 'rename',
@@ -607,13 +900,16 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
 
   Widget _noteRow(NoteDocument note, int depth, AppLocalizations l10n) {
     final selected = controller.selectedNodeId == note.id;
+    final multiSelected = _selectedPaths.contains(note.relativePath);
     final bookmarked = controller.isBookmarked(note.relativePath);
     final row = InkWell(
-      onTap: () {
-        controller.openNoteByPath(note.relativePath);
-      },
+      onTap: () => _handleNoteTap(note),
       child: Container(
-        color: selected ? AppTokens.elevated : Colors.transparent,
+        color: multiSelected
+            ? AppTokens.borderStrong.withValues(alpha: 0.45)
+            : selected
+            ? AppTokens.elevated
+            : Colors.transparent,
         padding: EdgeInsets.fromLTRB(
           AppTokens.space3 + depth * 12.0,
           AppTokens.space1,
@@ -623,9 +919,15 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         child: Row(
           children: [
             Icon(
-              bookmarked ? LucideIcons.bookmark : LucideIcons.fileText,
+              multiSelected
+                  ? LucideIcons.check
+                  : bookmarked
+                  ? LucideIcons.bookmark
+                  : LucideIcons.fileText,
               size: 14,
-              color: selected ? AppTokens.inkPrimary : AppTokens.inkMuted,
+              color: (selected || multiSelected)
+                  ? AppTokens.inkPrimary
+                  : AppTokens.inkMuted,
             ),
             const SizedBox(width: AppTokens.space2),
             Expanded(
@@ -652,6 +954,14 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
               ),
               onSelected: (action) {
                 switch (action) {
+                  case 'openNewTab':
+                    _openInNewTab(note);
+                  case 'openToRight':
+                    _openToRight(note);
+                  case 'reveal':
+                    _revealInFilesystem(note);
+                  case 'openDefault':
+                    _openInDefaultApp(note);
                   case 'rename':
                     _renameNote(note);
                   case 'move':
@@ -671,6 +981,17 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                 }
               },
               itemBuilder: (context) => <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(
+                  value: 'openNewTab',
+                  height: 34,
+                  child: Text(l10n.openInNewTab),
+                ),
+                PopupMenuItem<String>(
+                  value: 'openToRight',
+                  height: 34,
+                  child: Text(l10n.openToRight),
+                ),
+                const PopupMenuDivider(height: 1),
                 PopupMenuItem<String>(
                   value: 'rename',
                   height: 34,
@@ -705,6 +1026,17 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                         : l10n.toggleBookmarkCommand,
                   ),
                 ),
+                PopupMenuItem<String>(
+                  value: 'reveal',
+                  height: 34,
+                  child: Text(l10n.revealInFilesystem),
+                ),
+                PopupMenuItem<String>(
+                  value: 'openDefault',
+                  height: 34,
+                  child: Text(l10n.openInDefaultApp),
+                ),
+                const PopupMenuDivider(height: 1),
                 PopupMenuItem<String>(
                   value: 'trash',
                   height: 34,
