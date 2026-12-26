@@ -22,6 +22,24 @@ Command: `cargo run --release --manifest-path rust/Cargo.toml --bin scan_bench -
 - App-level desktop startup/idle RSS must be measured on a real desktop session with
   the release bundle (`flutter build linux --release`).
 
+## M2 — parser + SQLite FTS5 index + queries (2026-12-26)
+
+Same 1000-note generated vault. Command runs inside `scan_bench` and reports
+`open_vault`, `sync_vault_notes` (cold index on first run, incremental no-op
+afterwards), a broad search (`performans`, 1000 matching lines), a quick-switch
+query (`konu 00042`) and a no-op resync.
+
+| Run | index_sync_ms | resync_noop_ms | search_ms (total=1000) | quick_ms | quick top |
+|---|---:|---:|---:|---:|---|
+| 1 (cold) | 284.4 | 4.3 | 130.3 | 2.9 | `Borclar/Konu 00042.md` |
+| 2 | 103.2 | 8.2 | 154.5 | 6.0 | `Borclar/Konu 00042.md` |
+| 3 | 120.9 | 7.0 | 142.0 | 8.2 | `Borclar/Konu 00042.md` |
+
+Notes: the first run also creates the SQLite schema/WAL and may be slower. The
+search benchmark is a worst-case "matches every note" query (1000 line hits);
+typical selective queries are much faster. 10k-note measurements still require
+Melih's explicit approval.
+
 ## Targets introduced from M2 onward
 
 | Metric | Target |
