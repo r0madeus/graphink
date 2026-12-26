@@ -8,8 +8,10 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Pushes/PRs supersede earlier push/PR runs for the same ref, while manual
+  # dispatches run independently and never cancel (or get cancelled by) a push.
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'auto' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   flutter-checks:
@@ -71,11 +73,11 @@ jobs:
       - name: flutter test
         run: flutter test
 
-  # Heavy platform release builds run on PRs and manual dispatch only; tag
-  # releases already compile Windows, Linux, and Android in release.yml.
+  # Platform release builds run on pushes to main, PRs and manual dispatch so
+  # direct pushes cannot bypass AOT verification; tag releases compile the same
+  # targets in release.yml.
   flutter-windows:
     name: Flutter Windows (release build)
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -102,7 +104,6 @@ jobs:
 
   flutter-linux:
     name: Flutter Linux (release build)
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -134,7 +135,6 @@ jobs:
 
   flutter-android:
     name: Flutter Android (APK arm64)
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
