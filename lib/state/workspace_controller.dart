@@ -68,6 +68,7 @@ class WorkspaceController extends ChangeNotifier {
   String _dailyFolder = 'Günlük';
   String _templatesFolder = 'Templates';
   List<String> _trashEntries = const <String>[];
+  List<String> _vaultFolders = const <String>[];
   String? _pendingSearchQuery;
 
   StreamSubscription<Set<String>>? _watchSub;
@@ -181,7 +182,7 @@ class WorkspaceController extends ChangeNotifier {
         }
         final file = params['file']?.trim();
         if (file != null && file.isNotEmpty) {
-          await openNoteByPath(Uri.decodeComponent(file));
+          await openNoteByPath(file);
         }
       case 'search':
         final query = params['query'] ?? params['q'] ?? '';
@@ -213,6 +214,7 @@ class WorkspaceController extends ChangeNotifier {
   String get dailyFolder => _dailyFolder;
   String get templatesFolder => _templatesFolder;
   List<String> get trashEntries => List<String>.unmodifiable(_trashEntries);
+  List<String> get vaultFolders => List<String>.unmodifiable(_vaultFolders);
 
   void setOverlay(WorkspaceOverlay overlay) {
     if (_overlay == overlay) return;
@@ -722,6 +724,13 @@ class WorkspaceController extends ChangeNotifier {
     await core.pluginSaveData(vaultId, pluginId, dataJson);
   }
 
+  Future<List<plugin_bridge.PluginEvent>> pluginDrainEvents() async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return const <plugin_bridge.PluginEvent>[];
+    final core = await GraphinkCore.ensureInitialized();
+    return core.pluginDrainEvents(vaultId);
+  }
+
   Future<void> setSelectedNoteProperty(String key, Object? value) async {
     final note = selectedNode?.note;
     if (note == null) return;
@@ -984,6 +993,7 @@ class WorkspaceController extends ChangeNotifier {
     _pinnedPositions.clear();
     _overlay = WorkspaceOverlay.none;
     _isSidebarOpen = false;
+    _vaultFolders = const <String>[];
     _workspaceLayout.root = WorkspaceLayout.empty().root;
     _applySnapshot(SampleVault.build());
     notifyListeners();
@@ -998,6 +1008,7 @@ class WorkspaceController extends ChangeNotifier {
 
     try {
       final scanned = await scanner.scan(rootPath);
+      _vaultFolders = await scanner.listFolders(rootPath);
       final savedExcluded = await preferences.loadExcludedFolders(rootPath);
       final savedPinned = await layoutStore.loadPinnedPositions(rootPath);
       _activeFolder = null;

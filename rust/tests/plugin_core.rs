@@ -234,4 +234,6 @@ graphink.commands.register('hidden', 'Read hidden', () => {
         plugin_get_data(&vault_id, "sneaky").unwrap(),
         "{\"greeting\":\"Selam\"}"
     );
+    assert!(plugin_get_data(&vault_id, "missing-plugin").is_err());
+    assert!(plugin_save_data(&vault_id, "missing-plugin", "{}").is_err());
 }

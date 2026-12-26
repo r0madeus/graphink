@@ -22,16 +22,17 @@ static void queue_or_forward_uri(MyApplication* self, const gchar* uri) {
   if (uri == nullptr || !g_str_has_prefix(uri, "graphink://")) {
     return;
   }
+  if (self->deep_link_channel != nullptr) {
+    g_autoptr(FlValue) args = fl_value_new_string(uri);
+    fl_method_channel_invoke_method(self->deep_link_channel, "onUri", args,
+                                    nullptr, nullptr, nullptr);
+    return;
+  }
   if (self->pending_uris == nullptr) {
     self->pending_uris =
         g_ptr_array_new_with_free_func(reinterpret_cast<GDestroyNotify>(g_free));
   }
   g_ptr_array_add(self->pending_uris, g_strdup(uri));
-  if (self->deep_link_channel != nullptr) {
-    g_autoptr(FlValue) args = fl_value_new_string(uri);
-    fl_method_channel_invoke_method(self->deep_link_channel, "onUri", args,
-                                    nullptr, nullptr, nullptr);
-  }
 }
 
 static void deep_link_method_call_cb(FlMethodChannel* channel,

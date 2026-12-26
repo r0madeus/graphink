@@ -71,7 +71,10 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         ],
       ),
     );
-    Future<void>.delayed(const Duration(milliseconds: 500), textController.dispose);
+    Future<void>.delayed(
+      const Duration(milliseconds: 500),
+      textController.dispose,
+    );
     if (result == null || result.trim().isEmpty) return null;
     return result.trim();
   }
@@ -203,7 +206,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     final l10n = AppLocalizations.of(context)!;
     final controller = widget.controller;
     final notes = controller.snapshot.notes;
-    final folderSet = <String>{};
+    final folderSet = <String>{...controller.vaultFolders};
     for (final note in notes) {
       final parts = note.folder
           .split('/')

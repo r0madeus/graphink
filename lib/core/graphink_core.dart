@@ -141,6 +141,10 @@ class GraphinkCore {
 
   String? rootForVault(String vaultId) => _rootByVaultId[vaultId];
 
+  Future<List<rust.FileEntry>> listTree(String vaultId) {
+    return rust.listTree(vaultId: vaultId);
+  }
+
   Future<void> closeVault(String vaultId) async {
     await rust.closeVault(vaultId: vaultId);
     final root = _rootByVaultId.remove(vaultId);

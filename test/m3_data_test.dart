@@ -125,6 +125,7 @@ tags: [hukuk]
     );
     await controller.createFolder('Yeni Klasör');
     expect(Directory(p.join(tempDir.path, 'Yeni Klasör')).existsSync(), isTrue);
+    expect(controller.vaultFolders, contains('Yeni Klasör'));
 
     // Trash + trash listing + restore.
     final trashPath = await controller.trashEntry('Hukuk/Temel Kanun.md');

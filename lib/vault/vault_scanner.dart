@@ -136,6 +136,17 @@ class VaultScanner {
     }
   }
 
+  /// Lists all folders in the vault tree (including empty folders).
+  Future<List<String>> listFolders(String rootPath) async {
+    final core = await GraphinkCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(p.normalize(rootPath));
+    final entries = await core.listTree(vaultId);
+    return entries
+        .where((entry) => entry.kind == rust.FileKind.folder)
+        .map((entry) => entry.path)
+        .toList(growable: false);
+  }
+
   Future<void> renameEntry(
     String rootPath, {
     required String oldRelativePath,

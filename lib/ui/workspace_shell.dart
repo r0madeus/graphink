@@ -95,6 +95,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   final Set<String> _pluginCommandIds = <String>{};
   StreamSubscription<Uri>? _deepLinkSubscription;
   String _moduleStateRoot = '';
+  String _pendingModuleRoot = '';
 
   @override
   void initState() {
@@ -179,7 +180,17 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (mounted) {
       setState(() => _modulesReady = true);
     }
-    unawaited(_syncPluginCommands());
+    final pendingRoot = _pendingModuleRoot.isNotEmpty
+        ? _pendingModuleRoot
+        : controller.snapshot.rootPath;
+    if (pendingRoot.isNotEmpty &&
+        !controller.snapshot.isSample &&
+        pendingRoot != _moduleStateRoot) {
+      _pendingModuleRoot = '';
+      unawaited(_reloadModuleState(pendingRoot));
+    } else {
+      unawaited(_syncPluginCommands());
+    }
   }
 
   Future<void> _syncPluginCommands() async {
@@ -205,7 +216,33 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               callback: () async {
                 try {
                   await controller.invokePluginCommand(plugin.id, command.id);
-                } catch (_) {}
+                  final events = await controller.pluginDrainEvents();
+                  if (!mounted) return;
+                  for (final event in events.where(
+                    (e) => e.kind == 'notification',
+                  )) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: AppTokens.overlay,
+                        content: Text(
+                          event.message,
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                        ),
+                      ),
+                    );
+                  }
+                } catch (err) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: AppTokens.overlay,
+                      content: Text(
+                        '$err',
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      ),
+                    ),
+                  );
+                }
               },
             ),
           );
@@ -224,20 +261,41 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (root != _moduleStateRoot &&
         root.isNotEmpty &&
         !controller.snapshot.isSample) {
-      _moduleStateRoot = root;
-      unawaited(_reloadModuleSettings(root));
-      unawaited(_syncPluginCommands());
+      if (!_modulesReady) {
+        _pendingModuleRoot = root;
+        return;
+      }
+      unawaited(_reloadModuleState(root));
     }
   }
 
-  Future<void> _reloadModuleSettings(String root) async {
+  Future<void> _reloadModuleState(String root) async {
+    if (!_modulesReady) {
+      _pendingModuleRoot = root;
+      return;
+    }
+    _moduleStateRoot = root;
     final stored = await widget.controller.stateStore.loadMap(
       root,
       'module-settings.json',
     );
-    if (stored.isNotEmpty && _modulesReady) {
-      _modules.settings.replaceAll(stored);
+    _modules.settings.replaceAll(stored);
+    final moduleState = await widget.controller.stateStore.loadMap(
+      root,
+      'modules.json',
+    );
+    final rawEnabled = moduleState['enabled'];
+    if (rawEnabled is Map<String, dynamic>) {
+      for (final entry in rawEnabled.entries) {
+        if (entry.value is! bool) continue;
+        if (!_modules.isRegistered(entry.key)) continue;
+        final wanted = entry.value as bool;
+        if (_modules.isEnabled(entry.key) != wanted) {
+          await _modules.setEnabled(entry.key, wanted);
+        }
+      }
     }
+    unawaited(_syncPluginCommands());
   }
 
   Future<void> _silentUpdateCheck() async {
