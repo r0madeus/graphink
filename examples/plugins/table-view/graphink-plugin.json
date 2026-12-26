@@ -1,0 +1,10 @@
+{
+  "id": "table-view",
+  "name": "Note Table View",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Declarative table view of Markdown files in the vault.",
+  "author": "Graphink",
+  "main": "main.js",
+  "permissions": ["views", "vault.read"]
+}

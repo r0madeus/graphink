@@ -306,5 +306,22 @@
   "noChangesLabel": "Değişiklik yok",
   "openNoteTooltip": "Notu aç",
   "moduleDisabledHint": "Modül şu anda devre dışı",
-  "providerLabel": "Hata"
+  "providerLabel": "Hata",
+  "pluginsTitle": "Eklentiler",
+  "pluginsReload": "Eklentileri yenile",
+  "pluginPermissions": "İzinler",
+  "pluginCommands": "Komutlar",
+  "pluginViews": "Görünümler",
+  "pluginLogs": "Kayıtlar",
+  "pluginApproveTitle": "Eklentiye izin verilsin mi?",
+  "pluginApproveBody": "{name} şu izinleri istiyor:",
+  "pluginApprove": "İzin ver",
+  "pluginEnabled": "Etkin",
+  "pluginNoPlugins": " .graphink/plugins içinde eklenti yok",
+  "pluginOpenView": "Görünümü aç",
+  "pluginLoaded": "Yüklendi",
+  "pluginNotLoaded": "Yüklenmedi",
+  "pluginApproved": "Onaylı",
+  "pluginDataFolderHint": "Eklenti verisi .graphink/plugins/{id}/data.json içinde tutulur",
+  "pluginRunCommand": "Çalıştır"
 }

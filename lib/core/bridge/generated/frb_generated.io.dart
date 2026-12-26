@@ -5,6 +5,7 @@
 
 import 'api/core_api.dart';
 import 'api/note_api.dart';
+import 'api/plugin_api.dart';
 import 'api/vault_api.dart';
 
 import 'dart:async';
@@ -99,6 +100,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ParsedRelation> dco_decode_list_parsed_relation(dynamic raw);
 
   @protected
+  List<PluginCommandInfo> dco_decode_list_plugin_command_info(dynamic raw);
+
+  @protected
+  List<PluginEvent> dco_decode_list_plugin_event(dynamic raw);
+
+  @protected
+  List<PluginInfo> dco_decode_list_plugin_info(dynamic raw);
+
+  @protected
+  List<PluginViewInfo> dco_decode_list_plugin_view_info(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
@@ -134,6 +147,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParsedNote? dco_decode_opt_box_autoadd_parsed_note(dynamic raw);
 
   @protected
+  List<String>? dco_decode_opt_list_String(dynamic raw);
+
+  @protected
   OutgoingLinkEntry dco_decode_outgoing_link_entry(dynamic raw);
 
   @protected
@@ -144,6 +160,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ParsedRelation dco_decode_parsed_relation(dynamic raw);
+
+  @protected
+  PluginCommandInfo dco_decode_plugin_command_info(dynamic raw);
+
+  @protected
+  PluginEvent dco_decode_plugin_event(dynamic raw);
+
+  @protected
+  PluginInfo dco_decode_plugin_info(dynamic raw);
+
+  @protected
+  PluginViewInfo dco_decode_plugin_view_info(dynamic raw);
 
   @protected
   PropertySummary dco_decode_property_summary(dynamic raw);
@@ -290,6 +318,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PluginCommandInfo> sse_decode_list_plugin_command_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PluginEvent> sse_decode_list_plugin_event(SseDeserializer deserializer);
+
+  @protected
+  List<PluginInfo> sse_decode_list_plugin_info(SseDeserializer deserializer);
+
+  @protected
+  List<PluginViewInfo> sse_decode_list_plugin_view_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -333,6 +377,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
+
+  @protected
   OutgoingLinkEntry sse_decode_outgoing_link_entry(
     SseDeserializer deserializer,
   );
@@ -345,6 +392,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ParsedRelation sse_decode_parsed_relation(SseDeserializer deserializer);
+
+  @protected
+  PluginCommandInfo sse_decode_plugin_command_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PluginEvent sse_decode_plugin_event(SseDeserializer deserializer);
+
+  @protected
+  PluginInfo sse_decode_plugin_info(SseDeserializer deserializer);
+
+  @protected
+  PluginViewInfo sse_decode_plugin_view_info(SseDeserializer deserializer);
 
   @protected
   PropertySummary sse_decode_property_summary(SseDeserializer deserializer);
@@ -520,6 +581,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_plugin_command_info(
+    List<PluginCommandInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_plugin_event(
+    List<PluginEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_plugin_info(
+    List<PluginInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_plugin_view_info(
+    List<PluginViewInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -580,6 +665,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_outgoing_link_entry(
     OutgoingLinkEntry self,
     SseSerializer serializer,
@@ -594,6 +682,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_parsed_relation(
     ParsedRelation self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_plugin_command_info(
+    PluginCommandInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_plugin_event(PluginEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_info(PluginInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_view_info(
+    PluginViewInfo self,
     SseSerializer serializer,
   );
 

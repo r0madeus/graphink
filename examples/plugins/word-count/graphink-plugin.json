@@ -1,0 +1,11 @@
+{
+  "id": "word-count",
+  "name": "Word Counter",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "minGraphinkVersion": "0.4.0",
+  "description": "Counts notes and words across the vault.",
+  "author": "Graphink",
+  "main": "main.js",
+  "permissions": ["commands", "views", "vault.read"]
+}

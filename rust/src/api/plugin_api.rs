@@ -1,0 +1,93 @@
+use anyhow::Result;
+
+use crate::plugin::manager;
+
+#[derive(Clone, Debug)]
+pub struct PluginInfo {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub api_version: i32,
+    pub description: String,
+    pub author: String,
+    pub permissions: Vec<String>,
+    pub approved_permissions: Vec<String>,
+    pub enabled: bool,
+    pub loaded: bool,
+    pub error: Option<String>,
+    pub logs: Vec<String>,
+    pub commands: Vec<PluginCommandInfo>,
+    pub views: Vec<PluginViewInfo>,
+    pub settings_schema_json: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct PluginCommandInfo {
+    pub plugin_id: String,
+    pub id: String,
+    pub title: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct PluginViewInfo {
+    pub plugin_id: String,
+    pub id: String,
+    pub title: String,
+    pub schema_json: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct PluginEvent {
+    pub kind: String,
+    pub plugin_id: String,
+    pub message: String,
+    pub payload_json: String,
+}
+
+async fn blocking<T, F>(f: F) -> Result<T>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T> + Send + 'static,
+{
+    flutter_rust_bridge::spawn_blocking_with(f, || unreachable!())
+        .await
+        .map_err(|err| anyhow::anyhow!("Rust task failed: {err}"))?
+}
+
+pub async fn list_plugins(vault_id: String) -> Result<Vec<PluginInfo>> {
+    blocking(move || manager::list_plugins(&vault_id)).await
+}
+
+pub async fn reload_plugins(vault_id: String) -> Result<Vec<PluginInfo>> {
+    blocking(move || manager::reload_plugins(&vault_id)).await
+}
+
+pub async fn set_plugin_enabled(
+    vault_id: String,
+    plugin_id: String,
+    enabled: bool,
+    permissions: Option<Vec<String>>,
+) -> Result<PluginInfo> {
+    blocking(move || manager::set_plugin_enabled(&vault_id, &plugin_id, enabled, permissions)).await
+}
+
+pub async fn invoke_plugin_command(
+    vault_id: String,
+    plugin_id: String,
+    command_id: String,
+) -> Result<String> {
+    blocking(move || manager::invoke_plugin_command(&vault_id, &plugin_id, &command_id)).await
+}
+
+pub async fn plugin_ui_event(
+    vault_id: String,
+    plugin_id: String,
+    view_id: String,
+    event_json: String,
+) -> Result<()> {
+    blocking(move || manager::plugin_ui_event(&vault_id, &plugin_id, &view_id, &event_json)).await
+}
+
+pub async fn plugin_drain_events(vault_id: String) -> Result<Vec<PluginEvent>> {
+    blocking(move || manager::drain_events(&vault_id)).await
+}

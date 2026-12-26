@@ -817,4 +817,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get providerLabel => 'Error';
+
+  @override
+  String get pluginsTitle => 'Plugins';
+
+  @override
+  String get pluginsReload => 'Reload plugins';
+
+  @override
+  String get pluginPermissions => 'Permissions';
+
+  @override
+  String get pluginCommands => 'Commands';
+
+  @override
+  String get pluginViews => 'Views';
+
+  @override
+  String get pluginLogs => 'Logs';
+
+  @override
+  String get pluginApproveTitle => 'Allow plugin?';
+
+  @override
+  String pluginApproveBody(String name) {
+    return '$name requests these permissions:';
+  }
+
+  @override
+  String get pluginApprove => 'Allow';
+
+  @override
+  String get pluginEnabled => 'Enabled';
+
+  @override
+  String get pluginNoPlugins => 'No plugins found in .graphink/plugins';
+
+  @override
+  String get pluginOpenView => 'Open view';
+
+  @override
+  String get pluginLoaded => 'Loaded';
+
+  @override
+  String get pluginNotLoaded => 'Not loaded';
+
+  @override
+  String get pluginApproved => 'Approved';
+
+  @override
+  String pluginDataFolderHint(String id) {
+    return 'Plugin data is stored in .graphink/plugins/$id/data.json';
+  }
+
+  @override
+  String get pluginRunCommand => 'Run';
 }

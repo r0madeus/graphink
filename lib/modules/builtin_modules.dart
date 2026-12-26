@@ -443,6 +443,14 @@ class _WorkspaceModule extends GraphinkModule {
       ),
       defaults: const <String>['Ctrl+Alt+S', 'Meta+Alt+S'],
     );
+    ctx.registerCommand(
+      AppCommand(
+        id: 'plugins.open',
+        labelBuilder: (l10n) => l10n.pluginsTitle,
+        callback: () async => controller.openOverlay(WorkspaceOverlay.plugins),
+      ),
+      defaults: const <String>['Alt+P'],
+    );
   }
 }
 

@@ -820,4 +820,59 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get providerLabel => 'Hata';
+
+  @override
+  String get pluginsTitle => 'Eklentiler';
+
+  @override
+  String get pluginsReload => 'Eklentileri yenile';
+
+  @override
+  String get pluginPermissions => 'İzinler';
+
+  @override
+  String get pluginCommands => 'Komutlar';
+
+  @override
+  String get pluginViews => 'Görünümler';
+
+  @override
+  String get pluginLogs => 'Kayıtlar';
+
+  @override
+  String get pluginApproveTitle => 'Eklentiye izin verilsin mi?';
+
+  @override
+  String pluginApproveBody(String name) {
+    return '$name şu izinleri istiyor:';
+  }
+
+  @override
+  String get pluginApprove => 'İzin ver';
+
+  @override
+  String get pluginEnabled => 'Etkin';
+
+  @override
+  String get pluginNoPlugins => ' .graphink/plugins içinde eklenti yok';
+
+  @override
+  String get pluginOpenView => 'Görünümü aç';
+
+  @override
+  String get pluginLoaded => 'Yüklendi';
+
+  @override
+  String get pluginNotLoaded => 'Yüklenmedi';
+
+  @override
+  String get pluginApproved => 'Onaylı';
+
+  @override
+  String pluginDataFolderHint(String id) {
+    return 'Eklenti verisi .graphink/plugins/$id/data.json içinde tutulur';
+  }
+
+  @override
+  String get pluginRunCommand => 'Çalıştır';
 }

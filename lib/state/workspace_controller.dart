@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/bridge/generated/api/note_api.dart' as note_bridge;
+import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../core/bridge/generated/api/vault_api.dart' as vault_bridge;
 import '../core/graphink_core.dart';
 import '../core/vault_state_store.dart';
@@ -33,6 +34,7 @@ enum WorkspaceOverlay {
   templates,
   bookmarks,
   workspace,
+  plugins,
 }
 
 enum OcclusionMode { off, nodeLabels, relationLabels, both }
@@ -587,6 +589,54 @@ class WorkspaceController extends ChangeNotifier {
     }
     final core = await GraphinkCore.ensureInitialized();
     return core.tagsWithCounts(vaultId);
+  }
+
+  Future<List<plugin_bridge.PluginInfo>> listPlugins() async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return const <plugin_bridge.PluginInfo>[];
+    final core = await GraphinkCore.ensureInitialized();
+    return core.listPlugins(vaultId);
+  }
+
+  Future<List<plugin_bridge.PluginInfo>> reloadPlugins() async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return const <plugin_bridge.PluginInfo>[];
+    final core = await GraphinkCore.ensureInitialized();
+    return core.reloadPlugins(vaultId);
+  }
+
+  Future<plugin_bridge.PluginInfo?> setPluginEnabled(
+    String pluginId,
+    bool enabled, {
+    List<String>? permissions,
+  }) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return null;
+    final core = await GraphinkCore.ensureInitialized();
+    return core.setPluginEnabled(
+      vaultId,
+      pluginId,
+      enabled,
+      permissions: permissions,
+    );
+  }
+
+  Future<String> invokePluginCommand(String pluginId, String commandId) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return '{}';
+    final core = await GraphinkCore.ensureInitialized();
+    return core.invokePluginCommand(vaultId, pluginId, commandId);
+  }
+
+  Future<void> pluginUiEvent(
+    String pluginId,
+    String viewId,
+    String eventJson,
+  ) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return;
+    final core = await GraphinkCore.ensureInitialized();
+    await core.pluginUiEvent(vaultId, pluginId, viewId, eventJson);
   }
 
   Future<void> setSelectedNoteProperty(String key, Object? value) async {

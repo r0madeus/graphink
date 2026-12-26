@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'bridge/generated/api/core_api.dart' as core_api;
 import 'bridge/generated/api/note_api.dart' as note_bridge;
+import 'bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import 'bridge/generated/api/vault_api.dart' as rust;
 import 'bridge/generated/frb_generated.dart';
 
@@ -314,6 +315,58 @@ class GraphinkCore {
 
   Future<List<note_bridge.PropertySummary>> allProperties(String vaultId) {
     return note_bridge.allProperties(vaultId: vaultId);
+  }
+
+  Future<List<plugin_bridge.PluginInfo>> listPlugins(String vaultId) {
+    return plugin_bridge.listPlugins(vaultId: vaultId);
+  }
+
+  Future<List<plugin_bridge.PluginInfo>> reloadPlugins(String vaultId) {
+    return plugin_bridge.reloadPlugins(vaultId: vaultId);
+  }
+
+  Future<plugin_bridge.PluginInfo> setPluginEnabled(
+    String vaultId,
+    String pluginId,
+    bool enabled, {
+    List<String>? permissions,
+  }) {
+    return plugin_bridge.setPluginEnabled(
+      vaultId: vaultId,
+      pluginId: pluginId,
+      enabled: enabled,
+      permissions: permissions,
+    );
+  }
+
+  Future<String> invokePluginCommand(
+    String vaultId,
+    String pluginId,
+    String commandId,
+  ) {
+    return plugin_bridge.invokePluginCommand(
+      vaultId: vaultId,
+      pluginId: pluginId,
+      commandId: commandId,
+    );
+  }
+
+  Future<void> pluginUiEvent(
+    String vaultId,
+    String pluginId,
+    String viewId,
+    String eventJson,
+  ) {
+    return plugin_bridge.pluginUiEvent(
+      vaultId: vaultId,
+      pluginId: pluginId,
+      viewId: viewId,
+      eventJson: eventJson,
+    );
+  }
+
+  Future<List<plugin_bridge.PluginEvent>> pluginDrainEvents(String vaultId) {
+    return plugin_bridge.pluginDrainEvents(vaultId: vaultId);
   }
 }
 

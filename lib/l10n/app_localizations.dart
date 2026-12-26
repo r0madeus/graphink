@@ -1624,6 +1624,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Error'**
   String get providerLabel;
+
+  /// No description provided for @pluginsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins'**
+  String get pluginsTitle;
+
+  /// No description provided for @pluginsReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload plugins'**
+  String get pluginsReload;
+
+  /// No description provided for @pluginPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get pluginPermissions;
+
+  /// No description provided for @pluginCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands'**
+  String get pluginCommands;
+
+  /// No description provided for @pluginViews.
+  ///
+  /// In en, this message translates to:
+  /// **'Views'**
+  String get pluginViews;
+
+  /// No description provided for @pluginLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get pluginLogs;
+
+  /// No description provided for @pluginApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow plugin?'**
+  String get pluginApproveTitle;
+
+  /// No description provided for @pluginApproveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} requests these permissions:'**
+  String pluginApproveBody(String name);
+
+  /// No description provided for @pluginApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get pluginApprove;
+
+  /// No description provided for @pluginEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get pluginEnabled;
+
+  /// No description provided for @pluginNoPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'No plugins found in .graphink/plugins'**
+  String get pluginNoPlugins;
+
+  /// No description provided for @pluginOpenView.
+  ///
+  /// In en, this message translates to:
+  /// **'Open view'**
+  String get pluginOpenView;
+
+  /// No description provided for @pluginLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded'**
+  String get pluginLoaded;
+
+  /// No description provided for @pluginNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not loaded'**
+  String get pluginNotLoaded;
+
+  /// No description provided for @pluginApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get pluginApproved;
+
+  /// No description provided for @pluginDataFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugin data is stored in .graphink/plugins/{id}/data.json'**
+  String pluginDataFolderHint(String id);
+
+  /// No description provided for @pluginRunCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get pluginRunCommand;
 }
 
 class _AppLocalizationsDelegate

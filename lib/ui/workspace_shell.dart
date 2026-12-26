@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/commands.dart';
 import '../core/module.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/relation_labels.dart';
@@ -20,6 +21,7 @@ import 'context_panel.dart';
 import 'file_explorer.dart';
 import 'graph_canvas.dart';
 import 'palette_overlay.dart';
+import 'plugin_manager.dart';
 import 'search_overlay.dart';
 import 'settings_screen.dart';
 import 'workspace_overlay.dart';
@@ -44,6 +46,7 @@ enum _VaultMenuAction {
   contextPanel,
   workspace,
   settings,
+  plugins,
 }
 
 class _OpenRecentVault {
@@ -86,6 +89,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   bool _isDrawerExpanded = false;
   late final ModuleRegistry _modules;
   bool _modulesReady = false;
+  final Set<String> _pluginCommandIds = <String>{};
   String _moduleStateRoot = '';
 
   @override
@@ -161,6 +165,43 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (mounted) {
       setState(() => _modulesReady = true);
     }
+    unawaited(_syncPluginCommands());
+  }
+
+  Future<void> _syncPluginCommands() async {
+    if (!_modulesReady) return;
+    for (final id in _pluginCommandIds.toList()) {
+      _modules.commands.unregister(id);
+    }
+    _pluginCommandIds.clear();
+    final controller = widget.controller;
+    final root = controller.snapshot.rootPath;
+    if (root.isEmpty || controller.snapshot.isSample) return;
+    try {
+      final plugins = await controller.listPlugins();
+      for (final plugin in plugins.where((p) => p.loaded)) {
+        for (final command in plugin.commands) {
+          final id = 'plugin:${plugin.id}:${command.id}';
+          _modules.commands.register(
+            AppCommand(
+              id: id,
+              labelBuilder: (_) => '${command.title} · ${plugin.name}',
+              groupBuilder: (l10n) => l10n.pluginsTitle,
+              moduleId: 'plugin:${plugin.id}',
+              callback: () async {
+                try {
+                  await controller.invokePluginCommand(plugin.id, command.id);
+                } catch (_) {}
+              },
+            ),
+          );
+          _pluginCommandIds.add(id);
+        }
+      }
+    } catch (_) {
+      // Plugin discovery failures must never break the workspace.
+    }
+    if (mounted) setState(() {});
   }
 
   void _onControllerChanged() {
@@ -171,6 +212,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         !controller.snapshot.isSample) {
       _moduleStateRoot = root;
       unawaited(_reloadModuleSettings(root));
+      unawaited(_syncPluginCommands());
     }
   }
 
@@ -241,7 +283,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         ],
       ),
     );
-    Future<void>.delayed(const Duration(milliseconds: 500), titleController.dispose);
+    Future<void>.delayed(
+      const Duration(milliseconds: 500),
+      titleController.dispose,
+    );
     if (title == null || title.trim().isEmpty) return;
     final content = widget.controller.renderTemplate(
       template.rawContent,
@@ -489,6 +534,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         panel = WorkspaceTabsOverlay(
           controller: controller,
           onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.plugins:
+        panel = PluginManagerOverlay(
+          controller: controller,
+          onClose: controller.closeOverlay,
+          onPluginsChanged: () => unawaited(_syncPluginCommands()),
         );
       case WorkspaceOverlay.none:
         return base;
@@ -813,6 +864,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   controller.openOverlay(WorkspaceOverlay.workspace);
                 case _VaultMenuAction.settings:
                   controller.openOverlay(WorkspaceOverlay.settings);
+                case _VaultMenuAction.plugins:
+                  controller.openOverlay(WorkspaceOverlay.plugins);
               }
             },
             itemBuilder: (context) {
@@ -963,6 +1016,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   value: _VaultMenuAction.workspace,
                   icon: LucideIcons.layoutPanelLeft,
                   label: l10n.workspaceTitle,
+                ),
+                _buildActionMenuItem(
+                  value: _VaultMenuAction.plugins,
+                  icon: LucideIcons.puzzle,
+                  label: l10n.pluginsTitle,
                 ),
                 _buildActionMenuItem(
                   value: _VaultMenuAction.settings,

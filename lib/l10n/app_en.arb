@@ -386,5 +386,36 @@
   "noChangesLabel": "No changes",
   "openNoteTooltip": "Open note",
   "moduleDisabledHint": "Module is currently disabled",
-  "providerLabel": "Error"
+  "providerLabel": "Error",
+  "pluginsTitle": "Plugins",
+  "pluginsReload": "Reload plugins",
+  "pluginPermissions": "Permissions",
+  "pluginCommands": "Commands",
+  "pluginViews": "Views",
+  "pluginLogs": "Logs",
+  "pluginApproveTitle": "Allow plugin?",
+  "pluginApproveBody": "{name} requests these permissions:",
+  "@pluginApproveBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginApprove": "Allow",
+  "pluginEnabled": "Enabled",
+  "pluginNoPlugins": "No plugins found in .graphink/plugins",
+  "pluginOpenView": "Open view",
+  "pluginLoaded": "Loaded",
+  "pluginNotLoaded": "Not loaded",
+  "pluginApproved": "Approved",
+  "pluginDataFolderHint": "Plugin data is stored in .graphink/plugins/{id}/data.json",
+  "@pluginDataFolderHint": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginRunCommand": "Run"
 }
