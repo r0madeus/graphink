@@ -354,4 +354,470 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get relationTypeLabel => 'Bağ türü';
+
+  @override
+  String get filesTooltip => 'Dosyalar';
+
+  @override
+  String get filesTitle => 'Dosyalar';
+
+  @override
+  String get commandPaletteTitle => 'Komut paleti';
+
+  @override
+  String get commandPaletteHint => 'Komut yaz…';
+
+  @override
+  String get quickSwitcherTitle => 'Hızlı geçiş';
+
+  @override
+  String get quickSwitcherHint => 'Nota geç…';
+
+  @override
+  String get globalSearchTitle => 'Kasa genelinde ara';
+
+  @override
+  String get globalSearchHint => 'Notlarda ara…';
+
+  @override
+  String get contextPanelTitle => 'Not panelleri';
+
+  @override
+  String get settingsTitle => 'Ayarlar';
+
+  @override
+  String get dailyNoteCommand => 'Bugünün günlük notunu aç';
+
+  @override
+  String get newFromTemplateCommand => 'Şablondan yeni not…';
+
+  @override
+  String get toggleBookmarkCommand => 'Yer imine ekle / kaldır';
+
+  @override
+  String get openBookmarksCommand => 'Yer imleri';
+
+  @override
+  String get newFolderCommand => 'Yeni klasör…';
+
+  @override
+  String get renameCommand => 'Yeniden adlandır…';
+
+  @override
+  String get moveCommand => 'Klasöre taşı…';
+
+  @override
+  String get deleteToTrashCommand => 'Çöpe taşı';
+
+  @override
+  String get trashTitle => 'Çöp kutusu';
+
+  @override
+  String get trashEmpty => 'Çöp kutusu boş';
+
+  @override
+  String get restoreCommand => 'Geri yükle';
+
+  @override
+  String restoredMessage(String path) {
+    return '$path geri yüklendi';
+  }
+
+  @override
+  String trashedMessage(String path) {
+    return 'Çöpe taşındı: $path';
+  }
+
+  @override
+  String get renameDialogTitle => 'Yeniden adlandır';
+
+  @override
+  String get moveDialogTitle => 'Klasöre taşı';
+
+  @override
+  String get newFolderDialogTitle => 'Yeni klasör';
+
+  @override
+  String get nameLabel => 'Ad';
+
+  @override
+  String get folderPathHint => 'Klasör (isteğe bağlı, ör. Notlar/Alt)';
+
+  @override
+  String get confirmLabel => 'Onayla';
+
+  @override
+  String get actionsLabel => 'İşlemler';
+
+  @override
+  String get explorerNoVault => 'Dosyaları görmek için bir kasa klasörü aç.';
+
+  @override
+  String get searchNoResults => 'Sonuç yok';
+
+  @override
+  String get searchingLabel => 'Aranıyor…';
+
+  @override
+  String searchResultCount(int count) {
+    return '$count sonuç';
+  }
+
+  @override
+  String get searchHistory => 'Son aramalar';
+
+  @override
+  String get searchClearHistory => 'Geçmişi temizle';
+
+  @override
+  String get searchOperatorsHint =>
+      'Dene: tag:hukuk, path:notlar, line:(a b), -hariç, /regex/';
+
+  @override
+  String get commandPaletteEmpty => 'Eşleşen komut yok';
+
+  @override
+  String get quickSwitcherEmpty => 'Eşleşen not yok';
+
+  @override
+  String get settingsGeneral => 'Genel';
+
+  @override
+  String get settingsFiles => 'Dosyalar ve bağlantılar';
+
+  @override
+  String get settingsEditor => 'Düzenleyici';
+
+  @override
+  String get settingsAppearance => 'Görünüm';
+
+  @override
+  String get settingsShortcuts => 'Kısayollar';
+
+  @override
+  String get settingsModules => 'Modüller';
+
+  @override
+  String get settingsLanguage => 'Dil';
+
+  @override
+  String get settingsFontSize => 'Yazı boyutu';
+
+  @override
+  String get settingsReducedMotion => 'Hareketi azalt';
+
+  @override
+  String get settingsDailyFolder => 'Günlük notlar klasörü';
+
+  @override
+  String get settingsTemplatesFolder => 'Şablonlar klasörü';
+
+  @override
+  String get settingsBookmarks => 'Yer imleri';
+
+  @override
+  String get settingsResetShortcuts => 'Tüm kısayolları sıfırla';
+
+  @override
+  String get settingsShortcutHint => 'Düzenlemek için bir kısayola tıkla';
+
+  @override
+  String get settingsModuleEnabled => 'Etkin';
+
+  @override
+  String settingsModuleRequiredBy(String modules) {
+    return 'Bağımlı: $modules';
+  }
+
+  @override
+  String get shortcutEditTitle => 'Kısayolu düzenle';
+
+  @override
+  String get shortcutPlaceholder => 'ör. Ctrl+Shift+F';
+
+  @override
+  String get shortcutInvalid => 'Kısayol anlaşılamadı';
+
+  @override
+  String get shortcutSaved => 'Kısayol kaydedildi';
+
+  @override
+  String get settingsSaved => 'Ayarlar kaydedildi';
+
+  @override
+  String get templateChooserTitle => 'Bir şablon seç';
+
+  @override
+  String templateEmpty(String folder) {
+    return '$folder klasöründe şablon yok';
+  }
+
+  @override
+  String get templateCreatedNote => 'Şablondan not oluşturuldu';
+
+  @override
+  String get templatesFallbackTitle => 'Not';
+
+  @override
+  String get bookmarksEmpty => 'Henüz yer imi yok';
+
+  @override
+  String get bookmarkAdded => 'Yer imine eklendi';
+
+  @override
+  String get bookmarkRemoved => 'Yer imi kaldırıldı';
+
+  @override
+  String get panelBacklinks => 'Geri bağlantılar';
+
+  @override
+  String get panelOutgoing => 'Giden bağlantılar';
+
+  @override
+  String get panelUnlinked => 'Bağlantısız anmalar';
+
+  @override
+  String get panelOutline => 'Anahat';
+
+  @override
+  String get panelProperties => 'Özellikler';
+
+  @override
+  String get panelTags => 'Etiketler';
+
+  @override
+  String get panelLocalGraph => 'Yerel graf';
+
+  @override
+  String get panelNoNote => 'Bağlantılarını görmek için bir not seç.';
+
+  @override
+  String get panelEmpty => 'Burada henüz bir şey yok';
+
+  @override
+  String get panelUnresolved => 'Çözülmemiş bağlantılar';
+
+  @override
+  String get propertyKey => 'Özellik';
+
+  @override
+  String get propertyValue => 'Değer';
+
+  @override
+  String get addProperty => 'Özellik ekle';
+
+  @override
+  String get removeProperty => 'Kaldır';
+
+  @override
+  String get propertyAdded => 'Özellik kaydedildi';
+
+  @override
+  String get propertyRemoved => 'Özellik kaldırıldı';
+
+  @override
+  String get tagFilterHint => 'Etiket filtrele';
+
+  @override
+  String get editorFindHint => 'Notta ara';
+
+  @override
+  String get editorReplaceHint => 'Şununla değiştir';
+
+  @override
+  String get editorReplace => 'Değiştir';
+
+  @override
+  String get editorReplaceAll => 'Tümünü değiştir';
+
+  @override
+  String get editorFindNext => 'Sonraki eşleşme';
+
+  @override
+  String get editorHistoryTooltip => 'Sürüm geçmişi';
+
+  @override
+  String get historyTitle => 'Sürüm geçmişi';
+
+  @override
+  String get historyEmpty => 'Henüz kayıtlı sürüm yok';
+
+  @override
+  String get historyRestore => 'Geri yükle';
+
+  @override
+  String get historyRestored => 'Sürüm geri yüklendi';
+
+  @override
+  String historySnapshotAt(String date) {
+    return '$date';
+  }
+
+  @override
+  String wordCountLabel(int words, int chars) {
+    return '$words kelime · $chars karakter';
+  }
+
+  @override
+  String get saveConflict =>
+      'Bu not diskte değişti. Tekrar kaydetmeden önce yeniden yükle.';
+
+  @override
+  String wordCountOnly(int words) {
+    return '$words kelime';
+  }
+
+  @override
+  String get noteConflictReload => 'Diskten yeniden yükle';
+
+  @override
+  String get noteConflictKeep => 'Benim sürümümü koru';
+
+  @override
+  String get tabsTitle => 'Açık sekmeler';
+
+  @override
+  String get splitRight => 'Sağa böl';
+
+  @override
+  String get splitDown => 'Aşağı böl';
+
+  @override
+  String get closeTab => 'Sekmeyi kapat';
+
+  @override
+  String get workspaceTitle => 'Çalışma alanı';
+
+  @override
+  String get workspaceEmpty => 'Açık not yok';
+
+  @override
+  String get commandToggleStudy => 'Çalışma modunu değiştir';
+
+  @override
+  String get commandToggleView => 'Graf görünümünü değiştir';
+
+  @override
+  String get commandFitView => 'Grafı ekrana sığdır';
+
+  @override
+  String get commandToggleLinkMode => 'Bağlama modunu değiştir';
+
+  @override
+  String get commandNewNote => 'Yeni not';
+
+  @override
+  String get commandOpenVault => 'Kasa klasörü aç…';
+
+  @override
+  String get commandReloadVault => 'Kasayı yenile';
+
+  @override
+  String get commandLoadDemo => 'Demo notlarını yükle';
+
+  @override
+  String get commandOpenSettings => 'Ayarları aç';
+
+  @override
+  String get commandOpenFiles => 'Dosya gezginini aç/kapat';
+
+  @override
+  String get commandToggleContextPanel => 'Not panellerini aç/kapat';
+
+  @override
+  String get commandCheckUpdates => 'Güncellemeleri denetle';
+
+  @override
+  String get moduleGraphName => 'Kavram grafiği';
+
+  @override
+  String get moduleGraphDesc => 'Ağ, odak merceği ve hatırlama görünümleri';
+
+  @override
+  String get moduleFilesName => 'Dosya gezgini';
+
+  @override
+  String get moduleFilesDesc =>
+      'Notları gezin, oluştur, adlandır, taşı ve çöpe at';
+
+  @override
+  String get moduleSearchName => 'Arama ve hızlı geçiş';
+
+  @override
+  String get moduleSearchDesc =>
+      'Kasa genelinde tam metin arama ve hızlı not geçişi';
+
+  @override
+  String get moduleEditorName => 'Düzenleyici';
+
+  @override
+  String get moduleEditorDesc =>
+      'Markdown kaynak ve okuma görünümleri, geçmiş ve yer imleri';
+
+  @override
+  String get moduleDailyName => 'Günlük notlar';
+
+  @override
+  String get moduleDailyDesc => 'Bugünün notunu oluştur ve aç';
+
+  @override
+  String get moduleTemplatesName => 'Şablonlar';
+
+  @override
+  String get moduleTemplatesDesc => 'Şablon dosyalarından not oluştur';
+
+  @override
+  String get moduleCommandsName => 'Komut paleti';
+
+  @override
+  String get moduleCommandsDesc => 'Herhangi bir komutu klavyeden çalıştır';
+
+  @override
+  String get modulePanelsName => 'Not panelleri';
+
+  @override
+  String get modulePanelsDesc =>
+      'Geri bağlantılar, giden bağlantılar, anahat, özellikler ve etiketler';
+
+  @override
+  String get moduleBookmarksName => 'Yer imleri';
+
+  @override
+  String get moduleBookmarksDesc => 'Notları hızlı erişim için yer imine ekle';
+
+  @override
+  String backlinkFrom(String source) {
+    return '$source notundan';
+  }
+
+  @override
+  String get newPropertyDialogTitle => 'Özellik ekle';
+
+  @override
+  String get newFolderCreated => 'Klasör oluşturuldu';
+
+  @override
+  String renamedTo(String name) {
+    return '$name olarak yeniden adlandırıldı';
+  }
+
+  @override
+  String movedTo(String path) {
+    return '$path konumuna taşındı';
+  }
+
+  @override
+  String get noteCreated => 'Not oluşturuldu';
+
+  @override
+  String get noChangesLabel => 'Değişiklik yok';
+
+  @override
+  String get openNoteTooltip => 'Notu aç';
+
+  @override
+  String get moduleDisabledHint => 'Modül şu anda devre dışı';
+
+  @override
+  String get providerLabel => 'Hata';
 }

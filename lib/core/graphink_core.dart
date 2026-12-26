@@ -212,6 +212,10 @@ class GraphinkCore {
     );
   }
 
+  Future<List<String>> listTrash(String vaultId) {
+    return rust.listTrash(vaultId: vaultId);
+  }
+
   Future<List<rust.RecoveryEntry>> listRecovery(String vaultId, String path) {
     return rust.listRecovery(vaultId: vaultId, path: path);
   }

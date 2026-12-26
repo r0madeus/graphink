@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/bridge/generated/api/vault_api.dart' as rust;
@@ -89,7 +91,16 @@ class VaultScanner {
     final core = await GraphinkCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(rootPath);
     final posixRel = note.relativePath.replaceAll('\\', '/');
-    await core.writeNote(vaultId, path: posixRel, content: content);
+    final expectedSha = sha256.convert(utf8.encode(note.rawContent)).toString();
+    final writeResult = await core.writeNote(
+      vaultId,
+      path: posixRel,
+      content: content,
+      expectedSha256: expectedSha,
+    );
+    if (writeResult.status == rust.WriteStatus.conflict) {
+      throw const NoteSaveConflictException();
+    }
     final parsed = await core.refreshNote(vaultId, posixRel);
     if (parsed == null) {
       const parser = MarkdownNoteParser();
@@ -123,6 +134,74 @@ class VaultScanner {
       if (err.toString().contains('AlreadyExists')) return false;
       rethrow;
     }
+  }
+
+  Future<void> renameEntry(
+    String rootPath, {
+    required String oldRelativePath,
+    required String newRelativePath,
+    bool updateLinks = true,
+  }) async {
+    final core = await GraphinkCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(p.normalize(rootPath));
+    await core.renameEntry(
+      vaultId,
+      oldPath: oldRelativePath,
+      newPath: newRelativePath,
+      updateLinks: updateLinks,
+    );
+  }
+
+  Future<String> moveToTrash(String rootPath, String relativePath) async {
+    final core = await GraphinkCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(p.normalize(rootPath));
+    final result = await core.moveToTrash(vaultId, relativePath);
+    return result.trashPath;
+  }
+
+  Future<void> restoreFromTrash(
+    String rootPath,
+    String trashPath, {
+    String? targetPath,
+  }) async {
+    final core = await GraphinkCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(p.normalize(rootPath));
+    await core.restoreFromTrash(vaultId, trashPath, targetPath: targetPath);
+  }
+
+  Future<void> createFolder(String rootPath, String relativePath) async {
+    final core = await GraphinkCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(p.normalize(rootPath));
+    await core.createFolder(vaultId, relativePath);
+  }
+
+  Future<List<String>> listTrash(String rootPath) async {
+    final core = await GraphinkCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(p.normalize(rootPath));
+    return core.listTrash(vaultId);
+  }
+
+  Future<List<rust.RecoveryEntry>> listRecovery(
+    String rootPath,
+    String relativePath,
+  ) async {
+    final core = await GraphinkCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(p.normalize(rootPath));
+    return core.listRecovery(vaultId, relativePath.replaceAll('\\', '/'));
+  }
+
+  Future<void> restoreRecovery(
+    String rootPath,
+    String relativePath,
+    String snapshotId,
+  ) async {
+    final core = await GraphinkCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(p.normalize(rootPath));
+    await core.restoreRecovery(
+      vaultId,
+      relativePath.replaceAll('\\', '/'),
+      snapshotId,
+    );
   }
 
   static String _rootForNote(NoteDocument note) {
@@ -202,4 +281,9 @@ class VaultScanner {
   }) {
     return watchVaultPaths(rootPath, debounce: debounce).map((_) {});
   }
+}
+
+/// Thrown when the note on disk changed since it was loaded.
+class NoteSaveConflictException implements Exception {
+  const NoteSaveConflictException();
 }

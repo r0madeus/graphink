@@ -4,6 +4,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/bridge/generated/api/note_api.dart' as note_bridge;
+import '../core/bridge/generated/api/vault_api.dart' as vault_bridge;
+import '../core/graphink_core.dart';
+import '../core/vault_state_store.dart';
+import '../core/workspace_layout.dart';
 import '../graph/graph_builder.dart';
 import '../graph/graph_models.dart';
 import '../vault/layout_store.dart';
@@ -17,7 +22,19 @@ import '../vault/vault_scanner.dart';
 /// Primary visualization mode for the concept graph canvas.
 enum GraphViewMode { network, lens }
 
-/// Active recall (occlusion) mode for self-testing concept names and relations.
+/// Overlay/modal currently shown above the graph canvas.
+enum WorkspaceOverlay {
+  none,
+  quickSwitcher,
+  commandPalette,
+  globalSearch,
+  contextPanel,
+  settings,
+  templates,
+  bookmarks,
+  workspace,
+}
+
 enum OcclusionMode { off, nodeLabels, relationLabels, both }
 
 /// Central workspace state coordinating the local Markdown vault, indexed
@@ -36,6 +53,18 @@ class WorkspaceController extends ChangeNotifier {
   final GraphBuilder builder;
   final VaultPreferences preferences;
   final VaultLayoutStore layoutStore;
+  final VaultStateStore stateStore = const VaultStateStore();
+  final WorkspaceLayout _workspaceLayout = WorkspaceLayout.empty();
+  final Set<String> _bookmarks = <String>{};
+  final List<String> _searchHistory = <String>[];
+  final List<String> _recentNotePaths = <String>[];
+  WorkspaceOverlay _overlay = WorkspaceOverlay.none;
+  bool _isSidebarOpen = false;
+  double _fontScale = 1.0;
+  bool _reducedMotion = false;
+  String _dailyFolder = 'Günlük';
+  String _templatesFolder = 'Templates';
+  List<String> _trashEntries = const <String>[];
 
   StreamSubscription<Set<String>>? _watchSub;
   bool _suppressNextWatch = false;
@@ -99,6 +128,517 @@ class WorkspaceController extends ChangeNotifier {
   int get lensDepth => _lensDepth;
   bool get isLinkMode => _isLinkMode;
   Locale? get locale => _locale;
+
+  WorkspaceOverlay get overlay => _overlay;
+  bool get isSidebarOpen => _isSidebarOpen;
+  WorkspaceLayout get workspaceLayout => _workspaceLayout;
+  Set<String> get bookmarks => Set<String>.unmodifiable(_bookmarks);
+  List<String> get bookmarkPaths => _bookmarks.toList(growable: false)..sort();
+  List<String> get searchHistory => List<String>.unmodifiable(_searchHistory);
+  List<String> get recentNotePaths =>
+      List<String>.unmodifiable(_recentNotePaths);
+  double get fontScale => _fontScale;
+  bool get reducedMotion => _reducedMotion;
+  String get dailyFolder => _dailyFolder;
+  String get templatesFolder => _templatesFolder;
+  List<String> get trashEntries => List<String>.unmodifiable(_trashEntries);
+
+  void setOverlay(WorkspaceOverlay overlay) {
+    if (_overlay == overlay) return;
+    _overlay = overlay;
+    notifyListeners();
+  }
+
+  void openOverlay(WorkspaceOverlay overlay) => setOverlay(overlay);
+  void closeOverlay() => setOverlay(WorkspaceOverlay.none);
+
+  void setSidebarOpen(bool value) {
+    if (_isSidebarOpen == value) return;
+    _isSidebarOpen = value;
+    notifyListeners();
+  }
+
+  void toggleSidebar() => setSidebarOpen(!_isSidebarOpen);
+
+  bool isBookmarked(String path) => _bookmarks.contains(path);
+
+  Future<void> toggleBookmark([String? path]) async {
+    final target = path ?? selectedNode?.note?.relativePath;
+    if (target == null || target.isEmpty) return;
+    final added = _bookmarks.add(target);
+    if (!added) _bookmarks.remove(target);
+    notifyListeners();
+    await stateStore.saveMap(
+      _snapshot.rootPath,
+      'bookmarks.json',
+      <String, dynamic>{'paths': _bookmarks.toList()..sort()},
+    );
+  }
+
+  Future<void> addSearchHistory(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+    _searchHistory.remove(trimmed);
+    _searchHistory.insert(0, trimmed);
+    if (_searchHistory.length > 20)
+      _searchHistory.removeRange(20, _searchHistory.length);
+    notifyListeners();
+    await stateStore.saveMap(
+      _snapshot.rootPath,
+      'search.json',
+      <String, dynamic>{'history': _searchHistory},
+    );
+  }
+
+  Future<void> clearSearchHistory() async {
+    _searchHistory.clear();
+    notifyListeners();
+    await stateStore.saveMap(
+      _snapshot.rootPath,
+      'search.json',
+      <String, dynamic>{'history': <String>[]},
+    );
+  }
+
+  Future<void> _saveUiSettings() async {
+    await stateStore.saveMap(
+      _snapshot.rootPath,
+      'settings.json',
+      <String, dynamic>{
+        'fontScale': _fontScale,
+        'reducedMotion': _reducedMotion,
+        'dailyFolder': _dailyFolder,
+        'templatesFolder': _templatesFolder,
+      },
+    );
+  }
+
+  Future<void> setFontScale(double value) async {
+    final clamped = value.clamp(0.85, 1.35);
+    if (_fontScale == clamped) return;
+    _fontScale = clamped;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
+  Future<void> setReducedMotion(bool value) async {
+    if (_reducedMotion == value) return;
+    _reducedMotion = value;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
+  Future<void> setDailyFolder(String folder) async {
+    final cleaned = folder
+        .trim()
+        .replaceAll('\\', '/')
+        .replaceAll(RegExp(r'^/+|/+$'), '');
+    if (_dailyFolder == cleaned) return;
+    _dailyFolder = cleaned;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
+  Future<void> setTemplatesFolder(String folder) async {
+    final cleaned = folder
+        .trim()
+        .replaceAll('\\', '/')
+        .replaceAll(RegExp(r'^/+|/+$'), '');
+    if (_templatesFolder == cleaned) return;
+    _templatesFolder = cleaned;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
+  Future<void> _loadVaultUiState(String rootPath) async {
+    final settings = await stateStore.loadMap(rootPath, 'settings.json');
+    _fontScale =
+        (settings['fontScale'] as num?)?.toDouble().clamp(0.85, 1.35) ?? 1.0;
+    _reducedMotion = settings['reducedMotion'] == true;
+    final daily = settings['dailyFolder'];
+    _dailyFolder = daily is String && daily.trim().isNotEmpty
+        ? daily.trim()
+        : 'Günlük';
+    final templates = settings['templatesFolder'];
+    _templatesFolder = templates is String && templates.trim().isNotEmpty
+        ? templates.trim()
+        : 'Templates';
+    final bookmarkData = await stateStore.loadMap(rootPath, 'bookmarks.json');
+    _bookmarks
+      ..clear()
+      ..addAll(
+        (bookmarkData['paths'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<String>(),
+      );
+    final searchData = await stateStore.loadMap(rootPath, 'search.json');
+    _searchHistory
+      ..clear()
+      ..addAll(
+        (searchData['history'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<String>(),
+      );
+    final rawLayout = await stateStore.loadString(rootPath, 'workspace.json');
+    if (rawLayout != null && rawLayout.trim().isNotEmpty) {
+      final loaded = WorkspaceLayout.decode(rawLayout);
+      _workspaceLayout.root = loaded.root;
+    } else {
+      _workspaceLayout.root = WorkspaceLayout.empty().root;
+    }
+    _trashEntries = const <String>[];
+  }
+
+  Future<void> _saveWorkspaceLayout() async {
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return;
+    await stateStore.saveString(
+      _snapshot.rootPath,
+      'workspace.json',
+      _workspaceLayout.encode(),
+    );
+  }
+
+  void _rememberRecentNote(String path) {
+    _recentNotePaths.remove(path);
+    _recentNotePaths.insert(0, path);
+    if (_recentNotePaths.length > 30) {
+      _recentNotePaths.removeRange(30, _recentNotePaths.length);
+    }
+  }
+
+  void _rememberOpenedNote(String path) {
+    _rememberRecentNote(path);
+    final leaf = _workspaceLayout.firstLeaf;
+    final beforeActive = leaf.activePath;
+    final beforeLength = leaf.tabs.length;
+    _workspaceLayout.openNote(path);
+    if (leaf.activePath != beforeActive || leaf.tabs.length != beforeLength) {
+      // Layout changes are persisted asynchronously; selection already notifies.
+      stateStore.saveString(
+        _snapshot.rootPath,
+        'workspace.json',
+        _workspaceLayout.encode(),
+      );
+    }
+  }
+
+  String? _nodeIdForRelativePath(String relativePath) {
+    final normalized = relativePath.replaceAll('\\', '/');
+    final withoutMd = normalized.toLowerCase().endsWith('.md')
+        ? normalized.substring(0, normalized.length - 3)
+        : normalized;
+    return MarkdownNoteParser.normalizeKey(withoutMd);
+  }
+
+  /// Selects and opens a note by its vault-relative path.
+  Future<void> openNoteByPath(
+    String relativePath, {
+    bool openDrawer = true,
+  }) async {
+    final normalized = relativePath.replaceAll('\\', '/');
+    var id = _nodeIdForRelativePath(normalized);
+    if (id != null && !_graph.nodes.containsKey(id)) {
+      if (!_snapshot.isSample) {
+        await reloadCurrentVault();
+      }
+    }
+    if (id == null || !_graph.nodes.containsKey(id)) {
+      id = _graph.findNodeByQuery(normalized);
+    }
+    if (id != null) {
+      selectNode(id, openDrawer: openDrawer);
+    }
+  }
+
+  void openWorkspaceTab(String relativePath, {String? paneId}) {
+    _workspaceLayout.openNote(relativePath, paneId: paneId);
+    _rememberRecentNote(relativePath);
+    _saveWorkspaceLayout();
+    notifyListeners();
+  }
+
+  void closeWorkspaceTab(String paneId, String relativePath) {
+    _workspaceLayout.closeTab(paneId, relativePath);
+    _saveWorkspaceLayout();
+    notifyListeners();
+  }
+
+  void activateWorkspaceTab(String paneId, String relativePath) {
+    _workspaceLayout.openNote(relativePath, paneId: paneId);
+    _saveWorkspaceLayout();
+    openNoteByPath(relativePath);
+  }
+
+  String splitWorkspacePane(String paneId, SplitAxis axis, {String? notePath}) {
+    final newPaneId = _workspaceLayout.splitPane(
+      paneId,
+      axis,
+      notePath: notePath,
+    );
+    _saveWorkspaceLayout();
+    notifyListeners();
+    return newPaneId;
+  }
+
+  Future<void> renameEntry(
+    String oldRelativePath,
+    String newRelativePath,
+  ) async {
+    await scanner.renameEntry(
+      _snapshot.rootPath,
+      oldRelativePath: oldRelativePath,
+      newRelativePath: newRelativePath,
+    );
+    await reloadCurrentVault();
+    await openNoteByPath(newRelativePath, openDrawer: true);
+  }
+
+  Future<String?> trashEntry(String relativePath) async {
+    final trashPath = await scanner.moveToTrash(
+      _snapshot.rootPath,
+      relativePath,
+    );
+    if (selectedNode?.note?.relativePath == relativePath) {
+      _selectedNodeId = null;
+      _isDrawerOpen = false;
+      _isEditing = false;
+    }
+    await reloadCurrentVault();
+    return trashPath;
+  }
+
+  Future<void> restoreTrashEntry(String trashPath) async {
+    await scanner.restoreFromTrash(_snapshot.rootPath, trashPath);
+    await reloadCurrentVault();
+  }
+
+  Future<void> createFolder(String relativePath) async {
+    await scanner.createFolder(_snapshot.rootPath, relativePath);
+    await reloadCurrentVault();
+  }
+
+  Future<List<String>> loadTrashEntries() async {
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) {
+      _trashEntries = const <String>[];
+      return _trashEntries;
+    }
+    _trashEntries = await scanner.listTrash(_snapshot.rootPath);
+    notifyListeners();
+    return _trashEntries;
+  }
+
+  Future<List<vault_bridge.RecoveryEntry>> versionHistoryForSelected() async {
+    final note = selectedNode?.note;
+    if (note == null || note.isInMemory || _snapshot.rootPath.isEmpty) {
+      return const <vault_bridge.RecoveryEntry>[];
+    }
+    return scanner.listRecovery(_snapshot.rootPath, note.relativePath);
+  }
+
+  Future<void> restoreHistoryVersion(String snapshotId) async {
+    final note = selectedNode?.note;
+    if (note == null || note.isInMemory) return;
+    await scanner.restoreRecovery(
+      _snapshot.rootPath,
+      note.relativePath,
+      snapshotId,
+    );
+    await applyIncrementalFileChanges(<String>{note.absolutePath});
+    final id = _nodeIdForRelativePath(note.relativePath);
+    if (id != null && _graph.nodes.containsKey(id)) {
+      _selectedNodeId = id;
+    }
+    notifyListeners();
+  }
+
+  Future<String?> _vaultIdForQueries() async {
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return null;
+    final core = await GraphinkCore.ensureInitialized();
+    return core.ensureVaultId(_snapshot.rootPath);
+  }
+
+  Future<note_bridge.SearchResults> searchNotes(
+    String query, {
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) {
+      return const note_bridge.SearchResults(total: 0, hits: [], tookMs: 0);
+    }
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) {
+      return _localSearchSample(trimmed, limit: limit, offset: offset);
+    }
+    final core = await GraphinkCore.ensureInitialized();
+    return core.searchNotes(vaultId, trimmed, limit: limit, offset: offset);
+  }
+
+  note_bridge.SearchResults _localSearchSample(
+    String query, {
+    int limit = 50,
+    int offset = 0,
+  }) {
+    final q = query.toLowerCase();
+    final hits = <note_bridge.SearchHit>[];
+    for (final note in _snapshot.notes) {
+      if (note.title.toLowerCase().contains(q) ||
+          note.body.toLowerCase().contains(q)) {
+        final lineText = note.body
+            .split('\n')
+            .map((line) => line.trim())
+            .firstWhere(
+              (line) => line.toLowerCase().contains(q),
+              orElse: () => note.title,
+            );
+        hits.add(
+          note_bridge.SearchHit(
+            path: note.relativePath,
+            title: note.title,
+            line: 1,
+            lineText: lineText,
+            spans: const <note_bridge.SearchSpan>[],
+            score: 1,
+          ),
+        );
+      }
+    }
+    final total = hits.length;
+    final sliced = hits.skip(offset).take(limit).toList(growable: false);
+    return note_bridge.SearchResults(total: total, hits: sliced, tookMs: 0);
+  }
+
+  Future<List<note_bridge.QuickSwitchEntry>> quickSwitch(String query) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) {
+      final q = query.trim().toLowerCase();
+      final entries = _snapshot.notes
+          .where(
+            (n) =>
+                q.isEmpty ||
+                n.title.toLowerCase().contains(q) ||
+                n.relativePath.toLowerCase().contains(q),
+          )
+          .map(
+            (n) => note_bridge.QuickSwitchEntry(
+              path: n.relativePath,
+              title: n.title,
+              score: 1,
+            ),
+          )
+          .toList(growable: false);
+      entries.sort((a, b) => a.title.compareTo(b.title));
+      return entries.take(20).toList(growable: false);
+    }
+    final core = await GraphinkCore.ensureInitialized();
+    return core.quickSwitch(
+      vaultId,
+      query,
+      recentPaths: _recentNotePaths,
+      limit: 20,
+    );
+  }
+
+  Future<List<note_bridge.BacklinkEntry>> backlinksFor(
+    String relativePath,
+  ) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return const <note_bridge.BacklinkEntry>[];
+    final core = await GraphinkCore.ensureInitialized();
+    return core.backlinks(vaultId, relativePath);
+  }
+
+  Future<List<note_bridge.OutgoingLinkEntry>> outgoingLinksFor(
+    String relativePath,
+  ) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return const <note_bridge.OutgoingLinkEntry>[];
+    final core = await GraphinkCore.ensureInitialized();
+    return core.outgoingLinks(vaultId, relativePath);
+  }
+
+  Future<List<note_bridge.UnlinkedMentionEntry>> unlinkedMentionsFor(
+    String relativePath,
+  ) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return const <note_bridge.UnlinkedMentionEntry>[];
+    final core = await GraphinkCore.ensureInitialized();
+    return core.unlinkedMentions(vaultId, relativePath);
+  }
+
+  Future<List<note_bridge.OutlineEntry>> outlineFor(String relativePath) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return const <note_bridge.OutlineEntry>[];
+    final core = await GraphinkCore.ensureInitialized();
+    return core.noteOutline(vaultId, relativePath);
+  }
+
+  Future<List<note_bridge.TagCount>> tagsWithCounts() async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) {
+      final counts = <String, int>{};
+      for (final note in _snapshot.notes) {
+        for (final tag in note.tags) {
+          counts[tag] = (counts[tag] ?? 0) + 1;
+        }
+      }
+      final keys = counts.keys.toList()..sort();
+      return keys
+          .map((tag) => note_bridge.TagCount(tag: tag, count: counts[tag]!))
+          .toList(growable: false);
+    }
+    final core = await GraphinkCore.ensureInitialized();
+    return core.tagsWithCounts(vaultId);
+  }
+
+  Future<void> setSelectedNoteProperty(String key, Object? value) async {
+    final note = selectedNode?.note;
+    if (note == null) return;
+    final updated = NoteEditorOps.setFrontmatterProperty(
+      rawContent: note.rawContent,
+      key: key,
+      value: value,
+    );
+    if (updated == note.rawContent) return;
+    await saveSelectedNote(updated, exitEditMode: _isEditing);
+  }
+
+  Future<void> removeSelectedNoteProperty(String key) async {
+    final note = selectedNode?.note;
+    if (note == null) return;
+    final updated = NoteEditorOps.removeFrontmatterProperty(
+      rawContent: note.rawContent,
+      key: key,
+    );
+    if (updated == note.rawContent) return;
+    await saveSelectedNote(updated, exitEditMode: _isEditing);
+  }
+
+  List<NoteDocument> templateNotes() {
+    final folder = _templatesFolder.trim().replaceAll(RegExp(r'^/+|/+$'), '');
+    return _snapshot.notes
+        .where(
+          (note) =>
+              folder.isEmpty ||
+              note.folder == folder ||
+              note.folder.startsWith('$folder/'),
+        )
+        .toList(growable: false)
+      ..sort((a, b) => a.title.compareTo(b.title));
+  }
+
+  String renderTemplate(
+    String templateContent, {
+    required String title,
+    DateTime? now,
+  }) {
+    final date = now ?? DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final dateText = '${date.year}-${two(date.month)}-${two(date.day)}';
+    final timeText = '${two(date.hour)}:${two(date.minute)}';
+    return templateContent
+        .replaceAll('{{title}}', title)
+        .replaceAll('{{date}}', dateText)
+        .replaceAll('{{time}}', timeText);
+  }
 
   /// Persists a user-dragged or canvas-created node position so spatial memory
   /// stays fixed across reloads and restarts.
@@ -309,6 +849,9 @@ class WorkspaceController extends ChangeNotifier {
     _activeFolder = null;
     _excludedFolders.clear();
     _pinnedPositions.clear();
+    _overlay = WorkspaceOverlay.none;
+    _isSidebarOpen = false;
+    _workspaceLayout.root = WorkspaceLayout.empty().root;
     _applySnapshot(SampleVault.build());
     notifyListeners();
   }
@@ -331,6 +874,8 @@ class WorkspaceController extends ChangeNotifier {
       _pinnedPositions
         ..clear()
         ..addAll(savedPinned);
+      await _loadVaultUiState(rootPath);
+      _overlay = WorkspaceOverlay.none;
       _applySnapshot(scanned);
       _startWatching(rootPath);
       await preferences.saveLastVaultPath(rootPath);
@@ -486,6 +1031,10 @@ class WorkspaceController extends ChangeNotifier {
     _selectedNodeId = nodeId;
     _isEditing = false;
     if (nodeId != null) {
+      final openedNote = _graph.nodes[nodeId]?.note;
+      if (openedNote != null && openedNote.relativePath.isNotEmpty) {
+        _rememberOpenedNote(openedNote.relativePath);
+      }
       if (openDrawer) _isDrawerOpen = true;
       if (_occlusionMode == OcclusionMode.nodeLabels ||
           _occlusionMode == OcclusionMode.both) {

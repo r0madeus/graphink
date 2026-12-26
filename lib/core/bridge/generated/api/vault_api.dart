@@ -106,6 +106,9 @@ Future<WriteResult> restoreRecovery({
   snapshotId: snapshotId,
 );
 
+Future<List<String>> listTrash({required String vaultId}) =>
+    RustLib.instance.api.crateApiVaultApiListTrash(vaultId: vaultId);
+
 Stream<VaultEvent> watchVault({required String vaultId}) =>
     RustLib.instance.api.crateApiVaultApiWatchVault(vaultId: vaultId);
 

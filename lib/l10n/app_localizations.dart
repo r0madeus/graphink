@@ -748,6 +748,882 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Link type'**
   String get relationTypeLabel;
+
+  /// No description provided for @filesTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get filesTooltip;
+
+  /// No description provided for @filesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get filesTitle;
+
+  /// No description provided for @commandPaletteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Command palette'**
+  String get commandPaletteTitle;
+
+  /// No description provided for @commandPaletteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a command…'**
+  String get commandPaletteHint;
+
+  /// No description provided for @quickSwitcherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick switcher'**
+  String get quickSwitcherTitle;
+
+  /// No description provided for @quickSwitcherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to a note…'**
+  String get quickSwitcherHint;
+
+  /// No description provided for @globalSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in vault'**
+  String get globalSearchTitle;
+
+  /// No description provided for @globalSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search notes…'**
+  String get globalSearchHint;
+
+  /// No description provided for @contextPanelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Note panels'**
+  String get contextPanelTitle;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @dailyNoteCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Open today\'s daily note'**
+  String get dailyNoteCommand;
+
+  /// No description provided for @newFromTemplateCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'New note from template…'**
+  String get newFromTemplateCommand;
+
+  /// No description provided for @toggleBookmarkCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark / remove bookmark'**
+  String get toggleBookmarkCommand;
+
+  /// No description provided for @openBookmarksCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get openBookmarksCommand;
+
+  /// No description provided for @newFolderCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder…'**
+  String get newFolderCommand;
+
+  /// No description provided for @renameCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename…'**
+  String get renameCommand;
+
+  /// No description provided for @moveCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to folder…'**
+  String get moveCommand;
+
+  /// No description provided for @deleteToTrashCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to trash'**
+  String get deleteToTrashCommand;
+
+  /// No description provided for @trashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash'**
+  String get trashTitle;
+
+  /// No description provided for @trashEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash is empty'**
+  String get trashEmpty;
+
+  /// No description provided for @restoreCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreCommand;
+
+  /// No description provided for @restoredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored {path}'**
+  String restoredMessage(String path);
+
+  /// No description provided for @trashedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to trash: {path}'**
+  String trashedMessage(String path);
+
+  /// No description provided for @renameDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get renameDialogTitle;
+
+  /// No description provided for @moveDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to folder'**
+  String get moveDialogTitle;
+
+  /// No description provided for @newFolderDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get newFolderDialogTitle;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nameLabel;
+
+  /// No description provided for @folderPathHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder (optional, e.g. Notes/Sub)'**
+  String get folderPathHint;
+
+  /// No description provided for @confirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirmLabel;
+
+  /// No description provided for @actionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions'**
+  String get actionsLabel;
+
+  /// No description provided for @explorerNoVault.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a vault folder to browse files.'**
+  String get explorerNoVault;
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results'**
+  String get searchNoResults;
+
+  /// No description provided for @searchingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get searchingLabel;
+
+  /// No description provided for @searchResultCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} results'**
+  String searchResultCount(int count);
+
+  /// No description provided for @searchHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches'**
+  String get searchHistory;
+
+  /// No description provided for @searchClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get searchClearHistory;
+
+  /// No description provided for @searchOperatorsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try: tag:hukuk, path:notes, line:(a b), -excluded, /regex/'**
+  String get searchOperatorsHint;
+
+  /// No description provided for @commandPaletteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching commands'**
+  String get commandPaletteEmpty;
+
+  /// No description provided for @quickSwitcherEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching notes'**
+  String get quickSwitcherEmpty;
+
+  /// No description provided for @settingsGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get settingsGeneral;
+
+  /// No description provided for @settingsFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files & links'**
+  String get settingsFiles;
+
+  /// No description provided for @settingsEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor'**
+  String get settingsEditor;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get settingsShortcuts;
+
+  /// No description provided for @settingsModules.
+  ///
+  /// In en, this message translates to:
+  /// **'Modules'**
+  String get settingsModules;
+
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// No description provided for @settingsFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get settingsFontSize;
+
+  /// No description provided for @settingsReducedMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce motion'**
+  String get settingsReducedMotion;
+
+  /// No description provided for @settingsDailyFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily notes folder'**
+  String get settingsDailyFolder;
+
+  /// No description provided for @settingsTemplatesFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates folder'**
+  String get settingsTemplatesFolder;
+
+  /// No description provided for @settingsBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get settingsBookmarks;
+
+  /// No description provided for @settingsResetShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset all shortcuts'**
+  String get settingsResetShortcuts;
+
+  /// No description provided for @settingsShortcutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a shortcut to edit it'**
+  String get settingsShortcutHint;
+
+  /// No description provided for @settingsModuleEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get settingsModuleEnabled;
+
+  /// No description provided for @settingsModuleRequiredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Required by: {modules}'**
+  String settingsModuleRequiredBy(String modules);
+
+  /// No description provided for @shortcutEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit shortcut'**
+  String get shortcutEditTitle;
+
+  /// No description provided for @shortcutPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Ctrl+Shift+F'**
+  String get shortcutPlaceholder;
+
+  /// No description provided for @shortcutInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut could not be parsed'**
+  String get shortcutInvalid;
+
+  /// No description provided for @shortcutSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut saved'**
+  String get shortcutSaved;
+
+  /// No description provided for @settingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved'**
+  String get settingsSaved;
+
+  /// No description provided for @templateChooserTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a template'**
+  String get templateChooserTitle;
+
+  /// No description provided for @templateEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No templates found in {folder}'**
+  String templateEmpty(String folder);
+
+  /// No description provided for @templateCreatedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note created from template'**
+  String get templateCreatedNote;
+
+  /// No description provided for @templatesFallbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get templatesFallbackTitle;
+
+  /// No description provided for @bookmarksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks yet'**
+  String get bookmarksEmpty;
+
+  /// No description provided for @bookmarkAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarked'**
+  String get bookmarkAdded;
+
+  /// No description provided for @bookmarkRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark removed'**
+  String get bookmarkRemoved;
+
+  /// No description provided for @panelBacklinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Backlinks'**
+  String get panelBacklinks;
+
+  /// No description provided for @panelOutgoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing links'**
+  String get panelOutgoing;
+
+  /// No description provided for @panelUnlinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlinked mentions'**
+  String get panelUnlinked;
+
+  /// No description provided for @panelOutline.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline'**
+  String get panelOutline;
+
+  /// No description provided for @panelProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Properties'**
+  String get panelProperties;
+
+  /// No description provided for @panelTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get panelTags;
+
+  /// No description provided for @panelLocalGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Local graph'**
+  String get panelLocalGraph;
+
+  /// No description provided for @panelNoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a note to inspect its connections.'**
+  String get panelNoNote;
+
+  /// No description provided for @panelEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get panelEmpty;
+
+  /// No description provided for @panelUnresolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unresolved links'**
+  String get panelUnresolved;
+
+  /// No description provided for @propertyKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Property'**
+  String get propertyKey;
+
+  /// No description provided for @propertyValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get propertyValue;
+
+  /// No description provided for @addProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add property'**
+  String get addProperty;
+
+  /// No description provided for @removeProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeProperty;
+
+  /// No description provided for @propertyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Property saved'**
+  String get propertyAdded;
+
+  /// No description provided for @propertyRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Property removed'**
+  String get propertyRemoved;
+
+  /// No description provided for @tagFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter tags'**
+  String get tagFilterHint;
+
+  /// No description provided for @editorFindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Find in note'**
+  String get editorFindHint;
+
+  /// No description provided for @editorReplaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with'**
+  String get editorReplaceHint;
+
+  /// No description provided for @editorReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get editorReplace;
+
+  /// No description provided for @editorReplaceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all'**
+  String get editorReplaceAll;
+
+  /// No description provided for @editorFindNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match'**
+  String get editorFindNext;
+
+  /// No description provided for @editorHistoryTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Version history'**
+  String get editorHistoryTooltip;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version history'**
+  String get historyTitle;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved versions yet'**
+  String get historyEmpty;
+
+  /// No description provided for @historyRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get historyRestore;
+
+  /// No description provided for @historyRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Version restored'**
+  String get historyRestored;
+
+  /// No description provided for @historySnapshotAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}'**
+  String historySnapshotAt(String date);
+
+  /// No description provided for @wordCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{words} words · {chars} chars'**
+  String wordCountLabel(int words, int chars);
+
+  /// No description provided for @saveConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This note changed on disk. Reload before saving again.'**
+  String get saveConflict;
+
+  /// No description provided for @wordCountOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{words} words'**
+  String wordCountOnly(int words);
+
+  /// No description provided for @noteConflictReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload from disk'**
+  String get noteConflictReload;
+
+  /// No description provided for @noteConflictKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my version'**
+  String get noteConflictKeep;
+
+  /// No description provided for @tabsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open tabs'**
+  String get tabsTitle;
+
+  /// No description provided for @splitRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Split right'**
+  String get splitRight;
+
+  /// No description provided for @splitDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Split down'**
+  String get splitDown;
+
+  /// No description provided for @closeTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Close tab'**
+  String get closeTab;
+
+  /// No description provided for @workspaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace'**
+  String get workspaceTitle;
+
+  /// No description provided for @workspaceEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes open'**
+  String get workspaceEmpty;
+
+  /// No description provided for @commandToggleStudy.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle study mode'**
+  String get commandToggleStudy;
+
+  /// No description provided for @commandToggleView.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle graph view'**
+  String get commandToggleView;
+
+  /// No description provided for @commandFitView.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit graph to view'**
+  String get commandFitView;
+
+  /// No description provided for @commandToggleLinkMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle connect mode'**
+  String get commandToggleLinkMode;
+
+  /// No description provided for @commandNewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'New note'**
+  String get commandNewNote;
+
+  /// No description provided for @commandOpenVault.
+  ///
+  /// In en, this message translates to:
+  /// **'Open vault folder…'**
+  String get commandOpenVault;
+
+  /// No description provided for @commandReloadVault.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload vault'**
+  String get commandReloadVault;
+
+  /// No description provided for @commandLoadDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Load demo notes'**
+  String get commandLoadDemo;
+
+  /// No description provided for @commandOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get commandOpenSettings;
+
+  /// No description provided for @commandOpenFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle file explorer'**
+  String get commandOpenFiles;
+
+  /// No description provided for @commandToggleContextPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle note panels'**
+  String get commandToggleContextPanel;
+
+  /// No description provided for @commandCheckUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get commandCheckUpdates;
+
+  /// No description provided for @moduleGraphName.
+  ///
+  /// In en, this message translates to:
+  /// **'Concept graph'**
+  String get moduleGraphName;
+
+  /// No description provided for @moduleGraphDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Network, focus lens and recall views'**
+  String get moduleGraphDesc;
+
+  /// No description provided for @moduleFilesName.
+  ///
+  /// In en, this message translates to:
+  /// **'File explorer'**
+  String get moduleFilesName;
+
+  /// No description provided for @moduleFilesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse, create, rename, move and trash notes'**
+  String get moduleFilesDesc;
+
+  /// No description provided for @moduleSearchName.
+  ///
+  /// In en, this message translates to:
+  /// **'Search & switcher'**
+  String get moduleSearchName;
+
+  /// No description provided for @moduleSearchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Full-text vault search and quick note switcher'**
+  String get moduleSearchDesc;
+
+  /// No description provided for @moduleEditorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor'**
+  String get moduleEditorName;
+
+  /// No description provided for @moduleEditorDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown source and reading views, history and bookmarks'**
+  String get moduleEditorDesc;
+
+  /// No description provided for @moduleDailyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily notes'**
+  String get moduleDailyName;
+
+  /// No description provided for @moduleDailyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Create and open today\'s note'**
+  String get moduleDailyDesc;
+
+  /// No description provided for @moduleTemplatesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates'**
+  String get moduleTemplatesName;
+
+  /// No description provided for @moduleTemplatesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Create notes from template files'**
+  String get moduleTemplatesDesc;
+
+  /// No description provided for @moduleCommandsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Command palette'**
+  String get moduleCommandsName;
+
+  /// No description provided for @moduleCommandsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Run any command from the keyboard'**
+  String get moduleCommandsDesc;
+
+  /// No description provided for @modulePanelsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Note panels'**
+  String get modulePanelsName;
+
+  /// No description provided for @modulePanelsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Backlinks, outgoing links, outline, properties and tags'**
+  String get modulePanelsDesc;
+
+  /// No description provided for @moduleBookmarksName.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get moduleBookmarksName;
+
+  /// No description provided for @moduleBookmarksDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark notes for quick access'**
+  String get moduleBookmarksDesc;
+
+  /// No description provided for @backlinkFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from {source}'**
+  String backlinkFrom(String source);
+
+  /// No description provided for @newPropertyDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add property'**
+  String get newPropertyDialogTitle;
+
+  /// No description provided for @newFolderCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder created'**
+  String get newFolderCreated;
+
+  /// No description provided for @renamedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Renamed to {name}'**
+  String renamedTo(String name);
+
+  /// No description provided for @movedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {path}'**
+  String movedTo(String path);
+
+  /// No description provided for @noteCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Note created'**
+  String get noteCreated;
+
+  /// No description provided for @noChangesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes'**
+  String get noChangesLabel;
+
+  /// No description provided for @openNoteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Open note'**
+  String get openNoteTooltip;
+
+  /// No description provided for @moduleDisabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Module is currently disabled'**
+  String get moduleDisabledHint;
+
+  /// No description provided for @providerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get providerLabel;
 }
 
 class _AppLocalizationsDelegate

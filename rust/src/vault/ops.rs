@@ -439,3 +439,39 @@ pub fn restore_recovery(vault_id: &str, path: &str, snapshot_id: &str) -> Result
         .with_context(|| format!("Recovery snapshot is not valid UTF-8: {snapshot_id}"))?;
     write_note_locked(&vault, &rel, &content, None)
 }
+
+/// Lists trashed files recursively (paths relative to the vault root, starting
+/// with `.trash/`). Folders are represented by their contained files.
+pub fn list_trash(vault_id: &str) -> Result<Vec<String>> {
+    let vault = get_vault(vault_id)?;
+    let trash_root = vault.root.join(".trash");
+    if !trash_root.is_dir() {
+        return Ok(Vec::new());
+    }
+    fn walk(base: &Path, current: &Path, out: &mut Vec<String>) {
+        let Ok(entries) = fs::read_dir(current) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Ok(ft) = entry.file_type() else { continue };
+            if ft.is_dir() {
+                if entry.file_name().to_string_lossy().starts_with('.') {
+                    continue;
+                }
+                walk(base, &path, out);
+            } else if ft.is_file() {
+                if let Ok(rel) = path.strip_prefix(base) {
+                    out.push(format!(
+                        ".trash/{}",
+                        rel.to_string_lossy().replace('\\', "/")
+                    ));
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(&trash_root, &trash_root, &mut out);
+    out.sort();
+    Ok(out)
+}

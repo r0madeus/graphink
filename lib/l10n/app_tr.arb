@@ -9,7 +9,9 @@
   "updateAvailableTag": "Güncelleme ({tag})",
   "@updateAvailableTag": {
     "placeholders": {
-      "tag": { "type": "String" }
+      "tag": {
+        "type": "String"
+      }
     }
   },
   "language": "Dil",
@@ -32,7 +34,9 @@
   "focusBadge": "Odak · {title}",
   "@focusBadge": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "studyModeOff": "Çalışma modu: Kapalı",
@@ -50,8 +54,12 @@
   "statsSummary": "{notes} not · {links} bağ",
   "@statsSummary": {
     "placeholders": {
-      "notes": { "type": "int" },
-      "links": { "type": "int" }
+      "notes": {
+        "type": "int"
+      },
+      "links": {
+        "type": "int"
+      }
     }
   },
   "zoomInTooltip": "Yakınlaştır",
@@ -90,7 +98,9 @@
   "connectionsTitle": "Bağlantılar ({count})",
   "@connectionsTitle": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "addLink": "Bağ ekle",
@@ -113,13 +123,17 @@
   "updateVersionAvailable": "Graphink {tag} sürümü hazır",
   "@updateVersionAvailable": {
     "placeholders": {
-      "tag": { "type": "String" }
+      "tag": {
+        "type": "String"
+      }
     }
   },
   "downloadingProgress": "İndiriliyor… %{percent}",
   "@downloadingProgress": {
     "placeholders": {
-      "percent": { "type": "int" }
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "updateVerifiedReady": "Doğrulandı · Kuruluma hazır",
@@ -137,12 +151,160 @@
   "folderScopeBadge": "Klasör · {folder}",
   "@folderScopeBadge": {
     "placeholders": {
-      "folder": { "type": "String" }
+      "folder": {
+        "type": "String"
+      }
     }
   },
   "autoArrangeTooltip": "Otomatik yerleştir",
   "quickCardTitle": "Yeni kavram kartı",
   "quickCardSummaryHint": "Temel kural veya tek cümlelik özet (isteğe bağlı)",
   "quickLinkedCardTitle": "Yeni bağlı kavram",
-  "relationTypeLabel": "Bağ türü"
+  "relationTypeLabel": "Bağ türü",
+  "filesTooltip": "Dosyalar",
+  "filesTitle": "Dosyalar",
+  "commandPaletteTitle": "Komut paleti",
+  "commandPaletteHint": "Komut yaz…",
+  "quickSwitcherTitle": "Hızlı geçiş",
+  "quickSwitcherHint": "Nota geç…",
+  "globalSearchTitle": "Kasa genelinde ara",
+  "globalSearchHint": "Notlarda ara…",
+  "contextPanelTitle": "Not panelleri",
+  "settingsTitle": "Ayarlar",
+  "dailyNoteCommand": "Bugünün günlük notunu aç",
+  "newFromTemplateCommand": "Şablondan yeni not…",
+  "toggleBookmarkCommand": "Yer imine ekle / kaldır",
+  "openBookmarksCommand": "Yer imleri",
+  "newFolderCommand": "Yeni klasör…",
+  "renameCommand": "Yeniden adlandır…",
+  "moveCommand": "Klasöre taşı…",
+  "deleteToTrashCommand": "Çöpe taşı",
+  "trashTitle": "Çöp kutusu",
+  "trashEmpty": "Çöp kutusu boş",
+  "restoreCommand": "Geri yükle",
+  "restoredMessage": "{path} geri yüklendi",
+  "trashedMessage": "Çöpe taşındı: {path}",
+  "renameDialogTitle": "Yeniden adlandır",
+  "moveDialogTitle": "Klasöre taşı",
+  "newFolderDialogTitle": "Yeni klasör",
+  "nameLabel": "Ad",
+  "folderPathHint": "Klasör (isteğe bağlı, ör. Notlar/Alt)",
+  "confirmLabel": "Onayla",
+  "actionsLabel": "İşlemler",
+  "explorerNoVault": "Dosyaları görmek için bir kasa klasörü aç.",
+  "searchNoResults": "Sonuç yok",
+  "searchingLabel": "Aranıyor…",
+  "searchResultCount": "{count} sonuç",
+  "searchHistory": "Son aramalar",
+  "searchClearHistory": "Geçmişi temizle",
+  "searchOperatorsHint": "Dene: tag:hukuk, path:notlar, line:(a b), -hariç, /regex/",
+  "commandPaletteEmpty": "Eşleşen komut yok",
+  "quickSwitcherEmpty": "Eşleşen not yok",
+  "settingsGeneral": "Genel",
+  "settingsFiles": "Dosyalar ve bağlantılar",
+  "settingsEditor": "Düzenleyici",
+  "settingsAppearance": "Görünüm",
+  "settingsShortcuts": "Kısayollar",
+  "settingsModules": "Modüller",
+  "settingsLanguage": "Dil",
+  "settingsFontSize": "Yazı boyutu",
+  "settingsReducedMotion": "Hareketi azalt",
+  "settingsDailyFolder": "Günlük notlar klasörü",
+  "settingsTemplatesFolder": "Şablonlar klasörü",
+  "settingsBookmarks": "Yer imleri",
+  "settingsResetShortcuts": "Tüm kısayolları sıfırla",
+  "settingsShortcutHint": "Düzenlemek için bir kısayola tıkla",
+  "settingsModuleEnabled": "Etkin",
+  "settingsModuleRequiredBy": "Bağımlı: {modules}",
+  "shortcutEditTitle": "Kısayolu düzenle",
+  "shortcutPlaceholder": "ör. Ctrl+Shift+F",
+  "shortcutInvalid": "Kısayol anlaşılamadı",
+  "shortcutSaved": "Kısayol kaydedildi",
+  "settingsSaved": "Ayarlar kaydedildi",
+  "templateChooserTitle": "Bir şablon seç",
+  "templateEmpty": "{folder} klasöründe şablon yok",
+  "templateCreatedNote": "Şablondan not oluşturuldu",
+  "templatesFallbackTitle": "Not",
+  "bookmarksEmpty": "Henüz yer imi yok",
+  "bookmarkAdded": "Yer imine eklendi",
+  "bookmarkRemoved": "Yer imi kaldırıldı",
+  "panelBacklinks": "Geri bağlantılar",
+  "panelOutgoing": "Giden bağlantılar",
+  "panelUnlinked": "Bağlantısız anmalar",
+  "panelOutline": "Anahat",
+  "panelProperties": "Özellikler",
+  "panelTags": "Etiketler",
+  "panelLocalGraph": "Yerel graf",
+  "panelNoNote": "Bağlantılarını görmek için bir not seç.",
+  "panelEmpty": "Burada henüz bir şey yok",
+  "panelUnresolved": "Çözülmemiş bağlantılar",
+  "propertyKey": "Özellik",
+  "propertyValue": "Değer",
+  "addProperty": "Özellik ekle",
+  "removeProperty": "Kaldır",
+  "propertyAdded": "Özellik kaydedildi",
+  "propertyRemoved": "Özellik kaldırıldı",
+  "tagFilterHint": "Etiket filtrele",
+  "editorFindHint": "Notta ara",
+  "editorReplaceHint": "Şununla değiştir",
+  "editorReplace": "Değiştir",
+  "editorReplaceAll": "Tümünü değiştir",
+  "editorFindNext": "Sonraki eşleşme",
+  "editorHistoryTooltip": "Sürüm geçmişi",
+  "historyTitle": "Sürüm geçmişi",
+  "historyEmpty": "Henüz kayıtlı sürüm yok",
+  "historyRestore": "Geri yükle",
+  "historyRestored": "Sürüm geri yüklendi",
+  "historySnapshotAt": "{date}",
+  "wordCountLabel": "{words} kelime · {chars} karakter",
+  "saveConflict": "Bu not diskte değişti. Tekrar kaydetmeden önce yeniden yükle.",
+  "wordCountOnly": "{words} kelime",
+  "noteConflictReload": "Diskten yeniden yükle",
+  "noteConflictKeep": "Benim sürümümü koru",
+  "tabsTitle": "Açık sekmeler",
+  "splitRight": "Sağa böl",
+  "splitDown": "Aşağı böl",
+  "closeTab": "Sekmeyi kapat",
+  "workspaceTitle": "Çalışma alanı",
+  "workspaceEmpty": "Açık not yok",
+  "commandToggleStudy": "Çalışma modunu değiştir",
+  "commandToggleView": "Graf görünümünü değiştir",
+  "commandFitView": "Grafı ekrana sığdır",
+  "commandToggleLinkMode": "Bağlama modunu değiştir",
+  "commandNewNote": "Yeni not",
+  "commandOpenVault": "Kasa klasörü aç…",
+  "commandReloadVault": "Kasayı yenile",
+  "commandLoadDemo": "Demo notlarını yükle",
+  "commandOpenSettings": "Ayarları aç",
+  "commandOpenFiles": "Dosya gezginini aç/kapat",
+  "commandToggleContextPanel": "Not panellerini aç/kapat",
+  "commandCheckUpdates": "Güncellemeleri denetle",
+  "moduleGraphName": "Kavram grafiği",
+  "moduleGraphDesc": "Ağ, odak merceği ve hatırlama görünümleri",
+  "moduleFilesName": "Dosya gezgini",
+  "moduleFilesDesc": "Notları gezin, oluştur, adlandır, taşı ve çöpe at",
+  "moduleSearchName": "Arama ve hızlı geçiş",
+  "moduleSearchDesc": "Kasa genelinde tam metin arama ve hızlı not geçişi",
+  "moduleEditorName": "Düzenleyici",
+  "moduleEditorDesc": "Markdown kaynak ve okuma görünümleri, geçmiş ve yer imleri",
+  "moduleDailyName": "Günlük notlar",
+  "moduleDailyDesc": "Bugünün notunu oluştur ve aç",
+  "moduleTemplatesName": "Şablonlar",
+  "moduleTemplatesDesc": "Şablon dosyalarından not oluştur",
+  "moduleCommandsName": "Komut paleti",
+  "moduleCommandsDesc": "Herhangi bir komutu klavyeden çalıştır",
+  "modulePanelsName": "Not panelleri",
+  "modulePanelsDesc": "Geri bağlantılar, giden bağlantılar, anahat, özellikler ve etiketler",
+  "moduleBookmarksName": "Yer imleri",
+  "moduleBookmarksDesc": "Notları hızlı erişim için yer imine ekle",
+  "backlinkFrom": "{source} notundan",
+  "newPropertyDialogTitle": "Özellik ekle",
+  "newFolderCreated": "Klasör oluşturuldu",
+  "renamedTo": "{name} olarak yeniden adlandırıldı",
+  "movedTo": "{path} konumuna taşındı",
+  "noteCreated": "Not oluşturuldu",
+  "noChangesLabel": "Değişiklik yok",
+  "openNoteTooltip": "Notu aç",
+  "moduleDisabledHint": "Modül şu anda devre dışı",
+  "providerLabel": "Hata"
 }

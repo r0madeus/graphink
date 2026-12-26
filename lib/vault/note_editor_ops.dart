@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:path/path.dart' as p;
 
 import '../graph/graph_models.dart';
@@ -86,8 +88,9 @@ class NoteEditorOps {
   }) {
     if (targetNamesLower.isEmpty) return rawContent;
 
-    final (frontmatterBlock, body) =
-        MarkdownNoteParser.splitFrontmatter(rawContent);
+    final (frontmatterBlock, body) = MarkdownNoteParser.splitFrontmatter(
+      rawContent,
+    );
 
     if (relationType != null && relationType.trim().isNotEmpty) {
       final typeLower = relationType.trim().toLowerCase();
@@ -120,8 +123,9 @@ class NoteEditorOps {
     required String quotedValue,
     required String rawValue,
   }) {
-    final (frontmatterBlock, body) =
-        MarkdownNoteParser.splitFrontmatter(rawContent);
+    final (frontmatterBlock, body) = MarkdownNoteParser.splitFrontmatter(
+      rawContent,
+    );
     final eol = rawContent.contains('\r\n') ? '\r\n' : '\n';
 
     if (frontmatterBlock.isEmpty) {
@@ -189,10 +193,10 @@ class NoteEditorOps {
         final existingItems = inner.isEmpty
             ? <String>[]
             : inner
-                .split(',')
-                .map((s) => s.trim())
-                .where((s) => s.isNotEmpty)
-                .toList();
+                  .split(',')
+                  .map((s) => s.trim())
+                  .where((s) => s.isNotEmpty)
+                  .toList();
         final alreadyPresent = existingItems.any(
           (item) => item.toLowerCase().contains(rawValueLower),
         );
@@ -278,11 +282,15 @@ class NoteEditorOps {
                   .where((s) => s.isNotEmpty)
                   .toList();
               final remaining = items
-                  .where((item) => !_yamlScalarMatchesTarget(item, targetNamesLower))
+                  .where(
+                    (item) => !_yamlScalarMatchesTarget(item, targetNamesLower),
+                  )
                   .toList();
               if (remaining.length != items.length) {
                 if (remaining.isNotEmpty) {
-                  kept.add('${match.group(2)!.trim()}: [${remaining.join(', ')}]');
+                  kept.add(
+                    '${match.group(2)!.trim()}: [${remaining.join(', ')}]',
+                  );
                 }
                 activeRelationKey = null;
                 continue;
@@ -358,10 +366,9 @@ class NoteEditorOps {
     }
 
     // If frontmatter became completely empty (`---` / `---`), drop it cleanly.
-    final hasAnyContent = pruned.length > 2 &&
-        pruned
-            .sublist(1, pruned.length - 1)
-            .any((l) => l.trim().isNotEmpty);
+    final hasAnyContent =
+        pruned.length > 2 &&
+        pruned.sublist(1, pruned.length - 1).any((l) => l.trim().isNotEmpty);
     if (!hasAnyContent) {
       return '';
     }
@@ -527,6 +534,126 @@ class NoteEditorOps {
       target = target.substring(0, target.length - 3);
     }
     return MarkdownNoteParser.normalizeKey(target);
+  }
+
+  /// Sets a top-level YAML frontmatter property (Obsidian Properties UI
+  /// compatible), replacing existing scalar or block-list values for [key].
+  /// Passing a null [value] removes the property.
+  static String setFrontmatterProperty({
+    required String rawContent,
+    required String key,
+    required Object? value,
+  }) {
+    final cleanKey = key.trim();
+    if (cleanKey.isEmpty) return rawContent;
+    if (value == null) {
+      return removeFrontmatterProperty(rawContent: rawContent, key: cleanKey);
+    }
+    final (fm, body) = MarkdownNoteParser.splitFrontmatter(rawContent);
+    final eol = rawContent.contains('\r\n') ? '\r\n' : '\n';
+    final entry = '$cleanKey: ${_formatYamlValue(value)}';
+    if (fm.isEmpty) {
+      return '---$eol$entry$eol---$eol$body';
+    }
+    final lines = fm.split(RegExp(r'\r?\n'));
+    if (lines.isNotEmpty && lines.last.isEmpty) lines.removeLast();
+    final closing = lines.lastIndexWhere(
+      (line) => line.trim() == '---' || line.trim() == '...',
+    );
+    if (closing <= 0) return rawContent;
+
+    int? keyIndex;
+    final keyPattern = RegExp(r'^([^:\s][^:]*):(.*)$');
+    for (var i = 1; i < closing; i++) {
+      final line = lines[i];
+      if (line.startsWith(' ') || line.startsWith('\t')) continue;
+      final match = keyPattern.firstMatch(line);
+      if (match != null &&
+          match.group(1)!.trim().toLowerCase() == cleanKey.toLowerCase()) {
+        keyIndex = i;
+        break;
+      }
+    }
+    if (keyIndex == null) {
+      lines.insert(closing, entry);
+    } else {
+      var end = keyIndex + 1;
+      while (end < closing) {
+        final line = lines[end];
+        if (line.trim().isEmpty ||
+            line.startsWith(' ') ||
+            line.startsWith('\t')) {
+          end++;
+        } else {
+          break;
+        }
+      }
+      lines.replaceRange(keyIndex, end, <String>[entry]);
+    }
+    final rebuilt = '${lines.join(eol)}$eol';
+    return '$rebuilt$body';
+  }
+
+  /// Removes a top-level YAML frontmatter property and its continuation lines.
+  static String removeFrontmatterProperty({
+    required String rawContent,
+    required String key,
+  }) {
+    final cleanKey = key.trim();
+    if (cleanKey.isEmpty) return rawContent;
+    final (fm, body) = MarkdownNoteParser.splitFrontmatter(rawContent);
+    if (fm.isEmpty) return rawContent;
+    final eol = rawContent.contains('\r\n') ? '\r\n' : '\n';
+    final lines = fm.split(RegExp(r'\r?\n'));
+    if (lines.isNotEmpty && lines.last.isEmpty) lines.removeLast();
+    final closing = lines.lastIndexWhere(
+      (line) => line.trim() == '---' || line.trim() == '...',
+    );
+    if (closing <= 0) return rawContent;
+    final keyPattern = RegExp(r'^([^:\s][^:]*):(.*)$');
+    int? keyIndex;
+    for (var i = 1; i < closing; i++) {
+      final line = lines[i];
+      if (line.startsWith(' ') || line.startsWith('\t')) continue;
+      final match = keyPattern.firstMatch(line);
+      if (match != null &&
+          match.group(1)!.trim().toLowerCase() == cleanKey.toLowerCase()) {
+        keyIndex = i;
+        break;
+      }
+    }
+    if (keyIndex == null) return rawContent;
+    var end = keyIndex + 1;
+    while (end < closing) {
+      final line = lines[end];
+      if (line.trim().isEmpty ||
+          line.startsWith(' ') ||
+          line.startsWith('\t')) {
+        end++;
+      } else {
+        break;
+      }
+    }
+    lines.removeRange(keyIndex, end);
+    final hasContent = lines
+        .sublist(1, lines.length - 1)
+        .any((line) => line.trim().isNotEmpty);
+    if (!hasContent) return body;
+    final rebuilt = '${lines.join(eol)}$eol';
+    return '$rebuilt$body';
+  }
+
+  static String _formatYamlValue(Object? value) {
+    if (value is List) {
+      return '[${value.map(_formatYamlScalar).join(', ')}]';
+    }
+    return _formatYamlScalar(value);
+  }
+
+  static String _formatYamlScalar(Object? value) {
+    if (value == null) return 'null';
+    if (value is bool || value is num) return value.toString();
+    return jsonEncode(value.toString());
   }
 
   static String _escapeYamlDoubleQuoted(String value) {

@@ -9,7 +9,9 @@
   "updateAvailableTag": "Update ({tag})",
   "@updateAvailableTag": {
     "placeholders": {
-      "tag": { "type": "String" }
+      "tag": {
+        "type": "String"
+      }
     }
   },
   "language": "Language",
@@ -32,7 +34,9 @@
   "focusBadge": "Focus · {title}",
   "@focusBadge": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "studyModeOff": "Study mode: Off",
@@ -50,8 +54,12 @@
   "statsSummary": "{notes} notes · {links} links",
   "@statsSummary": {
     "placeholders": {
-      "notes": { "type": "int" },
-      "links": { "type": "int" }
+      "notes": {
+        "type": "int"
+      },
+      "links": {
+        "type": "int"
+      }
     }
   },
   "zoomInTooltip": "Zoom in",
@@ -90,7 +98,9 @@
   "connectionsTitle": "Connections ({count})",
   "@connectionsTitle": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "addLink": "Add link",
@@ -113,13 +123,17 @@
   "updateVersionAvailable": "Graphink {tag} is available",
   "@updateVersionAvailable": {
     "placeholders": {
-      "tag": { "type": "String" }
+      "tag": {
+        "type": "String"
+      }
     }
   },
   "downloadingProgress": "Downloading… {percent}%",
   "@downloadingProgress": {
     "placeholders": {
-      "percent": { "type": "int" }
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "updateVerifiedReady": "Verified · Ready to install",
@@ -137,12 +151,240 @@
   "folderScopeBadge": "Folder · {folder}",
   "@folderScopeBadge": {
     "placeholders": {
-      "folder": { "type": "String" }
+      "folder": {
+        "type": "String"
+      }
     }
   },
   "autoArrangeTooltip": "Auto-arrange layout",
   "quickCardTitle": "New concept card",
   "quickCardSummaryHint": "Core rule or 1-sentence summary (optional)",
   "quickLinkedCardTitle": "New linked concept",
-  "relationTypeLabel": "Link type"
+  "relationTypeLabel": "Link type",
+  "filesTooltip": "Files",
+  "filesTitle": "Files",
+  "commandPaletteTitle": "Command palette",
+  "commandPaletteHint": "Type a command…",
+  "quickSwitcherTitle": "Quick switcher",
+  "quickSwitcherHint": "Jump to a note…",
+  "globalSearchTitle": "Search in vault",
+  "globalSearchHint": "Search notes…",
+  "contextPanelTitle": "Note panels",
+  "settingsTitle": "Settings",
+  "dailyNoteCommand": "Open today's daily note",
+  "newFromTemplateCommand": "New note from template…",
+  "toggleBookmarkCommand": "Bookmark / remove bookmark",
+  "openBookmarksCommand": "Bookmarks",
+  "newFolderCommand": "New folder…",
+  "renameCommand": "Rename…",
+  "moveCommand": "Move to folder…",
+  "deleteToTrashCommand": "Move to trash",
+  "trashTitle": "Trash",
+  "trashEmpty": "Trash is empty",
+  "restoreCommand": "Restore",
+  "restoredMessage": "Restored {path}",
+  "@restoredMessage": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "trashedMessage": "Moved to trash: {path}",
+  "@trashedMessage": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "renameDialogTitle": "Rename",
+  "moveDialogTitle": "Move to folder",
+  "newFolderDialogTitle": "New folder",
+  "nameLabel": "Name",
+  "folderPathHint": "Folder (optional, e.g. Notes/Sub)",
+  "confirmLabel": "Confirm",
+  "actionsLabel": "Actions",
+  "explorerNoVault": "Open a vault folder to browse files.",
+  "searchNoResults": "No results",
+  "searchingLabel": "Searching…",
+  "searchResultCount": "{count} results",
+  "@searchResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchHistory": "Recent searches",
+  "searchClearHistory": "Clear history",
+  "searchOperatorsHint": "Try: tag:hukuk, path:notes, line:(a b), -excluded, /regex/",
+  "commandPaletteEmpty": "No matching commands",
+  "quickSwitcherEmpty": "No matching notes",
+  "settingsGeneral": "General",
+  "settingsFiles": "Files & links",
+  "settingsEditor": "Editor",
+  "settingsAppearance": "Appearance",
+  "settingsShortcuts": "Shortcuts",
+  "settingsModules": "Modules",
+  "settingsLanguage": "Language",
+  "settingsFontSize": "Font size",
+  "settingsReducedMotion": "Reduce motion",
+  "settingsDailyFolder": "Daily notes folder",
+  "settingsTemplatesFolder": "Templates folder",
+  "settingsBookmarks": "Bookmarks",
+  "settingsResetShortcuts": "Reset all shortcuts",
+  "settingsShortcutHint": "Click a shortcut to edit it",
+  "settingsModuleEnabled": "Enabled",
+  "settingsModuleRequiredBy": "Required by: {modules}",
+  "@settingsModuleRequiredBy": {
+    "placeholders": {
+      "modules": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutEditTitle": "Edit shortcut",
+  "shortcutPlaceholder": "e.g. Ctrl+Shift+F",
+  "shortcutInvalid": "Shortcut could not be parsed",
+  "shortcutSaved": "Shortcut saved",
+  "settingsSaved": "Settings saved",
+  "templateChooserTitle": "Choose a template",
+  "templateEmpty": "No templates found in {folder}",
+  "@templateEmpty": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "templateCreatedNote": "Note created from template",
+  "templatesFallbackTitle": "Note",
+  "bookmarksEmpty": "No bookmarks yet",
+  "bookmarkAdded": "Bookmarked",
+  "bookmarkRemoved": "Bookmark removed",
+  "panelBacklinks": "Backlinks",
+  "panelOutgoing": "Outgoing links",
+  "panelUnlinked": "Unlinked mentions",
+  "panelOutline": "Outline",
+  "panelProperties": "Properties",
+  "panelTags": "Tags",
+  "panelLocalGraph": "Local graph",
+  "panelNoNote": "Select a note to inspect its connections.",
+  "panelEmpty": "Nothing here yet",
+  "panelUnresolved": "Unresolved links",
+  "propertyKey": "Property",
+  "propertyValue": "Value",
+  "addProperty": "Add property",
+  "removeProperty": "Remove",
+  "propertyAdded": "Property saved",
+  "propertyRemoved": "Property removed",
+  "tagFilterHint": "Filter tags",
+  "editorFindHint": "Find in note",
+  "editorReplaceHint": "Replace with",
+  "editorReplace": "Replace",
+  "editorReplaceAll": "Replace all",
+  "editorFindNext": "Next match",
+  "editorHistoryTooltip": "Version history",
+  "historyTitle": "Version history",
+  "historyEmpty": "No saved versions yet",
+  "historyRestore": "Restore",
+  "historyRestored": "Version restored",
+  "historySnapshotAt": "{date}",
+  "@historySnapshotAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "wordCountLabel": "{words} words · {chars} chars",
+  "@wordCountLabel": {
+    "placeholders": {
+      "words": {
+        "type": "int"
+      },
+      "chars": {
+        "type": "int"
+      }
+    }
+  },
+  "saveConflict": "This note changed on disk. Reload before saving again.",
+  "wordCountOnly": "{words} words",
+  "@wordCountOnly": {
+    "placeholders": {
+      "words": {
+        "type": "int"
+      }
+    }
+  },
+  "noteConflictReload": "Reload from disk",
+  "noteConflictKeep": "Keep my version",
+  "tabsTitle": "Open tabs",
+  "splitRight": "Split right",
+  "splitDown": "Split down",
+  "closeTab": "Close tab",
+  "workspaceTitle": "Workspace",
+  "workspaceEmpty": "No notes open",
+  "commandToggleStudy": "Cycle study mode",
+  "commandToggleView": "Toggle graph view",
+  "commandFitView": "Fit graph to view",
+  "commandToggleLinkMode": "Toggle connect mode",
+  "commandNewNote": "New note",
+  "commandOpenVault": "Open vault folder…",
+  "commandReloadVault": "Reload vault",
+  "commandLoadDemo": "Load demo notes",
+  "commandOpenSettings": "Open settings",
+  "commandOpenFiles": "Toggle file explorer",
+  "commandToggleContextPanel": "Toggle note panels",
+  "commandCheckUpdates": "Check for updates",
+  "moduleGraphName": "Concept graph",
+  "moduleGraphDesc": "Network, focus lens and recall views",
+  "moduleFilesName": "File explorer",
+  "moduleFilesDesc": "Browse, create, rename, move and trash notes",
+  "moduleSearchName": "Search & switcher",
+  "moduleSearchDesc": "Full-text vault search and quick note switcher",
+  "moduleEditorName": "Editor",
+  "moduleEditorDesc": "Markdown source and reading views, history and bookmarks",
+  "moduleDailyName": "Daily notes",
+  "moduleDailyDesc": "Create and open today's note",
+  "moduleTemplatesName": "Templates",
+  "moduleTemplatesDesc": "Create notes from template files",
+  "moduleCommandsName": "Command palette",
+  "moduleCommandsDesc": "Run any command from the keyboard",
+  "modulePanelsName": "Note panels",
+  "modulePanelsDesc": "Backlinks, outgoing links, outline, properties and tags",
+  "moduleBookmarksName": "Bookmarks",
+  "moduleBookmarksDesc": "Bookmark notes for quick access",
+  "backlinkFrom": "from {source}",
+  "@backlinkFrom": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "newPropertyDialogTitle": "Add property",
+  "newFolderCreated": "Folder created",
+  "renamedTo": "Renamed to {name}",
+  "@renamedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "movedTo": "Moved to {path}",
+  "@movedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "noteCreated": "Note created",
+  "noChangesLabel": "No changes",
+  "openNoteTooltip": "Open note",
+  "moduleDisabledHint": "Module is currently disabled",
+  "providerLabel": "Error"
 }

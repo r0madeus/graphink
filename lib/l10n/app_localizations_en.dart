@@ -352,4 +352,469 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get relationTypeLabel => 'Link type';
+
+  @override
+  String get filesTooltip => 'Files';
+
+  @override
+  String get filesTitle => 'Files';
+
+  @override
+  String get commandPaletteTitle => 'Command palette';
+
+  @override
+  String get commandPaletteHint => 'Type a command…';
+
+  @override
+  String get quickSwitcherTitle => 'Quick switcher';
+
+  @override
+  String get quickSwitcherHint => 'Jump to a note…';
+
+  @override
+  String get globalSearchTitle => 'Search in vault';
+
+  @override
+  String get globalSearchHint => 'Search notes…';
+
+  @override
+  String get contextPanelTitle => 'Note panels';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get dailyNoteCommand => 'Open today\'s daily note';
+
+  @override
+  String get newFromTemplateCommand => 'New note from template…';
+
+  @override
+  String get toggleBookmarkCommand => 'Bookmark / remove bookmark';
+
+  @override
+  String get openBookmarksCommand => 'Bookmarks';
+
+  @override
+  String get newFolderCommand => 'New folder…';
+
+  @override
+  String get renameCommand => 'Rename…';
+
+  @override
+  String get moveCommand => 'Move to folder…';
+
+  @override
+  String get deleteToTrashCommand => 'Move to trash';
+
+  @override
+  String get trashTitle => 'Trash';
+
+  @override
+  String get trashEmpty => 'Trash is empty';
+
+  @override
+  String get restoreCommand => 'Restore';
+
+  @override
+  String restoredMessage(String path) {
+    return 'Restored $path';
+  }
+
+  @override
+  String trashedMessage(String path) {
+    return 'Moved to trash: $path';
+  }
+
+  @override
+  String get renameDialogTitle => 'Rename';
+
+  @override
+  String get moveDialogTitle => 'Move to folder';
+
+  @override
+  String get newFolderDialogTitle => 'New folder';
+
+  @override
+  String get nameLabel => 'Name';
+
+  @override
+  String get folderPathHint => 'Folder (optional, e.g. Notes/Sub)';
+
+  @override
+  String get confirmLabel => 'Confirm';
+
+  @override
+  String get actionsLabel => 'Actions';
+
+  @override
+  String get explorerNoVault => 'Open a vault folder to browse files.';
+
+  @override
+  String get searchNoResults => 'No results';
+
+  @override
+  String get searchingLabel => 'Searching…';
+
+  @override
+  String searchResultCount(int count) {
+    return '$count results';
+  }
+
+  @override
+  String get searchHistory => 'Recent searches';
+
+  @override
+  String get searchClearHistory => 'Clear history';
+
+  @override
+  String get searchOperatorsHint =>
+      'Try: tag:hukuk, path:notes, line:(a b), -excluded, /regex/';
+
+  @override
+  String get commandPaletteEmpty => 'No matching commands';
+
+  @override
+  String get quickSwitcherEmpty => 'No matching notes';
+
+  @override
+  String get settingsGeneral => 'General';
+
+  @override
+  String get settingsFiles => 'Files & links';
+
+  @override
+  String get settingsEditor => 'Editor';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsShortcuts => 'Shortcuts';
+
+  @override
+  String get settingsModules => 'Modules';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsFontSize => 'Font size';
+
+  @override
+  String get settingsReducedMotion => 'Reduce motion';
+
+  @override
+  String get settingsDailyFolder => 'Daily notes folder';
+
+  @override
+  String get settingsTemplatesFolder => 'Templates folder';
+
+  @override
+  String get settingsBookmarks => 'Bookmarks';
+
+  @override
+  String get settingsResetShortcuts => 'Reset all shortcuts';
+
+  @override
+  String get settingsShortcutHint => 'Click a shortcut to edit it';
+
+  @override
+  String get settingsModuleEnabled => 'Enabled';
+
+  @override
+  String settingsModuleRequiredBy(String modules) {
+    return 'Required by: $modules';
+  }
+
+  @override
+  String get shortcutEditTitle => 'Edit shortcut';
+
+  @override
+  String get shortcutPlaceholder => 'e.g. Ctrl+Shift+F';
+
+  @override
+  String get shortcutInvalid => 'Shortcut could not be parsed';
+
+  @override
+  String get shortcutSaved => 'Shortcut saved';
+
+  @override
+  String get settingsSaved => 'Settings saved';
+
+  @override
+  String get templateChooserTitle => 'Choose a template';
+
+  @override
+  String templateEmpty(String folder) {
+    return 'No templates found in $folder';
+  }
+
+  @override
+  String get templateCreatedNote => 'Note created from template';
+
+  @override
+  String get templatesFallbackTitle => 'Note';
+
+  @override
+  String get bookmarksEmpty => 'No bookmarks yet';
+
+  @override
+  String get bookmarkAdded => 'Bookmarked';
+
+  @override
+  String get bookmarkRemoved => 'Bookmark removed';
+
+  @override
+  String get panelBacklinks => 'Backlinks';
+
+  @override
+  String get panelOutgoing => 'Outgoing links';
+
+  @override
+  String get panelUnlinked => 'Unlinked mentions';
+
+  @override
+  String get panelOutline => 'Outline';
+
+  @override
+  String get panelProperties => 'Properties';
+
+  @override
+  String get panelTags => 'Tags';
+
+  @override
+  String get panelLocalGraph => 'Local graph';
+
+  @override
+  String get panelNoNote => 'Select a note to inspect its connections.';
+
+  @override
+  String get panelEmpty => 'Nothing here yet';
+
+  @override
+  String get panelUnresolved => 'Unresolved links';
+
+  @override
+  String get propertyKey => 'Property';
+
+  @override
+  String get propertyValue => 'Value';
+
+  @override
+  String get addProperty => 'Add property';
+
+  @override
+  String get removeProperty => 'Remove';
+
+  @override
+  String get propertyAdded => 'Property saved';
+
+  @override
+  String get propertyRemoved => 'Property removed';
+
+  @override
+  String get tagFilterHint => 'Filter tags';
+
+  @override
+  String get editorFindHint => 'Find in note';
+
+  @override
+  String get editorReplaceHint => 'Replace with';
+
+  @override
+  String get editorReplace => 'Replace';
+
+  @override
+  String get editorReplaceAll => 'Replace all';
+
+  @override
+  String get editorFindNext => 'Next match';
+
+  @override
+  String get editorHistoryTooltip => 'Version history';
+
+  @override
+  String get historyTitle => 'Version history';
+
+  @override
+  String get historyEmpty => 'No saved versions yet';
+
+  @override
+  String get historyRestore => 'Restore';
+
+  @override
+  String get historyRestored => 'Version restored';
+
+  @override
+  String historySnapshotAt(String date) {
+    return '$date';
+  }
+
+  @override
+  String wordCountLabel(int words, int chars) {
+    return '$words words · $chars chars';
+  }
+
+  @override
+  String get saveConflict =>
+      'This note changed on disk. Reload before saving again.';
+
+  @override
+  String wordCountOnly(int words) {
+    return '$words words';
+  }
+
+  @override
+  String get noteConflictReload => 'Reload from disk';
+
+  @override
+  String get noteConflictKeep => 'Keep my version';
+
+  @override
+  String get tabsTitle => 'Open tabs';
+
+  @override
+  String get splitRight => 'Split right';
+
+  @override
+  String get splitDown => 'Split down';
+
+  @override
+  String get closeTab => 'Close tab';
+
+  @override
+  String get workspaceTitle => 'Workspace';
+
+  @override
+  String get workspaceEmpty => 'No notes open';
+
+  @override
+  String get commandToggleStudy => 'Cycle study mode';
+
+  @override
+  String get commandToggleView => 'Toggle graph view';
+
+  @override
+  String get commandFitView => 'Fit graph to view';
+
+  @override
+  String get commandToggleLinkMode => 'Toggle connect mode';
+
+  @override
+  String get commandNewNote => 'New note';
+
+  @override
+  String get commandOpenVault => 'Open vault folder…';
+
+  @override
+  String get commandReloadVault => 'Reload vault';
+
+  @override
+  String get commandLoadDemo => 'Load demo notes';
+
+  @override
+  String get commandOpenSettings => 'Open settings';
+
+  @override
+  String get commandOpenFiles => 'Toggle file explorer';
+
+  @override
+  String get commandToggleContextPanel => 'Toggle note panels';
+
+  @override
+  String get commandCheckUpdates => 'Check for updates';
+
+  @override
+  String get moduleGraphName => 'Concept graph';
+
+  @override
+  String get moduleGraphDesc => 'Network, focus lens and recall views';
+
+  @override
+  String get moduleFilesName => 'File explorer';
+
+  @override
+  String get moduleFilesDesc => 'Browse, create, rename, move and trash notes';
+
+  @override
+  String get moduleSearchName => 'Search & switcher';
+
+  @override
+  String get moduleSearchDesc =>
+      'Full-text vault search and quick note switcher';
+
+  @override
+  String get moduleEditorName => 'Editor';
+
+  @override
+  String get moduleEditorDesc =>
+      'Markdown source and reading views, history and bookmarks';
+
+  @override
+  String get moduleDailyName => 'Daily notes';
+
+  @override
+  String get moduleDailyDesc => 'Create and open today\'s note';
+
+  @override
+  String get moduleTemplatesName => 'Templates';
+
+  @override
+  String get moduleTemplatesDesc => 'Create notes from template files';
+
+  @override
+  String get moduleCommandsName => 'Command palette';
+
+  @override
+  String get moduleCommandsDesc => 'Run any command from the keyboard';
+
+  @override
+  String get modulePanelsName => 'Note panels';
+
+  @override
+  String get modulePanelsDesc =>
+      'Backlinks, outgoing links, outline, properties and tags';
+
+  @override
+  String get moduleBookmarksName => 'Bookmarks';
+
+  @override
+  String get moduleBookmarksDesc => 'Bookmark notes for quick access';
+
+  @override
+  String backlinkFrom(String source) {
+    return 'from $source';
+  }
+
+  @override
+  String get newPropertyDialogTitle => 'Add property';
+
+  @override
+  String get newFolderCreated => 'Folder created';
+
+  @override
+  String renamedTo(String name) {
+    return 'Renamed to $name';
+  }
+
+  @override
+  String movedTo(String path) {
+    return 'Moved to $path';
+  }
+
+  @override
+  String get noteCreated => 'Note created';
+
+  @override
+  String get noChangesLabel => 'No changes';
+
+  @override
+  String get openNoteTooltip => 'Open note';
+
+  @override
+  String get moduleDisabledHint => 'Module is currently disabled';
+
+  @override
+  String get providerLabel => 'Error';
 }

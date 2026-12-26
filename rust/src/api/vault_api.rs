@@ -185,6 +185,10 @@ pub async fn restore_recovery(
     blocking(move || vault::restore_recovery(&vault_id, &path, &snapshot_id)).await
 }
 
+pub async fn list_trash(vault_id: String) -> Result<Vec<String>> {
+    blocking(move || vault::list_trash(&vault_id)).await
+}
+
 pub fn watch_vault(vault_id: String, sink: StreamSink<VaultEvent>) -> Result<()> {
     watch_vault_impl(&vault_id, sink)
 }
