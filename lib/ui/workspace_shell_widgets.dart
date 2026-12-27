@@ -26,11 +26,17 @@ class _FloatingIconAction extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: InkWell(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         onTap: onPressed,
-        child: Container(
-          width: 36,
-          height: 36,
-          color: isActive ? AppTokens.elevated : Colors.transparent,
+        child: AnimatedContainer(
+          duration: AppTokens.motionMicro,
+          curve: AppTokens.curveStandard,
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: isActive ? AppTokens.elevated : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          ),
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -72,13 +78,19 @@ class _ModeSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: AppTokens.motionMicro,
+        curve: AppTokens.curveStandard,
         padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space2,
+          horizontal: AppTokens.space2 + 2,
           vertical: 6,
         ),
-        color: isActive ? AppTokens.elevated : Colors.transparent,
+        decoration: BoxDecoration(
+          color: isActive ? AppTokens.elevated : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
@@ -125,15 +137,17 @@ class _FilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-      child: Container(
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      child: AnimatedContainer(
+        duration: AppTokens.motionMicro,
+        curve: AppTokens.curveStandard,
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space2,
           vertical: 4,
         ),
         decoration: BoxDecoration(
           color: isSelected ? AppTokens.accentPrimary : AppTokens.surface,
-          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           border: Border.all(
             color: isSelected ? AppTokens.accentPrimary : AppTokens.border,
             width: 1,

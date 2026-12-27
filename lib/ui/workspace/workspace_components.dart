@@ -65,6 +65,8 @@ class WorkspaceTabStrip extends StatelessWidget {
     required this.onActivate,
     required this.onClose,
     required this.onNewTab,
+    this.leading,
+    this.trailing,
   });
 
   final WorkspaceSession session;
@@ -74,23 +76,27 @@ class WorkspaceTabStrip extends StatelessWidget {
   final ValueChanged<WorkspaceTabV2> onActivate;
   final ValueChanged<WorkspaceTabV2> onClose;
   final VoidCallback onNewTab;
+  final Widget? leading;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final activeId = leaf.activeTab?.id;
     return Container(
-      height: 34,
+      height: 38,
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space1),
       decoration: BoxDecoration(
         color: AppTokens.surface,
         border: Border(
           bottom: BorderSide(
-            color: isActivePane ? AppTokens.borderStrong : AppTokens.border,
+            color: AppTokens.border,
             width: 1,
           ),
         ),
       ),
       child: Row(
         children: [
+          if (leading != null) leading!,
           Expanded(
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
@@ -115,9 +121,10 @@ class WorkspaceTabStrip extends StatelessWidget {
             message: l10n.newTab,
             child: InkWell(
               onTap: onNewTab,
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               child: SizedBox(
-                width: 32,
-                height: 34,
+                width: 30,
+                height: 30,
                 child: Icon(
                   LucideIcons.plus,
                   size: 14,
@@ -126,6 +133,7 @@ class WorkspaceTabStrip extends StatelessWidget {
               ),
             ),
           ),
+          if (trailing != null) trailing!,
         ],
       ),
     );
@@ -250,22 +258,27 @@ class _WorkspaceTabItem extends StatelessWidget {
           },
           builder: (context, candidates, rejected) {
             final acceptHover = candidates.isNotEmpty;
-            return Container(
-              constraints: const BoxConstraints(minWidth: 72, maxWidth: 180),
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+            return AnimatedContainer(
+              duration: AppTokens.motionMicro,
+              curve: AppTokens.curveStandard,
+              constraints: const BoxConstraints(minWidth: 84, maxWidth: 196),
+              margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2 + 2),
               decoration: BoxDecoration(
                 color: selected
-                    ? AppTokens.elevated
+                    ? AppTokens.canvas
                     : acceptHover
-                    ? AppTokens.elevated.withValues(alpha: 0.6)
+                    ? AppTokens.elevated.withValues(alpha: 0.7)
                     : Colors.transparent,
-                border: Border(
-                  right: BorderSide(color: AppTokens.border, width: 1),
-                  bottom: BorderSide(
-                    color: selected ? AppTokens.inkPrimary : Colors.transparent,
-                    width: 1.5,
-                  ),
-                ),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                border: selected
+                    ? Border.all(
+                        color: isActivePane
+                            ? AppTokens.border
+                            : AppTokens.border.withValues(alpha: 0.6),
+                        width: 1,
+                      )
+                    : null,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -275,7 +288,7 @@ class _WorkspaceTabItem extends StatelessWidget {
                     size: 13,
                     color: selected ? AppTokens.inkPrimary : AppTokens.inkMuted,
                   ),
-                  const SizedBox(width: AppTokens.space1),
+                  const SizedBox(width: AppTokens.space1 + 2),
                   Flexible(
                     child: Text(
                       title,
@@ -302,9 +315,10 @@ class _WorkspaceTabItem extends StatelessWidget {
                   Tooltip(
                     message: l10n.closeTab,
                     child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
                       onTap: () => onClose(tab),
                       child: Padding(
-                        padding: EdgeInsets.all(2),
+                        padding: const EdgeInsets.all(2),
                         child: Icon(
                           LucideIcons.x,
                           size: 11,
@@ -589,14 +603,17 @@ class _RibbonButton extends StatelessWidget {
       child: Tooltip(
         message: tooltip,
         child: InkWell(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           onTap: onTap,
-          child: Container(
+          child: AnimatedContainer(
+            duration: AppTokens.motionMicro,
+            curve: AppTokens.curveStandard,
             width: 32,
             height: 32,
-            margin: const EdgeInsets.symmetric(vertical: 1),
+            margin: const EdgeInsets.symmetric(vertical: 2),
             decoration: BoxDecoration(
               color: active ? AppTokens.elevated : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             ),
             child: Icon(
               icon,

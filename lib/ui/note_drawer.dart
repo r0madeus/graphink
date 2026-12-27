@@ -947,15 +947,61 @@ class NoteDrawerState extends State<NoteDrawer> {
   Widget build(BuildContext context) {
     final controller = widget.controller;
     final node = controller.selectedNode;
+    final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
+
+    Widget body = node == null
+        ? _buildEmptySelection()
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHeader(node, controller),
+              const Divider(),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: AppTokens.duration(
+                    AppTokens.motionMicro,
+                    reducedMotion: controller.reducedMotion,
+                  ),
+                  switchInCurve: AppTokens.curveStandard,
+                  child: controller.isEditing && node.note != null
+                      ? KeyedSubtree(
+                          key: ValueKey<String>('edit-${node.id}'),
+                          child: _buildEditor(),
+                        )
+                      : KeyedSubtree(
+                          key: ValueKey<String>('read-${node.id}'),
+                          child: _buildReader(node, controller),
+                        ),
+                ),
+              ),
+            ],
+          );
+
+    if (isFullTab) {
+      body = Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 780),
+          child: body,
+        ),
+      );
+    }
 
     return Container(
       width: widget.isBottomSheet ? double.infinity : widget.width,
       decoration: BoxDecoration(
-        color: AppTokens.surface,
+        color: isFullTab ? AppTokens.canvas : AppTokens.surface,
+        borderRadius: widget.isBottomSheet
+            ? const BorderRadius.vertical(
+                top: Radius.circular(AppTokens.radiusLg),
+              )
+            : null,
         border: widget.isBottomSheet
             ? Border(
                 top: BorderSide(color: AppTokens.borderStrong, width: 1),
               )
+            : isFullTab
+            ? null
             : Border(left: BorderSide(color: AppTokens.border, width: 1)),
       ),
       child: Column(
@@ -965,29 +1011,15 @@ class NoteDrawerState extends State<NoteDrawer> {
             Center(
               child: Container(
                 margin: const EdgeInsets.only(top: AppTokens.space2),
-                width: 36,
-                height: 3,
+                width: 40,
+                height: 4,
                 decoration: BoxDecoration(
                   color: AppTokens.borderStrong,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
                 ),
               ),
             ),
-          Expanded(
-            child: node == null
-                ? _buildEmptySelection()
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildHeader(node, controller),
-                      const Divider(),
-                      if (controller.isEditing && node.note != null)
-                        Expanded(child: _buildEditor())
-                      else
-                        Expanded(child: _buildReader(node, controller)),
-                    ],
-                  ),
-          ),
+          Expanded(child: body),
         ],
       ),
     );

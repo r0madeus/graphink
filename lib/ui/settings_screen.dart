@@ -359,14 +359,24 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     );
     return Material(
       color: Colors.transparent,
-      child: Container(
-        width: overlayWidth,
-        constraints: const BoxConstraints(maxHeight: 680),
-        decoration: BoxDecoration(
-          color: AppTokens.overlay,
-          border: Border.all(color: AppTokens.borderStrong, width: 1),
-        ),
-        child: Column(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        child: Container(
+          width: overlayWidth,
+          constraints: const BoxConstraints(maxHeight: 680),
+          decoration: BoxDecoration(
+            color: AppTokens.overlay,
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+            border: Border.all(color: AppTokens.border, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.28),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -544,6 +554,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -1339,14 +1350,18 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     String? deleteTooltip,
   }) {
     return InkWell(
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: AppTokens.motionMicro,
+        curve: AppTokens.curveStandard,
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space2 + 2,
           vertical: AppTokens.space2,
         ),
         decoration: BoxDecoration(
           color: selected ? AppTokens.elevated : AppTokens.surface,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           border: Border.all(
             color: selected ? AppTokens.signalRec : AppTokens.border,
             width: selected ? 1.5 : 1,

@@ -44,20 +44,28 @@ abstract final class AppTokens {
   static const double space6 = 24;
   static const double space8 = 32;
 
-  // Radii
-  static const double radiusXs = 2;
-  static const double radiusSm = 4;
+  // Radii (soft, calm Obsidian-inspired geometry)
+  static const double radiusXs = 4;
+  static const double radiusSm = 6;
+  static const double radiusMd = 10;
+  static const double radiusLg = 14;
   static const double radiusFull = 9999;
 
   // Typography scale
   static const double textKicker = 11;
   static const double textMeta = 12;
-  static const double textBody = 13;
+  static const double textBody = 13.5;
   static const double textSection = 15;
   static const double textPageTitle = 20;
   static const double textHero = 26;
 
-  // Motion durations
+  // Motion durations & curves
   static const Duration motionMicro = Duration(milliseconds: 140);
-  static const Duration motionPanel = Duration(milliseconds: 200);
+  static const Duration motionModal = Duration(milliseconds: 180);
+  static const Duration motionPanel = Duration(milliseconds: 220);
+  static const Curve curveStandard = Curves.easeOutCubic;
+  static const Curve curveEmphasized = Curves.easeOutQuart;
+
+  static Duration duration(Duration base, {bool reducedMotion = false}) =>
+      reducedMotion ? Duration.zero : base;
 }

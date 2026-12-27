@@ -114,12 +114,12 @@ abstract final class AppTheme {
           );
 
     final baseBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       borderSide: BorderSide(color: palette.border, width: 1),
     );
 
     final focusedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       borderSide: BorderSide(color: palette.borderStrong, width: 1),
     );
 
@@ -133,9 +133,9 @@ abstract final class AppTheme {
       dividerColor: palette.border,
       fontFamily: uiFontFamily,
       fontFamilyFallback: uiFontFallback,
-      splashFactory: NoSplash.splashFactory,
-      highlightColor: palette.elevated,
-      hoverColor: palette.elevated,
+      splashFactory: InkSparkle.splashFactory,
+      highlightColor: palette.elevated.withValues(alpha: 0.65),
+      hoverColor: palette.elevated.withValues(alpha: 0.8),
       focusColor: palette.borderStrong,
       textTheme: TextTheme(
         headlineMedium: heading(size: AppTokens.textHero, color: palette.inkPrimary),
@@ -146,7 +146,7 @@ abstract final class AppTheme {
         labelSmall: mono(
           size: AppTokens.textKicker,
           color: palette.inkMuted,
-          letterSpacing: 0.6,
+          letterSpacing: 0.5,
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -161,7 +161,7 @@ abstract final class AppTheme {
         fillColor: palette.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space3,
-          vertical: AppTokens.space2,
+          vertical: AppTokens.space2 + 2,
         ),
         hintStyle: ui(size: AppTokens.textBody, color: palette.inkMuted),
         border: baseBorder,
@@ -175,11 +175,11 @@ abstract final class AppTheme {
           elevation: 0,
           shadowColor: Colors.transparent,
           padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.space3,
-            vertical: AppTokens.space2,
+            horizontal: AppTokens.space3 + 2,
+            vertical: AppTokens.space2 + 2,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           ),
           textStyle: ui(
             size: AppTokens.textMeta,
@@ -196,11 +196,11 @@ abstract final class AppTheme {
           shadowColor: Colors.transparent,
           side: BorderSide(color: palette.border, width: 1),
           padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.space3,
-            vertical: AppTokens.space2,
+            horizontal: AppTokens.space3 + 2,
+            vertical: AppTokens.space2 + 2,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           ),
           textStyle: ui(
             size: AppTokens.textMeta,
@@ -209,14 +209,40 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: palette.overlay,
+        elevation: 6,
+        shadowColor: Colors.black.withValues(alpha: isLight ? 0.12 : 0.4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          side: BorderSide(color: palette.border, width: 1),
+        ),
+        textStyle: ui(size: AppTokens.textBody, color: palette.inkPrimary),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.overlay,
+        elevation: 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          side: BorderSide(color: palette.border, width: 1),
+        ),
+      ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
           color: palette.overlay,
-          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-          border: Border.all(color: palette.borderStrong, width: 1),
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          border: Border.all(color: palette.border, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isLight ? 0.1 : 0.3),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
-        textStyle: mono(
+        textStyle: ui(
           size: AppTokens.textKicker,
+          weight: FontWeight.w500,
           color: palette.inkPrimary,
         ),
       ),

@@ -250,7 +250,12 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('Add link'),
         200,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find
+            .descendant(
+              of: find.byType(NoteDrawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.tap(find.text('Add link'));
       await tester.pumpAndSettle();

@@ -3,6 +3,30 @@
 All notable changes to Graphink are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`.
 
+## 0.8.0+10 — Dynamic Theme System & Obsidian-Parity UI/UX Motion Polish (2026-12-27)
+
+- **Dynamic Theme System:** Runtime `GraphinkPalette` + dynamic `AppTokens` +
+  `AppTheme.fromPalette` supporting both dark and light modes across widgets and
+  `GraphCanvas`; 3 built-in presets (`Neomodern Dark`, `Paper Light`,
+  `Midnight Ink`) + `System (auto)` platform brightness tracking; custom `.json`
+  themes stored in `<vault>/.graphink/themes/*.json` via `ThemeStore` with
+  import/delete UI and swatch previews in Settings → Appearance (EN/TR 462/462).
+- **Obsidian-Parity Desktop & Mobile Layout:** Removed redundant 46px global
+  desktop top bar in favor of a single unified 38px tab strip; centered desktop
+  `NoteDrawer` to 780px readable line width; cleaned phone/tablet chrome into a
+  single 48px top header + 50px bottom navigation bar with full-height note
+  sheets and zero overlapping floating pills.
+- **Motion & Micro-Interaction System:** Added reduced-motion-aware
+  `AnimatedOverlayTransition` (backdrop fade + scale for all modals),
+  `AnimatedSidebarHost` (smooth desktop sidebar collapse/expand),
+  `AnimatedEdgeDrawer` (sliding mobile/tablet drawers and sheets),
+  `AnimatedPopoverCard`, `AnimatedSwitcher` (tab kind, reading↔editing, and
+  mobile nav↔editor toolbar transitions), and rounded `AnimatedContainer`
+  controls with softer geometry (`radiusSm: 6`, `radiusMd: 10`, `radiusLg: 14`).
+- **Verification:** 135 Flutter tests (`theme_system_test.dart` &
+  `ui_motion_polish_test.dart` included), 34 Rust tests, EN/TR l10n 462/462,
+  `flutter analyze --no-fatal-infos` clean.
+
 ## 0.7.0+9 — Stabilization, UI Modularity & Plugin API v2 (2026-12-27)
 
 - **P0 Stabilization:** Live Preview ↔ Source controller sync, autosave flush on

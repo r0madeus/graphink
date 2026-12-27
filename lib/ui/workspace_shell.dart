@@ -32,6 +32,7 @@ import 'workspace/workspace_sidebars.dart';
 import '../core/workspace_v2.dart';
 import '../state/note_tab_state.dart';
 import '../state/workspace_session.dart';
+import 'motion_primitives.dart';
 import 'note_drawer.dart';
 import 'update_dialog.dart';
 import 'vault_manager.dart';
@@ -759,26 +760,6 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final state = _session.state;
     final main = Column(
       children: [
-        Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.space2,
-            vertical: AppTokens.space1,
-          ),
-          decoration: BoxDecoration(
-            color: AppTokens.surface,
-            border: Border(
-              bottom: BorderSide(color: AppTokens.border, width: 1),
-            ),
-          ),
-          child: Row(
-            children: [
-              _buildTopLeftPill(controller, l10n: l10n, tier: tier),
-              const Spacer(),
-              _buildTopRightPill(controller, l10n: l10n),
-            ],
-          ),
-        ),
         Expanded(
           child: WorkspacePaneTree(
             session: _session,
@@ -807,7 +788,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         ),
       ],
     );
-    final mainWithOverlays = LayoutBuilder(
+
+    final mainWithFilters = LayoutBuilder(
       builder: (context, constraints) {
         final hasActiveModes =
             (controller.viewMode == GraphViewMode.lens &&
@@ -816,21 +798,26 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         return Stack(
           children: [
             Positioned.fill(child: main),
-            if (hasActiveModes)
-              Positioned(
-                left: AppTokens.space3,
-                right: AppTokens.space3,
-                top: 52,
+            Positioned(
+              left: AppTokens.space3,
+              right: AppTokens.space3,
+              top: 44,
+              child: AnimatedPopoverCard(
+                visible: hasActiveModes,
+                reducedMotion: controller.reducedMotion,
                 child: _buildActiveModeBadges(controller, l10n: l10n),
               ),
-            if (_isFiltersOpen)
-              Positioned(
-                right: AppTokens.space4,
-                top: 52,
+            ),
+            Positioned(
+              right: AppTokens.space3,
+              top: 44,
+              child: AnimatedPopoverCard(
+                visible: _isFiltersOpen,
+                reducedMotion: controller.reducedMotion,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     maxWidth: 292,
-                    maxHeight: (constraints.maxHeight - 100).clamp(
+                    maxHeight: (constraints.maxHeight - 88).clamp(
                       160.0,
                       520.0,
                     ),
@@ -838,6 +825,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   child: _buildFiltersPopover(controller, l10n: l10n),
                 ),
               ),
+            ),
           ],
         );
       },
@@ -889,72 +877,75 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             onVaultProfile: () =>
                 controller.openOverlay(WorkspaceOverlay.vaultManager),
           ),
-        if (state.leftSidebarVisible) ...[
-          SizedBox(
-            width: state.leftSidebarWidth,
-            child: DragTarget<Object>(
-              onWillAcceptWithDetails: (details) =>
-                  _draggedNotePath(details.data) != null,
-              onAcceptWithDetails: (details) {
-                final path = _draggedNotePath(details.data);
-                if (path != null) _openNoteInNewTab(path);
-              },
-              builder: (context, candidates, rejected) => Container(
-                decoration: BoxDecoration(
-                  border: candidates.isNotEmpty
-                      ? Border.all(color: AppTokens.signalRec, width: 1)
-                      : null,
-                ),
-                child: WorkspaceLeftSidebar(
-                  controller: controller,
-                  session: _session,
-                  l10n: l10n,
-                  onOpenVault: _pickVaultFolder,
-                  onOpenInNewTab: (path) => _openNoteInNewTab(path),
-                  onOpenToRight: (path) => _openNoteToRight(path),
-                  isModuleEnabled: _isModuleVisible,
-                  extraPanels: _modules.sidebarPanelsFor(SidebarSide.left),
-                ),
+        AnimatedSidebarHost(
+          visible: state.leftSidebarVisible,
+          width: state.leftSidebarWidth,
+          reducedMotion: controller.reducedMotion,
+          child: DragTarget<Object>(
+            onWillAcceptWithDetails: (details) =>
+                _draggedNotePath(details.data) != null,
+            onAcceptWithDetails: (details) {
+              final path = _draggedNotePath(details.data);
+              if (path != null) _openNoteInNewTab(path);
+            },
+            builder: (context, candidates, rejected) => Container(
+              decoration: BoxDecoration(
+                border: candidates.isNotEmpty
+                    ? Border.all(color: AppTokens.signalRec, width: 1)
+                    : null,
+              ),
+              child: WorkspaceLeftSidebar(
+                controller: controller,
+                session: _session,
+                l10n: l10n,
+                onOpenVault: _pickVaultFolder,
+                onOpenInNewTab: (path) => _openNoteInNewTab(path),
+                onOpenToRight: (path) => _openNoteToRight(path),
+                isModuleEnabled: _isModuleVisible,
+                extraPanels: _modules.sidebarPanelsFor(SidebarSide.left),
               ),
             ),
           ),
+        ),
+        if (state.leftSidebarVisible)
           WorkspaceResizeHandle(
             onDrag: (dx) => _session.setLeftWidth(state.leftSidebarWidth + dx),
             onDoubleTap: () => _session.setLeftWidth(260),
           ),
-        ],
-        Expanded(child: mainWithOverlays),
-        if (state.rightSidebarVisible) ...[
+        Expanded(child: mainWithFilters),
+        if (state.rightSidebarVisible)
           WorkspaceResizeHandle(
             onDrag: (dx) =>
                 _session.setRightWidth(state.rightSidebarWidth - dx),
             onDoubleTap: () => _session.setRightWidth(280),
           ),
-          SizedBox(
-            width: state.rightSidebarWidth,
-            child: DragTarget<Object>(
-              onWillAcceptWithDetails: (details) =>
-                  _draggedNotePath(details.data) != null,
-              onAcceptWithDetails: (details) {
-                final path = _draggedNotePath(details.data);
-                if (path != null) _session.setPinnedSidebarNote(path);
-              },
-              builder: (context, candidates, rejected) => Container(
-                decoration: BoxDecoration(
-                  border: candidates.isNotEmpty
-                      ? Border.all(color: AppTokens.signalRec, width: 1)
-                      : null,
-                ),
-                child: WorkspaceRightSidebar(
-                  controller: controller,
-                  session: _session,
-                  l10n: l10n,
-                  extraPanels: _modules.sidebarPanelsFor(SidebarSide.right),
-                ),
+        AnimatedSidebarHost(
+          visible: state.rightSidebarVisible,
+          width: state.rightSidebarWidth,
+          reducedMotion: controller.reducedMotion,
+          fromRight: true,
+          child: DragTarget<Object>(
+            onWillAcceptWithDetails: (details) =>
+                _draggedNotePath(details.data) != null,
+            onAcceptWithDetails: (details) {
+              final path = _draggedNotePath(details.data);
+              if (path != null) _session.setPinnedSidebarNote(path);
+            },
+            builder: (context, candidates, rejected) => Container(
+              decoration: BoxDecoration(
+                border: candidates.isNotEmpty
+                    ? Border.all(color: AppTokens.signalRec, width: 1)
+                    : null,
+              ),
+              child: WorkspaceRightSidebar(
+                controller: controller,
+                session: _session,
+                l10n: l10n,
+                extraPanels: _modules.sidebarPanelsFor(SidebarSide.right),
               ),
             ),
           ),
-        ],
+        ),
       ],
     );
   }
@@ -967,6 +958,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     bool isActivePane,
   ) {
     final tab = leaf.activeTab;
+    final isFirstLeaf = _session.state.leaves.first.id == leaf.id;
     return DragTarget<WorkspaceTabDragData>(
       onWillAcceptWithDetails: (details) => details.data.paneId != leaf.id,
       onAcceptWithDetails: (details) {
@@ -976,14 +968,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         return Container(
           decoration: BoxDecoration(
             color: AppTokens.canvas,
-            border: Border.all(
-              color: candidates.isNotEmpty
-                  ? AppTokens.borderStrong
-                  : isActivePane
-                  ? AppTokens.borderStrong
-                  : AppTokens.border,
-              width: 1,
-            ),
+            border: candidates.isNotEmpty
+                ? Border.all(color: AppTokens.signalRec, width: 1.5)
+                : null,
           ),
           child: Column(
             children: [
@@ -995,6 +982,22 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 onActivate: (tab) => _activateWorkspaceTab(leaf, tab),
                 onClose: (tab) => _closeWorkspaceTab(leaf, tab),
                 onNewTab: _openNoteTab,
+                leading: isFirstLeaf
+                    ? Padding(
+                        padding: const EdgeInsets.only(right: AppTokens.space1),
+                        child: _buildTopLeftPill(
+                          controller,
+                          l10n: l10n,
+                          tier: tier,
+                        ),
+                      )
+                    : null,
+                trailing: isActivePane
+                    ? Padding(
+                        padding: const EdgeInsets.only(left: AppTokens.space1),
+                        child: _buildTopRightPill(controller, l10n: l10n),
+                      )
+                    : null,
               ),
               Expanded(
                 child: GestureDetector(
@@ -1031,12 +1034,24 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                               ),
                           ],
                         )
-                      : _buildTabContent(
-                          controller,
-                          l10n,
-                          tier,
-                          tab,
-                          isActivePane: isActivePane,
+                      : AnimatedSwitcher(
+                          duration: AppTokens.duration(
+                            AppTokens.motionMicro,
+                            reducedMotion: controller.reducedMotion,
+                          ),
+                          switchInCurve: AppTokens.curveStandard,
+                          child: KeyedSubtree(
+                            key: ValueKey<String>(
+                              'kind-${tab?.kind.name ?? 'empty'}',
+                            ),
+                            child: _buildTabContent(
+                              controller,
+                              l10n,
+                              tier,
+                              tab,
+                              isActivePane: isActivePane,
+                            ),
+                          ),
                         ),
                 ),
               ),
@@ -1366,10 +1381,14 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final canBack = _historyIndex > 0;
     final canForward =
         _historyIndex >= 0 && _historyIndex < _historyPaths.length - 1;
+    final headerTitle =
+        controller.isDrawerOpen && controller.selectedNode != null
+        ? controller.selectedNode!.label
+        : 'Graphink';
     final body = Column(
       children: [
         Container(
-          height: 38,
+          height: 48,
           padding: const EdgeInsets.symmetric(horizontal: AppTokens.space1),
           decoration: BoxDecoration(
             color: AppTokens.surface,
@@ -1381,8 +1400,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             children: [
               IconButton(
                 tooltip: l10n.toggleLeftSidebar,
-                iconSize: 17,
-                visualDensity: VisualDensity.compact,
+                iconSize: 19,
+                constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
                 onPressed: () {
                   final next = !state.leftSidebarVisible;
                   _session.toggleLeftSidebar(visible: next);
@@ -1392,20 +1411,36 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 icon: const Icon(LucideIcons.layoutPanelLeft),
               ),
               Expanded(
-                child: Text(
-                  controller.snapshot.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.ui(
-                    size: AppTokens.textMeta,
-                    weight: FontWeight.w600,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space1,
+                  ),
+                  child: Text(
+                    headerTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.ui(
+                      size: AppTokens.textBody,
+                      weight: FontWeight.w600,
+                    ),
                   ),
                 ),
+              ),
+              IconButton(
+                tooltip: l10n.searchTooltip,
+                iconSize: 18,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                onPressed: () {
+                  setState(() => _mobileSearchOpen = true);
+                  _searchFocusNode.requestFocus();
+                },
+                icon: const Icon(LucideIcons.search),
               ),
               PopupMenuButton<String>(
                 tooltip: l10n.mobileMore,
                 padding: EdgeInsets.zero,
-                iconSize: 17,
+                iconSize: 19,
                 onSelected: (action) {
                   switch (action) {
                     case 'new':
@@ -1462,8 +1497,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               ),
               IconButton(
                 tooltip: l10n.toggleRightSidebar,
-                iconSize: 17,
-                visualDensity: VisualDensity.compact,
+                iconSize: 19,
+                constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
                 onPressed: () => _session.toggleRightSidebar(),
                 icon: const Icon(LucideIcons.panelRight),
               ),
@@ -1471,74 +1506,107 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           ),
         ),
         Expanded(child: content),
-        if (controller.isEditing)
-          _buildMobileEditorToolbar(controller, l10n)
-        else
-          Container(
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppTokens.surface,
-              border: Border(
-                top: BorderSide(color: AppTokens.border, width: 1),
-              ),
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: l10n.mobileTabs,
-                  iconSize: 16,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _openTabSwitcherSheet(l10n),
-                  icon: const Icon(LucideIcons.files),
-                ),
-                IconButton(
-                  tooltip: l10n.mobileBack,
-                  iconSize: 16,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: canBack ? () => _historyMove(-1) : null,
-                  icon: const Icon(LucideIcons.arrowLeft),
-                ),
-                IconButton(
-                  tooltip: l10n.mobileForward,
-                  iconSize: 16,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: canForward ? () => _historyMove(1) : null,
-                  icon: const Icon(LucideIcons.arrowRight),
-                ),
-                const Spacer(),
-                IconButton(
-                  tooltip: l10n.quickSwitcherTitle,
-                  iconSize: 16,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () =>
-                      controller.openOverlay(WorkspaceOverlay.quickSwitcher),
-                  icon: const Icon(LucideIcons.zap),
-                ),
-                IconButton(
-                  tooltip: l10n.ribbonSearch,
-                  iconSize: 16,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () =>
-                      controller.openOverlay(WorkspaceOverlay.globalSearch),
-                  icon: const Icon(LucideIcons.search),
-                ),
-                IconButton(
-                  tooltip: l10n.newNoteDialogTitle,
-                  iconSize: 16,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _showNewNoteDialog,
-                  icon: const Icon(LucideIcons.filePlus),
-                ),
-              ],
-            ),
+        AnimatedSwitcher(
+          duration: AppTokens.duration(
+            AppTokens.motionMicro,
+            reducedMotion: controller.reducedMotion,
           ),
+          switchInCurve: AppTokens.curveStandard,
+          child: controller.isEditing
+              ? KeyedSubtree(
+                  key: const ValueKey<String>('mobile_editor_toolbar'),
+                  child: _buildMobileEditorToolbar(controller, l10n),
+                )
+              : Container(
+                  key: const ValueKey<String>('mobile_nav_bar'),
+                  height: 50,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTokens.surface,
+                    border: Border(
+                      top: BorderSide(color: AppTokens.border, width: 1),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: l10n.mobileTabs,
+                        iconSize: 18,
+                        constraints: const BoxConstraints(
+                          minWidth: 42,
+                          minHeight: 42,
+                        ),
+                        onPressed: () => _openTabSwitcherSheet(l10n),
+                        icon: const Icon(LucideIcons.files),
+                      ),
+                      IconButton(
+                        tooltip: l10n.mobileBack,
+                        iconSize: 18,
+                        constraints: const BoxConstraints(
+                          minWidth: 42,
+                          minHeight: 42,
+                        ),
+                        onPressed: canBack ? () => _historyMove(-1) : null,
+                        icon: const Icon(LucideIcons.arrowLeft),
+                      ),
+                      IconButton(
+                        tooltip: l10n.mobileForward,
+                        iconSize: 18,
+                        constraints: const BoxConstraints(
+                          minWidth: 42,
+                          minHeight: 42,
+                        ),
+                        onPressed: canForward ? () => _historyMove(1) : null,
+                        icon: const Icon(LucideIcons.arrowRight),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        tooltip: l10n.quickSwitcherTitle,
+                        iconSize: 18,
+                        constraints: const BoxConstraints(
+                          minWidth: 42,
+                          minHeight: 42,
+                        ),
+                        onPressed: () => controller.openOverlay(
+                          WorkspaceOverlay.quickSwitcher,
+                        ),
+                        icon: const Icon(LucideIcons.zap),
+                      ),
+                      IconButton(
+                        tooltip: l10n.ribbonSearch,
+                        iconSize: 18,
+                        constraints: const BoxConstraints(
+                          minWidth: 42,
+                          minHeight: 42,
+                        ),
+                        onPressed: () => controller.openOverlay(
+                          WorkspaceOverlay.globalSearch,
+                        ),
+                        icon: const Icon(LucideIcons.search),
+                      ),
+                      IconButton(
+                        tooltip: l10n.newNoteDialogTitle,
+                        iconSize: 18,
+                        constraints: const BoxConstraints(
+                          minWidth: 42,
+                          minHeight: 42,
+                        ),
+                        onPressed: _showNewNoteDialog,
+                        icon: const Icon(LucideIcons.filePlus),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
       ],
     );
 
     final width = MediaQuery.sizeOf(context).width;
     final drawerWidth = width < 260
         ? width
-        : (width * 0.86).clamp(260.0, 380.0);
+        : (width * 0.84).clamp(260.0, 360.0);
     return Listener(
       onPointerDown: (event) {
         if (event.position.dx <= 24) {
@@ -1586,64 +1654,64 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       child: Stack(
         children: [
           Positioned.fill(child: body),
-          if (state.leftSidebarVisible) ...[
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  _session.toggleLeftSidebar(visible: false);
-                  _lastControllerSidebarOpen = false;
-                  controller.setSidebarOpen(false);
-                },
-                child: ColoredBox(
-                  color: AppTokens.canvas.withValues(alpha: 0.6),
+          Positioned.fill(
+            child: AnimatedEdgeDrawer(
+              visible: state.leftSidebarVisible,
+              alignment: Alignment.centerLeft,
+              beginOffset: const Offset(-1, 0),
+              reducedMotion: controller.reducedMotion,
+              onDismiss: () {
+                _session.toggleLeftSidebar(visible: false);
+                _lastControllerSidebarOpen = false;
+                controller.setSidebarOpen(false);
+              },
+              child: SizedBox(
+                width: drawerWidth,
+                child: SafeArea(
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.horizontal(
+                      right: Radius.circular(AppTokens.radiusMd),
+                    ),
+                    child: WorkspaceLeftSidebar(
+                      controller: controller,
+                      session: _session,
+                      l10n: l10n,
+                      onOpenVault: _pickVaultFolder,
+                      onOpenInNewTab: (path) => _openNoteInNewTab(path),
+                      onOpenToRight: (path) => _openNoteToRight(path),
+                      isModuleEnabled: _isModuleVisible,
+                      extraPanels: _modules.sidebarPanelsFor(SidebarSide.left),
+                    ),
+                  ),
                 ),
               ),
             ),
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: drawerWidth,
-              child: SafeArea(
-                child: WorkspaceLeftSidebar(
-                  controller: controller,
-                  session: _session,
-                  l10n: l10n,
-                  onOpenVault: _pickVaultFolder,
-                  onOpenInNewTab: (path) => _openNoteInNewTab(path),
-                  onOpenToRight: (path) => _openNoteToRight(path),
-                  isModuleEnabled: _isModuleVisible,
-                  extraPanels: _modules.sidebarPanelsFor(SidebarSide.left),
+          ),
+          Positioned.fill(
+            child: AnimatedEdgeDrawer(
+              visible: state.rightSidebarVisible,
+              alignment: Alignment.centerRight,
+              beginOffset: const Offset(1, 0),
+              reducedMotion: controller.reducedMotion,
+              onDismiss: () => _session.toggleRightSidebar(visible: false),
+              child: SizedBox(
+                width: drawerWidth,
+                child: SafeArea(
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.horizontal(
+                      left: Radius.circular(AppTokens.radiusMd),
+                    ),
+                    child: WorkspaceRightSidebar(
+                      controller: controller,
+                      session: _session,
+                      l10n: l10n,
+                      extraPanels: _modules.sidebarPanelsFor(SidebarSide.right),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ],
-          if (state.rightSidebarVisible) ...[
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _session.toggleRightSidebar(visible: false),
-                child: ColoredBox(
-                  color: AppTokens.canvas.withValues(alpha: 0.6),
-                ),
-              ),
-            ),
-            Positioned(
-              right: 0,
-              top: 0,
-              bottom: 0,
-              width: drawerWidth,
-              child: SafeArea(
-                child: WorkspaceRightSidebar(
-                  controller: controller,
-                  session: _session,
-                  l10n: l10n,
-                  extraPanels: _modules.sidebarPanelsFor(SidebarSide.right),
-                ),
-              ),
-            ),
-          ],
+          ),
         ],
       ),
     );
@@ -1959,11 +2027,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     required AppLocalizations l10n,
   }) {
     final overlay = controller.overlay;
-    if (overlay == WorkspaceOverlay.none) return base;
-    final Widget panel;
+    Widget? panel;
     switch (overlay) {
       case WorkspaceOverlay.quickSwitcher:
         panel = QuickSwitcherOverlay(
+          key: const ValueKey<String>('overlay_quick_switcher'),
           controller: controller,
           onClose: controller.closeOverlay,
           onOpenInNewTab: (path) => unawaited(_openNoteInNewTab(path)),
@@ -1971,22 +2039,26 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         );
       case WorkspaceOverlay.commandPalette:
         panel = CommandPaletteOverlay(
+          key: const ValueKey<String>('overlay_command_palette'),
           registry: _modules,
           controller: controller,
           onClose: controller.closeOverlay,
         );
       case WorkspaceOverlay.globalSearch:
         panel = GlobalSearchOverlay(
+          key: const ValueKey<String>('overlay_global_search'),
           controller: controller,
           onClose: controller.closeOverlay,
         );
       case WorkspaceOverlay.contextPanel:
         panel = ContextPanelOverlay(
+          key: const ValueKey<String>('overlay_context_panel'),
           controller: controller,
           onClose: controller.closeOverlay,
         );
       case WorkspaceOverlay.settings:
         panel = SettingsOverlay(
+          key: const ValueKey<String>('overlay_settings'),
           controller: controller,
           registry: _modules,
           onClose: controller.closeOverlay,
@@ -1995,57 +2067,64 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         );
       case WorkspaceOverlay.templates:
         panel = TemplateChooserOverlay(
+          key: const ValueKey<String>('overlay_templates'),
           controller: controller,
           onChoose: _createNoteFromTemplate,
           onClose: controller.closeOverlay,
         );
       case WorkspaceOverlay.bookmarks:
         panel = BookmarksOverlay(
+          key: const ValueKey<String>('overlay_bookmarks'),
           controller: controller,
           onClose: controller.closeOverlay,
         );
       case WorkspaceOverlay.workspace:
         panel = WorkspaceLayoutsOverlay(
+          key: const ValueKey<String>('overlay_workspace'),
           controller: controller,
           session: _session,
           onClose: controller.closeOverlay,
         );
       case WorkspaceOverlay.plugins:
         panel = PluginManagerOverlay(
+          key: const ValueKey<String>('overlay_plugins'),
           controller: controller,
           onClose: controller.closeOverlay,
           onPluginsChanged: () => unawaited(_syncPluginCommands()),
         );
       case WorkspaceOverlay.relationQuery:
         panel = RelationQueryOverlay(
+          key: const ValueKey<String>('overlay_relation_query'),
           controller: controller,
           onClose: controller.closeOverlay,
         );
       case WorkspaceOverlay.vaultManager:
         panel = VaultManagerOverlay(
+          key: const ValueKey<String>('overlay_vault_manager'),
           controller: controller,
           onClose: controller.closeOverlay,
           onOpenVault: _pickVaultFolder,
         );
       case WorkspaceOverlay.none:
-        return base;
+        panel = null;
     }
     return Stack(
       children: [
         Positioned.fill(child: base),
         Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: controller.closeOverlay,
-            child: ColoredBox(color: AppTokens.canvas.withValues(alpha: 0.6)),
-          ),
-        ),
-        SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(AppTokens.space3),
-              child: panel,
-            ),
+          child: AnimatedOverlayTransition(
+            visible: panel != null,
+            reducedMotion: controller.reducedMotion,
+            onDismiss: controller.closeOverlay,
+            child: panel == null
+                ? null
+                : SafeArea(
+                    key: panel.key,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTokens.space3),
+                      child: panel,
+                    ),
+                  ),
           ),
         ),
       ],
@@ -2067,20 +2146,13 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       return Stack(
         children: [
           Positioned.fill(child: canvasStage),
-          if (controller.isDrawerOpen) ...[
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: controller.toggleDrawer,
-                child: ColoredBox(
-                  color: AppTokens.canvas.withValues(alpha: 0.45),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 0,
-              bottom: 0,
-              right: 0,
+          Positioned.fill(
+            child: AnimatedEdgeDrawer(
+              visible: controller.isDrawerOpen,
+              alignment: Alignment.centerRight,
+              beginOffset: const Offset(1, 0),
+              reducedMotion: controller.reducedMotion,
+              onDismiss: controller.toggleDrawer,
               child: GestureDetector(
                 onHorizontalDragEnd: (details) {
                   if ((details.primaryVelocity ?? 0) > 260) {
@@ -2090,68 +2162,65 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 child: NoteDrawer(
                   key: _noteDrawerKey,
                   controller: controller,
-                  width: _isDrawerExpanded ? 480 : 350,
+                  width: _isDrawerExpanded ? 520 : 380,
                   isExpanded: _isDrawerExpanded,
                   onToggleExpand: () =>
                       setState(() => _isDrawerExpanded = !_isDrawerExpanded),
                 ),
               ),
             ),
-          ],
+          ),
         ],
       );
     }
 
-    // Phone layout: full-bleed canvas with swipeable bottom-sheet drawer.
+    // Phone layout: full-bleed canvas with Obsidian-style full-height animated
+    // note view.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final factor = _isDrawerExpanded ? 0.90 : 0.64;
+        final factor = _isDrawerExpanded ? 1.0 : 0.94;
         final sheetHeight = (constraints.maxHeight * factor).clamp(
-          240.0,
+          260.0,
           constraints.maxHeight,
         );
         return Stack(
           children: [
             Positioned.fill(child: canvasStage),
-            if (controller.isDrawerOpen) ...[
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: controller.toggleDrawer,
-                  child: ColoredBox(
-                    color: AppTokens.canvas.withValues(alpha: 0.55),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: sheetHeight,
-                child: GestureDetector(
-                  onVerticalDragEnd: (details) {
-                    final vy = details.primaryVelocity ?? 0;
-                    if (vy > 280) {
-                      if (_isDrawerExpanded) {
-                        setState(() => _isDrawerExpanded = false);
-                      } else {
-                        controller.toggleDrawer();
+            Positioned.fill(
+              child: AnimatedEdgeDrawer(
+                visible: controller.isDrawerOpen,
+                alignment: Alignment.bottomCenter,
+                beginOffset: const Offset(0, 1),
+                reducedMotion: controller.reducedMotion,
+                onDismiss: controller.toggleDrawer,
+                child: SizedBox(
+                  width: double.infinity,
+                  height: sheetHeight,
+                  child: GestureDetector(
+                    onVerticalDragEnd: (details) {
+                      final vy = details.primaryVelocity ?? 0;
+                      if (vy > 280) {
+                        if (_isDrawerExpanded) {
+                          setState(() => _isDrawerExpanded = false);
+                        } else {
+                          controller.toggleDrawer();
+                        }
+                      } else if (vy < -280 && !_isDrawerExpanded) {
+                        setState(() => _isDrawerExpanded = true);
                       }
-                    } else if (vy < -280 && !_isDrawerExpanded) {
-                      setState(() => _isDrawerExpanded = true);
-                    }
-                  },
-                  child: NoteDrawer(
-                    key: _noteDrawerKey,
-                    controller: controller,
-                    isBottomSheet: true,
-                    isExpanded: _isDrawerExpanded,
-                    onToggleExpand: () =>
-                        setState(() => _isDrawerExpanded = !_isDrawerExpanded),
+                    },
+                    child: NoteDrawer(
+                      key: _noteDrawerKey,
+                      controller: controller,
+                      isBottomSheet: true,
+                      isExpanded: _isDrawerExpanded,
+                      onToggleExpand: () =>
+                          setState(() => _isDrawerExpanded = !_isDrawerExpanded),
+                    ),
                   ),
                 ),
               ),
-            ],
+            ),
           ],
         );
       },
@@ -2164,6 +2233,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     required _LayoutTier tier,
   }) {
     final isPhone = tier == _LayoutTier.phone;
+    final hasActiveModes =
+        (controller.viewMode == GraphViewMode.lens &&
+            controller.selectedNode != null) ||
+        controller.isLinkMode;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -2171,59 +2244,56 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           children: [
             Positioned.fill(child: _buildCanvasContent(controller, l10n: l10n)),
 
-            if (isPhone && _mobileSearchOpen)
+            if (tier != _LayoutTier.desktop) ...[
+              if (isPhone && _mobileSearchOpen)
+                Positioned(
+                  left: AppTokens.space3,
+                  right: AppTokens.space3,
+                  top: AppTokens.space3,
+                  child: _buildPhoneSearchPill(controller, l10n: l10n),
+                )
+              else
+                Positioned(
+                  right: AppTokens.space3,
+                  top: AppTokens.space3,
+                  child: _buildTopRightPill(controller, l10n: l10n),
+                ),
+
               Positioned(
                 left: AppTokens.space3,
                 right: AppTokens.space3,
-                top: AppTokens.space3,
-                child: _buildPhoneSearchPill(controller, l10n: l10n),
-              )
-            else ...[
-              if (tier != _LayoutTier.desktop)
-                Positioned(
-                  left: isPhone ? AppTokens.space3 : AppTokens.space4,
-                  top: isPhone ? AppTokens.space3 : AppTokens.space4,
-                  child: _buildTopLeftPill(controller, l10n: l10n, tier: tier),
+                top: 56,
+                child: AnimatedPopoverCard(
+                  visible: hasActiveModes,
+                  reducedMotion: controller.reducedMotion,
+                  child: _buildActiveModeBadges(controller, l10n: l10n),
                 ),
-              if (tier != _LayoutTier.desktop)
-                Positioned(
-                  right: isPhone ? AppTokens.space3 : AppTokens.space4,
-                  top: isPhone ? AppTokens.space3 : AppTokens.space4,
-                  child: _buildTopRightPill(controller, l10n: l10n),
-                ),
-            ],
-
-            if (tier != _LayoutTier.desktop &&
-                ((controller.viewMode == GraphViewMode.lens &&
-                        controller.selectedNode != null) ||
-                    controller.isLinkMode))
-              Positioned(
-                left: isPhone ? AppTokens.space3 : AppTokens.space4,
-                right: isPhone ? AppTokens.space3 : AppTokens.space4,
-                top: isPhone ? 58 : 62,
-                child: _buildActiveModeBadges(controller, l10n: l10n),
               ),
 
-            if (tier != _LayoutTier.desktop && _isFiltersOpen)
               Positioned(
-                right: isPhone ? AppTokens.space3 : AppTokens.space4,
-                top: isPhone ? 58 : 62,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: isPhone
-                        ? (constraints.maxWidth - AppTokens.space6).clamp(
-                            220.0,
-                            310.0,
-                          )
-                        : 292,
-                    maxHeight: (constraints.maxHeight - 104).clamp(
-                      160.0,
-                      520.0,
+                right: AppTokens.space3,
+                top: 56,
+                child: AnimatedPopoverCard(
+                  visible: _isFiltersOpen,
+                  reducedMotion: controller.reducedMotion,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: isPhone
+                          ? (constraints.maxWidth - AppTokens.space6).clamp(
+                              220.0,
+                              310.0,
+                            )
+                          : 292,
+                      maxHeight: (constraints.maxHeight - 104).clamp(
+                        160.0,
+                        520.0,
+                      ),
                     ),
+                    child: _buildFiltersPopover(controller, l10n: l10n),
                   ),
-                  child: _buildFiltersPopover(controller, l10n: l10n),
                 ),
               ),
+            ],
 
             if (!isPhone && controller.graph.nodeCount > 0)
               Positioned(
@@ -2783,8 +2853,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       height: 38,
       decoration: BoxDecoration(
         color: AppTokens.surface.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
         border: Border.all(color: AppTokens.border, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
