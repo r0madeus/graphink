@@ -508,12 +508,56 @@ class WorkspaceController extends ChangeNotifier {
     return MarkdownNoteParser.normalizeKey(withoutMd);
   }
 
-  /// Selects and opens a note by its vault-relative path.
+  int? _pendingJumpLine;
+  String? _pendingJumpHeading;
+  int _jumpRequestNonce = 0;
+
+  int? get pendingJumpLine => _pendingJumpLine;
+  String? get pendingJumpHeading => _pendingJumpHeading;
+  int get jumpRequestNonce => _jumpRequestNonce;
+
+  /// Requests that the active note editor/reader jump to a 1-based line number.
+  void requestJumpToLine(int line) {
+    if (line <= 0) return;
+    _pendingJumpLine = line;
+    _pendingJumpHeading = null;
+    _jumpRequestNonce += 1;
+    notifyListeners();
+  }
+
+  /// Requests that the active note editor/reader jump to a heading title.
+  void requestJumpToHeading(String heading) {
+    final trimmed = heading.trim();
+    if (trimmed.isEmpty) return;
+    _pendingJumpHeading = trimmed;
+    _pendingJumpLine = null;
+    _jumpRequestNonce += 1;
+    notifyListeners();
+  }
+
+  void clearPendingJump() {
+    _pendingJumpLine = null;
+    _pendingJumpHeading = null;
+  }
+
+  /// Selects and opens a note by its vault-relative path, optionally jumping to
+  /// a 1-based [line] or [heading] (also supports `Path#Heading` syntax).
   Future<void> openNoteByPath(
     String relativePath, {
     bool openDrawer = true,
+    int? line,
+    String? heading,
   }) async {
-    final normalized = relativePath.replaceAll('\\', '/');
+    var normalized = relativePath.replaceAll('\\', '/');
+    var targetHeading = heading;
+    final hashIdx = normalized.indexOf('#');
+    if (hashIdx >= 0) {
+      final frag = normalized.substring(hashIdx + 1).trim();
+      normalized = normalized.substring(0, hashIdx).trim();
+      if ((targetHeading == null || targetHeading.isEmpty) && frag.isNotEmpty) {
+        targetHeading = frag;
+      }
+    }
     var id = _nodeIdForRelativePath(normalized);
     if (id != null && !_graph.nodes.containsKey(id)) {
       if (!_snapshot.isSample) {
@@ -525,6 +569,11 @@ class WorkspaceController extends ChangeNotifier {
     }
     if (id != null) {
       selectNode(id, openDrawer: openDrawer);
+      if (line != null && line > 0) {
+        requestJumpToLine(line);
+      } else if (targetHeading != null && targetHeading.isNotEmpty) {
+        requestJumpToHeading(targetHeading);
+      }
     }
   }
 
@@ -1610,10 +1659,46 @@ class WorkspaceController extends ChangeNotifier {
 
   /// Navigates to a wikilink target clicked inside the note drawer.
   void navigateToWikilink(String rawTarget) {
-    final targetId = _graph.findNodeByQuery(rawTarget);
-    if (targetId != null) {
-      selectNode(targetId);
+    var noteQuery = rawTarget.trim();
+    String? headingFrag;
+    final hashIdx = noteQuery.indexOf('#');
+    if (hashIdx >= 0) {
+      headingFrag = noteQuery.substring(hashIdx + 1).trim();
+      noteQuery = noteQuery.substring(0, hashIdx).trim();
     }
+    if (noteQuery.isNotEmpty) {
+      final targetId = _graph.findNodeByQuery(noteQuery);
+      if (targetId != null) {
+        selectNode(targetId);
+      }
+    }
+    if (headingFrag != null && headingFrag.isNotEmpty) {
+      requestJumpToHeading(headingFrag);
+    }
+  }
+
+  /// Copies a local file (e.g. pasted or picked image) into the vault's
+  /// `attachments/` folder and returns its vault-relative path.
+  Future<String?> importAttachmentFile(String sourcePath) async {
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return null;
+    final source = File(sourcePath);
+    if (!await source.exists()) return null;
+    final rawName = p.basename(sourcePath);
+    final sanitized = rawName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final ext = p.extension(sanitized);
+    final stem = p.basenameWithoutExtension(sanitized);
+    final attachmentsDir = Directory(p.join(_snapshot.rootPath, 'attachments'));
+    if (!await attachmentsDir.exists()) {
+      await attachmentsDir.create(recursive: true);
+    }
+    var candidate = sanitized.isEmpty ? 'attachment.png' : sanitized;
+    var index = 1;
+    while (await File(p.join(attachmentsDir.path, candidate)).exists()) {
+      candidate = '${stem}_$index$ext';
+      index += 1;
+    }
+    await source.copy(p.join(attachmentsDir.path, candidate));
+    return 'attachments/$candidate';
   }
 
   /// Persists edited Markdown content for the selected note and refreshes the

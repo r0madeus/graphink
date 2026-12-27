@@ -227,7 +227,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
   final TextEditingController _query = TextEditingController();
   Timer? _debounce;
   int _requestId = 0;
-  List<({String path, String title, String snippet})> _results = const [];
+  List<({String path, String title, String snippet, int line})> _results = const [];
   bool _searching = false;
   bool _matchCase = false;
   bool _regex = false;
@@ -319,6 +319,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                 path: hit.path,
                 title: hit.path,
                 snippet: hit.lineText.trim(),
+                line: hit.line,
               ),
             )
             .toList(growable: false);
@@ -332,8 +333,8 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
     }
   }
 
-  List<({String path, String title, String snippet})> _sortedResults() {
-    final results = List<({String path, String title, String snippet})>.of(
+  List<({String path, String title, String snippet, int line})> _sortedResults() {
+    final results = List<({String path, String title, String snippet, int line})>.of(
       _results,
     );
     if (_sort == _SearchSort.relevance) return results;
@@ -364,10 +365,10 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
     return results;
   }
 
-  Map<String, List<({String path, String title, String snippet})>>
+  Map<String, List<({String path, String title, String snippet, int line})>>
   _groupedResults() {
     final grouped =
-        <String, List<({String path, String title, String snippet})>>{};
+        <String, List<({String path, String title, String snippet, int line})>>{};
     for (final result in _sortedResults()) {
       grouped.putIfAbsent(result.path, () => []).add(result);
     }
@@ -678,6 +679,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                                 widget.controller.openNoteByPath(
                                   hit.path,
                                   openDrawer: true,
+                                  line: hit.line,
                                 );
                               },
                               child: Padding(
@@ -1462,8 +1464,10 @@ class _OutlinePanelState extends State<_OutlinePanel> {
       children: [
         for (final heading in _headings)
           InkWell(
-            onTap: () =>
-                widget.controller.selectNode(widget.node.id, openDrawer: true),
+            onTap: () {
+              widget.controller.selectNode(widget.node.id, openDrawer: true);
+              widget.controller.requestJumpToHeading(heading.text);
+            },
             child: Padding(
               padding: EdgeInsets.only(
                 left: AppTokens.space2 + (heading.level - 1) * 12.0,

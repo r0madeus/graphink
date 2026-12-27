@@ -288,33 +288,138 @@ class _ReadingCodeBlock extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.all(AppTokens.space3),
-            child: SelectableText(
-              code,
-              style: AppTheme.mono(
-                size: AppTokens.textMeta,
-                color: AppTokens.inkPrimary,
-              ).copyWith(height: 1.55),
+            child: SelectableText.rich(
+              TextSpan(
+                style: AppTheme.mono(
+                  size: AppTokens.textMeta,
+                  color: AppTokens.inkPrimary,
+                ).copyWith(height: 1.55),
+                children: _highlightCodeSpans(code, language),
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  static final RegExp _codeTokenPattern = RegExp(
+    r'(//[^\n]*|/\*[\s\S]*?\*/|#[^\n]*|--[^\n]*)|'
+    r'''("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|'''
+    r'\b(0x[0-9a-fA-F]+|\d+(?:\.\d+)?)\b|'
+    r'\b(void|final|const|var|let|mut|pub|fn|func|function|def|class|struct|enum|impl|trait|interface|type|return|if|else|switch|case|match|for|while|break|continue|import|export|from|as|async|await|try|catch|throw|new|this|self|super|true|false|null|None|Some|Ok|Err|SELECT|FROM|WHERE|JOIN|ORDER|GROUP|BY|INSERT|UPDATE|DELETE|CREATE|TABLE)\b',
+  );
+
+  static List<TextSpan> _highlightCodeSpans(String code, String language) {
+    if (code.isEmpty) return const <TextSpan>[TextSpan(text: '')];
+    final lowerLang = language.trim().toLowerCase();
+    final allowHashComment = const <String>{
+      'py',
+      'python',
+      'sh',
+      'bash',
+      'zsh',
+      'yaml',
+      'yml',
+      'toml',
+      'rb',
+      'ruby',
+    }.contains(lowerLang);
+    final allowDashComment = lowerLang == 'sql';
+
+    final spans = <TextSpan>[];
+    var cursor = 0;
+    for (final match in _codeTokenPattern.allMatches(code)) {
+      final raw = match.group(0)!;
+      final comment = match.group(1);
+      if (comment != null) {
+        if (comment.startsWith('#') && !allowHashComment) continue;
+        if (comment.startsWith('--') && !allowDashComment) continue;
+      }
+      if (match.start < cursor) continue;
+      if (match.start > cursor) {
+        spans.add(TextSpan(text: code.substring(cursor, match.start)));
+      }
+      if (comment != null) {
+        spans.add(
+          TextSpan(
+            text: raw,
+            style: const TextStyle(
+              color: AppTokens.inkMuted,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        );
+      } else if (match.group(2) != null) {
+        spans.add(
+          TextSpan(
+            text: raw,
+            style: const TextStyle(color: AppTokens.statusOk),
+          ),
+        );
+      } else if (match.group(3) != null) {
+        spans.add(
+          TextSpan(
+            text: raw,
+            style: const TextStyle(color: AppTokens.statusWarn),
+          ),
+        );
+      } else {
+        spans.add(
+          TextSpan(
+            text: raw,
+            style: const TextStyle(
+              color: AppTokens.signalRec,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        );
+      }
+      cursor = match.end;
+    }
+    if (cursor < code.length) {
+      spans.add(TextSpan(text: code.substring(cursor)));
+    }
+    return spans;
+  }
 }
 
-class _ReadingCallout extends StatelessWidget {
+class _ReadingCallout extends StatefulWidget {
   const _ReadingCallout({
     required this.type,
     required this.title,
     required this.child,
+    this.foldMarker = '',
   });
 
   final String type;
   final String title;
   final Widget child;
+  final String foldMarker;
+
+  @override
+  State<_ReadingCallout> createState() => _ReadingCalloutState();
+}
+
+class _ReadingCalloutState extends State<_ReadingCallout> {
+  late bool _collapsed;
+
+  @override
+  void initState() {
+    super.initState();
+    _collapsed = widget.foldMarker == '-';
+  }
+
+  @override
+  void didUpdateWidget(covariant _ReadingCallout oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.foldMarker != widget.foldMarker) {
+      _collapsed = widget.foldMarker == '-';
+    }
+  }
 
   IconData _icon() {
-    switch (type) {
+    switch (widget.type) {
       case 'warning':
       case 'caution':
       case 'attention':
@@ -352,7 +457,7 @@ class _ReadingCallout extends StatelessWidget {
   }
 
   Color _accent() {
-    switch (type) {
+    switch (widget.type) {
       case 'warning':
       case 'caution':
       case 'attention':
@@ -379,6 +484,29 @@ class _ReadingCallout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = _accent();
+    final foldable = widget.foldMarker.isNotEmpty;
+    final header = Row(
+      children: [
+        Icon(_icon(), size: 13, color: accent),
+        const SizedBox(width: AppTokens.space2),
+        Expanded(
+          child: Text(
+            widget.title,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              weight: FontWeight.w600,
+              color: AppTokens.inkPrimary,
+            ),
+          ),
+        ),
+        if (foldable)
+          Icon(
+            _collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
+            size: 13,
+            color: AppTokens.inkMuted,
+          ),
+      ],
+    );
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.fromLTRB(
@@ -399,24 +527,123 @@ class _ReadingCallout extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Icon(_icon(), size: 13, color: accent),
-              const SizedBox(width: AppTokens.space2),
-              Expanded(
-                child: Text(
-                  title,
-                  style: AppTheme.ui(
-                    size: AppTokens.textMeta,
-                    weight: FontWeight.w600,
-                    color: AppTokens.inkPrimary,
+          if (foldable)
+            InkWell(
+              onTap: () => setState(() => _collapsed = !_collapsed),
+              child: header,
+            )
+          else
+            header,
+          if (!_collapsed) ...[
+            const SizedBox(height: AppTokens.space1),
+            widget.child,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _InlineBacklinksSection extends StatefulWidget {
+  const _InlineBacklinksSection({
+    required this.node,
+    required this.controller,
+    required this.l10n,
+  });
+
+  final GraphNode node;
+  final WorkspaceController controller;
+  final AppLocalizations l10n;
+
+  @override
+  State<_InlineBacklinksSection> createState() =>
+      _InlineBacklinksSectionState();
+}
+
+class _InlineBacklinksSectionState extends State<_InlineBacklinksSection> {
+  bool _expanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.controller.occlusionMode != OcclusionMode.off) {
+      return const SizedBox.shrink();
+    }
+    final incoming = widget.controller.graph.incoming[widget.node.id] ?? const [];
+    if (incoming.isEmpty) return const SizedBox.shrink();
+    final uniqueSources = <String, GraphNode>{};
+    for (final edge in incoming) {
+      final src = widget.controller.graph.nodes[edge.sourceId];
+      if (src != null) uniqueSources[src.id] = src;
+    }
+    if (uniqueSources.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: AppTokens.space4),
+      padding: const EdgeInsets.only(top: AppTokens.space3),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Icon(
+                    _expanded
+                        ? LucideIcons.chevronDown
+                        : LucideIcons.chevronRight,
+                    size: 13,
+                    color: AppTokens.inkMuted,
+                  ),
+                  const SizedBox(width: AppTokens.space1),
+                  Text(
+                    '${widget.l10n.panelBacklinks} (${uniqueSources.length})',
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_expanded)
+            for (final source in uniqueSources.values)
+              InkWell(
+                onTap: () =>
+                    widget.controller.selectNode(source.id, openDrawer: true),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 4,
+                    horizontal: AppTokens.space2,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        LucideIcons.cornerDownRight,
+                        size: 12,
+                        color: AppTokens.inkMuted,
+                      ),
+                      const SizedBox(width: AppTokens.space2),
+                      Expanded(
+                        child: Text(
+                          source.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.ui(
+                            size: AppTokens.textMeta,
+                            color: AppTokens.inkSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: AppTokens.space1),
-          child,
         ],
       ),
     );

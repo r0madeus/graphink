@@ -70,6 +70,7 @@ class NoteDrawerState extends State<NoteDrawer> {
 
   String? _loadedNoteId;
   String? _loadedTabKey;
+  int _lastHandledJumpNonce = 0;
   String _preservedFrontmatter = '';
   bool _showRawFrontmatter = false;
   bool _wasEditing = false;
@@ -320,6 +321,78 @@ class NoteDrawerState extends State<NoteDrawer> {
       _slashStartOffset = null;
       _slashQuery = '';
     }
+    _handlePendingJumpIfNeeded(note, widget.controller);
+  }
+
+  void _handlePendingJumpIfNeeded(
+    NoteDocument? note,
+    WorkspaceController controller,
+  ) {
+    if (note == null) return;
+    final nonce = controller.jumpRequestNonce;
+    if (nonce == 0 || nonce == _lastHandledJumpNonce) return;
+    final targetLine = controller.pendingJumpLine;
+    final targetHeading = controller.pendingJumpHeading;
+    if (targetLine == null && targetHeading == null) return;
+    _lastHandledJumpNonce = nonce;
+    controller.clearPendingJump();
+
+    final text = _activeText;
+    final lines = text.split('\n');
+    int? resolvedLineIndex;
+    if (targetLine != null && targetLine > 0) {
+      resolvedLineIndex = (targetLine - 1).clamp(0, lines.length - 1);
+    } else if (targetHeading != null && targetHeading.isNotEmpty) {
+      final needle = targetHeading.trim().toLowerCase();
+      for (var i = 0; i < lines.length; i++) {
+        final match = RegExp(
+          r'^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$',
+        ).firstMatch(lines[i]);
+        if (match != null && match.group(1)!.trim().toLowerCase() == needle) {
+          resolvedLineIndex = i;
+          break;
+        }
+      }
+    }
+    if (resolvedLineIndex == null) return;
+
+    var charOffset = 0;
+    for (var i = 0; i < resolvedLineIndex; i++) {
+      charOffset += lines[i].length + 1;
+    }
+    final clampedOffset = charOffset.clamp(0, text.length);
+    final selection = TextSelection.collapsed(offset: clampedOffset);
+    if (controller.isEditing) {
+      _setActiveValue(text, selection);
+    } else {
+      final ratio = lines.length <= 1
+          ? 0.0
+          : (resolvedLineIndex / (lines.length - 1)).clamp(0.0, 1.0);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _readerScrollController.hasClients) {
+          final max = _readerScrollController.position.maxScrollExtent;
+          _readerScrollController.jumpTo((max * ratio).clamp(0.0, max));
+        }
+      });
+    }
+  }
+
+  /// Imports [sourcePath] into `attachments/` and inserts an Obsidian image
+  /// embed `![[attachments/<file>]]` at the current cursor position.
+  Future<bool> insertImageFromPath(String sourcePath) async {
+    final rel = await widget.controller.importAttachmentFile(sourcePath);
+    if (rel == null || !mounted) return false;
+    final embed = '![[$rel]]';
+    final text = _activeText;
+    final sel = _activeSelection;
+    final start = sel.isValid ? sel.start.clamp(0, text.length) : text.length;
+    final end = sel.isValid ? sel.end.clamp(start, text.length) : text.length;
+    final nextText = text.replaceRange(start, end, embed);
+    final caret = start + embed.length;
+    _setActiveValue(nextText, TextSelection.collapsed(offset: caret));
+    _hasUnsavedChanges = true;
+    await _saveEdit(exitEditMode: false);
+    return true;
   }
 
   String get _activeText =>
@@ -2009,7 +2082,10 @@ class NoteDrawerState extends State<NoteDrawer> {
     final blocks = _buildReadingBlocks(node, controller, l10n, body, depth: 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: blocks,
+      children: [
+        ...blocks,
+        _InlineBacklinksSection(node: node, controller: controller, l10n: l10n),
+      ],
     );
   }
 
@@ -2109,6 +2185,7 @@ class NoteDrawerState extends State<NoteDrawer> {
           widgets.add(
             _ReadingCallout(
               type: type,
+              foldMarker: calloutMatch.group(2) ?? '',
               title: titleRaw.isEmpty
                   ? type[0].toUpperCase() + type.substring(1)
                   : titleRaw,

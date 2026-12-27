@@ -3,6 +3,36 @@
 All notable changes to Graphink are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`.
 
+## 0.7.0+9 — Stabilization, UI Modularity & Plugin API v2 (2026-12-27)
+
+- **P0 Stabilization:** Live Preview ↔ Source controller sync, autosave flush on
+  note switch/dispose (`saveNoteById`), unlinked mentions alias fix + Rust index API,
+  Quick Switcher `Create` ordering, stacked tabs `PageController` lifecycle,
+  narrow-screen `NoteHoverPreview` clamp, and Rust `ops::delete_permanently` with
+  recovery snapshot and path containment.
+- **P1 UX, Search, Rust & Mobile Polish:** Full Settings search + responsive narrow
+  layout + dynamic `package_info_plus` version; Search `Aa` case-sensitivity, per-file
+  collapse, $O(M \log M)$ date sort, `task:` explain; Rust `eval_task` line spans,
+  single-char task markers, and FTS5 narrowing for `Exact`/`Task`; Source Undo/Redo,
+  live `defaultLivePreview`, `[[#`/`[[##` completion, reading task toggle & external
+  URL launch, cached `_ReadingQueryEmbed`; Palette `X`/`ArrowRight`/`confirmDelete`,
+  Outline code-fence filtering, Bookmarks saved searches; Mobile/Tablet drawer clamp,
+  edge-swipe sync, back-button handling and icons.
+- **UI Modularity & Daily Editor Polish:** 4 `ModuleContext` UI contribution points
+  (`registerRibbonAction`, `registerSidebarPanel`, `registerViewType`,
+  `registerStatusBarItem`) with `CleanupStack` teardown; Rust-backed right sidebar
+  panels; per-tab note state (`NoteTabStateStore`); foldable callouts (`+`/`-`),
+  syntax-highlighted code blocks, inline backlinks footer, heading/line jump from
+  Outline/Search/`[[Note#Heading]]`, and vault `attachments/` image insertion.
+- **QuickJS Plugin API v2:** `apiVersion: 1 | 2` with `editor.read`/`editor.write`/
+  `events`/`keybindings`/`codeblocks` permissions; plugin tab/sidebar views & main
+  status bar integration; debounced `onNoteOpen`/`onNoteSave`/`onVaultChange` events;
+  declarative `registerCodeBlock(lang, fn)` rendering; editor hooks + pure-Rust
+  allow-listed `http.fetch` + `keybindings.register`; local folder & safe `.zip`
+  install/uninstall in Plugin Manager.
+- **Verification:** 34 Rust tests (`--release`), 124 Flutter tests, EN/TR l10n
+  455/455, `cargo fmt`/`clippy`/`flutter analyze` clean.
+
 ## 0.6.0+8 — UI/UX parity release (2026-12-27)
 
 - Obsidian-level workspace: ribbon, tabbed split panes, left/right sidebars, stacked tabs,
