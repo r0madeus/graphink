@@ -1684,7 +1684,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 autofocus: true,
                 child: Scaffold(
                   backgroundColor: AppTokens.canvas,
-                  body: SafeArea(child: content),
+                  body: tier == _LayoutTier.desktop
+                      ? SafeArea(child: content)
+                      : content,
                 ),
               ),
             ),
@@ -1708,6 +1710,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       setState(() => _isFiltersOpen = false);
     } else if (_mobileSearchOpen) {
       setState(() => _mobileSearchOpen = false);
+    } else if (controller.isDrawerOpen && _historyIndex > 0) {
+      _historyMove(-1);
+    } else if (controller.isEditing) {
+      controller.setEditing(false);
     } else if (controller.isDrawerOpen) {
       controller.toggleDrawer();
     } else if (controller.selectedNodeId != null) {
@@ -1894,7 +1900,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         controller: controller,
         width: double.infinity,
         isExpanded: true,
-        onToggleExpand: () {},
+        hideChromeHeader: true,
         tabId: _session.state.activeLeaf.activeTab?.id,
         tabStateStore: _tabStates,
       );

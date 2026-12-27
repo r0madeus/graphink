@@ -209,6 +209,7 @@ void main() {
       );
       await tester.runAsync(() async {
         await controller.openNoteByPath('Test.md', openDrawer: true);
+        controller.setEditing(false);
       });
       await tester.pumpAndSettle();
       expect(testNote.note, isNotNull);

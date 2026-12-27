@@ -7,9 +7,17 @@ extension _NoteDrawerReader on NoteDrawerState {
     final incoming = controller.graph.incoming[node.id] ?? const <GraphEdge>[];
     final totalConnections = outgoing.length + incoming.length;
 
+    final showConnections =
+        _connectionsExpanded ?? controller.snapshot.isSample;
+
     return ListView(
       controller: _readerScrollController,
-      padding: const EdgeInsets.all(AppTokens.space4),
+      padding: const EdgeInsets.fromLTRB(
+        AppTokens.space4,
+        AppTokens.space2,
+        AppTokens.space4,
+        AppTokens.space4,
+      ),
       children: [
         // Obsidian-style structured properties at the top of the note.
         if (!node.isGhost)
@@ -20,85 +28,126 @@ extension _NoteDrawerReader on NoteDrawerState {
         else
           _buildMarkdownContent(node, controller, l10n),
 
-        if (!node.isGhost && totalConnections > 0) ...[
-          const SizedBox(height: AppTokens.space4),
-          LocalMiniGraph(controller: controller, focusNodeId: node.id),
-        ],
-        const SizedBox(height: AppTokens.space6),
-        const Divider(),
-        const SizedBox(height: AppTokens.space4),
+        // Tap the empty tail space below a note to jump straight into editing.
+        if (!node.isGhost && node.note != null)
+          GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => _enterEditMode(node),
+            child: const SizedBox(height: 56),
+          ),
 
-        // 2. Single clean Connections section below the note.
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.connectionsTitle(totalConnections),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.ui(
-                  size: AppTokens.textMeta,
-                  weight: FontWeight.w600,
-                  color: AppTokens.inkSecondary,
-                ),
+        // 2. Quiet collapsible Connections & Local Graph footer.
+        Container(
+          padding: const EdgeInsets.only(top: AppTokens.space3),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(
+                color: AppTokens.border.withValues(alpha: 0.6),
+                width: 1,
               ),
             ),
-            const SizedBox(width: AppTokens.space2),
-            if (!node.isGhost)
-              InkWell(
-                onTap: () =>
-                    _updateState(() => _isAddingRelation = !_isAddingRelation),
-                borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space2,
-                    vertical: 3,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () => _updateState(
+                    () => _connectionsExpanded = !showConnections,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _isAddingRelation ? LucideIcons.x : LucideIcons.plus,
-                        size: 13,
-                        color: AppTokens.inkSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _isAddingRelation ? l10n.close : l10n.addLink,
-                        style: AppTheme.ui(
-                          size: AppTokens.textKicker,
-                          weight: FontWeight.w500,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          showConnections
+                              ? LucideIcons.chevronDown
+                              : LucideIcons.chevronRight,
+                          size: 14,
+                          color: AppTokens.inkMuted,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            l10n.connectionsTitle(totalConnections),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              weight: FontWeight.w600,
+                              color: AppTokens.inkSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppTokens.space2),
+              if (!node.isGhost)
+                InkWell(
+                  onTap: () => _updateState(() {
+                    _isAddingRelation = !_isAddingRelation;
+                    if (_isAddingRelation) _connectionsExpanded = true;
+                  }),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space2,
+                      vertical: 3,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _isAddingRelation ? LucideIcons.x : LucideIcons.plus,
+                          size: 13,
                           color: AppTokens.inkSecondary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          _isAddingRelation ? l10n.close : l10n.addLink,
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
+                            weight: FontWeight.w500,
+                            color: AppTokens.inkSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: AppTokens.space2),
-        if (_isAddingRelation && !node.isGhost) ...[
-          _buildQuickRelationForm(node, l10n),
-          const SizedBox(height: AppTokens.space3),
-        ],
-        if (totalConnections == 0)
-          Text(
-            l10n.noConnectionsYet,
-            style: AppTheme.ui(
-              size: AppTokens.textMeta,
-              color: AppTokens.inkMuted,
-            ),
-          )
-        else
-          Container(
-            decoration: BoxDecoration(
-              color: AppTokens.canvas,
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              border: Border.all(color: AppTokens.border, width: 1),
-            ),
-            child: Column(
-              children: [
+        if (showConnections) ...[
+          const SizedBox(height: AppTokens.space2),
+          if (_isAddingRelation && !node.isGhost) ...[
+            _buildQuickRelationForm(node, l10n),
+            const SizedBox(height: AppTokens.space3),
+          ],
+          if (!node.isGhost && totalConnections > 0) ...[
+            LocalMiniGraph(controller: controller, focusNodeId: node.id),
+            const SizedBox(height: AppTokens.space3),
+          ],
+          if (totalConnections == 0)
+            Text(
+              l10n.noConnectionsYet,
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: AppTokens.inkMuted,
+              ),
+            )
+          else
+            Container(
+              decoration: BoxDecoration(
+                color: AppTokens.canvas,
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                border: Border.all(color: AppTokens.border, width: 1),
+              ),
+              child: Column(
+                children: [
                 for (final edge in outgoing)
                   _RelationRow(
                     directionIcon: LucideIcons.arrowUpRight,
@@ -138,9 +187,10 @@ extension _NoteDrawerReader on NoteDrawerState {
                     isSignal: edge.category.isSignal,
                     onTap: () => controller.selectNode(edge.sourceId),
                   ),
-              ],
+                ],
+              ),
             ),
-          ),
+        ],
       ],
     );
   }

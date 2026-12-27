@@ -56,6 +56,7 @@ Line inside section two.
       await tester.runAsync(() async {
         await controller.openVaultDirectory(dir.path);
         await controller.openNoteByPath('Target.md', openDrawer: true);
+        controller.setEditing(false);
       });
 
       final drawerKey = GlobalKey<NoteDrawerState>();

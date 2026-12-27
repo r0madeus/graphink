@@ -200,6 +200,7 @@ void main() {
       // 4. NoteDrawer renders `srs` fenced code block via declarative PluginViewPanel.
       await tester.runAsync(() async {
         await controller.openNoteByPath('Study.md', openDrawer: true);
+        controller.setEditing(false);
         await tester.pumpWidget(
           MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,

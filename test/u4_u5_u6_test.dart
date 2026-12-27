@@ -242,7 +242,7 @@ happycat.
       controller.selectNode('constitution');
       await tester.pumpAndSettle();
       expect(find.byType(NoteDrawer), findsOneWidget);
-      await tester.tap(find.text('Edit'));
+      await tester.tap(find.byTooltip('Toggle Live Preview / Source'));
       await tester.pumpAndSettle();
       expect(find.text('H1'), findsOneWidget);
       expect(find.text('B'), findsOneWidget);

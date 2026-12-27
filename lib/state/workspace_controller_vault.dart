@@ -296,9 +296,16 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     _notify();
   }
 
-  void selectNode(String? nodeId, {bool openDrawer = true}) {
+  void selectNode(String? nodeId, {bool openDrawer = true, bool? editing}) {
     _selectedNodeId = nodeId;
-    _isEditing = false;
+    final openedNode = nodeId != null ? _graph.nodes[nodeId] : null;
+    final autoEdit =
+        openedNode != null &&
+        !openedNode.isGhost &&
+        openedNode.note != null &&
+        !_snapshot.isSample &&
+        _defaultEditMode;
+    _isEditing = editing ?? autoEdit;
     if (nodeId != null) {
       final openedNote = _graph.nodes[nodeId]?.note;
       if (openedNote != null && openedNote.relativePath.isNotEmpty) {

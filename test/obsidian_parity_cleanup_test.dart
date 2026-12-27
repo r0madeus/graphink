@@ -121,6 +121,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(NoteDrawer), findsOneWidget);
+      expect(controller.isEditing, isTrue);
+      controller.setEditing(false);
+      await tester.pumpAndSettle();
       expect(find.textContaining('Gizli metin'), findsOneWidget);
 
       // Tap heading "Bolum 1" to fold its content while keeping "Bolum 2".

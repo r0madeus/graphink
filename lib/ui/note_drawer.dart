@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -28,14 +29,15 @@ import 'markdown_editing_controller.dart';
 part 'note_drawer_blocks.dart';
 part 'note_drawer_reader.dart';
 
-/// Right-hand (desktop/tablet) or bottom-sheet (phone) reading and
-/// quick-edit drawer for the selected concept node.
+/// Right-hand (desktop/tablet) or full-screen (phone) reading and
+/// live-preview editing view for the selected concept node.
 class NoteDrawer extends StatefulWidget {
   const NoteDrawer({
     required this.controller,
     this.width = 368,
     this.isBottomSheet = false,
     this.isExpanded = false,
+    this.hideChromeHeader = false,
     this.onToggleExpand,
     this.tabId,
     this.tabStateStore,
@@ -46,6 +48,7 @@ class NoteDrawer extends StatefulWidget {
   final double? width;
   final bool isBottomSheet;
   final bool isExpanded;
+  final bool hideChromeHeader;
   final VoidCallback? onToggleExpand;
   final String? tabId;
   final NoteTabStateStore? tabStateStore;
@@ -60,6 +63,8 @@ class NoteDrawerState extends State<NoteDrawer> {
   final UndoHistoryController _sourceUndoController = UndoHistoryController();
   final LiveMarkdownController _liveController = LiveMarkdownController();
   final ScrollController _readerScrollController = ScrollController();
+  final TextEditingController _inlineTitleController = TextEditingController();
+  final FocusNode _inlineTitleFocusNode = FocusNode();
   final TextEditingController _findController = TextEditingController();
   final TextEditingController _replaceController = TextEditingController();
   final TextEditingController _relationTypeController = TextEditingController(
@@ -85,6 +90,7 @@ class NoteDrawerState extends State<NoteDrawer> {
   bool _isSyncingControllers = false;
   bool _isAddingRelation = false;
   bool _isFindOpen = false;
+  bool? _connectionsExpanded;
   String? _saveError;
   Timer? _autoSaveTimer;
   final Set<String> _foldedHeadings = <String>{};
@@ -157,6 +163,8 @@ class NoteDrawerState extends State<NoteDrawer> {
     _sourceUndoController.dispose();
     _liveController.dispose();
     _readerScrollController.dispose();
+    _inlineTitleController.dispose();
+    _inlineTitleFocusNode.dispose();
     _findController.dispose();
     _replaceController.dispose();
     _relationTypeController.dispose();
@@ -395,6 +403,124 @@ class NoteDrawerState extends State<NoteDrawer> {
     _hasUnsavedChanges = true;
     await _saveEdit(exitEditMode: false);
     return true;
+  }
+
+  /// Opens the native image picker and embeds the selected image into the note.
+  Future<bool> _pickAndInsertImage() async {
+    const imageGroup = XTypeGroup(
+      label: 'Images',
+      extensions: <String>['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'],
+    );
+    final file = await openFile(acceptedTypeGroups: const [imageGroup]);
+    if (file == null || file.path.isEmpty) return false;
+    return insertImageFromPath(file.path);
+  }
+
+  /// Pastes an image from the OS clipboard (PNG bytes on Linux/Windows, or an
+  /// image file path in clipboard text) into `attachments/` and embeds it.
+  Future<bool> pasteImageFromClipboard() async {
+    if (widget.controller.snapshot.isSample) return false;
+    final tmpPath = p.join(
+      Directory.systemTemp.path,
+      'graphink_paste_${DateTime.now().millisecondsSinceEpoch}.png',
+    );
+    try {
+      if (Platform.isLinux) {
+        for (final cmd in const <List<String>>[
+          <String>['wl-paste', '--type', 'image/png'],
+          <String>['xclip', '-selection', 'clipboard', '-t', 'image/png', '-o'],
+        ]) {
+          try {
+            final res = await Process.run(
+              cmd.first,
+              cmd.sublist(1),
+              stdoutEncoding: null,
+            );
+            if (res.exitCode == 0 && res.stdout is List<int>) {
+              final bytes = res.stdout as List<int>;
+              if (bytes.length > 8) {
+                final f = File(tmpPath);
+                await f.writeAsBytes(bytes, flush: true);
+                final ok = await insertImageFromPath(tmpPath);
+                try {
+                  await f.delete();
+                } catch (_) {}
+                if (ok) return true;
+              }
+            }
+          } catch (_) {
+            // Command not installed; try next fallback.
+          }
+        }
+      } else if (Platform.isWindows) {
+        try {
+          final safePath = tmpPath.replaceAll("'", "''");
+          final res = await Process.run('powershell', <String>[
+            '-NoProfile',
+            '-Command',
+            '\$img = Get-Clipboard -Format Image; '
+                'if (\$img -ne \$null) { '
+                "\$img.Save('$safePath', [System.Drawing.Imaging.ImageFormat]::Png); "
+                'exit 0 } else { exit 1 }',
+          ]);
+          final f = File(tmpPath);
+          if (res.exitCode == 0 && f.existsSync() && f.lengthSync() > 8) {
+            final ok = await insertImageFromPath(tmpPath);
+            try {
+              await f.delete();
+            } catch (_) {}
+            if (ok) return true;
+          }
+        } catch (_) {}
+      }
+
+      // Fallback: clipboard contains a local image file path or file:// URI.
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      final raw = data?.text?.trim() ?? '';
+      if (raw.isNotEmpty) {
+        final cleaned = raw.startsWith('file://')
+            ? Uri.parse(raw).toFilePath()
+            : raw.replaceAll('"', '');
+        final ext = p.extension(cleaned).toLowerCase();
+        if (const <String>{'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'}
+                .contains(ext) &&
+            File(cleaned).existsSync()) {
+          return insertImageFromPath(cleaned);
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  void _enterEditMode(GraphNode node) {
+    final note = node.note;
+    if (note == null || node.isGhost) return;
+    final (fm, body) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
+    _preservedFrontmatter = fm;
+    _loadBothControllers(_showRawFrontmatter ? note.rawContent : body);
+    _hasUnsavedChanges = false;
+    widget.controller.setEditing(true);
+  }
+
+  Future<void> _commitInlineTitleRename(GraphNode node) async {
+    final note = node.note;
+    if (note == null ||
+        node.isGhost ||
+        widget.controller.snapshot.isSample) {
+      return;
+    }
+    final cleaned = _inlineTitleController.text
+        .trim()
+        .replaceAll(RegExp(r'[/\\:*?"<>|]'), '');
+    if (cleaned.isEmpty || cleaned == note.title) {
+      _inlineTitleController.text = note.title;
+      return;
+    }
+    final dir = p.posix.dirname(note.relativePath);
+    final nextRel = (dir == '.' || dir.isEmpty)
+        ? '$cleaned.md'
+        : '$dir/$cleaned.md';
+    await widget.controller.renameEntry(note.relativePath, nextRel);
   }
 
   String get _activeText =>
@@ -1001,13 +1127,23 @@ class NoteDrawerState extends State<NoteDrawer> {
     final node = controller.selectedNode;
     final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
 
+    if (node != null &&
+        !_inlineTitleFocusNode.hasFocus &&
+        _inlineTitleController.text != node.label) {
+      _inlineTitleController.text = node.label;
+    }
+
     Widget body = node == null
         ? _buildEmptySelection()
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildHeader(node, controller),
-              const Divider(),
+              if (widget.hideChromeHeader)
+                _buildInlineDocumentTitle(node, controller)
+              else ...[
+                _buildHeader(node, controller, isFullTab: isFullTab),
+                if (!isFullTab) const Divider(height: 1),
+              ],
               Expanded(
                 child: AnimatedSwitcher(
                   duration: AppTokens.duration(
@@ -1077,6 +1213,57 @@ class NoteDrawerState extends State<NoteDrawer> {
     );
   }
 
+  /// Obsidian-style borderless inline H1 document title (editable to rename
+  /// the note file on real vaults).
+  Widget _buildInlineDocumentTitle(
+    GraphNode node,
+    WorkspaceController controller,
+  ) {
+    final hidden = controller.isNodeLabelHidden(node.id);
+    final canRename =
+        !hidden && node.note != null && !node.isGhost && !controller.snapshot.isSample;
+    final titleStyle = AppTheme.heading(size: 26);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppTokens.space4,
+        AppTokens.space3,
+        AppTokens.space4,
+        AppTokens.space1,
+      ),
+      child: canRename
+          ? Focus(
+              onFocusChange: (focused) {
+                if (!focused) {
+                  unawaited(_commitInlineTitleRename(node));
+                }
+              },
+              child: TextField(
+                controller: _inlineTitleController,
+                focusNode: _inlineTitleFocusNode,
+                style: titleStyle,
+                maxLines: 2,
+                minLines: 1,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _commitInlineTitleRename(node),
+                decoration: const InputDecoration(
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                ),
+              ),
+            )
+          : Text(
+              hidden ? '••••••' : node.label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: titleStyle,
+            ),
+    );
+  }
+
   Widget _buildEmptySelection() {
     final l10n = AppLocalizations.of(context)!;
     return Center(
@@ -1106,17 +1293,26 @@ class NoteDrawerState extends State<NoteDrawer> {
     );
   }
 
-  Widget _buildHeader(GraphNode node, WorkspaceController controller) {
+  Widget _buildHeader(
+    GraphNode node,
+    WorkspaceController controller, {
+    bool isFullTab = false,
+  }) {
     final l10n = AppLocalizations.of(context)!;
     final hidden = controller.isNodeLabelHidden(node.id);
     final displayTitle = hidden ? '••••••' : node.label;
+    final canRename = isFullTab &&
+        !hidden &&
+        node.note != null &&
+        !node.isGhost &&
+        !controller.snapshot.isSample;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppTokens.space4,
+        isFullTab ? AppTokens.space4 : AppTokens.space3,
         AppTokens.space3,
-        AppTokens.space3,
-        AppTokens.space3,
+        isFullTab ? AppTokens.space2 : AppTokens.space3,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1124,12 +1320,41 @@ class NoteDrawerState extends State<NoteDrawer> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  displayTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.heading(size: AppTokens.textPageTitle),
-                ),
+                child: canRename
+                    ? Focus(
+                        onFocusChange: (focused) {
+                          if (!focused) {
+                            unawaited(_commitInlineTitleRename(node));
+                          }
+                        },
+                        child: TextField(
+                          controller: _inlineTitleController,
+                          focusNode: _inlineTitleFocusNode,
+                          style: AppTheme.heading(
+                            size: isFullTab ? 26 : AppTokens.textPageTitle,
+                          ),
+                          maxLines: 2,
+                          minLines: 1,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => _commitInlineTitleRename(node),
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                          ),
+                        ),
+                      )
+                    : Text(
+                        displayTitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.heading(
+                          size: isFullTab ? 26 : AppTokens.textPageTitle,
+                        ),
+                      ),
               ),
               const SizedBox(width: AppTokens.space2),
               Tooltip(
@@ -1324,6 +1549,16 @@ class NoteDrawerState extends State<NoteDrawer> {
             _saveEdit(exitEditMode: false),
         const SingleActivator(LogicalKeyboardKey.keyS, meta: true): () =>
             _saveEdit(exitEditMode: false),
+        const SingleActivator(
+          LogicalKeyboardKey.keyV,
+          control: true,
+          shift: true,
+        ): () => unawaited(pasteImageFromClipboard()),
+        const SingleActivator(
+          LogicalKeyboardKey.keyV,
+          meta: true,
+          shift: true,
+        ): () => unawaited(pasteImageFromClipboard()),
         if (suggestions.isNotEmpty) ...{
           const SingleActivator(LogicalKeyboardKey.tab): () {
             _applyWikilinkSuggestion(suggestions[clampedIndex]);
@@ -1361,11 +1596,11 @@ class NoteDrawerState extends State<NoteDrawer> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Calm editor status bar
+          // Calm, minimal editor status strip
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AppTokens.space4,
-              vertical: AppTokens.space1,
+              vertical: 2,
             ),
             color: AppTokens.canvas,
             child: Row(
@@ -1398,6 +1633,21 @@ class NoteDrawerState extends State<NoteDrawer> {
                   ),
                 ),
                 const SizedBox(width: AppTokens.space2),
+                if (!widget.controller.snapshot.isSample)
+                  Tooltip(
+                    message: 'Attach image (Ctrl+Shift+V)',
+                    child: InkWell(
+                      onTap: () => unawaited(_pickAndInsertImage()),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          LucideIcons.imagePlus,
+                          size: 13,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ),
                 Tooltip(
                   message: l10n.editorFindHint,
                   child: InkWell(
@@ -1419,7 +1669,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                   child: InkWell(
                     onTap: _openHistory,
                     child: Padding(
-                      padding: EdgeInsets.all(4),
+                      padding: const EdgeInsets.all(4),
                       child: Icon(
                         LucideIcons.history,
                         size: 13,
@@ -1444,24 +1694,25 @@ class NoteDrawerState extends State<NoteDrawer> {
                     ),
                   ),
                 ),
-                const SizedBox(width: AppTokens.space1),
-                TextButton(
-                  onPressed: () {
-                    _autoSaveTimer?.cancel();
-                    widget.controller.setEditing(false);
-                  },
-                  child: Text(
-                    l10n.cancel,
-                    style: AppTheme.ui(
-                      size: AppTokens.textMeta,
-                      color: AppTokens.inkSecondary,
+                if (!widget.hideChromeHeader) ...[
+                  const SizedBox(width: AppTokens.space1),
+                  TextButton(
+                    onPressed: () {
+                      _autoSaveTimer?.cancel();
+                      widget.controller.setEditing(false);
+                    },
+                    child: Text(
+                      l10n.cancel,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        color: AppTokens.inkSecondary,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
-          const Divider(),
           if (_saveError != null)
             Container(
               padding: const EdgeInsets.symmetric(

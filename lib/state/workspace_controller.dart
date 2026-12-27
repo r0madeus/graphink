@@ -82,6 +82,7 @@ class WorkspaceController extends ChangeNotifier {
   TrashBehavior _trashBehavior = TrashBehavior.vaultTrash;
   bool _confirmDelete = true;
   bool _defaultLivePreview = true;
+  bool _defaultEditMode = true;
   String _dailyFolder = 'Günlük';
   String _templatesFolder = 'Templates';
   List<String> _trashEntries = const <String>[];
@@ -294,6 +295,7 @@ class WorkspaceController extends ChangeNotifier {
   TrashBehavior get trashBehavior => _trashBehavior;
   bool get confirmDelete => _confirmDelete;
   bool get defaultLivePreview => _defaultLivePreview;
+  bool get defaultEditMode => _defaultEditMode;
   String get dailyFolder => _dailyFolder;
   String get templatesFolder => _templatesFolder;
   List<String> get trashEntries => List<String>.unmodifiable(_trashEntries);
@@ -423,6 +425,7 @@ class WorkspaceController extends ChangeNotifier {
         'trashBehavior': _trashBehavior.name,
         'confirmDelete': _confirmDelete,
         'defaultLivePreview': _defaultLivePreview,
+        'defaultEditMode': _defaultEditMode,
       },
     );
   }
@@ -474,6 +477,13 @@ class WorkspaceController extends ChangeNotifier {
     await _saveUiSettings();
   }
 
+  Future<void> setDefaultEditMode(bool value) async {
+    if (_defaultEditMode == value) return;
+    _defaultEditMode = value;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
   Future<void> setTemplatesFolder(String folder) async {
     final cleaned = folder
         .trim()
@@ -497,6 +507,7 @@ class WorkspaceController extends ChangeNotifier {
     };
     _confirmDelete = settings['confirmDelete'] != false;
     _defaultLivePreview = settings['defaultLivePreview'] != false;
+    _defaultEditMode = settings['defaultEditMode'] != false;
     final daily = settings['dailyFolder'];
     _dailyFolder = daily is String && daily.trim().isNotEmpty
         ? daily.trim()

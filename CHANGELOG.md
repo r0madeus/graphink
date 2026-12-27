@@ -3,6 +3,11 @@
 All notable changes to Graphink are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`.
 
+## 0.9.1+13 — Mobile Obsidian UX, dense-folder virtualization & click-to-write flow (2026-12-27)
+- **Dense-folder performance:** Replaced eager `ListView` and `O(F²)` scans in `FileExplorerSidebar` with `O(F)` indexing + lazy `ListView.builder` (`itemExtent` virtualization), skipping desktop hover/drag overhead on touch devices.
+- **True Obsidian Mobile UX:** Full-screen note view (no hidden `GraphCanvas` mounted behind notes), seamless edge-to-edge `SafeArea` top/bottom chrome, single 50px header (eliminated duplicate note header), 5-icon bottom nav bar with live `[N]` tab count badge, single 44px `MobileMarkdownGamepad` above keyboard, and Android Back button navigating note history first.
+- **Click-to-write & clean paper surface:** Real vaults now open notes directly in Live Preview editing mode (auto-saving), with Obsidian-style borderless inline editable H1 document titles, collapsible Connections/Local Graph footer, tap-tail-to-edit in Reading view, and clipboard/file image attach (`Ctrl/Cmd+Shift+V` + attach button).
+
 ## 0.9.0+12 — Obsidian parity, 7 API v2 plugins, Canvas, Bases & Mobile Gamepad (2026-12-27)
 
 - **Obsidian-parity File Explorer & Workspace:** fixed duplicate nested folder rendering, added 1px vertical tree indent guides, compact 28px rows, right-click + hover context menus, centered icon toolbar, bottom vault switcher, full keyboard navigation (Arrows/Enter/F2/Delete), drag-to-edge split panes, Back/Forward tab history arrows, Obsidian empty tab screen, and editor-first startup on fresh real vaults.

@@ -100,6 +100,7 @@ void main() {
       await tester.runAsync(
         () => controller.openNoteByPath('Formula.md', openDrawer: true),
       );
+      controller.setEditing(false);
 
       tester.view.physicalSize = const Size(1280, 820);
       tester.view.devicePixelRatio = 1.0;
