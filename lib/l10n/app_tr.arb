@@ -541,5 +541,7 @@
   },
   "settingsThemeDelete": "Temayı sil",
   "settingsThemeCustom": "Özel",
-  "settingsThemeVaultRequired": "Özel tema içe aktarmak için yerel bir kasa açın."
+  "settingsThemeVaultRequired": "Özel tema içe aktarmak için yerel bir kasa açın.",
+  "pluginInstall": "Kur",
+  "pluginBundledCatalogTitle": "Resmi Hazır Eklentiler (API v2)"
 }

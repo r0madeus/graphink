@@ -171,13 +171,6 @@ pub fn execute_fetch(
     check_network_permission(permissions, &parsed.host, parsed.port)?;
     let opts = parse_options(options_json)?;
 
-    if parsed.scheme == "https" {
-        return Err(
-            "HTTPS fetch is not enabled in this offline-TLS host build; use http:// endpoints"
-                .to_string(),
-        );
-    }
-
     let addrs: Vec<_> = (parsed.host.as_str(), parsed.port)
         .to_socket_addrs()
         .map_err(|err| format!("DNS resolution failed: {err}"))?
@@ -197,9 +190,9 @@ pub fn execute_fetch(
             Err(err) => last_err = err.to_string(),
         }
     }
-    let mut stream = stream_opt.ok_or_else(|| format!("Connection failed: {last_err}"))?;
-    let _ = stream.set_read_timeout(Some(opts.timeout));
-    let _ = stream.set_write_timeout(Some(opts.timeout));
+    let mut tcp = stream_opt.ok_or_else(|| format!("Connection failed: {last_err}"))?;
+    let _ = tcp.set_read_timeout(Some(opts.timeout));
+    let _ = tcp.set_write_timeout(Some(opts.timeout));
 
     let body_bytes = opts.body.as_deref().unwrap_or("").as_bytes();
     let mut req = format!(
@@ -221,40 +214,26 @@ pub fn execute_fetch(
     }
     req.push_str("\r\n");
 
-    stream
-        .write_all(req.as_bytes())
-        .map_err(|err| format!("Request write failed: {err}"))?;
-    if !body_bytes.is_empty() {
-        stream
-            .write_all(body_bytes)
-            .map_err(|err| format!("Request body write failed: {err}"))?;
-    }
-    let _ = stream.flush();
-
     let limit = opts.max_bytes.saturating_add(MAX_HEADER_BYTES);
-    let mut raw = Vec::new();
-    let mut buf = [0u8; 8192];
-    loop {
-        match stream.read(&mut buf) {
-            Ok(0) => break,
-            Ok(n) => {
-                if raw.len().saturating_add(n) > limit {
-                    return Err(format!(
-                        "Response exceeds maximum size limit ({} bytes)",
-                        opts.max_bytes
-                    ));
-                }
-                raw.extend_from_slice(&buf[..n]);
-            }
-            Err(err)
-                if err.kind() == std::io::ErrorKind::WouldBlock
-                    || err.kind() == std::io::ErrorKind::TimedOut =>
-            {
-                return Err("HTTP request timed out".to_string());
-            }
-            Err(err) => return Err(format!("Response read failed: {err}")),
-        }
-    }
+    let raw = if parsed.scheme == "https" {
+        let mut root_store = rustls::RootCertStore::empty();
+        root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+        let config = rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
+            rustls_rustcrypto::provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .map_err(|err| format!("TLS config error: {err}"))?
+        .with_root_certificates(root_store)
+        .with_no_client_auth();
+        let server_name = rustls::pki_types::ServerName::try_from(parsed.host.clone())
+            .map_err(|err| format!("Invalid TLS server name: {err}"))?;
+        let conn = rustls::ClientConnection::new(std::sync::Arc::new(config), server_name)
+            .map_err(|err| format!("TLS handshake init failed: {err}"))?;
+        let mut tls = rustls::StreamOwned::new(conn, tcp);
+        exchange_http(&mut tls, req.as_bytes(), body_bytes, limit, opts.max_bytes)?
+    } else {
+        exchange_http(&mut tcp, req.as_bytes(), body_bytes, limit, opts.max_bytes)?
+    };
 
     let Some(header_end) = find_header_end(&raw) else {
         return Err("Malformed HTTP response: missing header terminator".to_string());
@@ -337,4 +316,50 @@ fn decode_chunked(mut input: &[u8], max_bytes: usize) -> Result<Vec<u8>, String>
         input = &input[size + 2..];
     }
     Ok(out)
+}
+
+fn exchange_http<S: Read + Write>(
+    stream: &mut S,
+    req_headers: &[u8],
+    body_bytes: &[u8],
+    limit: usize,
+    max_bytes: usize,
+) -> Result<Vec<u8>, String> {
+    stream
+        .write_all(req_headers)
+        .map_err(|err| format!("Request write failed: {err}"))?;
+    if !body_bytes.is_empty() {
+        stream
+            .write_all(body_bytes)
+            .map_err(|err| format!("Request body write failed: {err}"))?;
+    }
+    let _ = stream.flush();
+
+    let mut raw = Vec::new();
+    let mut buf = [0u8; 8192];
+    loop {
+        match stream.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                if raw.len().saturating_add(n) > limit {
+                    return Err(format!(
+                        "Response exceeds maximum size limit ({max_bytes} bytes)"
+                    ));
+                }
+                raw.extend_from_slice(&buf[..n]);
+            }
+            Err(err)
+                if err.kind() == std::io::ErrorKind::WouldBlock
+                    || err.kind() == std::io::ErrorKind::TimedOut =>
+            {
+                return Err("HTTP request timed out".to_string());
+            }
+            // Some TLS servers close TCP without close_notify after full HTTP response.
+            Err(err) if err.kind() == std::io::ErrorKind::UnexpectedEof && !raw.is_empty() => {
+                break;
+            }
+            Err(err) => return Err(format!("Response read failed: {err}")),
+        }
+    }
+    Ok(raw)
 }

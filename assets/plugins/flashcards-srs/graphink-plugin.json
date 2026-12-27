@@ -1,0 +1,16 @@
+{
+  "id": "flashcards-srs",
+  "name": "Not İçi Flashcard (SRS)",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "minGraphinkVersion": "0.8.0",
+  "description": "Notlardaki 'soru:: cevap' satırlarını tarar, aralıklı tekrar (SM-2) ile sağ panelde çalıştırır.",
+  "author": "Graphink",
+  "main": "main.js",
+  "permissions": [
+    "commands",
+    "views",
+    "vault.read",
+    "notifications"
+  ]
+}

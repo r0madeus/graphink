@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
+import '../core/bundled_plugins.dart';
 import '../core/plugin_installer.dart';
 import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
@@ -849,27 +850,122 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
         ),
       );
     }
-    if (_plugins.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(AppTokens.space4),
-        child: Text(
-          l10n.pluginNoPlugins,
-          style: AppTheme.ui(
-            size: AppTokens.textMeta,
-            color: AppTokens.inkMuted,
-          ),
-        ),
-      );
-    }
+    final installedIds = _plugins.map((p) => p.id).toSet();
+    final canInstallBundled = !widget.controller.snapshot.isSample;
     return ListView(
       shrinkWrap: true,
       padding: const EdgeInsets.all(AppTokens.space3),
       children: [
+        if (_plugins.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppTokens.space3),
+            child: Text(
+              l10n.pluginNoPlugins,
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: AppTokens.inkMuted,
+              ),
+            ),
+          ),
         for (final plugin in _plugins)
           Padding(
             padding: const EdgeInsets.only(bottom: AppTokens.space3),
             child: _buildPluginCard(plugin, l10n),
           ),
+        if (canInstallBundled) ...[
+          const SizedBox(height: AppTokens.space2),
+          Divider(height: 1, color: AppTokens.border),
+          const SizedBox(height: AppTokens.space3),
+          Text(
+            l10n.pluginBundledCatalogTitle,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              weight: FontWeight.w600,
+              color: AppTokens.inkSecondary,
+            ),
+          ),
+          const SizedBox(height: AppTokens.space2),
+          for (final item in BundledPlugins.catalog)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppTokens.space2),
+              child: Container(
+                padding: const EdgeInsets.all(AppTokens.space2 + 2),
+                decoration: BoxDecoration(
+                  color: AppTokens.surface,
+                  border: Border.all(color: AppTokens.border),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  item.name,
+                                  style: AppTheme.ui(
+                                    size: AppTokens.textMeta,
+                                    weight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                item.category,
+                                style: AppTheme.mono(
+                                  size: AppTokens.textKicker,
+                                  color: AppTokens.inkMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            item.description,
+                            style: AppTheme.ui(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.inkSecondary,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppTokens.space2),
+                    if (installedIds.contains(item.id))
+                      Icon(
+                        LucideIcons.check,
+                        size: 15,
+                        color: AppTokens.statusOk,
+                      )
+                    else
+                      OutlinedButton(
+                        onPressed: () async {
+                          try {
+                            final info = await BundledPlugins.installToVault(
+                              item.id,
+                              widget.controller,
+                            );
+                            if (info != null && mounted) {
+                              await _load(reload: true);
+                              widget.onPluginsChanged?.call();
+                            }
+                          } catch (err) {
+                            if (mounted) {
+                              setState(() => _error = err.toString());
+                            }
+                          }
+                        },
+                        child: Text(l10n.pluginInstall),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }

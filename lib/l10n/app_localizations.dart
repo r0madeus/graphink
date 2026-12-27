@@ -2869,6 +2869,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open a local vault to import custom themes.'**
   String get settingsThemeVaultRequired;
+
+  /// No description provided for @pluginInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get pluginInstall;
+
+  /// No description provided for @pluginBundledCatalogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Bundled Plugins (API v2)'**
+  String get pluginBundledCatalogTitle;
 }
 
 class _AppLocalizationsDelegate

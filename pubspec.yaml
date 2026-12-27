@@ -70,6 +70,15 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/plugins/law-linker/
+    - assets/plugins/smart-cards/
+    - assets/plugins/flashcards-srs/
+    - assets/plugins/calibre-bridge/
+    - assets/plugins/vault-hygiene/
+    - assets/plugins/focus-meter/
+    - assets/plugins/quick-templates/
+
   fonts:
     - family: Plus Jakarta Sans
       fonts:

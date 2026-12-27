@@ -1469,4 +1469,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get settingsThemeVaultRequired =>
       'Özel tema içe aktarmak için yerel bir kasa açın.';
+
+  @override
+  String get pluginInstall => 'Kur';
+
+  @override
+  String get pluginBundledCatalogTitle => 'Resmi Hazır Eklentiler (API v2)';
 }

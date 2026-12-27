@@ -673,5 +673,7 @@
   },
   "settingsThemeDelete": "Delete theme",
   "settingsThemeCustom": "Custom",
-  "settingsThemeVaultRequired": "Open a local vault to import custom themes."
+  "settingsThemeVaultRequired": "Open a local vault to import custom themes.",
+  "pluginInstall": "Install",
+  "pluginBundledCatalogTitle": "Official Bundled Plugins (API v2)"
 }

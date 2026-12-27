@@ -1466,4 +1466,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsThemeVaultRequired =>
       'Open a local vault to import custom themes.';
+
+  @override
+  String get pluginInstall => 'Install';
+
+  @override
+  String get pluginBundledCatalogTitle => 'Official Bundled Plugins (API v2)';
 }
