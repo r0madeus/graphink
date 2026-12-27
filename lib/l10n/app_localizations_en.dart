@@ -1472,4 +1472,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginBundledCatalogTitle => 'Official Bundled Plugins (API v2)';
+
+  @override
+  String get settingsEditorDefaultView => 'Default view for notes';
+
+  @override
+  String get settingsEditorViewEdit => 'Editing (Live Preview)';
+
+  @override
+  String get settingsEditorViewReading => 'Reading view';
+
+  @override
+  String get quickNotesTitle => 'Quick notes';
+
+  @override
+  String get quickNotesPlaceholder => 'Take a note...';
+
+  @override
+  String get quickNotesPinned => 'Pinned';
+
+  @override
+  String get quickNotesOthers => 'Others';
+
+  @override
+  String get quickNotesChecklist => 'Checklist';
+
+  @override
+  String get quickNotesPhoto => 'Photo';
+
+  @override
+  String get pdfCitePage => 'Cite page';
+
+  @override
+  String get pdfOpenExternal => 'Open externally';
 }

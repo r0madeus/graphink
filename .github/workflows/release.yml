@@ -277,6 +277,26 @@ jobs:
             echo "LIBCLANG_PATH=$libclang_dir" >> "$GITHUB_ENV"
           fi
 
+      - name: Configure Android release signing (if secrets are set)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/graphink-release.jks"
+            cat > android/key.properties <<EOF
+          storeFile=$RUNNER_TEMP/graphink-release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+            echo "Permanent Android release signing enabled."
+          else
+            echo "ANDROID_KEYSTORE_BASE64 secret not set; falling back to debug signing."
+          fi
+
       - name: Build Android APK (arm64)
         env:
           BUILD_NAME: ${{ needs.prepare.outputs.build_name }}

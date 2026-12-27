@@ -543,5 +543,16 @@
   "settingsThemeCustom": "Özel",
   "settingsThemeVaultRequired": "Özel tema içe aktarmak için yerel bir kasa açın.",
   "pluginInstall": "Kur",
-  "pluginBundledCatalogTitle": "Resmi Hazır Eklentiler (API v2)"
+  "pluginBundledCatalogTitle": "Resmi Hazır Eklentiler (API v2)",
+  "settingsEditorDefaultView": "Notlar için varsayılan görünüm",
+  "settingsEditorViewEdit": "Düzenleme (Canlı önizleme)",
+  "settingsEditorViewReading": "Okuma görünümü",
+  "quickNotesTitle": "Hızlı notlar",
+  "quickNotesPlaceholder": "Bir not al...",
+  "quickNotesPinned": "Sabitlenenler",
+  "quickNotesOthers": "Diğerleri",
+  "quickNotesChecklist": "Kontrol listesi",
+  "quickNotesPhoto": "Fotoğraf",
+  "pdfCitePage": "Sayfayı alıntıla",
+  "pdfOpenExternal": "Dış uygulamada aç"
 }

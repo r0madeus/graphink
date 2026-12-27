@@ -2881,6 +2881,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Official Bundled Plugins (API v2)'**
   String get pluginBundledCatalogTitle;
+
+  /// No description provided for @settingsEditorDefaultView.
+  ///
+  /// In en, this message translates to:
+  /// **'Default view for notes'**
+  String get settingsEditorDefaultView;
+
+  /// No description provided for @settingsEditorViewEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing (Live Preview)'**
+  String get settingsEditorViewEdit;
+
+  /// No description provided for @settingsEditorViewReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading view'**
+  String get settingsEditorViewReading;
+
+  /// No description provided for @quickNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick notes'**
+  String get quickNotesTitle;
+
+  /// No description provided for @quickNotesPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a note...'**
+  String get quickNotesPlaceholder;
+
+  /// No description provided for @quickNotesPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get quickNotesPinned;
+
+  /// No description provided for @quickNotesOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Others'**
+  String get quickNotesOthers;
+
+  /// No description provided for @quickNotesChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist'**
+  String get quickNotesChecklist;
+
+  /// No description provided for @quickNotesPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get quickNotesPhoto;
+
+  /// No description provided for @pdfCitePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cite page'**
+  String get pdfCitePage;
+
+  /// No description provided for @pdfOpenExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open externally'**
+  String get pdfOpenExternal;
 }
 
 class _AppLocalizationsDelegate

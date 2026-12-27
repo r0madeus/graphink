@@ -919,10 +919,16 @@ extension _NoteDrawerReader on NoteDrawerState {
       onTapLink: (text, href, title) {
         if (href == null || href.isEmpty) return;
         if (href.startsWith('graphink://note/')) {
-          final target = Uri.decodeComponent(
+          final rawTarget = Uri.decodeComponent(
             href.substring('graphink://note/'.length),
           );
-          controller.navigateToWikilink(target);
+          final baseTarget = rawTarget.split('#').first.trim();
+          if (baseTarget.toLowerCase().endsWith('.pdf') ||
+              rawTarget.contains('#')) {
+            unawaited(controller.openNoteByPath(rawTarget));
+          } else {
+            controller.navigateToWikilink(baseTarget);
+          }
         } else if (href.startsWith('http://') || href.startsWith('https://')) {
           unawaited(_openExternalUrl(href));
         }

@@ -656,6 +656,33 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               ],
             ),
           ),
+          _row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.settingsEditorDefaultView,
+                  style: AppTheme.ui(size: AppTokens.textBody),
+                ),
+                const SizedBox(height: AppTokens.space1),
+                Wrap(
+                  spacing: AppTokens.space1,
+                  children: [
+                    _choiceChip(
+                      l10n.settingsEditorViewEdit,
+                      controller.defaultEditMode,
+                      () => controller.setDefaultEditMode(true),
+                    ),
+                    _choiceChip(
+                      l10n.settingsEditorViewReading,
+                      !controller.defaultEditMode,
+                      () => controller.setDefaultEditMode(false),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ];
       case _SettingsCategory.files:
         return [

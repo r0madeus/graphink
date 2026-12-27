@@ -282,6 +282,11 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                         case 'graph':
                           _session.openOrFocusView(WorkspaceViewKind.graph);
                           controller.setDrawerOpen(false);
+                        case 'quickNotes':
+                          _session.openOrFocusView(
+                            WorkspaceViewKind.quickNotes,
+                          );
+                          controller.setDrawerOpen(false);
                         case 'canvas':
                           _session.openOrFocusView(WorkspaceViewKind.canvas);
                           controller.setDrawerOpen(false);
@@ -322,6 +327,10 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                         child: Text(l10n.toggleRightSidebar),
                       ),
                       const PopupMenuDivider(height: 1),
+                      PopupMenuItem(
+                        value: 'quickNotes',
+                        child: Text(l10n.quickNotesTitle),
+                      ),
                       PopupMenuItem(
                         value: 'graph',
                         child: Text(l10n.ribbonGraph),

@@ -3,10 +3,15 @@ package com.r0madeus.graphink
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -14,12 +19,14 @@ import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 class MainActivity : FlutterActivity() {
     companion object {
         private const val STORAGE_CHANNEL = "com.r0madeus.graphink/storage"
         private const val DEEP_LINK_CHANNEL = "com.r0madeus.graphink/deep_link"
+        private const val PDF_CHANNEL = "com.r0madeus.graphink/pdf_renderer"
         private const val REQUEST_MANAGE_STORAGE_CODE = 4201
         private const val REQUEST_LEGACY_STORAGE_CODE = 4202
     }
@@ -52,6 +59,78 @@ class MainActivity : FlutterActivity() {
             }
         }
         handleInitialDeepLink(intent)
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            PDF_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getPageCount" -> {
+                    val path = call.argument<String>("path")
+                    if (path.isNullOrBlank()) {
+                        result.success(0)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val file = File(path)
+                        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                            PdfRenderer(fd).use { renderer ->
+                                result.success(renderer.pageCount)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        result.success(0)
+                    }
+                }
+
+                "renderPage" -> {
+                    val path = call.argument<String>("path")
+                    val pageIndex = call.argument<Int>("pageIndex") ?: 0
+                    val widthPx = (call.argument<Int>("widthPx") ?: 1080).coerceIn(400, 2400)
+                    if (path.isNullOrBlank()) {
+                        result.success(null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val file = File(path)
+                        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                            PdfRenderer(fd).use { renderer ->
+                                if (pageIndex < 0 || pageIndex >= renderer.pageCount) {
+                                    result.success(null)
+                                    return@setMethodCallHandler
+                                }
+                                renderer.openPage(pageIndex).use { page ->
+                                    val heightPx = (widthPx.toFloat() * page.height / page.width)
+                                        .toInt()
+                                        .coerceAtLeast(1)
+                                    val bitmap = Bitmap.createBitmap(
+                                        widthPx,
+                                        heightPx,
+                                        Bitmap.Config.ARGB_8888,
+                                    )
+                                    val canvas = Canvas(bitmap)
+                                    canvas.drawColor(Color.WHITE)
+                                    page.render(
+                                        bitmap,
+                                        null,
+                                        null,
+                                        PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY,
+                                    )
+                                    val out = ByteArrayOutputStream()
+                                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                                    bitmap.recycle()
+                                    result.success(out.toByteArray())
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        result.success(null)
+                    }
+                }
+
+                else -> result.notImplemented()
+            }
+        }
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,

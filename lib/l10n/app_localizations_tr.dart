@@ -1475,4 +1475,37 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginBundledCatalogTitle => 'Resmi Hazır Eklentiler (API v2)';
+
+  @override
+  String get settingsEditorDefaultView => 'Notlar için varsayılan görünüm';
+
+  @override
+  String get settingsEditorViewEdit => 'Düzenleme (Canlı önizleme)';
+
+  @override
+  String get settingsEditorViewReading => 'Okuma görünümü';
+
+  @override
+  String get quickNotesTitle => 'Hızlı notlar';
+
+  @override
+  String get quickNotesPlaceholder => 'Bir not al...';
+
+  @override
+  String get quickNotesPinned => 'Sabitlenenler';
+
+  @override
+  String get quickNotesOthers => 'Diğerleri';
+
+  @override
+  String get quickNotesChecklist => 'Kontrol listesi';
+
+  @override
+  String get quickNotesPhoto => 'Fotoğraf';
+
+  @override
+  String get pdfCitePage => 'Sayfayı alıntıla';
+
+  @override
+  String get pdfOpenExternal => 'Dış uygulamada aç';
 }

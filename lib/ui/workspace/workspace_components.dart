@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/file_viewer_registry.dart';
 import '../../core/workspace_layout.dart' show SplitAxis;
 import '../../core/module.dart';
 import '../../core/workspace_v2.dart';
@@ -34,6 +35,12 @@ String workspaceViewTitle(AppLocalizations l10n, WorkspaceTabV2 tab) {
       return 'Canvas';
     case WorkspaceViewKind.base:
       return 'Bases';
+    case WorkspaceViewKind.quickNotes:
+      return l10n.quickNotesTitle;
+    case WorkspaceViewKind.fileViewer:
+      final path = tab.notePath ?? '';
+      if (path.isEmpty) return 'File';
+      return p.basename(path);
     case WorkspaceViewKind.plugin:
       final key = tab.viewKey ?? '';
       if (key.isEmpty) return l10n.pluginsTitle;
@@ -58,6 +65,11 @@ IconData workspaceViewIcon(WorkspaceTabV2 tab) {
       return LucideIcons.layoutDashboard;
     case WorkspaceViewKind.base:
       return LucideIcons.database;
+    case WorkspaceViewKind.quickNotes:
+      return LucideIcons.stickyNote;
+    case WorkspaceViewKind.fileViewer:
+      final reg = FileViewerRegistry.instance.viewerForPath(tab.notePath ?? '');
+      return reg?.icon ?? LucideIcons.file;
     case WorkspaceViewKind.plugin:
       return LucideIcons.puzzle;
   }

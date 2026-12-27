@@ -675,5 +675,16 @@
   "settingsThemeCustom": "Custom",
   "settingsThemeVaultRequired": "Open a local vault to import custom themes.",
   "pluginInstall": "Install",
-  "pluginBundledCatalogTitle": "Official Bundled Plugins (API v2)"
+  "pluginBundledCatalogTitle": "Official Bundled Plugins (API v2)",
+  "settingsEditorDefaultView": "Default view for notes",
+  "settingsEditorViewEdit": "Editing (Live Preview)",
+  "settingsEditorViewReading": "Reading view",
+  "quickNotesTitle": "Quick notes",
+  "quickNotesPlaceholder": "Take a note...",
+  "quickNotesPinned": "Pinned",
+  "quickNotesOthers": "Others",
+  "quickNotesChecklist": "Checklist",
+  "quickNotesPhoto": "Photo",
+  "pdfCitePage": "Cite page",
+  "pdfOpenExternal": "Open externally"
 }

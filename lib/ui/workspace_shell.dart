@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/commands.dart';
 import '../core/deep_link_service.dart';
+import '../core/file_viewer_registry.dart';
 import '../core/module.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/relation_labels.dart';
@@ -23,7 +24,9 @@ import '../vault/models.dart';
 import 'context_panel.dart';
 import 'graph_canvas.dart';
 import 'palette_overlay.dart';
+import 'pdf_viewer_view.dart';
 import 'plugin_manager.dart';
+import 'quick_notes_board.dart';
 import 'relation_query.dart';
 import 'search_overlay.dart';
 import 'base_view.dart';
@@ -138,6 +141,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   @override
   void initState() {
     super.initState();
+    registerBuiltInFileViewers();
     _ownsUpdater = widget.updater == null;
     _updater = widget.updater ?? AppUpdater();
     if (widget.autoCheckUpdates) {
@@ -484,6 +488,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   void _onControllerChanged() {
     final controller = widget.controller;
+    final pendingFile = controller.pendingFileOpenPath;
+    if (pendingFile != null && pendingFile.isNotEmpty) {
+      final fragment = controller.pendingFileOpenFragment;
+      controller.clearPendingFileOpen();
+      _session.openOrFocusFileViewer(pendingFile, fragment: fragment);
+      if (controller.isDrawerOpen) {
+        controller.setDrawerOpen(false);
+      }
+    }
     final root = controller.snapshot.rootPath;
     final rootKey = '${controller.snapshot.isSample}:$root';
     final selectedNote = controller.selectedNode?.note;
@@ -853,6 +866,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             rightSidebarVisible: state.rightSidebarVisible,
             isModuleEnabled: _isModuleVisible,
             extraActions: <RibbonActionContribution>[
+              RibbonActionContribution(
+                id: 'builtin.quickNotes',
+                moduleId: 'quickNotes',
+                icon: LucideIcons.stickyNote,
+                tooltipBuilder: (l) => l.quickNotesTitle,
+                order: 9,
+                onTap: () =>
+                    _session.openOrFocusView(WorkspaceViewKind.quickNotes),
+              ),
               RibbonActionContribution(
                 id: 'builtin.canvas',
                 moduleId: 'canvas',
@@ -1383,6 +1405,26 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           baseRelativePath: (tab.notePath ?? '').isNotEmpty
               ? tab.notePath!
               : 'Vault.base',
+        );
+      case WorkspaceViewKind.quickNotes:
+        return QuickNotesBoardView(
+          controller: controller,
+          onOpenNote: (path) => _openNoteInNewTab(path),
+        );
+      case WorkspaceViewKind.fileViewer:
+        final path = tab.notePath ?? '';
+        final reg = FileViewerRegistry.instance.viewerForPath(path);
+        if (reg != null) {
+          return reg.builder(context, controller, path, tab.viewKey);
+        }
+        return Center(
+          child: Text(
+            path.isEmpty ? l10n.panelEmpty : path,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              color: AppTokens.inkMuted,
+            ),
+          ),
         );
       case WorkspaceViewKind.plugin:
         final pluginView = _modules.viewType('plugin:${tab.viewKey ?? ''}');
@@ -1921,6 +1963,19 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             ? activeTab.notePath!
             : 'Vault.base',
       );
+    }
+    if (activeTab != null && activeTab.kind == WorkspaceViewKind.quickNotes) {
+      return QuickNotesBoardView(
+        controller: controller,
+        onOpenNote: (path) => _openNoteInNewTab(path),
+      );
+    }
+    if (activeTab != null && activeTab.kind == WorkspaceViewKind.fileViewer) {
+      final path = activeTab.notePath ?? '';
+      final reg = FileViewerRegistry.instance.viewerForPath(path);
+      if (reg != null) {
+        return reg.builder(context, controller, path, activeTab.viewKey);
+      }
     }
     return canvasStage;
   }

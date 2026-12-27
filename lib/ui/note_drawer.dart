@@ -1085,9 +1085,12 @@ class NoteDrawerState extends State<NoteDrawer> {
       final inner = match.group(1)?.trim() ?? '';
       if (inner.isEmpty) return match.group(0)!;
       final parts = inner.split('|');
-      final target = parts.first.split('#').first.trim();
-      final display = parts.length > 1 ? parts[1].trim() : target;
-      final encoded = Uri.encodeComponent(target);
+      final fullTarget = parts.first.trim();
+      final baseTarget = fullTarget.split('#').first.trim();
+      final display = parts.length > 1 ? parts[1].trim() : fullTarget;
+      final encoded = Uri.encodeComponent(
+        fullTarget.contains('#') ? fullTarget : baseTarget,
+      );
       return '[$display](graphink://note/$encoded)';
     });
 

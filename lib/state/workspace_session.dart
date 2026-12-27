@@ -206,6 +206,45 @@ class WorkspaceSession extends ChangeNotifier {
     return tab;
   }
 
+  /// Opens or focuses a modular file viewer tab (e.g. `.pdf`, `.mp3`, `.mp4`)
+  /// using [relativePath] and an optional [fragment] such as `page=14`.
+  WorkspaceTabV2 openOrFocusFileViewer(
+    String relativePath, {
+    String? fragment,
+    String? paneId,
+  }) {
+    final cleanPath = relativePath.replaceAll('\\', '/');
+    for (final leaf in _state.leaves) {
+      for (final tab in leaf.tabs) {
+        if (tab.kind == WorkspaceViewKind.fileViewer &&
+            tab.notePath == cleanPath) {
+          if (fragment != null && fragment.isNotEmpty) {
+            tab.viewKey = fragment;
+          }
+          _state.activePaneId = leaf.id;
+          leaf.activeTabId = tab.id;
+          _changed();
+          return tab;
+        }
+      }
+    }
+    final leaf = paneId == null
+        ? _state.activeLeaf
+        : _state.leaves.where((l) => l.id == paneId).firstOrNull ??
+              _state.activeLeaf;
+    final tab = WorkspaceTabV2(
+      id: WorkspaceV2State.nextId('tab'),
+      kind: WorkspaceViewKind.fileViewer,
+      notePath: cleanPath,
+      viewKey: fragment,
+    );
+    leaf.tabs.add(tab);
+    leaf.activeTabId = tab.id;
+    _state.activePaneId = leaf.id;
+    _changed();
+    return tab;
+  }
+
   WorkspaceTabV2 openNoteInNewTab(String path) {
     final leaf = _state.activeLeaf;
     final tab = WorkspaceTabV2(

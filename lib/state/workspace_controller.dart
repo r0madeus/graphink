@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import '../core/bridge/generated/api/note_api.dart' as note_bridge;
 import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../core/bridge/generated/api/vault_api.dart' as vault_bridge;
+import '../core/file_viewer_registry.dart';
 import '../core/graphink_core.dart';
 import '../core/vault_state_store.dart';
 import '../core/workspace_layout.dart';
@@ -589,10 +590,32 @@ class WorkspaceController extends ChangeNotifier {
   int? _pendingJumpLine;
   String? _pendingJumpHeading;
   int _jumpRequestNonce = 0;
+  String? _pendingFileOpenPath;
+  String? _pendingFileOpenFragment;
+  int _fileOpenNonce = 0;
 
   int? get pendingJumpLine => _pendingJumpLine;
   String? get pendingJumpHeading => _pendingJumpHeading;
   int get jumpRequestNonce => _jumpRequestNonce;
+  String? get pendingFileOpenPath => _pendingFileOpenPath;
+  String? get pendingFileOpenFragment => _pendingFileOpenFragment;
+  int get fileOpenNonce => _fileOpenNonce;
+
+  /// Requests that the workspace shell open a non-Markdown vault file (such as
+  /// `.pdf`) in its registered [FileViewerRegistry] tab.
+  void requestOpenFile(String relativePath, {String? fragment}) {
+    final clean = relativePath.trim().replaceAll('\\', '/');
+    if (clean.isEmpty) return;
+    _pendingFileOpenPath = clean;
+    _pendingFileOpenFragment = fragment?.trim();
+    _fileOpenNonce += 1;
+    notifyListeners();
+  }
+
+  void clearPendingFileOpen() {
+    _pendingFileOpenPath = null;
+    _pendingFileOpenFragment = null;
+  }
 
   /// Requests that the active note editor/reader jump to a 1-based line number.
   void requestJumpToLine(int line) {
@@ -619,7 +642,8 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   /// Selects and opens a note by its vault-relative path, optionally jumping to
-  /// a 1-based [line] or [heading] (also supports `Path#Heading` syntax).
+  /// a 1-based [line] or [heading] (also supports `Path#Heading` and
+  /// `File.pdf#page=14` syntax).
   Future<void> openNoteByPath(
     String relativePath, {
     bool openDrawer = true,
@@ -635,6 +659,10 @@ class WorkspaceController extends ChangeNotifier {
       if ((targetHeading == null || targetHeading.isEmpty) && frag.isNotEmpty) {
         targetHeading = frag;
       }
+    }
+    if (FileViewerRegistry.instance.canOpen(normalized)) {
+      requestOpenFile(normalized, fragment: targetHeading);
+      return;
     }
     var id = _nodeIdForRelativePath(normalized);
     if (id != null && !_graph.nodes.containsKey(id)) {
