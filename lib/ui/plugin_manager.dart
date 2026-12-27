@@ -642,7 +642,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                     iconSize: 15,
                     visualDensity: VisualDensity.compact,
                     onPressed: _installFromFolder,
-                    icon: const Icon(
+                    icon: Icon(
                       LucideIcons.folderPlus,
                       color: AppTokens.inkMuted,
                     ),
@@ -652,7 +652,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                     iconSize: 15,
                     visualDensity: VisualDensity.compact,
                     onPressed: _installFromZip,
-                    icon: const Icon(
+                    icon: Icon(
                       LucideIcons.fileArchive,
                       color: AppTokens.inkMuted,
                     ),
@@ -665,7 +665,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                       await _load(reload: true);
                       widget.onPluginsChanged?.call();
                     },
-                    icon: const Icon(
+                    icon: Icon(
                       LucideIcons.refreshCw,
                       color: AppTokens.inkMuted,
                     ),
@@ -675,12 +675,12 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                     iconSize: 15,
                     visualDensity: VisualDensity.compact,
                     onPressed: widget.onClose,
-                    icon: const Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: AppTokens.border),
             Flexible(child: _buildBody(l10n)),
           ],
         ),
@@ -916,7 +916,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                 iconSize: 15,
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _uninstallPlugin(plugin),
-                icon: const Icon(
+                icon: Icon(
                   LucideIcons.trash2,
                   color: AppTokens.inkMuted,
                 ),

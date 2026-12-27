@@ -953,10 +953,10 @@ class NoteDrawerState extends State<NoteDrawer> {
       decoration: BoxDecoration(
         color: AppTokens.surface,
         border: widget.isBottomSheet
-            ? const Border(
+            ? Border(
                 top: BorderSide(color: AppTokens.borderStrong, width: 1),
               )
-            : const Border(left: BorderSide(color: AppTokens.border, width: 1)),
+            : Border(left: BorderSide(color: AppTokens.border, width: 1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1001,7 +1001,7 @@ class NoteDrawerState extends State<NoteDrawer> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               LucideIcons.compass,
               size: 20,
               color: AppTokens.inkMuted,
@@ -1052,7 +1052,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                 message: l10n.focusNoteTooltip,
                 child: InkWell(
                   onTap: () => controller.focusNodeInLens(node.id),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(AppTokens.space1),
                     child: Icon(
                       LucideIcons.focus,
@@ -1107,7 +1107,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                   message: l10n.editorHistoryTooltip,
                   child: InkWell(
                     onTap: _openHistory,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(AppTokens.space1),
                       child: Icon(
                         LucideIcons.history,
@@ -1146,7 +1146,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                 message: l10n.close,
                 child: InkWell(
                   onTap: controller.toggleDrawer,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(AppTokens.space1),
                     child: Icon(
                       LucideIcons.x,
@@ -1334,7 +1334,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                   message: l10n.editorHistoryTooltip,
                   child: InkWell(
                     onTap: _openHistory,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(4),
                       child: Icon(
                         LucideIcons.history,
@@ -2424,7 +2424,7 @@ class NoteDrawerState extends State<NoteDrawer> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.imageOff,
                   size: 14,
                   color: AppTokens.inkMuted,
@@ -2496,7 +2496,7 @@ class NoteDrawerState extends State<NoteDrawer> {
           borderRadius: BorderRadius.circular(AppTokens.radiusXs),
           border: Border.all(color: AppTokens.border, width: 1),
         ),
-        blockquoteDecoration: const BoxDecoration(
+        blockquoteDecoration: BoxDecoration(
           border: Border(
             left: BorderSide(color: AppTokens.borderStrong, width: 2),
           ),

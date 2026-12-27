@@ -115,7 +115,7 @@ class WorkspaceTabStrip extends StatelessWidget {
             message: l10n.newTab,
             child: InkWell(
               onTap: onNewTab,
-              child: const SizedBox(
+              child: SizedBox(
                 width: 32,
                 height: 34,
                 child: Icon(
@@ -260,7 +260,7 @@ class _WorkspaceTabItem extends StatelessWidget {
                     ? AppTokens.elevated.withValues(alpha: 0.6)
                     : Colors.transparent,
                 border: Border(
-                  right: const BorderSide(color: AppTokens.border, width: 1),
+                  right: BorderSide(color: AppTokens.border, width: 1),
                   bottom: BorderSide(
                     color: selected ? AppTokens.inkPrimary : Colors.transparent,
                     width: 1.5,
@@ -292,7 +292,7 @@ class _WorkspaceTabItem extends StatelessWidget {
                   ),
                   if (tab.pinned) ...[
                     const SizedBox(width: AppTokens.space1),
-                    const Icon(
+                    Icon(
                       LucideIcons.bookmark,
                       size: 10,
                       color: AppTokens.inkMuted,
@@ -303,7 +303,7 @@ class _WorkspaceTabItem extends StatelessWidget {
                     message: l10n.closeTab,
                     child: InkWell(
                       onTap: () => onClose(tab),
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.all(2),
                         child: Icon(
                           LucideIcons.x,
@@ -469,7 +469,7 @@ class WorkspaceRibbon extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 40,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppTokens.surface,
         border: Border(right: BorderSide(color: AppTokens.border, width: 1)),
       ),
@@ -642,7 +642,7 @@ class WorkspaceStatusBar extends StatelessWidget {
     return Container(
       height: 24,
       padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppTokens.surface,
         border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
       ),
@@ -738,7 +738,7 @@ class WorkspaceStatusBar extends StatelessWidget {
               message: l10n.toggleRightSidebar,
               child: InkWell(
                 onTap: onToggleRightSidebar,
-                child: const Icon(
+                child: Icon(
                   LucideIcons.panelRight,
                   size: 12,
                   color: AppTokens.inkMuted,

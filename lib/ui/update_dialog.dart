@@ -98,7 +98,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+        side: BorderSide(color: AppTokens.borderStrong, width: 1),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
@@ -110,7 +110,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     LucideIcons.download,
                     size: 15,
                     color: AppTokens.inkPrimary,
@@ -139,7 +139,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
               if (_isChecking)
                 Row(
                   children: [
-                    const SizedBox(
+                    SizedBox(
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
@@ -233,7 +233,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   const SizedBox(height: AppTokens.space3),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         LucideIcons.shieldCheck,
                         size: 14,
                         color: AppTokens.statusOk,

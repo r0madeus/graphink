@@ -209,7 +209,8 @@ happycat.
     expect(find.text('Deleted files'), findsOneWidget);
     await tester.tap(find.text('Appearance'));
     await tester.pumpAndSettle();
-    expect(find.text('Neomodern (Monokrom + REC)'), findsOneWidget);
+    expect(find.text('Neomodern Dark'), findsOneWidget);
+    expect(find.text('Paper Light'), findsOneWidget);
   });
 
   testWidgets(

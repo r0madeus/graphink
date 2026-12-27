@@ -99,7 +99,7 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
                     iconSize: 15,
                     visualDensity: VisualDensity.compact,
                     onPressed: widget.onClose,
-                    icon: const Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),
                 ],
               ),
@@ -158,7 +158,7 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
                               horizontal: AppTokens.space3,
                               vertical: AppTokens.space2,
                             ),
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               border: Border(
                                 bottom: BorderSide(
                                   color: AppTokens.border,
@@ -168,7 +168,7 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   LucideIcons.layoutPanelLeft,
                                   size: 14,
                                   color: AppTokens.inkMuted,
@@ -205,7 +205,7 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
                                     );
                                     await _reload();
                                   },
-                                  icon: const Icon(
+                                  icon: Icon(
                                     LucideIcons.trash2,
                                     color: AppTokens.inkMuted,
                                   ),

@@ -13,6 +13,9 @@ import '../core/vault_state_store.dart';
 import '../core/workspace_layout.dart';
 import '../graph/graph_builder.dart';
 import '../graph/graph_models.dart';
+import '../theme/app_tokens.dart';
+import '../theme/graphink_palette.dart';
+import '../theme/theme_store.dart';
 import '../vault/layout_store.dart';
 import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
@@ -52,6 +55,7 @@ class WorkspaceController extends ChangeNotifier {
     this.builder = const GraphBuilder(),
     this.preferences = const VaultPreferences(),
     this.layoutStore = const VaultLayoutStore(),
+    this.themeStore = const ThemeStore(),
   }) {
     loadSampleVault();
   }
@@ -60,6 +64,7 @@ class WorkspaceController extends ChangeNotifier {
   final GraphBuilder builder;
   final VaultPreferences preferences;
   final VaultLayoutStore layoutStore;
+  final ThemeStore themeStore;
   final VaultStateStore stateStore = const VaultStateStore();
   final WorkspaceLayout _workspaceLayout = WorkspaceLayout.empty();
   final Set<String> _bookmarks = <String>{};
@@ -114,6 +119,8 @@ class WorkspaceController extends ChangeNotifier {
   int _lensDepth = 1;
   bool _isLinkMode = false;
   Locale? _locale;
+  String _themeId = GraphinkPalette.neomodernDark.id;
+  List<GraphinkPalette> _customThemes = const <GraphinkPalette>[];
 
   VaultSnapshot get snapshot => _snapshot;
   GraphIndex get graph => _graph;
@@ -143,6 +150,14 @@ class WorkspaceController extends ChangeNotifier {
   int get lensDepth => _lensDepth;
   bool get isLinkMode => _isLinkMode;
   Locale? get locale => _locale;
+  String get themeId => _themeId;
+  List<GraphinkPalette> get customThemes =>
+      List<GraphinkPalette>.unmodifiable(_customThemes);
+  List<GraphinkPalette> get availableThemes =>
+      List<GraphinkPalette>.unmodifiable(<GraphinkPalette>[
+        ...GraphinkPalette.builtIns,
+        ..._customThemes,
+      ]);
 
   String? takePendingSearchQuery() {
     final query = _pendingSearchQuery;
@@ -1076,6 +1091,77 @@ class WorkspaceController extends ChangeNotifier {
     await preferences.saveLocaleCode(locale?.languageCode);
   }
 
+  /// Resolves the active [GraphinkPalette] for the given [platformBrightness].
+  GraphinkPalette resolvePalette(Brightness platformBrightness) {
+    if (_themeId == GraphinkPalette.systemThemeId) {
+      return platformBrightness == Brightness.light
+          ? GraphinkPalette.paperLight
+          : GraphinkPalette.neomodernDark;
+    }
+    for (final palette in availableThemes) {
+      if (palette.id == _themeId) return palette;
+    }
+    return GraphinkPalette.neomodernDark;
+  }
+
+  /// Activates a theme by [themeId] (built-in, custom, or `system`) and
+  /// persists the selection.
+  Future<void> setThemeId(String themeId) async {
+    final normalized = themeId.trim();
+    if (normalized.isEmpty || _themeId == normalized) return;
+    _themeId = normalized;
+    AppTokens.setPalette(resolvePalette(Brightness.dark));
+    notifyListeners();
+    await preferences.saveThemeId(_themeId);
+  }
+
+  /// Reloads custom `.json` themes from `<vault>/.graphink/themes/`.
+  Future<void> reloadCustomThemes() async {
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) {
+      if (_customThemes.isNotEmpty) {
+        _customThemes = const <GraphinkPalette>[];
+        notifyListeners();
+      }
+      return;
+    }
+    _customThemes = await themeStore.listCustomThemes(_snapshot.rootPath);
+    notifyListeners();
+  }
+
+  /// Imports a custom `.json` theme file into the open vault and activates it.
+  Future<GraphinkPalette?> importThemeFile(String sourcePath) async {
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return null;
+    final imported = await themeStore.importThemeFile(
+      _snapshot.rootPath,
+      sourcePath,
+    );
+    _customThemes = await themeStore.listCustomThemes(_snapshot.rootPath);
+    _themeId = imported.id;
+    AppTokens.setPalette(imported);
+    notifyListeners();
+    await preferences.saveThemeId(_themeId);
+    return imported;
+  }
+
+  /// Deletes a custom theme from the open vault, falling back to Neo-Modern
+  /// Dark if it was active.
+  Future<bool> deleteCustomTheme(String themeId) async {
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return false;
+    final deleted = await themeStore.deleteCustomTheme(
+      _snapshot.rootPath,
+      themeId,
+    );
+    if (!deleted) return false;
+    _customThemes = await themeStore.listCustomThemes(_snapshot.rootPath);
+    if (_themeId == themeId) {
+      _themeId = GraphinkPalette.neomodernDark.id;
+      AppTokens.setPalette(GraphinkPalette.neomodernDark);
+      await preferences.saveThemeId(_themeId);
+    }
+    notifyListeners();
+    return true;
+  }
+
   void requestFitToView() {
     _fitRequestCount++;
     notifyListeners();
@@ -1246,6 +1332,7 @@ class WorkspaceController extends ChangeNotifier {
     _overlay = WorkspaceOverlay.none;
     _isSidebarOpen = false;
     _vaultFolders = const <String>[];
+    _customThemes = const <GraphinkPalette>[];
     _workspaceLayout.root = WorkspaceLayout.empty().root;
     _applySnapshot(SampleVault.build());
     notifyListeners();
@@ -1271,6 +1358,7 @@ class WorkspaceController extends ChangeNotifier {
         ..clear()
         ..addAll(savedPinned);
       await _loadVaultUiState(rootPath);
+      _customThemes = await themeStore.listCustomThemes(rootPath);
       _overlay = WorkspaceOverlay.none;
       _applySnapshot(scanned);
       _startWatching(rootPath);
@@ -1401,12 +1489,16 @@ class WorkspaceController extends ChangeNotifier {
     return targetRelative;
   }
 
-  /// Restores the saved locale, recent vaults list, and last opened local
-  /// vault directory if it still exists on disk.
+  /// Restores the saved locale, theme, recent vaults list, and last opened
+  /// local vault directory if it still exists on disk.
   Future<void> restoreLastVault() async {
     final savedLocale = await preferences.loadLocaleCode();
     if (savedLocale != null && savedLocale.isNotEmpty) {
       _locale = Locale(savedLocale);
+    }
+    final savedThemeId = await preferences.loadThemeId();
+    if (savedThemeId != null && savedThemeId.isNotEmpty) {
+      _themeId = savedThemeId;
     }
     _recentVaultPaths = await preferences.loadRecentVaultPaths();
     notifyListeners();

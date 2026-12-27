@@ -2827,6 +2827,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Installed plugin: {name}'**
   String pluginInstalled(String name);
+
+  /// No description provided for @settingsThemeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System (auto)'**
+  String get settingsThemeSystem;
+
+  /// No description provided for @settingsThemeImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import JSON theme'**
+  String get settingsThemeImport;
+
+  /// No description provided for @settingsThemeImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme imported: {name}'**
+  String settingsThemeImported(String name);
+
+  /// No description provided for @settingsThemeImportError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import theme: {error}'**
+  String settingsThemeImportError(String error);
+
+  /// No description provided for @settingsThemeDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete theme'**
+  String get settingsThemeDelete;
+
+  /// No description provided for @settingsThemeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get settingsThemeCustom;
+
+  /// No description provided for @settingsThemeVaultRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a local vault to import custom themes.'**
+  String get settingsThemeVaultRequired;
 }
 
 class _AppLocalizationsDelegate

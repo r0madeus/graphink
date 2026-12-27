@@ -237,7 +237,7 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                     InkWell(
                       onTap: widget.onClose,
                       borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.all(2),
                         child: Icon(
                           LucideIcons.x,
@@ -249,12 +249,12 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                   ],
                 ),
               ),
-              const Divider(height: 1, color: AppTokens.border),
+              Divider(height: 1, color: AppTokens.border),
               Padding(
                 padding: const EdgeInsets.all(AppTokens.space3),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       LucideIcons.search,
                       size: 15,
                       color: AppTokens.inkMuted,
@@ -287,7 +287,7 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                   ],
                 ),
               ),
-              const Divider(height: 1, color: AppTokens.border),
+              Divider(height: 1, color: AppTokens.border),
               Flexible(
                 child: _loading && _entries.isEmpty
                     ? const Padding(
@@ -367,7 +367,7 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                                   if (entry.submenu != null &&
                                       entry.submenu!.isNotEmpty) ...[
                                     const SizedBox(width: AppTokens.space2),
-                                    const Icon(
+                                    Icon(
                                       LucideIcons.chevronRight,
                                       size: 12,
                                       color: AppTokens.inkMuted,

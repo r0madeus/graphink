@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -11,6 +12,7 @@ import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import '../theme/graphink_palette.dart';
 
 enum _SettingsCategory {
   general,
@@ -213,11 +215,20 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           ..write(' ')
           ..write(l10n.settingsTheme)
           ..write(' ')
-          ..write(l10n.settingsThemeNeomodern)
+          ..write(l10n.settingsThemeSystem)
+          ..write(' ')
+          ..write(l10n.settingsThemeImport)
           ..write(' ')
           ..write(l10n.settingsFontSize)
           ..write(' ')
           ..write(l10n.settingsReducedMotion);
+        for (final palette in widget.controller.availableThemes) {
+          buffer
+            ..write(' ')
+            ..write(palette.name)
+            ..write(' ')
+            ..write(palette.id);
+        }
         break;
       case _SettingsCategory.hotkeys:
         buffer
@@ -382,12 +393,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                     iconSize: 16,
                     visualDensity: VisualDensity.compact,
                     onPressed: widget.onClose,
-                    icon: const Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: AppTokens.border),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -432,7 +443,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                             ],
                           ),
                         ),
-                        const Divider(height: 1, color: AppTokens.border),
+                        Divider(height: 1, color: AppTokens.border),
                         Expanded(
                           child: _buildContentPane(
                             context,
@@ -450,7 +461,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                     children: [
                       Container(
                         width: 188,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppTokens.surface,
                           border: Border(
                             right: BorderSide(
@@ -583,7 +594,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppTokens.border),
+          Divider(height: 1, color: AppTokens.border),
           _row(
             child: Row(
               children: [
@@ -775,20 +786,60 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         return [
           _sectionTitle(l10n, l10n.settingsAppearance),
           _row(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    l10n.settingsTheme,
-                    style: AppTheme.ui(size: AppTokens.textBody),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.settingsTheme,
+                        style: AppTheme.ui(size: AppTokens.textBody),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _importJsonTheme(context, l10n),
+                      icon: const Icon(LucideIcons.upload, size: 13),
+                      label: Text(l10n.settingsThemeImport),
+                    ),
+                  ],
                 ),
-                Text(
-                  l10n.settingsThemeNeomodern,
-                  style: AppTheme.ui(
-                    size: AppTokens.textMeta,
-                    color: AppTokens.inkSecondary,
-                  ),
+                const SizedBox(height: AppTokens.space2),
+                Wrap(
+                  spacing: AppTokens.space2,
+                  runSpacing: AppTokens.space2,
+                  children: [
+                    _themeOptionCard(
+                      label: l10n.settingsThemeSystem,
+                      swatches: <Color>[
+                        GraphinkPalette.neomodernDark.canvas,
+                        GraphinkPalette.paperLight.canvas,
+                        GraphinkPalette.neomodernDark.signalRec,
+                      ],
+                      selected:
+                          controller.themeId == GraphinkPalette.systemThemeId,
+                      onTap: () =>
+                          controller.setThemeId(GraphinkPalette.systemThemeId),
+                    ),
+                    for (final palette in controller.availableThemes)
+                      _themeOptionCard(
+                        label: palette.name,
+                        badge: palette.isBuiltIn
+                            ? null
+                            : l10n.settingsThemeCustom,
+                        swatches: <Color>[
+                          palette.canvas,
+                          palette.surface,
+                          palette.signalRec,
+                        ],
+                        selected: controller.themeId == palette.id,
+                        onTap: () => controller.setThemeId(palette.id),
+                        onDelete: palette.isBuiltIn
+                            ? null
+                            : () => controller.deleteCustomTheme(palette.id),
+                        deleteTooltip: l10n.settingsThemeDelete,
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -888,7 +939,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           for (final module in registry.modules)
             _moduleRow(context, registry, module, l10n),
           if (registry.settingsSchemas.isNotEmpty) ...[
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: AppTokens.border),
             _sectionTitle(l10n, l10n.settingsModules),
             for (final schema in registry.settingsSchemas.values)
               for (final field in schema.fields)
@@ -1242,6 +1293,122 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             },
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _importJsonTheme(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (widget.controller.snapshot.isSample ||
+        widget.controller.snapshot.rootPath.isEmpty) {
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.settingsThemeVaultRequired)),
+      );
+      return;
+    }
+    final picked = await openFile(
+      acceptedTypeGroups: const <XTypeGroup>[
+        XTypeGroup(label: 'JSON', extensions: <String>['json']),
+      ],
+    );
+    if (picked == null || picked.path.isEmpty) return;
+    try {
+      final imported = await widget.controller.importThemeFile(picked.path);
+      if (!mounted || imported == null) return;
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.settingsThemeImported(imported.name))),
+      );
+    } catch (err) {
+      if (!mounted) return;
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.settingsThemeImportError('$err'))),
+      );
+    }
+  }
+
+  Widget _themeOptionCard({
+    required String label,
+    required List<Color> swatches,
+    required bool selected,
+    required VoidCallback onTap,
+    String? badge,
+    VoidCallback? onDelete,
+    String? deleteTooltip,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space2 + 2,
+          vertical: AppTokens.space2,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? AppTokens.elevated : AppTokens.surface,
+          border: Border.all(
+            color: selected ? AppTokens.signalRec : AppTokens.border,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final color in swatches)
+              Container(
+                width: 10,
+                height: 10,
+                margin: const EdgeInsets.only(right: 4),
+                decoration: BoxDecoration(
+                  color: color,
+                  border: Border.all(color: AppTokens.borderStrong, width: 0.75),
+                ),
+              ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                weight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+              ),
+            ),
+            if (badge != null) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppTokens.border, width: 1),
+                ),
+                child: Text(
+                  badge,
+                  style: AppTheme.mono(
+                    size: AppTokens.textKicker,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
+              ),
+            ],
+            if (onDelete != null) ...[
+              const SizedBox(width: 4),
+              InkWell(
+                onTap: onDelete,
+                child: Tooltip(
+                  message: deleteTooltip ?? '',
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: Icon(
+                      LucideIcons.trash2,
+                      size: 12,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -517,7 +517,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
 
     return Container(
       width: widget.width,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppTokens.surface,
         border: Border(right: BorderSide(color: AppTokens.border, width: 1)),
       ),
@@ -560,7 +560,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   iconSize: 15,
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _newNote(''),
-                  icon: const Icon(
+                  icon: Icon(
                     LucideIcons.filePlus,
                     color: AppTokens.inkSecondary,
                   ),
@@ -570,7 +570,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   iconSize: 15,
                   visualDensity: VisualDensity.compact,
                   onPressed: _newFolder,
-                  icon: const Icon(
+                  icon: Icon(
                     LucideIcons.folderPlus,
                     color: AppTokens.inkSecondary,
                   ),
@@ -579,7 +579,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   tooltip: l10n.explorerSortTooltip,
                   padding: EdgeInsets.zero,
                   iconSize: 15,
-                  icon: const Icon(
+                  icon: Icon(
                     LucideIcons.slidersHorizontal,
                     color: AppTokens.inkSecondary,
                   ),
@@ -649,19 +649,19 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   iconSize: 15,
                   visualDensity: VisualDensity.compact,
                   onPressed: widget.onClose,
-                  icon: const Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                  icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: AppTokens.border),
+          Divider(height: 1, color: AppTokens.border),
           if (_selectedPaths.isNotEmpty && !_showTrash)
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppTokens.space2,
                 vertical: AppTokens.space1,
               ),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppTokens.elevated,
                 border: Border(
                   bottom: BorderSide(color: AppTokens.border, width: 1),
@@ -682,7 +682,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     message: l10n.toggleBookmarkCommand,
                     child: InkWell(
                       onTap: _bookmarkSelected,
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.all(3),
                         child: Icon(
                           LucideIcons.bookmark,
@@ -697,7 +697,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     message: l10n.moveSelected,
                     child: InkWell(
                       onTap: _moveSelected,
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.all(3),
                         child: Icon(
                           LucideIcons.folderOpen,
@@ -712,7 +712,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     message: l10n.trashSelected,
                     child: InkWell(
                       onTap: _trashSelected,
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.all(3),
                         child: Icon(
                           LucideIcons.trash2,
@@ -725,7 +725,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   const SizedBox(width: AppTokens.space1),
                   InkWell(
                     onTap: () => setState(_selectedPaths.clear),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(3),
                       child: Icon(
                         LucideIcons.x,
@@ -839,7 +839,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     padding: EdgeInsets.zero,
                     iconSize: 13,
                     tooltip: l10n.actionsLabel,
-                    icon: const Icon(
+                    icon: Icon(
                       LucideIcons.moreHorizontal,
                       color: AppTokens.inkMuted,
                     ),
@@ -948,7 +948,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
               padding: EdgeInsets.zero,
               iconSize: 13,
               tooltip: l10n.actionsLabel,
-              icon: const Icon(
+              icon: Icon(
                 LucideIcons.moreHorizontal,
                 color: AppTokens.inkMuted,
               ),
@@ -1109,14 +1109,14 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   horizontal: AppTokens.space3,
                   vertical: AppTokens.space2,
                 ),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(color: AppTokens.border, width: 1),
                   ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       LucideIcons.fileText,
                       size: 14,
                       color: AppTokens.inkMuted,

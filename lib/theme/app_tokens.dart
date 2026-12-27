@@ -1,28 +1,40 @@
 import 'package:flutter/material.dart';
 
-/// Monochrome + REC design tokens.
-///
-/// All colors, spacing steps, border radii, typography sizes, and motion
-/// durations are centralized here so UI widgets never embed raw hex values.
-abstract final class AppTokens {
-  // Surfaces and text (dark-first)
-  static const Color canvas = Color(0xFF09090B);
-  static const Color surface = Color(0xFF111114);
-  static const Color elevated = Color(0xFF18181D);
-  static const Color overlay = Color(0xFF141418);
-  static const Color border = Color(0xFF27272C);
-  static const Color borderStrong = Color(0xFF3A3A42);
+import 'graphink_palette.dart';
 
-  static const Color inkPrimary = Color(0xFFFAFAFA);
-  static const Color inkSecondary = Color(0xFF9A9AA3);
-  static const Color inkMuted = Color(0xFF63636B);
+/// Design tokens for Graphink.
+///
+/// Colors read from the active [GraphinkPalette] so switching built-in or
+/// custom JSON themes updates every widget and custom painter dynamically.
+/// Spacing, radii, typography scale, and motion durations remain compile-time
+/// constants.
+abstract final class AppTokens {
+  static GraphinkPalette _palette = GraphinkPalette.neomodernDark;
+
+  static GraphinkPalette get palette => _palette;
+
+  static void setPalette(GraphinkPalette next) {
+    _palette = next;
+  }
+
+  // Surfaces and text (backed by active palette)
+  static Color get canvas => _palette.canvas;
+  static Color get surface => _palette.surface;
+  static Color get elevated => _palette.elevated;
+  static Color get overlay => _palette.overlay;
+  static Color get border => _palette.border;
+  static Color get borderStrong => _palette.borderStrong;
+
+  static Color get inkPrimary => _palette.inkPrimary;
+  static Color get inkSecondary => _palette.inkSecondary;
+  static Color get inkMuted => _palette.inkMuted;
 
   // Accent and signal
-  static const Color accentPrimary = Color(0xFFFAFAFA);
-  static const Color accentOnPrimary = Color(0xFF09090B);
-  static const Color signalRec = Color(0xFFE5484D);
-  static const Color statusOk = Color(0xFF4ADE80);
-  static const Color statusWarn = Color(0xFFF59E0B);
+  static Color get accentPrimary => _palette.accentPrimary;
+  static Color get accentOnPrimary => _palette.accentOnPrimary;
+  static Color get signalRec => _palette.signalRec;
+  static Color get statusOk => _palette.statusOk;
+  static Color get statusWarn => _palette.statusWarn;
 
   // Spacing grid (4px base)
   static const double space1 = 4;

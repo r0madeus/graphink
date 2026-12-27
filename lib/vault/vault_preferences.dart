@@ -19,6 +19,7 @@ class VaultPreferences {
   static const String _recentVaultPathsKey = 'recentVaultPaths';
   static const String _excludedFoldersKey = 'excludedFoldersByVault';
   static const String _localeKey = 'locale';
+  static const String _themeIdKey = 'themeId';
 
   final File? fileOverride;
 
@@ -274,6 +275,28 @@ class VaultPreferences {
         data.remove(_localeKey);
       } else {
         data[_localeKey] = normalized;
+      }
+    });
+  }
+
+  /// Loads the saved theme id (e.g. `'neomodern-dark'`, `'paper-light'`,
+  /// `'system'`, or a custom theme id), or `null` if unset.
+  Future<String?> loadThemeId() async {
+    final data = await _readData();
+    final value = data[_themeIdKey];
+    if (value is! String) return null;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  /// Persists the selected theme id.
+  Future<void> saveThemeId(String? themeId) async {
+    final normalized = themeId?.trim();
+    await _updateData((data) {
+      if (normalized == null || normalized.isEmpty) {
+        data.remove(_themeIdKey);
+      } else {
+        data[_themeIdKey] = normalized;
       }
     });
   }

@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 import 'state/workspace_controller.dart';
 import 'theme/app_theme.dart';
+import 'theme/app_tokens.dart';
 import 'ui/workspace_shell.dart';
 
 /// Root Graphink Flutter application widget.
@@ -51,13 +52,16 @@ class _GraphinkAppState extends State<GraphinkApp> {
 
   @override
   Widget build(BuildContext context) {
+    final platformBrightness = MediaQuery.platformBrightnessOf(context);
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
+        final palette = _controller.resolvePalette(platformBrightness);
+        AppTokens.setPalette(palette);
         return MaterialApp(
           title: 'Graphink',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.dark(),
+          theme: AppTheme.fromPalette(palette),
           locale: widget.locale ?? _controller.locale,
           localizationsDelegates: const [
             AppLocalizations.delegate,

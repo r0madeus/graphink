@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_tokens.dart';
+import 'graphink_palette.dart';
 
 /// Application theme implementing the Sharp-Contrast Instrument (Monochrome + REC)
 /// design language without decorative shadows, glassmorphism, or gradients.
@@ -26,7 +27,7 @@ abstract final class AppTheme {
   static TextStyle mono({
     double size = AppTokens.textMeta,
     FontWeight weight = FontWeight.w500,
-    Color color = AppTokens.inkSecondary,
+    Color? color,
     double? letterSpacing,
   }) {
     return TextStyle(
@@ -34,7 +35,7 @@ abstract final class AppTheme {
       fontFamilyFallback: monoFontFallback,
       fontSize: size,
       fontWeight: weight,
-      color: color,
+      color: color ?? AppTokens.inkSecondary,
       letterSpacing: letterSpacing,
       fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
     );
@@ -43,7 +44,7 @@ abstract final class AppTheme {
   static TextStyle ui({
     double size = AppTokens.textBody,
     FontWeight weight = FontWeight.w400,
-    Color color = AppTokens.inkPrimary,
+    Color? color,
     double? letterSpacing,
     double? height,
   }) {
@@ -52,7 +53,7 @@ abstract final class AppTheme {
       fontFamilyFallback: uiFontFallback,
       fontSize: size,
       fontWeight: weight,
-      color: color,
+      color: color ?? AppTokens.inkPrimary,
       letterSpacing: letterSpacing,
       height: height,
     );
@@ -60,95 +61,117 @@ abstract final class AppTheme {
 
   static TextStyle heading({
     double size = AppTokens.textPageTitle,
-    Color color = AppTokens.inkPrimary,
+    Color? color,
   }) {
     return ui(
       size: size,
       weight: FontWeight.w700,
-      color: color,
+      color: color ?? AppTokens.inkPrimary,
       letterSpacing: -0.02 * size,
     );
   }
 
-  static ThemeData dark() {
-    const colorScheme = ColorScheme.dark(
-      surface: AppTokens.canvas,
-      surfaceContainerLowest: AppTokens.canvas,
-      surfaceContainerLow: AppTokens.surface,
-      surfaceContainer: AppTokens.surface,
-      surfaceContainerHigh: AppTokens.elevated,
-      surfaceContainerHighest: AppTokens.overlay,
-      primary: AppTokens.accentPrimary,
-      onPrimary: AppTokens.accentOnPrimary,
-      secondary: AppTokens.inkSecondary,
-      onSecondary: AppTokens.canvas,
-      error: AppTokens.signalRec,
-      onError: AppTokens.inkPrimary,
-      onSurface: AppTokens.inkPrimary,
-      onSurfaceVariant: AppTokens.inkSecondary,
-      outline: AppTokens.border,
-      outlineVariant: AppTokens.borderStrong,
-    );
+  static ThemeData dark() => fromPalette(GraphinkPalette.neomodernDark);
+
+  static ThemeData fromPalette(GraphinkPalette palette) {
+    final isLight = palette.brightness == Brightness.light;
+    final colorScheme = isLight
+        ? ColorScheme.light(
+            surface: palette.canvas,
+            surfaceContainerLowest: palette.canvas,
+            surfaceContainerLow: palette.surface,
+            surfaceContainer: palette.surface,
+            surfaceContainerHigh: palette.elevated,
+            surfaceContainerHighest: palette.overlay,
+            primary: palette.accentPrimary,
+            onPrimary: palette.accentOnPrimary,
+            secondary: palette.inkSecondary,
+            onSecondary: palette.canvas,
+            error: palette.signalRec,
+            onError: palette.overlay,
+            onSurface: palette.inkPrimary,
+            onSurfaceVariant: palette.inkSecondary,
+            outline: palette.border,
+            outlineVariant: palette.borderStrong,
+          )
+        : ColorScheme.dark(
+            surface: palette.canvas,
+            surfaceContainerLowest: palette.canvas,
+            surfaceContainerLow: palette.surface,
+            surfaceContainer: palette.surface,
+            surfaceContainerHigh: palette.elevated,
+            surfaceContainerHighest: palette.overlay,
+            primary: palette.accentPrimary,
+            onPrimary: palette.accentOnPrimary,
+            secondary: palette.inkSecondary,
+            onSecondary: palette.canvas,
+            error: palette.signalRec,
+            onError: palette.inkPrimary,
+            onSurface: palette.inkPrimary,
+            onSurfaceVariant: palette.inkSecondary,
+            outline: palette.border,
+            outlineVariant: palette.borderStrong,
+          );
 
     final baseBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-      borderSide: const BorderSide(color: AppTokens.border, width: 1),
+      borderSide: BorderSide(color: palette.border, width: 1),
     );
 
     final focusedBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-      borderSide: const BorderSide(color: AppTokens.borderStrong, width: 1),
+      borderSide: BorderSide(color: palette.borderStrong, width: 1),
     );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: palette.brightness,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppTokens.canvas,
-      canvasColor: AppTokens.canvas,
-      cardColor: AppTokens.surface,
-      dividerColor: AppTokens.border,
+      scaffoldBackgroundColor: palette.canvas,
+      canvasColor: palette.canvas,
+      cardColor: palette.surface,
+      dividerColor: palette.border,
       fontFamily: uiFontFamily,
       fontFamilyFallback: uiFontFallback,
       splashFactory: NoSplash.splashFactory,
-      highlightColor: AppTokens.elevated,
-      hoverColor: AppTokens.elevated,
-      focusColor: AppTokens.borderStrong,
+      highlightColor: palette.elevated,
+      hoverColor: palette.elevated,
+      focusColor: palette.borderStrong,
       textTheme: TextTheme(
-        headlineMedium: heading(size: AppTokens.textHero),
-        headlineSmall: heading(size: AppTokens.textPageTitle),
-        titleMedium: heading(size: AppTokens.textSection),
-        bodyMedium: ui(size: AppTokens.textBody, color: AppTokens.inkPrimary),
-        bodySmall: ui(size: AppTokens.textMeta, color: AppTokens.inkSecondary),
+        headlineMedium: heading(size: AppTokens.textHero, color: palette.inkPrimary),
+        headlineSmall: heading(size: AppTokens.textPageTitle, color: palette.inkPrimary),
+        titleMedium: heading(size: AppTokens.textSection, color: palette.inkPrimary),
+        bodyMedium: ui(size: AppTokens.textBody, color: palette.inkPrimary),
+        bodySmall: ui(size: AppTokens.textMeta, color: palette.inkSecondary),
         labelSmall: mono(
           size: AppTokens.textKicker,
-          color: AppTokens.inkMuted,
+          color: palette.inkMuted,
           letterSpacing: 0.6,
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppTokens.border,
+      dividerTheme: DividerThemeData(
+        color: palette.border,
         thickness: 1,
         space: 1,
       ),
-      iconTheme: const IconThemeData(color: AppTokens.inkSecondary, size: 16),
+      iconTheme: IconThemeData(color: palette.inkSecondary, size: 16),
       inputDecorationTheme: InputDecorationTheme(
         isDense: true,
         filled: true,
-        fillColor: AppTokens.surface,
+        fillColor: palette.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space3,
           vertical: AppTokens.space2,
         ),
-        hintStyle: ui(size: AppTokens.textBody, color: AppTokens.inkMuted),
+        hintStyle: ui(size: AppTokens.textBody, color: palette.inkMuted),
         border: baseBorder,
         enabledBorder: baseBorder,
         focusedBorder: focusedBorder,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppTokens.accentPrimary,
-          foregroundColor: AppTokens.accentOnPrimary,
+          backgroundColor: palette.accentPrimary,
+          foregroundColor: palette.accentOnPrimary,
           elevation: 0,
           shadowColor: Colors.transparent,
           padding: const EdgeInsets.symmetric(
@@ -161,17 +184,17 @@ abstract final class AppTheme {
           textStyle: ui(
             size: AppTokens.textMeta,
             weight: FontWeight.w600,
-            color: AppTokens.accentOnPrimary,
+            color: palette.accentOnPrimary,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppTokens.inkPrimary,
-          backgroundColor: AppTokens.surface,
+          foregroundColor: palette.inkPrimary,
+          backgroundColor: palette.surface,
           elevation: 0,
           shadowColor: Colors.transparent,
-          side: const BorderSide(color: AppTokens.border, width: 1),
+          side: BorderSide(color: palette.border, width: 1),
           padding: const EdgeInsets.symmetric(
             horizontal: AppTokens.space3,
             vertical: AppTokens.space2,
@@ -182,19 +205,19 @@ abstract final class AppTheme {
           textStyle: ui(
             size: AppTokens.textMeta,
             weight: FontWeight.w500,
-            color: AppTokens.inkPrimary,
+            color: palette.inkPrimary,
           ),
         ),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: AppTokens.overlay,
+          color: palette.overlay,
           borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-          border: Border.all(color: AppTokens.borderStrong, width: 1),
+          border: Border.all(color: palette.borderStrong, width: 1),
         ),
         textStyle: mono(
           size: AppTokens.textKicker,
-          color: AppTokens.inkPrimary,
+          color: palette.inkPrimary,
         ),
       ),
     );

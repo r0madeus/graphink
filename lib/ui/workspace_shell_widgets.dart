@@ -42,7 +42,7 @@ class _FloatingIconAction extends StatelessWidget {
                   child: Container(
                     width: 5,
                     height: 5,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppTokens.signalRec,
                       shape: BoxShape.circle,
                     ),
@@ -296,7 +296,7 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
       backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+        side: BorderSide(color: AppTokens.borderStrong, width: 1),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),

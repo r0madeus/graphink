@@ -520,5 +520,26 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingsThemeSystem": "Sistem (otomatik)",
+  "settingsThemeImport": "JSON tema içe aktar",
+  "settingsThemeImported": "Tema içe aktarıldı: {name}",
+  "@settingsThemeImported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsThemeImportError": "Tema içe aktarılamadı: {error}",
+  "@settingsThemeImportError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsThemeDelete": "Temayı sil",
+  "settingsThemeCustom": "Özel",
+  "settingsThemeVaultRequired": "Özel tema içe aktarmak için yerel bir kasa açın."
 }

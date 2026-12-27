@@ -239,12 +239,12 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
                     iconSize: 15,
                     visualDensity: VisualDensity.compact,
                     onPressed: widget.onClose,
-                    icon: const Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: AppTokens.border),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
@@ -289,7 +289,7 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
                         tooltip: l10n.vaultBrowseFolder,
                         iconSize: 15,
                         onPressed: _browseParent,
-                        icon: const Icon(
+                        icon: Icon(
                           LucideIcons.folderOpen,
                           color: AppTokens.inkSecondary,
                         ),
@@ -439,7 +439,7 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
             tooltip: l10n.actionsLabel,
             iconSize: 14,
             padding: EdgeInsets.zero,
-            icon: const Icon(
+            icon: Icon(
               LucideIcons.moreHorizontal,
               color: AppTokens.inkMuted,
             ),

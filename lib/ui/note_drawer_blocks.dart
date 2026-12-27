@@ -249,7 +249,7 @@ class _ReadingCodeBlock extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppTokens.surface,
               border: Border(
                 bottom: BorderSide(color: AppTokens.border, width: 1),
@@ -272,7 +272,7 @@ class _ReadingCodeBlock extends StatelessWidget {
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: code));
                     },
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(2),
                       child: Icon(
                         LucideIcons.files,
@@ -344,7 +344,7 @@ class _ReadingCodeBlock extends StatelessWidget {
         spans.add(
           TextSpan(
             text: raw,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppTokens.inkMuted,
               fontStyle: FontStyle.italic,
             ),
@@ -354,21 +354,21 @@ class _ReadingCodeBlock extends StatelessWidget {
         spans.add(
           TextSpan(
             text: raw,
-            style: const TextStyle(color: AppTokens.statusOk),
+            style: TextStyle(color: AppTokens.statusOk),
           ),
         );
       } else if (match.group(3) != null) {
         spans.add(
           TextSpan(
             text: raw,
-            style: const TextStyle(color: AppTokens.statusWarn),
+            style: TextStyle(color: AppTokens.statusWarn),
           ),
         );
       } else {
         spans.add(
           TextSpan(
             text: raw,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppTokens.signalRec,
               fontWeight: FontWeight.w600,
             ),
@@ -519,9 +519,9 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
         color: AppTokens.surface,
         border: Border(
           left: BorderSide(color: accent, width: 2),
-          top: const BorderSide(color: AppTokens.border, width: 1),
-          right: const BorderSide(color: AppTokens.border, width: 1),
-          bottom: const BorderSide(color: AppTokens.border, width: 1),
+          top: BorderSide(color: AppTokens.border, width: 1),
+          right: BorderSide(color: AppTokens.border, width: 1),
+          bottom: BorderSide(color: AppTokens.border, width: 1),
         ),
       ),
       child: Column(
@@ -579,7 +579,7 @@ class _InlineBacklinksSectionState extends State<_InlineBacklinksSection> {
     return Container(
       margin: const EdgeInsets.only(top: AppTokens.space4),
       padding: const EdgeInsets.only(top: AppTokens.space3),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
       ),
       child: Column(
@@ -623,7 +623,7 @@ class _InlineBacklinksSectionState extends State<_InlineBacklinksSection> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         LucideIcons.cornerDownRight,
                         size: 12,
                         color: AppTokens.inkMuted,
@@ -694,7 +694,7 @@ class _ReadingTaskRow extends StatelessWidget {
                   ),
                 ),
                 child: checked
-                    ? const Icon(
+                    ? Icon(
                         LucideIcons.check,
                         size: 10,
                         color: AppTokens.inkPrimary,
@@ -796,7 +796,7 @@ class _RelationRow extends StatelessWidget {
           horizontal: AppTokens.space3,
           vertical: AppTokens.space2,
         ),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: AppTokens.border, width: 1)),
         ),
         child: Column(
@@ -842,7 +842,7 @@ class _RelationRow extends StatelessWidget {
                     padding: EdgeInsets.zero,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                      side: const BorderSide(
+                      side: BorderSide(
                         color: AppTokens.borderStrong,
                         width: 1,
                       ),
@@ -883,7 +883,7 @@ class _RelationRow extends StatelessWidget {
                           ),
                         ),
                     ],
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(2),
                       child: Icon(
                         LucideIcons.ellipsisVertical,

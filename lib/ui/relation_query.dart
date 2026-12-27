@@ -115,12 +115,12 @@ class _RelationQueryOverlayState extends State<RelationQueryOverlay> {
                     iconSize: 15,
                     visualDensity: VisualDensity.compact,
                     onPressed: widget.onClose,
-                    icon: const Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: AppTokens.border),
             Padding(
               padding: const EdgeInsets.all(AppTokens.space3),
               child: TextField(
@@ -165,7 +165,7 @@ class _RelationQueryOverlayState extends State<RelationQueryOverlay> {
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: AppTokens.border),
             Flexible(
               child: rows.isEmpty
                   ? Padding(
@@ -193,7 +193,7 @@ class _RelationQueryOverlayState extends State<RelationQueryOverlay> {
                             horizontal: AppTokens.space3,
                             vertical: AppTokens.space2,
                           ),
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             border: Border(
                               bottom: BorderSide(
                                 color: AppTokens.border,

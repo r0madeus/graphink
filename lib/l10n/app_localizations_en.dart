@@ -1440,4 +1440,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String pluginInstalled(String name) {
     return 'Installed plugin: $name';
   }
+
+  @override
+  String get settingsThemeSystem => 'System (auto)';
+
+  @override
+  String get settingsThemeImport => 'Import JSON theme';
+
+  @override
+  String settingsThemeImported(String name) {
+    return 'Theme imported: $name';
+  }
+
+  @override
+  String settingsThemeImportError(String error) {
+    return 'Could not import theme: $error';
+  }
+
+  @override
+  String get settingsThemeDelete => 'Delete theme';
+
+  @override
+  String get settingsThemeCustom => 'Custom';
+
+  @override
+  String get settingsThemeVaultRequired =>
+      'Open a local vault to import custom themes.';
 }

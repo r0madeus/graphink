@@ -173,7 +173,7 @@ class NotePropertiesPanel extends StatelessWidget {
                   horizontal: AppTokens.space2,
                   vertical: AppTokens.space2,
                 ),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(color: AppTokens.border, width: 1),
                   ),
@@ -214,7 +214,7 @@ class NotePropertiesPanel extends StatelessWidget {
                       child: InkWell(
                         onTap: () =>
                             controller.removeSelectedNoteProperty(entry.key),
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.all(2),
                           child: Icon(
                             LucideIcons.x,
@@ -237,7 +237,7 @@ class NotePropertiesPanel extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     LucideIcons.plus,
                     size: 12,
                     color: AppTokens.inkMuted,

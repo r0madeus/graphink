@@ -1443,4 +1443,30 @@ class AppLocalizationsTr extends AppLocalizations {
   String pluginInstalled(String name) {
     return 'Eklenti kuruldu: $name';
   }
+
+  @override
+  String get settingsThemeSystem => 'Sistem (otomatik)';
+
+  @override
+  String get settingsThemeImport => 'JSON tema içe aktar';
+
+  @override
+  String settingsThemeImported(String name) {
+    return 'Tema içe aktarıldı: $name';
+  }
+
+  @override
+  String settingsThemeImportError(String error) {
+    return 'Tema içe aktarılamadı: $error';
+  }
+
+  @override
+  String get settingsThemeDelete => 'Temayı sil';
+
+  @override
+  String get settingsThemeCustom => 'Özel';
+
+  @override
+  String get settingsThemeVaultRequired =>
+      'Özel tema içe aktarmak için yerel bir kasa açın.';
 }

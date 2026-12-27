@@ -765,7 +765,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             horizontal: AppTokens.space2,
             vertical: AppTokens.space1,
           ),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppTokens.surface,
             border: Border(
               bottom: BorderSide(color: AppTokens.border, width: 1),
@@ -1300,7 +1300,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
     return Container(
       height: 44,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppTokens.surface,
         border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
       ),
@@ -1371,7 +1371,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         Container(
           height: 38,
           padding: const EdgeInsets.symmetric(horizontal: AppTokens.space1),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppTokens.surface,
             border: Border(
               bottom: BorderSide(color: AppTokens.border, width: 1),
@@ -1476,7 +1476,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         else
           Container(
             height: 44,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppTokens.surface,
               border: Border(
                 top: BorderSide(color: AppTokens.border, width: 1),
@@ -2302,7 +2302,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             color: AppTokens.overlay,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+              side: BorderSide(color: AppTokens.borderStrong, width: 1),
             ),
             onSelected: (action) {
               if (action is _OpenRecentVault) {
@@ -2371,7 +2371,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   height: 36,
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         LucideIcons.folderOpen,
                         size: 14,
                         color: AppTokens.inkPrimary,
@@ -2403,7 +2403,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                       height: 34,
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             LucideIcons.history,
                             size: 13,
                             color: AppTokens.inkMuted,
@@ -2432,7 +2432,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     height: 36,
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           LucideIcons.refreshCw,
                           size: 14,
                           color: AppTokens.inkSecondary,
@@ -2450,7 +2450,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     height: 36,
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           LucideIcons.bookOpen,
                           size: 14,
                           color: AppTokens.inkSecondary,
@@ -2582,7 +2582,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   Container(
                     width: 7,
                     height: 7,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppTokens.signalRec,
                       shape: BoxShape.circle,
                     ),
@@ -2597,7 +2597,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
+                  Icon(
                     LucideIcons.chevronDown,
                     size: 12,
                     color: AppTokens.inkMuted,
@@ -2640,7 +2640,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     LucideIcons.search,
                     size: 13,
                     color: AppTokens.inkMuted,
@@ -2656,7 +2656,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                             _searchController.clear();
                             controller.setSearchQuery('');
                           },
-                          child: const Icon(
+                          child: Icon(
                             LucideIcons.x,
                             size: 13,
                             color: AppTokens.inkMuted,
@@ -2705,7 +2705,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           SizedBox(
             width: 14,
             child: selected
-                ? const Icon(
+                ? Icon(
                     LucideIcons.check,
                     size: 13,
                     color: AppTokens.inkPrimary,
@@ -2740,7 +2740,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
       child: Row(
         children: [
-          const Icon(LucideIcons.search, size: 14, color: AppTokens.inkMuted),
+          Icon(LucideIcons.search, size: 14, color: AppTokens.inkMuted),
           const SizedBox(width: AppTokens.space2),
           Expanded(
             child: TextField(
@@ -2842,7 +2842,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 Container(
                   width: 6,
                   height: 6,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppTokens.signalRec,
                     shape: BoxShape.circle,
                   ),
@@ -2897,7 +2897,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 const SizedBox(width: AppTokens.space2),
                 InkWell(
                   onTap: () => controller.setViewMode(GraphViewMode.network),
-                  child: const Icon(
+                  child: Icon(
                     LucideIcons.x,
                     size: 12,
                     color: AppTokens.inkMuted,
@@ -2920,7 +2920,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.folder,
                   size: 12,
                   color: AppTokens.inkSecondary,
@@ -2941,7 +2941,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 const SizedBox(width: AppTokens.space2),
                 InkWell(
                   onTap: controller.clearFolderFilter,
-                  child: const Icon(
+                  child: Icon(
                     LucideIcons.x,
                     size: 12,
                     color: AppTokens.inkMuted,
@@ -2975,7 +2975,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 const SizedBox(width: AppTokens.space2),
                 InkWell(
                   onTap: controller.toggleLinkMode,
-                  child: const Icon(
+                  child: Icon(
                     LucideIcons.x,
                     size: 12,
                     color: AppTokens.signalRec,
@@ -3021,7 +3021,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 const Spacer(),
                 InkWell(
                   onTap: () => setState(() => _isFiltersOpen = false),
-                  child: const Icon(
+                  child: Icon(
                     LucideIcons.x,
                     size: 14,
                     color: AppTokens.inkMuted,
@@ -3282,7 +3282,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               Container(
                 width: 6,
                 height: 6,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppTokens.signalRec,
                   shape: BoxShape.circle,
                 ),

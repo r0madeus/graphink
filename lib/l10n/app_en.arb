@@ -652,5 +652,26 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingsThemeSystem": "System (auto)",
+  "settingsThemeImport": "Import JSON theme",
+  "settingsThemeImported": "Theme imported: {name}",
+  "@settingsThemeImported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsThemeImportError": "Could not import theme: {error}",
+  "@settingsThemeImportError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsThemeDelete": "Delete theme",
+  "settingsThemeCustom": "Custom",
+  "settingsThemeVaultRequired": "Open a local vault to import custom themes."
 }

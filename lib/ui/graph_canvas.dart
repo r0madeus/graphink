@@ -1320,7 +1320,7 @@ class _GraphCanvasPainter extends CustomPainter {
     Canvas canvas,
     String text,
     Offset center, {
-    Color color = AppTokens.inkMuted,
+    Color? color,
   }) {
     final tp = TextPainter(
       text: TextSpan(
@@ -1328,7 +1328,7 @@ class _GraphCanvasPainter extends CustomPainter {
         style: AppTheme.ui(
           size: AppTokens.textKicker,
           weight: FontWeight.w500,
-          color: color,
+          color: color ?? AppTokens.inkMuted,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -1807,7 +1807,7 @@ class _ConnectRelationDialogState extends State<_ConnectRelationDialog> {
       backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+        side: BorderSide(color: AppTokens.borderStrong, width: 1),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
@@ -1907,7 +1907,7 @@ class _QuickCardDialogState extends State<_QuickCardDialog> {
       backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+        side: BorderSide(color: AppTokens.borderStrong, width: 1),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
@@ -2006,7 +2006,7 @@ class _QuickLinkedCardDialogState extends State<_QuickLinkedCardDialog> {
       backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        side: const BorderSide(color: AppTokens.borderStrong, width: 1),
+        side: BorderSide(color: AppTokens.borderStrong, width: 1),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),

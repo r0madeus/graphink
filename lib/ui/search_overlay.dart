@@ -198,17 +198,17 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
                     iconSize: 15,
                     visualDensity: VisualDensity.compact,
                     onPressed: widget.onClose,
-                    icon: const Icon(Icons.close, color: AppTokens.inkMuted),
+                    icon: Icon(Icons.close, color: AppTokens.inkMuted),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: AppTokens.border),
             Padding(
               padding: const EdgeInsets.all(AppTokens.space3),
               child: Row(
                 children: [
-                  const Icon(Icons.search, size: 16, color: AppTokens.inkMuted),
+                  Icon(Icons.search, size: 16, color: AppTokens.inkMuted),
                   const SizedBox(width: AppTokens.space2),
                   Expanded(
                     child: TextField(
@@ -244,7 +244,7 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
                 ),
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: AppTokens.border),
             Flexible(child: _buildBody(l10n, query, history)),
           ],
         ),
@@ -417,7 +417,7 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
                     horizontal: AppTokens.space3,
                     vertical: AppTokens.space2,
                   ),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(color: AppTokens.border, width: 1),
                     ),

@@ -137,12 +137,12 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
                     iconSize: 15,
                     visualDensity: VisualDensity.compact,
                     onPressed: widget.onClose,
-                    icon: const Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: AppTokens.border),
             if (note == null)
               Padding(
                 padding: const EdgeInsets.all(AppTokens.space4),
@@ -191,7 +191,7 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
                   ],
                 ),
               ),
-              const Divider(height: 1, color: AppTokens.border),
+              Divider(height: 1, color: AppTokens.border),
               Flexible(child: _buildTab(l10n, controller, node!, note)),
             ],
           ],
@@ -253,7 +253,7 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
           horizontal: AppTokens.space3,
           vertical: AppTokens.space2,
         ),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: AppTokens.border, width: 1)),
         ),
         child: Row(
@@ -295,7 +295,7 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
                 iconSize: 14,
                 visualDensity: VisualDensity.compact,
                 onPressed: onDelete,
-                icon: const Icon(LucideIcons.trash2, color: AppTokens.inkMuted),
+                icon: Icon(LucideIcons.trash2, color: AppTokens.inkMuted),
               ),
           ],
         ),

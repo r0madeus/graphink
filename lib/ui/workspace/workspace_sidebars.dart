@@ -60,7 +60,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
               .where((panel) => panel.id == _activeExtraPanelId)
               .firstOrNull;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppTokens.surface,
         border: Border(right: BorderSide(color: AppTokens.border, width: 1)),
       ),
@@ -68,7 +68,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         children: [
           Container(
             height: 34,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: AppTokens.border, width: 1),
               ),
@@ -520,7 +520,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                     tooltip: l10n.explorerSortTooltip,
                     padding: EdgeInsets.zero,
                     iconSize: 14,
-                    icon: const Icon(
+                    icon: Icon(
                       LucideIcons.slidersHorizontal,
                       color: AppTokens.inkMuted,
                     ),
@@ -547,7 +547,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                       onTap: queryText.isEmpty
                           ? null
                           : () => widget.controller.saveSearch(queryText),
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.all(3),
                         child: Icon(
                           LucideIcons.bookmark,
@@ -562,7 +562,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                     message: l10n.searchCopy,
                     child: InkWell(
                       onTap: _results.isEmpty ? null : _copyResults,
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.all(3),
                         child: Icon(
                           LucideIcons.files,
@@ -747,7 +747,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                 ),
                 InkWell(
                   onTap: () => widget.controller.removeSavedSearch(query),
-                  child: const Icon(
+                  child: Icon(
                     LucideIcons.x,
                     size: 12,
                     color: AppTokens.inkMuted,
@@ -950,7 +950,7 @@ class WorkspaceBookmarksSidebar extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     LucideIcons.bookmark,
                     size: 13,
                     color: AppTokens.inkMuted,
@@ -969,7 +969,7 @@ class WorkspaceBookmarksSidebar extends StatelessWidget {
             ),
           ),
         if (searches.isNotEmpty) ...[
-          if (paths.isNotEmpty) const Divider(height: 1, color: AppTokens.border),
+          if (paths.isNotEmpty) Divider(height: 1, color: AppTokens.border),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppTokens.space3,
@@ -1003,7 +1003,7 @@ class WorkspaceBookmarksSidebar extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       LucideIcons.search,
                       size: 13,
                       color: AppTokens.inkMuted,
@@ -1070,7 +1070,7 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
               .cast<dynamic>()
               .firstOrNull;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppTokens.surface,
         border: Border(left: BorderSide(color: AppTokens.border, width: 1)),
       ),
@@ -1086,7 +1086,7 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppTokens.space2,
                     ),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppTokens.elevated,
                       border: Border(
                         bottom: BorderSide(color: AppTokens.border, width: 1),
@@ -1094,7 +1094,7 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           LucideIcons.bookmark,
                           size: 12,
                           color: AppTokens.inkSecondary,
@@ -1112,7 +1112,7 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                         ),
                         InkWell(
                           onTap: session.closePinnedSidebarNote,
-                          child: const Icon(
+                          child: Icon(
                             LucideIcons.x,
                             size: 12,
                             color: AppTokens.inkMuted,
@@ -1153,7 +1153,7 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
           if (pinnedNote != null) const Divider(height: 1),
           Container(
             height: 34,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: AppTokens.border, width: 1),
               ),
