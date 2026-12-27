@@ -30,6 +30,10 @@ String workspaceViewTitle(AppLocalizations l10n, WorkspaceTabV2 tab) {
       return l10n.ribbonBookmarks;
     case WorkspaceViewKind.relationQuery:
       return l10n.relationQueryTitle;
+    case WorkspaceViewKind.canvas:
+      return 'Canvas';
+    case WorkspaceViewKind.base:
+      return 'Bases';
     case WorkspaceViewKind.plugin:
       final key = tab.viewKey ?? '';
       if (key.isEmpty) return l10n.pluginsTitle;
@@ -50,6 +54,10 @@ IconData workspaceViewIcon(WorkspaceTabV2 tab) {
       return LucideIcons.bookmark;
     case WorkspaceViewKind.relationQuery:
       return LucideIcons.table2;
+    case WorkspaceViewKind.canvas:
+      return LucideIcons.layoutDashboard;
+    case WorkspaceViewKind.base:
+      return LucideIcons.database;
     case WorkspaceViewKind.plugin:
       return LucideIcons.puzzle;
   }

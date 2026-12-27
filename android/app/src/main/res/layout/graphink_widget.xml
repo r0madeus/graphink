@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#09090B"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="10dp">
+
+    <Button
+        android:id="@+id/widget_btn_daily"
+        android:layout_width="0dp"
+        android:layout_height="40dp"
+        android:layout_weight="1"
+        android:layout_marginEnd="6dp"
+        android:backgroundTint="#18181B"
+        android:text="Daily"
+        android:textColor="#FAFAFA"
+        android:textSize="12sp" />
+
+    <Button
+        android:id="@+id/widget_btn_capture"
+        android:layout_width="0dp"
+        android:layout_height="40dp"
+        android:layout_weight="1"
+        android:layout_marginEnd="6dp"
+        android:backgroundTint="#FAFAFA"
+        android:text="+ Note"
+        android:textColor="#09090B"
+        android:textSize="12sp" />
+
+    <Button
+        android:id="@+id/widget_btn_search"
+        android:layout_width="0dp"
+        android:layout_height="40dp"
+        android:layout_weight="1"
+        android:backgroundTint="#18181B"
+        android:text="Search"
+        android:textColor="#FAFAFA"
+        android:textSize="12sp" />
+</LinearLayout>

@@ -676,6 +676,55 @@ class NoteDrawerState extends State<NoteDrawer> {
 
   void toolbarInsertAtCursor(String snippet) => _insertSnippet(snippet);
 
+  void toolbarInsertSnippet(String snippet, int cursorOffsetFromEnd) =>
+      _insertSnippet(snippet, cursorOffsetFromEnd: cursorOffsetFromEnd);
+
+  void toolbarMoveCursor({int charDelta = 0, int lineDelta = 0}) {
+    final text = _activeText;
+    final sel = _activeSelection;
+    var offset = sel.isValid ? sel.extentOffset : text.length;
+    if (charDelta != 0) {
+      offset = (offset + charDelta).clamp(0, text.length);
+    } else if (lineDelta != 0) {
+      final before = text.substring(0, offset);
+      final lineStart = before.lastIndexOf('\n') + 1;
+      final col = offset - lineStart;
+      if (lineDelta < 0) {
+        if (lineStart > 0) {
+          final prevEnd = lineStart - 1;
+          final prevStart = text.lastIndexOf('\n', prevEnd - 1) + 1;
+          offset = (prevStart + col).clamp(prevStart, prevEnd);
+        }
+      } else {
+        final nextNewline = text.indexOf('\n', offset);
+        if (nextNewline != -1) {
+          final nextStart = nextNewline + 1;
+          final nextEndRaw = text.indexOf('\n', nextStart);
+          final nextEnd = nextEndRaw == -1 ? text.length : nextEndRaw;
+          offset = (nextStart + col).clamp(nextStart, nextEnd);
+        }
+      }
+    }
+    _setActiveValue(text, TextSelection.collapsed(offset: offset));
+  }
+
+  void toolbarIndentLine(int delta) {
+    final text = _activeText;
+    final sel = _activeSelection;
+    final offset = sel.isValid ? sel.extentOffset : text.length;
+    final lineStart = text.lastIndexOf('\n', offset > 0 ? offset - 1 : 0) + 1;
+    if (delta > 0) {
+      final next = '${text.substring(0, lineStart)}  ${text.substring(lineStart)}';
+      _setActiveValue(next, TextSelection.collapsed(offset: offset + 2));
+    } else if (text.substring(lineStart).startsWith('  ')) {
+      final next = '${text.substring(0, lineStart)}${text.substring(lineStart + 2)}';
+      _setActiveValue(
+        next,
+        TextSelection.collapsed(offset: (offset - 2).clamp(lineStart, next.length)),
+      );
+    }
+  }
+
   void _applySlashCommand(String snippet) {
     final start = _slashStartOffset;
     final sel = _activeSelection;

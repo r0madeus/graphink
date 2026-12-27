@@ -330,14 +330,54 @@ extension _NoteDrawerReader on NoteDrawerState {
         ),
       );
     }
-    final blocks = _buildFoldableSections(node, controller, l10n, body);
+    final parsedFootnotes = _extractFootnotes(body);
+    final blocks = _buildFoldableSections(
+      node,
+      controller,
+      l10n,
+      parsedFootnotes.body,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ...blocks,
+        if (parsedFootnotes.footnotes.isNotEmpty)
+          _FootnotesSection(footnotes: parsedFootnotes.footnotes),
         _InlineBacklinksSection(node: node, controller: controller, l10n: l10n),
       ],
     );
+  }
+
+  ({String body, List<({String id, String text})> footnotes}) _extractFootnotes(
+    String rawBody,
+  ) {
+    final defRe = RegExp(r'^\[\^([^\]]+)\]:\s*(.+)$');
+    final inlineRe = RegExp(r'\[\^([^\]]+)\]');
+    final footnotes = <({String id, String text})>[];
+    final kept = <String>[];
+    var inFence = false;
+    for (final line in rawBody.split('\n')) {
+      final trimmed = line.trimLeft();
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+        inFence = !inFence;
+        kept.add(line);
+        continue;
+      }
+      if (!inFence) {
+        final m = defRe.firstMatch(line);
+        if (m != null) {
+          footnotes.add((id: m.group(1)!.trim(), text: m.group(2)!.trim()));
+          continue;
+        }
+        // Replace inline [^id] references with clean superscript-style markers.
+        kept.add(
+          line.replaceAllMapped(inlineRe, (match) => ' `[${match.group(1)}]` '),
+        );
+      } else {
+        kept.add(line);
+      }
+    }
+    return (body: kept.join('\n'), footnotes: footnotes);
   }
 
   /// Splits top-level Markdown by headings outside fenced code blocks so each
@@ -527,6 +567,30 @@ extension _NoteDrawerReader on NoteDrawerState {
     while (i < lines.length) {
       final line = lines[i];
       final trimmed = line.trimLeft();
+      if (!inFence && trimmed.startsWith(r'$$')) {
+        flush();
+        final afterOpen = trimmed.substring(2).trim();
+        if (afterOpen.endsWith(r'$$') && afterOpen.length >= 2) {
+          final expr = afterOpen.substring(0, afterOpen.length - 2).trim();
+          widgets.add(_MathBlockCard(expression: expr));
+          i += 1;
+          continue;
+        }
+        final mathLines = <String>[if (afterOpen.isNotEmpty) afterOpen];
+        i += 1;
+        while (i < lines.length && !lines[i].trim().endsWith(r'$$')) {
+          mathLines.add(lines[i]);
+          i += 1;
+        }
+        if (i < lines.length) {
+          final closing = lines[i].trim();
+          final beforeClose = closing.substring(0, closing.length - 2).trim();
+          if (beforeClose.isNotEmpty) mathLines.add(beforeClose);
+          i += 1;
+        }
+        widgets.add(_MathBlockCard(expression: mathLines.join('\n').trim()));
+        continue;
+      }
       if (!inFence &&
           (trimmed.startsWith('```') || trimmed.startsWith('~~~'))) {
         flush();
@@ -912,6 +976,137 @@ extension _NoteDrawerReader on NoteDrawerState {
           size: AppTokens.textBody,
           color: AppTokens.inkSecondary,
         ),
+      ),
+    );
+  }
+}
+
+/// Renders a LaTeX display math block (`$$ ... $$`) with Unicode math symbol
+/// prettification inside a calm monospace instrument frame.
+class _MathBlockCard extends StatelessWidget {
+  const _MathBlockCard({required this.expression});
+
+  final String expression;
+
+  static String prettifyLatex(String raw) {
+    var out = raw;
+    const replacements = <String, String>{
+      r'\alpha': 'α',
+      r'\beta': 'β',
+      r'\gamma': 'γ',
+      r'\delta': 'δ',
+      r'\epsilon': 'ε',
+      r'\theta': 'θ',
+      r'\lambda': 'λ',
+      r'\mu': 'μ',
+      r'\pi': 'π',
+      r'\sigma': 'σ',
+      r'\omega': 'ω',
+      r'\Delta': 'Δ',
+      r'\Sigma': 'Σ',
+      r'\Omega': 'Ω',
+      r'\sum': '∑',
+      r'\prod': '∏',
+      r'\int': '∫',
+      r'\infty': '∞',
+      r'\sqrt': '√',
+      r'\pm': '±',
+      r'\times': '×',
+      r'\cdot': '·',
+      r'\div': '÷',
+      r'\leq': '≤',
+      r'\le': '≤',
+      r'\geq': '≥',
+      r'\ge': '≥',
+      r'\neq': '≠',
+      r'\ne': '≠',
+      r'\approx': '≈',
+      r'\to': '→',
+      r'\rightarrow': '→',
+      r'\leftarrow': '←',
+      r'\Rightarrow': '⇒',
+      r'\Leftrightarrow': '⇔',
+      r'\in': '∈',
+      r'\notin': '∉',
+      r'\subset': '⊂',
+      r'\forall': '∀',
+      r'\exists': '∃',
+    };
+    for (final entry in replacements.entries) {
+      out = out.replaceAll(entry.key, entry.value);
+    }
+    out = out.replaceAllMapped(
+      RegExp(r'\\frac\{([^}]+)\}\{([^}]+)\}'),
+      (m) => '(${m.group(1)}) / (${m.group(2)})',
+    );
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space4,
+        vertical: AppTokens.space3,
+      ),
+      decoration: BoxDecoration(
+        color: AppTokens.surface,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        border: Border.all(color: AppTokens.border),
+      ),
+      child: SelectableText(
+        prettifyLatex(expression),
+        textAlign: TextAlign.center,
+        style: AppTheme.mono(size: 14.5, color: AppTokens.inkPrimary),
+      ),
+    );
+  }
+}
+
+class _FootnotesSection extends StatelessWidget {
+  const _FootnotesSection({required this.footnotes});
+
+  final List<({String id, String text})> footnotes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: AppTokens.space4),
+      padding: const EdgeInsets.only(top: AppTokens.space3),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final fn in footnotes)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppTokens.space1),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '[${fn.id}] ',
+                    style: AppTheme.mono(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      fn.text,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        color: AppTokens.inkSecondary,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

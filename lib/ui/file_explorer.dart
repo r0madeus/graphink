@@ -43,11 +43,74 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
   final Set<String> _collapsed = <String>{};
   final Set<String> _selectedPaths = <String>{};
   String? _selectionAnchor;
+  String? _focusedKey;
+  List<({String key, bool isFolder, NoteDocument? note, String? folder})>
+      _visibleItems = const [];
   List<NoteDocument> _orderedNotes = const [];
   _ExplorerSort _sort = _ExplorerSort.nameAsc;
   bool _autoReveal = true;
   bool _showTrash = false;
   bool _trashLoading = false;
+
+  KeyEventResult _handleExplorerKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || _visibleItems.isEmpty || _showTrash) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    final idx = _visibleItems.indexWhere((item) => item.key == _focusedKey);
+    if (key == LogicalKeyboardKey.arrowDown) {
+      final next = (idx + 1).clamp(0, _visibleItems.length - 1);
+      setState(() => _focusedKey = _visibleItems[next].key);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp) {
+      final prev = idx <= 0 ? 0 : idx - 1;
+      setState(() => _focusedKey = _visibleItems[prev].key);
+      return KeyEventResult.handled;
+    }
+    if (idx < 0 || idx >= _visibleItems.length) return KeyEventResult.ignored;
+    final current = _visibleItems[idx];
+    if (key == LogicalKeyboardKey.arrowRight && current.isFolder) {
+      if (_collapsed.contains(current.folder)) {
+        setState(() => _collapsed.remove(current.folder));
+        return KeyEventResult.handled;
+      }
+    } else if (key == LogicalKeyboardKey.arrowLeft && current.isFolder) {
+      if (!_collapsed.contains(current.folder)) {
+        setState(() => _collapsed.add(current.folder!));
+        return KeyEventResult.handled;
+      }
+    } else if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      if (current.isFolder) {
+        setState(() {
+          if (_collapsed.contains(current.folder)) {
+            _collapsed.remove(current.folder);
+          } else {
+            _collapsed.add(current.folder!);
+          }
+        });
+      } else if (current.note != null) {
+        _handleNoteTap(current.note!);
+      }
+      return KeyEventResult.handled;
+    } else if (key == LogicalKeyboardKey.f2) {
+      if (current.isFolder && current.folder != null) {
+        _renameFolder(current.folder!);
+      } else if (current.note != null) {
+        _renameNote(current.note!);
+      }
+      return KeyEventResult.handled;
+    } else if (key == LogicalKeyboardKey.delete) {
+      if (current.isFolder && current.folder != null) {
+        _trashFolder(current.folder!);
+      } else if (current.note != null) {
+        _trashNote(current.note!);
+      }
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
 
   WorkspaceController get controller => widget.controller;
 
@@ -754,16 +817,50 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                       ],
                     ),
                   )
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(0, 2, 0, AppTokens.space3),
-                    children: [
-                      // Obsidian order: folders first (recursive), then root notes.
-                      for (final folder in topLevelFolders)
-                        ..._folderRows(folder, folders, notesByFolder, l10n),
-                      for (final note
-                          in notesByFolder[''] ?? const <NoteDocument>[])
-                        _noteRow(note, 0, l10n),
-                    ],
+                : Focus(
+                    onKeyEvent: _handleExplorerKey,
+                    child: Builder(
+                      builder: (context) {
+                        final visible = <({
+                          String key,
+                          bool isFolder,
+                          NoteDocument? note,
+                          String? folder,
+                        })>[];
+                        final rows = <Widget>[];
+                        for (final folder in topLevelFolders) {
+                          rows.addAll(
+                            _folderRows(
+                              folder,
+                              folders,
+                              notesByFolder,
+                              l10n,
+                              visible,
+                            ),
+                          );
+                        }
+                        for (final note
+                            in notesByFolder[''] ?? const <NoteDocument>[]) {
+                          visible.add((
+                            key: 'n:${note.relativePath}',
+                            isFolder: false,
+                            note: note,
+                            folder: null,
+                          ));
+                          rows.add(_noteRow(note, 0, l10n));
+                        }
+                        _visibleItems = visible;
+                        return ListView(
+                          padding: const EdgeInsets.fromLTRB(
+                            0,
+                            2,
+                            0,
+                            AppTokens.space3,
+                          ),
+                          children: rows,
+                        );
+                      },
+                    ),
                   ),
           ),
           // Obsidian-style bottom vault switcher bar.
@@ -975,9 +1072,13 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     List<String> allFolders,
     Map<String, List<NoteDocument>> notesByFolder,
     AppLocalizations l10n,
+    List<({String key, bool isFolder, NoteDocument? note, String? folder})>
+        visible,
   ) {
     final depth = folder.split('/').length - 1;
     final collapsed = _collapsed.contains(folder);
+    final folderKey = 'f:$folder';
+    visible.add((key: folderKey, isFolder: true, note: null, folder: folder));
     final widgets = <Widget>[
       DragTarget<NoteDocument>(
         onWillAcceptWithDetails: (details) => details.data.folder != folder,
@@ -986,6 +1087,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         builder: (context, candidates, rejected) => _ObsidianTreeRow(
           depth: depth,
           isFolder: true,
+          selected: _focusedKey == folderKey,
           isDropTarget: candidates.isNotEmpty,
           leading: AnimatedRotation(
             turns: collapsed ? -0.25 : 0.0,
@@ -1002,6 +1104,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
           ),
           label: p.basename(folder),
           onTap: () => setState(() {
+            _focusedKey = folderKey;
             if (collapsed) {
               _collapsed.remove(folder);
             } else {
@@ -1018,17 +1121,27 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     for (final child in allFolders) {
       if (child.startsWith('$folder/') &&
           !child.substring(folder.length + 1).contains('/')) {
-        widgets.addAll(_folderRows(child, allFolders, notesByFolder, l10n));
+        widgets.addAll(
+          _folderRows(child, allFolders, notesByFolder, l10n, visible),
+        );
       }
     }
     for (final note in notesByFolder[folder] ?? const <NoteDocument>[]) {
+      visible.add((
+        key: 'n:${note.relativePath}',
+        isFolder: false,
+        note: note,
+        folder: null,
+      ));
       widgets.add(_noteRow(note, depth + 1, l10n));
     }
     return widgets;
   }
 
   Widget _noteRow(NoteDocument note, int depth, AppLocalizations l10n) {
-    final selected = controller.selectedNodeId == note.id;
+    final selected =
+        controller.selectedNodeId == note.id ||
+        _focusedKey == 'n:${note.relativePath}';
     final multiSelected = _selectedPaths.contains(note.relativePath);
     final bookmarked = controller.isBookmarked(note.relativePath);
     final row = _ObsidianTreeRow(

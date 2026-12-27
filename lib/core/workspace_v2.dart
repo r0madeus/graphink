@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'workspace_layout.dart' show SplitAxis;
 
 /// View types that can live inside a workspace tab.
-enum WorkspaceViewKind { graph, note, search, bookmarks, relationQuery, plugin }
+enum WorkspaceViewKind { graph, note, search, bookmarks, relationQuery, canvas, base, plugin }
 
 /// Sections available in the left sidebar.
 enum WorkspaceLeftSection { files, search, bookmarks }

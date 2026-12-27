@@ -26,6 +26,10 @@ import 'palette_overlay.dart';
 import 'plugin_manager.dart';
 import 'relation_query.dart';
 import 'search_overlay.dart';
+import 'base_view.dart';
+import 'canvas_board.dart';
+import 'floating_note_window.dart';
+import 'mobile_markdown_gamepad.dart';
 import 'settings_screen.dart';
 import 'workspace/workspace_components.dart';
 import 'workspace/workspace_sidebars.dart';
@@ -118,6 +122,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   bool _syncingNoteTab = false;
   String _sessionRootKey = '';
   bool _noteExpanded = false;
+  String? _popoutNotePath;
   bool _lastControllerSidebarOpen = false;
   final GlobalKey<NoteDrawerState> _noteDrawerKey =
       GlobalKey<NoteDrawerState>();
@@ -847,7 +852,38 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             leftSidebarVisible: state.leftSidebarVisible,
             rightSidebarVisible: state.rightSidebarVisible,
             isModuleEnabled: _isModuleVisible,
-            extraActions: _modules.ribbonActions,
+            extraActions: <RibbonActionContribution>[
+              RibbonActionContribution(
+                id: 'builtin.canvas',
+                moduleId: 'canvas',
+                icon: LucideIcons.layoutDashboard,
+                tooltipBuilder: (_) => 'Canvas',
+                order: 10,
+                onTap: () => _session.openOrFocusView(WorkspaceViewKind.canvas),
+              ),
+              RibbonActionContribution(
+                id: 'builtin.bases',
+                moduleId: 'bases',
+                icon: LucideIcons.database,
+                tooltipBuilder: (_) => 'Bases',
+                order: 11,
+                onTap: () => _session.openOrFocusView(WorkspaceViewKind.base),
+              ),
+              RibbonActionContribution(
+                id: 'builtin.popout',
+                moduleId: 'popout',
+                icon: LucideIcons.pictureInPicture2,
+                tooltipBuilder: (_) => 'Pop-out active note',
+                order: 12,
+                onTap: () {
+                  final path = controller.selectedNode?.note?.relativePath;
+                  if (path != null && path.isNotEmpty) {
+                    setState(() => _popoutNotePath = path);
+                  }
+                },
+              ),
+              ..._modules.ribbonActions,
+            ],
             onToggleLeft: () {
               final next = !state.leftSidebarVisible;
               _session.toggleLeftSidebar(visible: next);
@@ -1334,6 +1370,20 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             _session.state.activeLeaf.tabs.first.id,
           ),
         );
+      case WorkspaceViewKind.canvas:
+        return CanvasBoardView(
+          controller: controller,
+          canvasRelativePath: (tab.notePath ?? '').isNotEmpty
+              ? tab.notePath!
+              : 'Board.canvas',
+        );
+      case WorkspaceViewKind.base:
+        return BasesWorkspaceView(
+          controller: controller,
+          baseRelativePath: (tab.notePath ?? '').isNotEmpty
+              ? tab.notePath!
+              : 'Vault.base',
+        );
       case WorkspaceViewKind.plugin:
         final pluginView = _modules.viewType('plugin:${tab.viewKey ?? ''}');
         if (pluginView != null) {
@@ -1754,9 +1804,25 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       case WorkspaceOverlay.none:
         panel = null;
     }
+    final popoutNote = _popoutNotePath == null
+        ? null
+        : controller.snapshot.notes
+            .where((n) => n.relativePath == _popoutNotePath)
+            .firstOrNull;
     return Stack(
       children: [
         Positioned.fill(child: base),
+        if (popoutNote != null)
+          FloatingNoteWindow(
+            note: popoutNote,
+            controller: controller,
+            onClose: () => setState(() => _popoutNotePath = null),
+            onDockBack: () {
+              final target = popoutNote.relativePath;
+              setState(() => _popoutNotePath = null);
+              unawaited(_openNoteInNewTab(target));
+            },
+          ),
         Positioned.fill(
           child: AnimatedOverlayTransition(
             visible: panel != null,

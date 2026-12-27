@@ -29,10 +29,39 @@ android {
         versionName = flutter.versionName
     }
 
+    val keystorePropsFile = rootProject.file("key.properties")
+    val keystoreProps = java.util.Properties()
+    if (keystorePropsFile.exists()) {
+        keystorePropsFile.inputStream().use { keystoreProps.load(it) }
+    }
+    val envStoreFile = System.getenv("GRAPHINK_KEYSTORE_PATH") ?: keystoreProps.getProperty("storeFile")
+    val envStorePass = System.getenv("GRAPHINK_KEYSTORE_PASSWORD") ?: keystoreProps.getProperty("storePassword")
+    val envKeyAlias = System.getenv("GRAPHINK_KEY_ALIAS") ?: keystoreProps.getProperty("keyAlias")
+    val envKeyPass = System.getenv("GRAPHINK_KEY_PASSWORD") ?: keystoreProps.getProperty("keyPassword")
+    val hasReleaseSigning = !envStoreFile.isNullOrBlank() &&
+        !envStorePass.isNullOrBlank() &&
+        !envKeyAlias.isNullOrBlank() &&
+        !envKeyPass.isNullOrBlank() &&
+        file(envStoreFile).exists()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(envStoreFile!!)
+                storePassword = envStorePass
+                keyAlias = envKeyAlias
+                keyPassword = envKeyPass
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Signing with the debug keys for now until a release keystore is configured.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

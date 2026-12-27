@@ -47,7 +47,7 @@ enum WorkspaceOverlay {
 
 enum OcclusionMode { off, nodeLabels, relationLabels, both }
 
-enum TrashBehavior { vaultTrash, permanent }
+enum TrashBehavior { vaultTrash, systemTrash, permanent }
 
 /// Central workspace state coordinating the local Markdown vault, indexed
 /// concept graph, view mode, filters, recall occlusion, and note drawer.
@@ -225,6 +225,53 @@ class WorkspaceController extends ChangeNotifier {
           folder: folder,
           initialBody: content.isNotEmpty ? content : '# $title\n\n',
         );
+      case 'daily':
+        closeOverlay();
+        await openOrCreateDailyNote();
+      case 'capture':
+        closeOverlay();
+        final capturedText = (params['text'] ?? params['content'] ?? '').trim();
+        final capturedTitle = (params['title'] ?? '').trim();
+        if (capturedTitle.isNotEmpty) {
+          await createNote(
+            title: capturedTitle,
+            folder: params['folder'] ?? defaultNewNoteFolder,
+            initialBody: '# $capturedTitle\n\n$capturedText\n',
+          );
+        } else {
+          await openOrCreateDailyNote();
+          if (capturedText.isNotEmpty && selectedNode?.note != null) {
+            final now = DateTime.now();
+            final hh = now.hour.toString().padLeft(2, '0');
+            final mm = now.minute.toString().padLeft(2, '0');
+            final existing = selectedNode!.note!.rawContent;
+            final suffix = '\n- [$hh:$mm] $capturedText\n';
+            await saveSelectedNote(
+              existing.endsWith('\n') ? '$existing$suffix' : '$existing\n$suffix',
+              exitEditMode: false,
+            );
+          }
+        }
+    }
+  }
+
+  /// Opens today's daily note (`$_dailyFolder/YYYY-MM-DD.md`), creating it if
+  /// it does not exist yet.
+  Future<void> openOrCreateDailyNote() async {
+    final now = DateTime.now();
+    final date =
+        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final folder = _dailyFolder.trim();
+    final relPath = folder.isEmpty ? '$date.md' : '$folder/$date.md';
+    final exists = _snapshot.notes.any((n) => n.relativePath == relPath);
+    if (exists) {
+      await openNoteByPath(relPath, openDrawer: true);
+    } else {
+      await createNote(
+        title: date,
+        folder: folder,
+        initialBody: '# $date\n\n',
+      );
     }
   }
 
@@ -443,9 +490,11 @@ class WorkspaceController extends ChangeNotifier {
     _fontScale =
         (settings['fontScale'] as num?)?.toDouble().clamp(0.85, 1.35) ?? 1.0;
     _reducedMotion = settings['reducedMotion'] == true;
-    _trashBehavior = settings['trashBehavior'] == 'permanent'
-        ? TrashBehavior.permanent
-        : TrashBehavior.vaultTrash;
+    _trashBehavior = switch (settings['trashBehavior']) {
+      'permanent' => TrashBehavior.permanent,
+      'systemTrash' => TrashBehavior.systemTrash,
+      _ => TrashBehavior.vaultTrash,
+    };
     _confirmDelete = settings['confirmDelete'] != false;
     _defaultLivePreview = settings['defaultLivePreview'] != false;
     final daily = settings['dailyFolder'];
@@ -658,6 +707,22 @@ class WorkspaceController extends ChangeNotifier {
     if (_trashBehavior == TrashBehavior.vaultTrash) {
       return trashEntry(relativePath);
     }
+    if (_trashBehavior == TrashBehavior.systemTrash) {
+      final moved = await _moveToSystemTrash(relativePath);
+      if (moved) {
+        final selectedPath = selectedNode?.note?.relativePath;
+        if (selectedPath != null &&
+            (selectedPath == relativePath ||
+                selectedPath.startsWith('$relativePath/'))) {
+          _selectedNodeId = null;
+          _isDrawerOpen = false;
+          _isEditing = false;
+        }
+        await reloadCurrentVault();
+        return null;
+      }
+      return trashEntry(relativePath);
+    }
     if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return null;
     await scanner.deletePermanently(_snapshot.rootPath, relativePath);
     final selectedPath = selectedNode?.note?.relativePath;
@@ -670,6 +735,49 @@ class WorkspaceController extends ChangeNotifier {
     }
     await reloadCurrentVault();
     return null;
+  }
+
+  Future<bool> _moveToSystemTrash(String relativePath) async {
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return false;
+    final abs = p.join(_snapshot.rootPath, relativePath);
+    final entityType = FileSystemEntity.typeSync(abs);
+    if (entityType == FileSystemEntityType.notFound) return false;
+    final home = Platform.environment['HOME'];
+    if (Platform.isLinux && home != null && home.isNotEmpty) {
+      try {
+        final trashRoot =
+            Platform.environment['XDG_DATA_HOME'] != null &&
+                Platform.environment['XDG_DATA_HOME']!.isNotEmpty
+            ? p.join(Platform.environment['XDG_DATA_HOME']!, 'Trash')
+            : p.join(home, '.local', 'share', 'Trash');
+        final filesDir = Directory(p.join(trashRoot, 'files'))
+          ..createSync(recursive: true);
+        final infoDir = Directory(p.join(trashRoot, 'info'))
+          ..createSync(recursive: true);
+        final base = p.basename(abs);
+        var name = base;
+        var counter = 1;
+        while (FileSystemEntity.typeSync(p.join(filesDir.path, name)) !=
+            FileSystemEntityType.notFound) {
+          name = '${p.basenameWithoutExtension(base)}_$counter${p.extension(base)}';
+          counter += 1;
+        }
+        final target = p.join(filesDir.path, name);
+        final now = DateTime.now().toIso8601String().split('.').first;
+        File(p.join(infoDir.path, '$name.trashinfo')).writeAsStringSync(
+          '[Trash Info]\nPath=${Uri.encodeFull(abs)}\nDeletionDate=$now\n',
+        );
+        if (entityType == FileSystemEntityType.directory) {
+          Directory(abs).renameSync(target);
+        } else {
+          File(abs).renameSync(target);
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+    return false;
   }
 
   Future<void> restoreTrashEntry(String trashPath) async {

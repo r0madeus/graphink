@@ -780,6 +780,10 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                       value: TrashBehavior.vaultTrash,
                       child: Text(l10n.settingsTrashVault),
                     ),
+                    const DropdownMenuItem(
+                      value: TrashBehavior.systemTrash,
+                      child: Text('OS System Trash'),
+                    ),
                     DropdownMenuItem(
                       value: TrashBehavior.permanent,
                       child: Text(l10n.settingsTrashPermanent),

@@ -93,25 +93,42 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun handleInitialDeepLink(intent: Intent?) {
-        val data = intent?.data ?: return
-        if (data.scheme == "graphink") {
-            pendingDeepLinks.add(data.toString())
+    private fun extractDeepLink(intent: Intent?): String? {
+        if (intent == null) return null
+        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
+            val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim()
+            if (!sharedText.isNullOrEmpty() || !subject.isNullOrEmpty()) {
+                val builder = Uri.Builder()
+                    .scheme("graphink")
+                    .authority("capture")
+                if (!subject.isNullOrEmpty()) {
+                    builder.appendQueryParameter("title", subject)
+                }
+                if (!sharedText.isNullOrEmpty()) {
+                    builder.appendQueryParameter("text", sharedText)
+                }
+                return builder.build().toString()
+            }
         }
+        val data = intent.data ?: return null
+        return if (data.scheme == "graphink") data.toString() else null
+    }
+
+    private fun handleInitialDeepLink(intent: Intent?) {
+        val uri = extractDeepLink(intent) ?: return
+        pendingDeepLinks.add(uri)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val data = intent.data ?: return
-        if (data.scheme == "graphink") {
-            val uri = data.toString()
-            val channel = deepLinkChannel
-            if (channel != null) {
-                channel.invokeMethod("onUri", uri)
-            } else {
-                pendingDeepLinks.add(uri)
-            }
+        val uri = extractDeepLink(intent) ?: return
+        val channel = deepLinkChannel
+        if (channel != null) {
+            channel.invokeMethod("onUri", uri)
+        } else {
+            pendingDeepLinks.add(uri)
         }
     }
 

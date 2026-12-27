@@ -157,15 +157,29 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
       );
     }
 
-    return Container(
-      height: 44,
-      decoration: BoxDecoration(
-        color: AppTokens.surface,
-        border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
-      ),
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MobileMarkdownGamepad(
+          onInsertSnippet: (snippet, offset) =>
+              _noteDrawerKey.currentState?.toolbarInsertSnippet(snippet, offset),
+          onMoveCursor: ({int charDelta = 0, int lineDelta = 0}) =>
+              _noteDrawerKey.currentState?.toolbarMoveCursor(
+                charDelta: charDelta,
+                lineDelta: lineDelta,
+              ),
+          onIndent: (delta) =>
+              _noteDrawerKey.currentState?.toolbarIndentLine(delta),
+        ),
+        Container(
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppTokens.surface,
+            border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
+          ),
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
           action(
             LucideIcons.link2,
             l10n.quickLinkButton,
@@ -206,13 +220,15 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
             l10n.undoLabel,
             () => _noteDrawerKey.currentState?.toolbarUndo(),
           ),
-          action(
-            LucideIcons.redo2,
-            l10n.redoLabel,
-            () => _noteDrawerKey.currentState?.toolbarRedo(),
+              action(
+                LucideIcons.redo2,
+                l10n.redoLabel,
+                () => _noteDrawerKey.currentState?.toolbarRedo(),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
