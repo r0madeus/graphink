@@ -143,92 +143,17 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
     WorkspaceController controller,
     AppLocalizations l10n,
   ) {
-    Widget action(IconData icon, String tooltip, VoidCallback onTap) {
-      return Tooltip(
-        message: tooltip,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(icon, size: 16, color: AppTokens.inkSecondary),
+    // Single compact 44px bar above the mobile keyboard (no 88px double-stack).
+    return MobileMarkdownGamepad(
+      onInsertSnippet: (snippet, offset) =>
+          _noteDrawerKey.currentState?.toolbarInsertSnippet(snippet, offset),
+      onMoveCursor: ({int charDelta = 0, int lineDelta = 0}) =>
+          _noteDrawerKey.currentState?.toolbarMoveCursor(
+            charDelta: charDelta,
+            lineDelta: lineDelta,
           ),
-        ),
-      );
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        MobileMarkdownGamepad(
-          onInsertSnippet: (snippet, offset) =>
-              _noteDrawerKey.currentState?.toolbarInsertSnippet(snippet, offset),
-          onMoveCursor: ({int charDelta = 0, int lineDelta = 0}) =>
-              _noteDrawerKey.currentState?.toolbarMoveCursor(
-                charDelta: charDelta,
-                lineDelta: lineDelta,
-              ),
-          onIndent: (delta) =>
-              _noteDrawerKey.currentState?.toolbarIndentLine(delta),
-        ),
-        Container(
-          height: 44,
-          decoration: BoxDecoration(
-            color: AppTokens.surface,
-            border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
-          ),
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-          action(
-            LucideIcons.link2,
-            l10n.quickLinkButton,
-            () => _noteDrawerKey.currentState?.toolbarInsertLink(),
-          ),
-          action(
-            LucideIcons.check,
-            l10n.slashTaskList,
-            () => _noteDrawerKey.currentState?.toolbarInsertTask(),
-          ),
-          action(
-            LucideIcons.fileText,
-            l10n.slashCallout,
-            () => _noteDrawerKey.currentState?.toolbarInsertCallout(),
-          ),
-          action(
-            LucideIcons.pencil,
-            l10n.mobileEditorBold,
-            () => _noteDrawerKey.currentState?.toolbarInsertBold(),
-          ),
-          action(
-            LucideIcons.terminal,
-            l10n.ribbonCommands,
-            () => controller.openOverlay(WorkspaceOverlay.commandPalette),
-          ),
-          action(
-            LucideIcons.code,
-            l10n.mobileToggleMode,
-            () => _noteDrawerKey.currentState?.toolbarToggleMode(),
-          ),
-          action(
-            LucideIcons.search,
-            l10n.mobileFind,
-            () => _noteDrawerKey.currentState?.toolbarOpenFind(),
-          ),
-          action(
-            LucideIcons.undo2,
-            l10n.undoLabel,
-            () => _noteDrawerKey.currentState?.toolbarUndo(),
-          ),
-              action(
-                LucideIcons.redo2,
-                l10n.redoLabel,
-                () => _noteDrawerKey.currentState?.toolbarRedo(),
-              ),
-            ],
-          ),
-        ),
-      ],
+      onIndent: (delta) =>
+          _noteDrawerKey.currentState?.toolbarIndentLine(delta),
     );
   }
 
@@ -241,224 +166,317 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
     final canBack = _historyIndex > 0;
     final canForward =
         _historyIndex >= 0 && _historyIndex < _historyPaths.length - 1;
-    final headerTitle =
-        controller.isDrawerOpen && controller.selectedNode != null
-        ? controller.selectedNode!.label
-        : 'Graphink';
+    final activeNote = controller.isDrawerOpen ? controller.selectedNode : null;
+    final headerTitle = activeNote?.label ?? 'Graphink';
+    final headerFolder = activeNote?.note?.folder ?? '';
+    final tabCount = state.allTabs.length.clamp(1, 99);
+
     final body = Column(
       children: [
-        Container(
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: AppTokens.space1),
-          decoration: BoxDecoration(
-            color: AppTokens.surface,
-            border: Border(
-              bottom: BorderSide(color: AppTokens.border, width: 1),
-            ),
-          ),
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: l10n.toggleLeftSidebar,
-                iconSize: 19,
-                constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
-                onPressed: () {
-                  final next = !state.leftSidebarVisible;
-                  _session.toggleLeftSidebar(visible: next);
-                  _lastControllerSidebarOpen = next;
-                  controller.setSidebarOpen(next);
-                },
-                icon: const Icon(LucideIcons.layoutPanelLeft),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space1,
-                  ),
-                  child: Text(
-                    headerTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: AppTheme.ui(
-                      size: AppTokens.textBody,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
+        // Obsidian Mobile Top Header with proper Android/iOS top SafeArea.
+        ColoredBox(
+          color: AppTokens.surface,
+          child: SafeArea(
+            bottom: false,
+            child: Container(
+              height: 50,
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space1),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: AppTokens.border, width: 1),
                 ),
               ),
-              IconButton(
-                tooltip: l10n.searchTooltip,
-                iconSize: 18,
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                onPressed: () {
-                  _updateState(() => _mobileSearchOpen = true);
-                  _searchFocusNode.requestFocus();
-                },
-                icon: const Icon(LucideIcons.search),
-              ),
-              PopupMenuButton<String>(
-                tooltip: l10n.mobileMore,
-                padding: EdgeInsets.zero,
-                iconSize: 19,
-                onSelected: (action) {
-                  switch (action) {
-                    case 'new':
-                      _showNewNoteDialog();
-                    case 'quick':
-                      controller.openOverlay(WorkspaceOverlay.quickSwitcher);
-                    case 'search':
-                      controller.openOverlay(WorkspaceOverlay.globalSearch);
-                    case 'commands':
-                      controller.openOverlay(WorkspaceOverlay.commandPalette);
-                    case 'graph':
-                      _session.openOrFocusView(WorkspaceViewKind.graph);
-                      controller.setDrawerOpen(false);
-                    case 'settings':
-                      controller.openOverlay(WorkspaceOverlay.settings);
-                    case 'vault':
-                      controller.openOverlay(WorkspaceOverlay.vaultManager);
-                    case 'layouts':
-                      controller.openOverlay(WorkspaceOverlay.workspace);
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'new',
-                    child: Text(l10n.newNoteDialogTitle),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: l10n.toggleLeftSidebar,
+                    iconSize: 20,
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
+                    onPressed: () {
+                      final next = !state.leftSidebarVisible;
+                      _session.toggleLeftSidebar(visible: next);
+                      _lastControllerSidebarOpen = next;
+                      controller.setSidebarOpen(next);
+                    },
+                    icon: const Icon(LucideIcons.panelLeft),
                   ),
-                  PopupMenuItem(
-                    value: 'quick',
-                    child: Text(l10n.quickSwitcherTitle),
-                  ),
-                  PopupMenuItem(
-                    value: 'search',
-                    child: Text(l10n.globalSearchTitle),
-                  ),
-                  PopupMenuItem(
-                    value: 'commands',
-                    child: Text(l10n.commandPaletteTitle),
-                  ),
-                  PopupMenuItem(value: 'graph', child: Text(l10n.ribbonGraph)),
-                  const PopupMenuDivider(height: 1),
-                  PopupMenuItem(
-                    value: 'layouts',
-                    child: Text(l10n.workspaceLayoutsTitle),
-                  ),
-                  PopupMenuItem(
-                    value: 'vault',
-                    child: Text(l10n.vaultManagerTitle),
-                  ),
-                  PopupMenuItem(
-                    value: 'settings',
-                    child: Text(l10n.settingsTitle),
-                  ),
-                ],
-              ),
-              IconButton(
-                tooltip: l10n.toggleRightSidebar,
-                iconSize: 19,
-                constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
-                onPressed: () => _session.toggleRightSidebar(),
-                icon: const Icon(LucideIcons.panelRight),
-              ),
-            ],
-          ),
-        ),
-        Expanded(child: content),
-        AnimatedSwitcher(
-          duration: AppTokens.duration(
-            AppTokens.motionMicro,
-            reducedMotion: controller.reducedMotion,
-          ),
-          switchInCurve: AppTokens.curveStandard,
-          child: controller.isEditing
-              ? KeyedSubtree(
-                  key: const ValueKey<String>('mobile_editor_toolbar'),
-                  child: _buildMobileEditorToolbar(controller, l10n),
-                )
-              : Container(
-                  key: const ValueKey<String>('mobile_nav_bar'),
-                  height: 50,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTokens.surface,
-                    border: Border(
-                      top: BorderSide(color: AppTokens.border, width: 1),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (headerFolder.isNotEmpty)
+                            Text(
+                              headerFolder,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.ui(
+                                size: 10.5,
+                                color: AppTokens.inkMuted,
+                              ),
+                            ),
+                          Text(
+                            headerTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: AppTheme.ui(
+                              size: AppTokens.textBody,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: l10n.mobileTabs,
-                        iconSize: 18,
-                        constraints: const BoxConstraints(
-                          minWidth: 42,
-                          minHeight: 42,
-                        ),
-                        onPressed: () => _openTabSwitcherSheet(l10n),
-                        icon: const Icon(LucideIcons.files),
+                  if (activeNote != null && !activeNote.isGhost)
+                    IconButton(
+                      tooltip: l10n.mobileToggleMode,
+                      iconSize: 19,
+                      constraints: const BoxConstraints(
+                        minWidth: 42,
+                        minHeight: 42,
                       ),
-                      IconButton(
-                        tooltip: l10n.mobileBack,
-                        iconSize: 18,
-                        constraints: const BoxConstraints(
-                          minWidth: 42,
-                          minHeight: 42,
-                        ),
-                        onPressed: canBack ? () => _historyMove(-1) : null,
-                        icon: const Icon(LucideIcons.arrowLeft),
+                      onPressed: () =>
+                          controller.setEditing(!controller.isEditing),
+                      icon: Icon(
+                        controller.isEditing
+                            ? LucideIcons.bookOpen
+                            : LucideIcons.pencil,
                       ),
-                      IconButton(
-                        tooltip: l10n.mobileForward,
-                        iconSize: 18,
-                        constraints: const BoxConstraints(
-                          minWidth: 42,
-                          minHeight: 42,
-                        ),
-                        onPressed: canForward ? () => _historyMove(1) : null,
-                        icon: const Icon(LucideIcons.arrowRight),
+                    )
+                  else
+                    IconButton(
+                      tooltip: l10n.searchTooltip,
+                      iconSize: 19,
+                      constraints: const BoxConstraints(
+                        minWidth: 42,
+                        minHeight: 42,
                       ),
-                      const Spacer(),
-                      IconButton(
-                        tooltip: l10n.quickSwitcherTitle,
-                        iconSize: 18,
-                        constraints: const BoxConstraints(
-                          minWidth: 42,
-                          minHeight: 42,
-                        ),
-                        onPressed: () => controller.openOverlay(
-                          WorkspaceOverlay.quickSwitcher,
-                        ),
-                        icon: const Icon(LucideIcons.zap),
+                      onPressed: () =>
+                          controller.openOverlay(WorkspaceOverlay.globalSearch),
+                      icon: const Icon(LucideIcons.search),
+                    ),
+                  PopupMenuButton<String>(
+                    tooltip: l10n.mobileMore,
+                    padding: EdgeInsets.zero,
+                    iconSize: 20,
+                    onSelected: (action) {
+                      switch (action) {
+                        case 'new':
+                          _showNewNoteDialog();
+                        case 'quick':
+                          controller.openOverlay(
+                            WorkspaceOverlay.quickSwitcher,
+                          );
+                        case 'search':
+                          controller.openOverlay(WorkspaceOverlay.globalSearch);
+                        case 'commands':
+                          controller.openOverlay(
+                            WorkspaceOverlay.commandPalette,
+                          );
+                        case 'graph':
+                          _session.openOrFocusView(WorkspaceViewKind.graph);
+                          controller.setDrawerOpen(false);
+                        case 'canvas':
+                          _session.openOrFocusView(WorkspaceViewKind.canvas);
+                          controller.setDrawerOpen(false);
+                        case 'bases':
+                          _session.openOrFocusView(WorkspaceViewKind.base);
+                          controller.setDrawerOpen(false);
+                        case 'rightSidebar':
+                          _session.toggleRightSidebar();
+                        case 'plugins':
+                          controller.openOverlay(WorkspaceOverlay.plugins);
+                        case 'settings':
+                          controller.openOverlay(WorkspaceOverlay.settings);
+                        case 'vault':
+                          controller.openOverlay(WorkspaceOverlay.vaultManager);
+                        case 'layouts':
+                          controller.openOverlay(WorkspaceOverlay.workspace);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'new',
+                        child: Text(l10n.newNoteDialogTitle),
                       ),
-                      IconButton(
-                        tooltip: l10n.ribbonSearch,
-                        iconSize: 18,
-                        constraints: const BoxConstraints(
-                          minWidth: 42,
-                          minHeight: 42,
-                        ),
-                        onPressed: () => controller.openOverlay(
-                          WorkspaceOverlay.globalSearch,
-                        ),
-                        icon: const Icon(LucideIcons.search),
+                      PopupMenuItem(
+                        value: 'quick',
+                        child: Text(l10n.quickSwitcherTitle),
                       ),
-                      IconButton(
-                        tooltip: l10n.newNoteDialogTitle,
-                        iconSize: 18,
-                        constraints: const BoxConstraints(
-                          minWidth: 42,
-                          minHeight: 42,
-                        ),
-                        onPressed: _showNewNoteDialog,
-                        icon: const Icon(LucideIcons.filePlus),
+                      PopupMenuItem(
+                        value: 'search',
+                        child: Text(l10n.globalSearchTitle),
+                      ),
+                      PopupMenuItem(
+                        value: 'commands',
+                        child: Text(l10n.commandPaletteTitle),
+                      ),
+                      PopupMenuItem(
+                        value: 'rightSidebar',
+                        child: Text(l10n.toggleRightSidebar),
+                      ),
+                      const PopupMenuDivider(height: 1),
+                      PopupMenuItem(
+                        value: 'graph',
+                        child: Text(l10n.ribbonGraph),
+                      ),
+                      const PopupMenuItem(
+                        value: 'canvas',
+                        child: Text('Canvas'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'bases',
+                        child: Text('Bases'),
+                      ),
+                      const PopupMenuDivider(height: 1),
+                      PopupMenuItem(
+                        value: 'plugins',
+                        child: Text(l10n.pluginsTitle),
+                      ),
+                      PopupMenuItem(
+                        value: 'vault',
+                        child: Text(l10n.vaultManagerTitle),
+                      ),
+                      PopupMenuItem(
+                        value: 'settings',
+                        child: Text(l10n.settingsTitle),
                       ),
                     ],
                   ),
-                ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: content),
+        // Obsidian Mobile Bottom Bar with proper Android/iOS bottom SafeArea.
+        ColoredBox(
+          color: AppTokens.surface,
+          child: SafeArea(
+            top: false,
+            child: AnimatedSwitcher(
+              duration: AppTokens.duration(
+                AppTokens.motionMicro,
+                reducedMotion: controller.reducedMotion,
+              ),
+              switchInCurve: AppTokens.curveStandard,
+              child: controller.isEditing
+                  ? KeyedSubtree(
+                      key: const ValueKey<String>('mobile_editor_toolbar'),
+                      child: _buildMobileEditorToolbar(controller, l10n),
+                    )
+                  : Container(
+                      key: const ValueKey<String>('mobile_nav_bar'),
+                      height: 52,
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: AppTokens.border, width: 1),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          IconButton(
+                            tooltip: l10n.mobileBack,
+                            iconSize: 20,
+                            constraints: const BoxConstraints(
+                              minWidth: 46,
+                              minHeight: 46,
+                            ),
+                            onPressed: canBack ? () => _historyMove(-1) : null,
+                            icon: const Icon(LucideIcons.arrowLeft),
+                          ),
+                          IconButton(
+                            tooltip: l10n.mobileForward,
+                            iconSize: 20,
+                            constraints: const BoxConstraints(
+                              minWidth: 46,
+                              minHeight: 46,
+                            ),
+                            onPressed: canForward ? () => _historyMove(1) : null,
+                            icon: const Icon(LucideIcons.arrowRight),
+                          ),
+                          // Centered Obsidian-style primary "+" New Note button.
+                          Tooltip(
+                            message: l10n.newNoteDialogTitle,
+                            child: InkWell(
+                              onTap: _showNewNoteDialog,
+                              onLongPress: () => controller.openOverlay(
+                                WorkspaceOverlay.quickSwitcher,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                width: 42,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: AppTokens.accentPrimary,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  LucideIcons.plus,
+                                  size: 20,
+                                  color: AppTokens.accentOnPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                          // Obsidian-style Tab Switcher button with live tab count badge.
+                          Tooltip(
+                            message: l10n.mobileTabs,
+                            child: InkWell(
+                              onTap: () => _openTabSwitcherSheet(l10n),
+                              borderRadius: BorderRadius.circular(8),
+                              child: SizedBox(
+                                width: 46,
+                                height: 46,
+                                child: Center(
+                                  child: Container(
+                                    width: 22,
+                                    height: 22,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(
+                                        color: AppTokens.inkSecondary,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '$tabCount',
+                                      style: AppTheme.mono(
+                                        size: 11,
+                                        weight: FontWeight.w700,
+                                        color: AppTokens.inkSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: l10n.ribbonSearch,
+                            iconSize: 20,
+                            constraints: const BoxConstraints(
+                              minWidth: 46,
+                              minHeight: 46,
+                            ),
+                            onPressed: () => controller.openOverlay(
+                              WorkspaceOverlay.globalSearch,
+                            ),
+                            icon: const Icon(LucideIcons.search),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+          ),
         ),
       ],
     );

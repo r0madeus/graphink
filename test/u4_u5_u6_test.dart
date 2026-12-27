@@ -231,7 +231,8 @@ happycat.
       );
       await tester.pumpAndSettle();
       expect(find.byTooltip('Tabs'), findsOneWidget);
-      expect(find.byTooltip('Quick switcher'), findsOneWidget);
+      expect(find.byTooltip('New note'), findsOneWidget);
+      expect(find.byTooltip('Search'), findsOneWidget);
       await tester.tap(find.byTooltip('Tabs'));
       await tester.pumpAndSettle();
       expect(find.text('Open tabs'), findsOneWidget);
@@ -243,8 +244,8 @@ happycat.
       expect(find.byType(NoteDrawer), findsOneWidget);
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Bold'), findsOneWidget);
-      expect(find.byTooltip('Undo'), findsOneWidget);
+      expect(find.text('H1'), findsOneWidget);
+      expect(find.text('B'), findsOneWidget);
     },
   );
 

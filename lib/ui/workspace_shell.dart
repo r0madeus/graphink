@@ -1886,57 +1886,37 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       );
     }
 
-    // Phone layout: full-bleed canvas with Obsidian-style full-height animated
-    // note view.
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final factor = _isDrawerExpanded ? 1.0 : 0.94;
-        final sheetHeight = (constraints.maxHeight * factor).clamp(
-          260.0,
-          constraints.maxHeight,
-        );
-        return Stack(
-          children: [
-            Positioned.fill(child: canvasStage),
-            Positioned.fill(
-              child: AnimatedEdgeDrawer(
-                visible: controller.isDrawerOpen,
-                alignment: Alignment.bottomCenter,
-                beginOffset: const Offset(0, 1),
-                reducedMotion: controller.reducedMotion,
-                onDismiss: controller.toggleDrawer,
-                child: SizedBox(
-                  width: double.infinity,
-                  height: sheetHeight,
-                  child: GestureDetector(
-                    onVerticalDragEnd: (details) {
-                      final vy = details.primaryVelocity ?? 0;
-                      if (vy > 280) {
-                        if (_isDrawerExpanded) {
-                          setState(() => _isDrawerExpanded = false);
-                        } else {
-                          controller.toggleDrawer();
-                        }
-                      } else if (vy < -280 && !_isDrawerExpanded) {
-                        setState(() => _isDrawerExpanded = true);
-                      }
-                    },
-                    child: NoteDrawer(
-                      key: _noteDrawerKey,
-                      controller: controller,
-                      isBottomSheet: true,
-                      isExpanded: _isDrawerExpanded,
-                      onToggleExpand: () =>
-                          setState(() => _isDrawerExpanded = !_isDrawerExpanded),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
+    // Phone layout: true Obsidian Mobile full-screen view (never mounts a
+    // hidden GraphCanvas behind an open note).
+    if (controller.isDrawerOpen && controller.selectedNode != null) {
+      return NoteDrawer(
+        key: _noteDrawerKey,
+        controller: controller,
+        width: double.infinity,
+        isExpanded: true,
+        onToggleExpand: () {},
+        tabId: _session.state.activeLeaf.activeTab?.id,
+        tabStateStore: _tabStates,
+      );
+    }
+    final activeTab = _session.state.activeLeaf.activeTab;
+    if (activeTab != null && activeTab.kind == WorkspaceViewKind.canvas) {
+      return CanvasBoardView(
+        controller: controller,
+        canvasRelativePath: (activeTab.notePath ?? '').isNotEmpty
+            ? activeTab.notePath!
+            : 'Board.canvas',
+      );
+    }
+    if (activeTab != null && activeTab.kind == WorkspaceViewKind.base) {
+      return BasesWorkspaceView(
+        controller: controller,
+        baseRelativePath: (activeTab.notePath ?? '').isNotEmpty
+            ? activeTab.notePath!
+            : 'Vault.base',
+      );
+    }
+    return canvasStage;
   }
 
 

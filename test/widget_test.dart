@@ -310,13 +310,13 @@ void main() {
       expect(controller.isDrawerOpen, isTrue);
       expect(find.byType(NoteDrawer), findsOneWidget);
 
-      // Close drawer, expand inline phone search bar, and close it.
+      // Close drawer, open global search overlay, and close it.
       controller.toggleDrawer();
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Search notes'));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Close search'), findsOneWidget);
-      await tester.tap(find.byTooltip('Close search'));
+      expect(controller.overlay, WorkspaceOverlay.globalSearch);
+      controller.closeOverlay();
       await tester.pumpAndSettle();
       expect(find.text('Graphink'), findsOneWidget);
     });

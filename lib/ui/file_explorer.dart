@@ -44,8 +44,10 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
   final Set<String> _selectedPaths = <String>{};
   String? _selectionAnchor;
   String? _focusedKey;
-  List<({String key, bool isFolder, NoteDocument? note, String? folder})>
-      _visibleItems = const [];
+  List<
+    ({String key, bool isFolder, int depth, NoteDocument? note, String? folder})
+  >
+  _visibleItems = const [];
   List<NoteDocument> _orderedNotes = const [];
   _ExplorerSort _sort = _ExplorerSort.nameAsc;
   bool _autoReveal = true;
@@ -559,17 +561,19 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     for (final entry in notesByFolder.entries) {
       notesByFolder[entry.key] = _sortedNotes(entry.value);
     }
+    final childFoldersMap = <String, List<String>>{};
+    for (final folder in folders) {
+      final slash = folder.lastIndexOf('/');
+      final parent = slash == -1 ? '' : folder.substring(0, slash);
+      (childFoldersMap[parent] ??= <String>[]).add(folder);
+    }
     final ordered = <NoteDocument>[];
     void collect(String folder) {
       for (final note in notesByFolder[folder] ?? const <NoteDocument>[]) {
         ordered.add(note);
       }
-      for (final child in folders) {
-        final isChild = folder.isEmpty
-            ? !child.contains('/')
-            : child.startsWith('$folder/') &&
-                  !child.substring(folder.length + 1).contains('/');
-        if (isChild) collect(child);
+      for (final child in childFoldersMap[folder] ?? const <String>[]) {
+        collect(child);
       }
     }
 
@@ -821,43 +825,96 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     onKeyEvent: _handleExplorerKey,
                     child: Builder(
                       builder: (context) {
+                        final isTouch =
+                            MediaQuery.sizeOf(context).width < 600 ||
+                            Theme.of(context).platform ==
+                                TargetPlatform.android ||
+                            Theme.of(context).platform == TargetPlatform.iOS;
+                        // O(F) parent -> direct children index (eliminates O(F^2) scans).
+                        final childFoldersByParent = <String, List<String>>{};
+                        for (final folder in folders) {
+                          final slash = folder.lastIndexOf('/');
+                          final parent =
+                              slash == -1 ? '' : folder.substring(0, slash);
+                          (childFoldersByParent[parent] ??= <String>[])
+                              .add(folder);
+                        }
                         final visible = <({
                           String key,
                           bool isFolder,
+                          int depth,
                           NoteDocument? note,
                           String? folder,
                         })>[];
-                        final rows = <Widget>[];
+                        void flattenFolder(String folder, int depth) {
+                          visible.add((
+                            key: 'f:$folder',
+                            isFolder: true,
+                            depth: depth,
+                            note: null,
+                            folder: folder,
+                          ));
+                          if (_collapsed.contains(folder)) return;
+                          for (final child
+                              in childFoldersByParent[folder] ??
+                                  const <String>[]) {
+                            flattenFolder(child, depth + 1);
+                          }
+                          for (final note
+                              in notesByFolder[folder] ??
+                                  const <NoteDocument>[]) {
+                            visible.add((
+                              key: 'n:${note.relativePath}',
+                              isFolder: false,
+                              depth: depth + 1,
+                              note: note,
+                              folder: null,
+                            ));
+                          }
+                        }
+
                         for (final folder in topLevelFolders) {
-                          rows.addAll(
-                            _folderRows(
-                              folder,
-                              folders,
-                              notesByFolder,
-                              l10n,
-                              visible,
-                            ),
-                          );
+                          flattenFolder(folder, 0);
                         }
                         for (final note
                             in notesByFolder[''] ?? const <NoteDocument>[]) {
                           visible.add((
                             key: 'n:${note.relativePath}',
                             isFolder: false,
+                            depth: 0,
                             note: note,
                             folder: null,
                           ));
-                          rows.add(_noteRow(note, 0, l10n));
                         }
                         _visibleItems = visible;
-                        return ListView(
+                        final rowExtent = isTouch ? 44.0 : 30.0;
+                        return ListView.builder(
                           padding: const EdgeInsets.fromLTRB(
                             0,
                             2,
                             0,
                             AppTokens.space3,
                           ),
-                          children: rows,
+                          itemCount: visible.length,
+                          itemExtent: rowExtent,
+                          cacheExtent: rowExtent * 10,
+                          itemBuilder: (context, index) {
+                            final item = visible[index];
+                            if (item.isFolder) {
+                              return _buildFolderTile(
+                                item.folder!,
+                                item.depth,
+                                l10n,
+                                isTouch: isTouch,
+                              );
+                            }
+                            return _noteRow(
+                              item.note!,
+                              item.depth,
+                              l10n,
+                              isTouch: isTouch,
+                            );
+                          },
                         );
                       },
                     ),
@@ -1067,78 +1124,66 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     }
   }
 
-  List<Widget> _folderRows(
+  Widget _buildFolderTile(
     String folder,
-    List<String> allFolders,
-    Map<String, List<NoteDocument>> notesByFolder,
-    AppLocalizations l10n,
-    List<({String key, bool isFolder, NoteDocument? note, String? folder})>
-        visible,
-  ) {
-    final depth = folder.split('/').length - 1;
+    int depth,
+    AppLocalizations l10n, {
+    required bool isTouch,
+  }) {
     final collapsed = _collapsed.contains(folder);
     final folderKey = 'f:$folder';
-    visible.add((key: folderKey, isFolder: true, note: null, folder: folder));
-    final widgets = <Widget>[
-      DragTarget<NoteDocument>(
-        onWillAcceptWithDetails: (details) => details.data.folder != folder,
-        onAcceptWithDetails: (details) =>
-            _moveNoteToFolder(details.data, folder),
-        builder: (context, candidates, rejected) => _ObsidianTreeRow(
-          depth: depth,
-          isFolder: true,
-          selected: _focusedKey == folderKey,
-          isDropTarget: candidates.isNotEmpty,
-          leading: AnimatedRotation(
-            turns: collapsed ? -0.25 : 0.0,
-            duration: AppTokens.duration(
-              AppTokens.motionMicro,
-              reducedMotion: controller.reducedMotion,
-            ),
-            curve: AppTokens.curveStandard,
-            child: Icon(
-              LucideIcons.chevronDown,
-              size: 12,
-              color: AppTokens.inkMuted,
-            ),
-          ),
-          label: p.basename(folder),
-          onTap: () => setState(() {
-            _focusedKey = folderKey;
-            if (collapsed) {
-              _collapsed.remove(folder);
-            } else {
-              _collapsed.add(folder);
-            }
-          }),
-          onContextMenu: (pos) => _showFolderMenu(context, pos, folder, l10n),
-          actionsTooltip: l10n.actionsLabel,
+    final row = _ObsidianTreeRow(
+      depth: depth,
+      isFolder: true,
+      isTouch: isTouch,
+      selected: _focusedKey == folderKey,
+      leading: AnimatedRotation(
+        turns: collapsed ? -0.25 : 0.0,
+        duration: AppTokens.duration(
+          AppTokens.motionMicro,
+          reducedMotion: controller.reducedMotion,
+        ),
+        curve: AppTokens.curveStandard,
+        child: Icon(
+          LucideIcons.chevronDown,
+          size: isTouch ? 15 : 12,
+          color: AppTokens.inkMuted,
         ),
       ),
-    ];
-    if (collapsed) return widgets;
-    // Obsidian order inside folder: child folders first, then notes.
-    for (final child in allFolders) {
-      if (child.startsWith('$folder/') &&
-          !child.substring(folder.length + 1).contains('/')) {
-        widgets.addAll(
-          _folderRows(child, allFolders, notesByFolder, l10n, visible),
-        );
-      }
-    }
-    for (final note in notesByFolder[folder] ?? const <NoteDocument>[]) {
-      visible.add((
-        key: 'n:${note.relativePath}',
-        isFolder: false,
-        note: note,
-        folder: null,
-      ));
-      widgets.add(_noteRow(note, depth + 1, l10n));
-    }
-    return widgets;
+      label: p.basename(folder),
+      onTap: () => setState(() {
+        _focusedKey = folderKey;
+        if (collapsed) {
+          _collapsed.remove(folder);
+        } else {
+          _collapsed.add(folder);
+        }
+      }),
+      onContextMenu: (pos) => _showFolderMenu(context, pos, folder, l10n),
+      actionsTooltip: l10n.actionsLabel,
+    );
+    if (isTouch) return row;
+    return DragTarget<NoteDocument>(
+      onWillAcceptWithDetails: (details) => details.data.folder != folder,
+      onAcceptWithDetails: (details) => _moveNoteToFolder(details.data, folder),
+      builder: (context, candidates, rejected) => candidates.isEmpty
+          ? row
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppTokens.borderStrong.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              ),
+              child: row,
+            ),
+    );
   }
 
-  Widget _noteRow(NoteDocument note, int depth, AppLocalizations l10n) {
+  Widget _noteRow(
+    NoteDocument note,
+    int depth,
+    AppLocalizations l10n, {
+    required bool isTouch,
+  }) {
     final selected =
         controller.selectedNodeId == note.id ||
         _focusedKey == 'n:${note.relativePath}';
@@ -1147,19 +1192,28 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     final row = _ObsidianTreeRow(
       depth: depth,
       isFolder: false,
+      isTouch: isTouch,
       selected: selected,
       multiSelected: multiSelected,
       leading: multiSelected
-          ? Icon(LucideIcons.check, size: 12, color: AppTokens.inkPrimary)
+          ? Icon(LucideIcons.check, size: 13, color: AppTokens.inkPrimary)
           : bookmarked
           ? Icon(LucideIcons.bookmark, size: 11, color: AppTokens.inkMuted)
           : null,
       label: note.title,
-      onTap: () => _handleNoteTap(note),
+      onTap: () {
+        _handleNoteTap(note);
+        if (isTouch && _selectedPaths.isEmpty) {
+          widget.onClose();
+        }
+      },
       onContextMenu: (pos) =>
           _showNoteMenu(context, pos, note, bookmarked, l10n),
       actionsTooltip: l10n.actionsLabel,
     );
+    // Skip Draggable and hover preview on touch screens to keep dense folders
+    // butter-smooth and prevent scroll gesture contention.
+    if (isTouch) return row;
     return Draggable<NoteDocument>(
       data: note,
       feedback: Material(
@@ -1351,7 +1405,7 @@ class _ObsidianTreeRow extends StatefulWidget {
     this.leading,
     this.selected = false,
     this.multiSelected = false,
-    this.isDropTarget = false,
+    this.isTouch = false,
   });
 
   final int depth;
@@ -1363,7 +1417,7 @@ class _ObsidianTreeRow extends StatefulWidget {
   final String actionsTooltip;
   final bool selected;
   final bool multiSelected;
-  final bool isDropTarget;
+  final bool isTouch;
 
   @override
   State<_ObsidianTreeRow> createState() => _ObsidianTreeRowState();
@@ -1377,9 +1431,7 @@ class _ObsidianTreeRowState extends State<_ObsidianTreeRow> {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = widget.isDropTarget
-        ? AppTokens.borderStrong.withValues(alpha: 0.5)
-        : widget.multiSelected
+    final bgColor = widget.multiSelected
         ? AppTokens.borderStrong.withValues(alpha: 0.45)
         : widget.selected
         ? AppTokens.elevated
@@ -1391,92 +1443,95 @@ class _ObsidianTreeRowState extends State<_ObsidianTreeRow> {
         ? AppTokens.inkPrimary
         : AppTokens.inkSecondary;
 
-    // Align note text cleanly with folder labels: folders have a 16px chevron
-    // slot; notes reserve the same slot only when they show a leading icon or
-    // sit at root/inside a folder so hierarchy lines stay crisp.
     final leftPad =
         _baseLeft + widget.depth * _indentStep + (widget.isFolder ? 0.0 : 16.0);
+    final rowHeight = widget.isTouch ? 42.0 : 28.0;
 
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        onSecondaryTapDown: (details) =>
-            widget.onContextMenu(details.globalPosition),
-        child: CustomPaint(
-          painter: widget.depth > 0
-              ? _TreeGuidesPainter(
-                  depth: widget.depth,
-                  baseLeft: _baseLeft + 6.0,
-                  indentStep: _indentStep,
-                  color: AppTokens.border.withValues(alpha: 0.85),
+    final body = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      onSecondaryTapDown: (details) =>
+          widget.onContextMenu(details.globalPosition),
+      onLongPressStart: widget.isTouch
+          ? (details) => widget.onContextMenu(details.globalPosition)
+          : null,
+      child: CustomPaint(
+        painter: widget.depth > 0
+            ? _TreeGuidesPainter(
+                depth: widget.depth,
+                baseLeft: _baseLeft + 6.0,
+                indentStep: _indentStep,
+                color: AppTokens.border.withValues(alpha: 0.85),
+              )
+            : null,
+        child: Container(
+          height: rowHeight,
+          margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          padding: EdgeInsets.only(left: leftPad - 6, right: 6),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          ),
+          child: Row(
+            children: [
+              if (widget.isFolder)
+                SizedBox(
+                  width: widget.isTouch ? 20 : 16,
+                  height: widget.isTouch ? 20 : 16,
+                  child: Center(child: widget.leading),
                 )
-              : null,
-          child: Container(
-            height: 28,
-            margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            padding: EdgeInsets.only(left: leftPad - 6, right: 4),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-            ),
-            child: Row(
-              children: [
-                if (widget.isFolder)
-                  SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: Center(child: widget.leading),
-                  )
-                else if (widget.leading != null) ...[
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: Center(child: widget.leading),
-                  ),
-                  const SizedBox(width: 4),
-                ],
-                if (widget.isFolder) const SizedBox(width: 3),
-                Expanded(
-                  child: Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(
-                      size: 13,
-                      color: textColor,
-                      weight: widget.isFolder || widget.selected
-                          ? FontWeight.w500
-                          : FontWeight.w400,
-                      height: 1.2,
-                    ),
+              else if (widget.leading != null) ...[
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: Center(child: widget.leading),
+                ),
+                const SizedBox(width: 4),
+              ],
+              if (widget.isFolder) const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: widget.isTouch ? 14.5 : 13,
+                    color: textColor,
+                    weight: widget.isFolder || widget.selected
+                        ? FontWeight.w500
+                        : FontWeight.w400,
+                    height: 1.2,
                   ),
                 ),
-                if (_hovered)
-                  Tooltip(
-                    message: widget.actionsTooltip,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTapDown: (details) =>
-                          widget.onContextMenu(details.globalPosition),
-                      child: SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: Icon(
-                          LucideIcons.moreHorizontal,
-                          size: 13,
-                          color: AppTokens.inkMuted,
-                        ),
+              ),
+              if (!widget.isTouch && _hovered)
+                Tooltip(
+                  message: widget.actionsTooltip,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (details) =>
+                        widget.onContextMenu(details.globalPosition),
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: Icon(
+                        LucideIcons.moreHorizontal,
+                        size: 13,
+                        color: AppTokens.inkMuted,
                       ),
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),
+    );
+    if (widget.isTouch) return body;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: body,
     );
   }
 }
