@@ -444,7 +444,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
       );
     } catch (err) {
       if (mounted) {
-        ScaffoldMessenger.of(this.context).showSnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppTokens.overlay,
             content: Text('$err', style: AppTheme.ui(size: AppTokens.textMeta)),

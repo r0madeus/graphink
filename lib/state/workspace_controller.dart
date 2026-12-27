@@ -287,8 +287,9 @@ class WorkspaceController extends ChangeNotifier {
     if (trimmed.isEmpty) return;
     _searchHistory.remove(trimmed);
     _searchHistory.insert(0, trimmed);
-    if (_searchHistory.length > 20)
+    if (_searchHistory.length > 20) {
       _searchHistory.removeRange(20, _searchHistory.length);
+    }
     notifyListeners();
     await stateStore.saveMap(
       _snapshot.rootPath,

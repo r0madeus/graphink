@@ -507,7 +507,7 @@ class _GraphCanvasState extends State<GraphCanvas>
 
   String? _hitTestLinkHandle(Offset screenPoint) {
     final candidates = <String>{
-      if (_hoveredNodeId != null) _hoveredNodeId!,
+      ?_hoveredNodeId,
       if (widget.controller.selectedNodeId != null)
         widget.controller.selectedNodeId!,
     };

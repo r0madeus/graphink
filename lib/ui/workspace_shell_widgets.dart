@@ -447,14 +447,27 @@ class _InactiveNotePreview extends StatelessWidget {
             const SizedBox(height: AppTokens.space4),
             MarkdownBody(
               data: note.body,
-              styleSheet: MarkdownStyleSheet.fromTheme(AppTheme.dark())
-                  .copyWith(
-                    p: AppTheme.ui(
-                      size: 15,
-                      color: AppTokens.inkSecondary,
-                      height: 1.6,
-                    ),
+              styleSheet: MarkdownStyleSheet(
+                p: AppTheme.ui(
+                  size: 15,
+                  color: AppTokens.inkSecondary,
+                  height: 1.6,
+                ),
+                h1: AppTheme.heading(size: 22),
+                h2: AppTheme.heading(size: 18),
+                h3: AppTheme.heading(size: 16),
+                code: AppTheme.mono(size: 13, color: AppTokens.inkPrimary),
+                codeblockDecoration: BoxDecoration(
+                  color: AppTokens.surface,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  border: Border.all(color: AppTokens.border),
+                ),
+                blockquoteDecoration: BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: AppTokens.borderStrong, width: 3),
                   ),
+                ),
+              ),
             ),
           ],
         ),

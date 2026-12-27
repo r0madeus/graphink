@@ -57,7 +57,7 @@ IconData workspaceViewIcon(WorkspaceTabV2 tab) {
 
 /// Horizontal tab strip for a single workspace pane.
 class WorkspaceTabStrip extends StatelessWidget {
-  const WorkspaceTabStrip({
+  const WorkspaceTabStrip({super.key, 
     required this.session,
     required this.leaf,
     required this.isActivePane,
@@ -96,7 +96,7 @@ class WorkspaceTabStrip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (leading != null) leading!,
+          ?leading,
           Expanded(
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
@@ -133,7 +133,7 @@ class WorkspaceTabStrip extends StatelessWidget {
               ),
             ),
           ),
-          if (trailing != null) trailing!,
+          ?trailing,
         ],
       ),
     );
@@ -356,7 +356,7 @@ class _WorkspaceTabItem extends StatelessWidget {
 
 /// Recursive renderer for a v2 workspace pane tree with resizable splits.
 class WorkspacePaneTree extends StatelessWidget {
-  const WorkspacePaneTree({
+  const WorkspacePaneTree({super.key, 
     required this.session,
     required this.node,
     required this.leafBuilder,

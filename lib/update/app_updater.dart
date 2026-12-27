@@ -61,14 +61,11 @@ class AppUpdater {
   AppUpdater({
     this.repository = 'r0madeus/graphink',
     http.Client? httpClient,
-    Future<String> Function()? versionProvider,
-    Future<Directory> Function()? cacheDirProvider,
-    String? platformOverride,
+    this._versionProvider,
+    this._cacheDirProvider,
+    this._platformOverride,
   })  : _client = httpClient ?? http.Client(),
-        _ownsClient = httpClient == null,
-        _versionProvider = versionProvider,
-        _cacheDirProvider = cacheDirProvider,
-        _platformOverride = platformOverride;
+        _ownsClient = httpClient == null;
 
   final String repository;
   final http.Client _client;

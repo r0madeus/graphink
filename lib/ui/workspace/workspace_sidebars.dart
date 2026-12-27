@@ -67,7 +67,8 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
       child: Column(
         children: [
           Container(
-            height: 34,
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: AppTokens.border, width: 1),
@@ -79,7 +80,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
                 children: [
                   if (_enabled('files'))
                     _SidebarTab(
-                      icon: LucideIcons.files,
+                      icon: LucideIcons.folderClosed,
                       label: l10n.sidebarFiles,
                       selected:
                           activeExtra == null &&
@@ -147,6 +148,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         return FileExplorerSidebar(
           controller: widget.controller,
           width: double.infinity,
+          embedded: true,
           onClose: () => widget.session.toggleLeftSidebar(visible: false),
           onOpenVault: widget.onOpenVault,
           onOpenInNewTab: widget.onOpenInNewTab,
@@ -183,23 +185,25 @@ class _SidebarTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: label,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          width: 42,
-          height: 34,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: selected ? AppTokens.inkPrimary : Colors.transparent,
-                width: 1.5,
-              ),
+      child: Padding(
+        padding: const EdgeInsets.only(right: 2),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          child: AnimatedContainer(
+            duration: AppTokens.motionMicro,
+            curve: AppTokens.curveStandard,
+            width: 34,
+            height: 28,
+            decoration: BoxDecoration(
+              color: selected ? AppTokens.elevated : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             ),
-          ),
-          child: Icon(
-            icon,
-            size: 15,
-            color: selected ? AppTokens.inkPrimary : AppTokens.inkMuted,
+            child: Icon(
+              icon,
+              size: 15,
+              color: selected ? AppTokens.inkPrimary : AppTokens.inkMuted,
+            ),
           ),
         ),
       ),

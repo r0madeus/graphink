@@ -411,6 +411,50 @@ class WorkspaceV2State {
     }
   }
 
+  /// Splits [targetPaneId] along [axis] and moves [tabId] from [fromPaneId]
+  /// into the newly created pane. No-ops if dragging the only tab of a pane
+  /// onto the same pane.
+  void splitPaneByMovingTab(
+    String fromPaneId,
+    String tabId,
+    String targetPaneId,
+    SplitAxis axis,
+  ) {
+    final from = paneById(fromPaneId);
+    final target = paneById(targetPaneId);
+    if (from == null || target == null) return;
+    if (from.id == target.id && from.tabs.length <= 1) return;
+    final index = from.tabs.indexWhere((tab) => tab.id == tabId);
+    if (index == -1) return;
+    final tab = from.tabs.removeAt(index);
+    if (from.activeTabId == tabId) {
+      from.activeTabId = from.tabs.isEmpty
+          ? null
+          : from.tabs[index.clamp(0, from.tabs.length - 1)].id;
+    }
+    final newLeaf = WorkspacePaneLeafV2(
+      id: nextId('pane'),
+      tabs: <WorkspaceTabV2>[tab],
+      activeTabId: tab.id,
+    );
+    final newSplit = WorkspacePaneSplitV2(
+      id: nextId('split'),
+      axis: axis,
+      first: WorkspacePaneLeafV2(
+        id: target.id,
+        tabs: List<WorkspaceTabV2>.from(target.tabs),
+        activeTabId: target.activeTabId,
+        stacked: target.stacked,
+      ),
+      second: newLeaf,
+    );
+    root = _replaceLeaf(root, targetPaneId, newSplit);
+    activePaneId = newLeaf.id;
+    if (from.id != target.id && from.tabs.isEmpty && leaves.length > 1) {
+      root = _removeLeaf(root, fromPaneId) ?? newLeaf;
+    }
+  }
+
   void reorderTab(String paneId, int oldIndex, int newIndex) {
     final leaf = paneById(paneId);
     if (leaf == null) return;

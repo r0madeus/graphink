@@ -23,6 +23,7 @@ class FileExplorerSidebar extends StatefulWidget {
     this.onOpenInNewTab,
     this.onOpenToRight,
     this.width = 290,
+    this.embedded = false,
     super.key,
   });
 
@@ -32,6 +33,7 @@ class FileExplorerSidebar extends StatefulWidget {
   final ValueChanged<String>? onOpenInNewTab;
   final ValueChanged<String>? onOpenToRight;
   final double width;
+  final bool embedded;
 
   @override
   State<FileExplorerSidebar> createState() => _FileExplorerSidebarState();
@@ -515,74 +517,47 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       _expandAncestors(selectedPath);
     }
 
+    final topLevelFolders = folders
+        .where((folder) => !folder.contains('/'))
+        .toList(growable: false);
+    final allCollapsed =
+        folders.isNotEmpty && folders.every(_collapsed.contains);
+    final vaultLabel = controller.snapshot.isSample
+        ? l10n.filesTitle
+        : p.basename(controller.snapshot.rootPath);
+
     return Container(
       width: widget.width,
       decoration: BoxDecoration(
         color: AppTokens.surface,
-        border: Border(right: BorderSide(color: AppTokens.border, width: 1)),
+        border: widget.embedded
+            ? null
+            : Border(right: BorderSide(color: AppTokens.border, width: 1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppTokens.space3,
-              AppTokens.space2,
-              AppTokens.space1,
-              AppTokens.space2,
-            ),
+          // Obsidian-style centered compact icon action bar.
+          Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Expanded(
-                  child: Text(
-                    _showTrash ? l10n.trashTitle : l10n.filesTitle,
-                    style: AppTheme.ui(
-                      size: AppTokens.textMeta,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: _showTrash ? l10n.filesTitle : l10n.trashTitle,
-                  iconSize: 15,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () {
-                    setState(() => _showTrash = !_showTrash);
-                    if (_showTrash) _reloadTrash();
-                  },
-                  icon: Icon(
-                    _showTrash ? LucideIcons.files : LucideIcons.trash2,
-                    color: AppTokens.inkMuted,
-                  ),
-                ),
-                IconButton(
+                _ExplorerActionIcon(
                   tooltip: l10n.newNoteDialogTitle,
-                  iconSize: 15,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _newNote(''),
-                  icon: Icon(
-                    LucideIcons.filePlus,
-                    color: AppTokens.inkSecondary,
-                  ),
+                  icon: LucideIcons.squarePen,
+                  onTap: () => _newNote(''),
                 ),
-                IconButton(
+                _ExplorerActionIcon(
                   tooltip: l10n.newFolderCommand,
-                  iconSize: 15,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _newFolder,
-                  icon: Icon(
-                    LucideIcons.folderPlus,
-                    color: AppTokens.inkSecondary,
-                  ),
+                  icon: LucideIcons.folderPlus,
+                  onTap: _newFolder,
                 ),
                 PopupMenuButton<String>(
                   tooltip: l10n.explorerSortTooltip,
                   padding: EdgeInsets.zero,
-                  iconSize: 15,
-                  icon: Icon(
-                    LucideIcons.slidersHorizontal,
-                    color: AppTokens.inkSecondary,
-                  ),
+                  position: PopupMenuPosition.under,
                   onSelected: (action) {
                     setState(() {
                       switch (action) {
@@ -594,14 +569,6 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                           _sort = _ExplorerSort.modifiedNew;
                         case 'modifiedOld':
                           _sort = _ExplorerSort.modifiedOld;
-                        case 'expandAll':
-                          _collapsed.clear();
-                        case 'collapseAll':
-                          _collapsed
-                            ..clear()
-                            ..addAll(folders);
-                        case 'autoReveal':
-                          _autoReveal = !_autoReveal;
                       }
                     });
                   },
@@ -626,35 +593,58 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                       checked: _sort == _ExplorerSort.modifiedOld,
                       child: Text(l10n.explorerSortModifiedOld),
                     ),
-                    const PopupMenuDivider(height: 1),
-                    PopupMenuItem<String>(
-                      value: 'expandAll',
-                      height: 34,
-                      child: Text(l10n.explorerExpandAll),
-                    ),
-                    PopupMenuItem<String>(
-                      value: 'collapseAll',
-                      height: 34,
-                      child: Text(l10n.explorerCollapseAll),
-                    ),
-                    CheckedPopupMenuItem<String>(
-                      value: 'autoReveal',
-                      checked: _autoReveal,
-                      child: Text(l10n.explorerAutoReveal),
-                    ),
                   ],
+                  child: SizedBox(
+                    width: 28,
+                    height: 26,
+                    child: Icon(
+                      LucideIcons.arrowUpDown,
+                      size: 14,
+                      color: AppTokens.inkSecondary,
+                    ),
+                  ),
                 ),
-                IconButton(
-                  tooltip: l10n.close,
-                  iconSize: 15,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: widget.onClose,
-                  icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                _ExplorerActionIcon(
+                  tooltip: l10n.explorerAutoReveal,
+                  icon: LucideIcons.crosshair,
+                  active: _autoReveal,
+                  onTap: () => setState(() => _autoReveal = !_autoReveal),
                 ),
+                _ExplorerActionIcon(
+                  tooltip: allCollapsed
+                      ? l10n.explorerExpandAll
+                      : l10n.explorerCollapseAll,
+                  icon: allCollapsed
+                      ? LucideIcons.chevronsUpDown
+                      : LucideIcons.chevronsDownUp,
+                  onTap: () => setState(() {
+                    if (allCollapsed) {
+                      _collapsed.clear();
+                    } else {
+                      _collapsed
+                        ..clear()
+                        ..addAll(folders);
+                    }
+                  }),
+                ),
+                _ExplorerActionIcon(
+                  tooltip: _showTrash ? l10n.filesTitle : l10n.trashTitle,
+                  icon: _showTrash ? LucideIcons.folderClosed : LucideIcons.trash2,
+                  active: _showTrash,
+                  onTap: () {
+                    setState(() => _showTrash = !_showTrash);
+                    if (_showTrash) _reloadTrash();
+                  },
+                ),
+                if (!widget.embedded)
+                  _ExplorerActionIcon(
+                    tooltip: l10n.close,
+                    icon: LucideIcons.x,
+                    onTap: widget.onClose,
+                  ),
               ],
             ),
           ),
-          Divider(height: 1, color: AppTokens.border),
           if (_selectedPaths.isNotEmpty && !_showTrash)
             Container(
               padding: const EdgeInsets.symmetric(
@@ -664,6 +654,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
               decoration: BoxDecoration(
                 color: AppTokens.elevated,
                 border: Border(
+                  top: BorderSide(color: AppTokens.border, width: 1),
                   bottom: BorderSide(color: AppTokens.border, width: 1),
                 ),
               ),
@@ -683,7 +674,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     child: InkWell(
                       onTap: _bookmarkSelected,
                       child: Padding(
-                        padding: EdgeInsets.all(3),
+                        padding: const EdgeInsets.all(3),
                         child: Icon(
                           LucideIcons.bookmark,
                           size: 13,
@@ -698,7 +689,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     child: InkWell(
                       onTap: _moveSelected,
                       child: Padding(
-                        padding: EdgeInsets.all(3),
+                        padding: const EdgeInsets.all(3),
                         child: Icon(
                           LucideIcons.folderOpen,
                           size: 13,
@@ -713,7 +704,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     child: InkWell(
                       onTap: _trashSelected,
                       child: Padding(
-                        padding: EdgeInsets.all(3),
+                        padding: const EdgeInsets.all(3),
                         child: Icon(
                           LucideIcons.trash2,
                           size: 13,
@@ -726,7 +717,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   InkWell(
                     onTap: () => setState(_selectedPaths.clear),
                     child: Padding(
-                      padding: EdgeInsets.all(3),
+                      padding: const EdgeInsets.all(3),
                       child: Icon(
                         LucideIcons.x,
                         size: 13,
@@ -764,21 +755,219 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     ),
                   )
                 : ListView(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppTokens.space1,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(0, 2, 0, AppTokens.space3),
                     children: [
+                      // Obsidian order: folders first (recursive), then root notes.
+                      for (final folder in topLevelFolders)
+                        ..._folderRows(folder, folders, notesByFolder, l10n),
                       for (final note
                           in notesByFolder[''] ?? const <NoteDocument>[])
                         _noteRow(note, 0, l10n),
-                      for (final folder in folders)
-                        ..._folderRows(folder, folders, notesByFolder, l10n),
                     ],
                   ),
           ),
+          // Obsidian-style bottom vault switcher bar.
+          if (widget.onOpenVault != null)
+            Container(
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppTokens.surface,
+                border: Border(
+                  top: BorderSide(color: AppTokens.border, width: 1),
+                ),
+              ),
+              child: InkWell(
+                onTap: widget.onOpenVault,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space3,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.folderKanban,
+                        size: 14,
+                        color: AppTokens.inkMuted,
+                      ),
+                      const SizedBox(width: AppTokens.space2),
+                      Expanded(
+                        child: Text(
+                          vaultLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.ui(
+                            size: AppTokens.textMeta,
+                            color: AppTokens.inkSecondary,
+                            weight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        LucideIcons.chevronsUpDown,
+                        size: 13,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  Future<void> _showFolderMenu(
+    BuildContext context,
+    Offset globalPosition,
+    String folder,
+    AppLocalizations l10n,
+  ) async {
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        globalPosition & const Size(1, 1),
+        Offset.zero & overlay.size,
+      ),
+      items: <PopupMenuEntry<String>>[
+        PopupMenuItem<String>(
+          value: 'newNote',
+          height: 32,
+          child: Text(l10n.newNoteDialogTitle),
+        ),
+        PopupMenuItem<String>(
+          value: 'search',
+          height: 32,
+          child: Text(l10n.searchInFolder),
+        ),
+        PopupMenuItem<String>(
+          value: 'rename',
+          height: 32,
+          child: Text(l10n.renameCommand),
+        ),
+        const PopupMenuDivider(height: 1),
+        PopupMenuItem<String>(
+          value: 'trash',
+          height: 32,
+          child: Text(l10n.deleteToTrashCommand),
+        ),
+      ],
+    );
+    if (action == null) return;
+    switch (action) {
+      case 'newNote':
+        await _newNote(folder);
+      case 'search':
+        controller.openSearchOverlay(query: 'path:"$folder"');
+      case 'rename':
+        await _renameFolder(folder);
+      case 'trash':
+        await _trashFolder(folder);
+    }
+  }
+
+  Future<void> _showNoteMenu(
+    BuildContext context,
+    Offset globalPosition,
+    NoteDocument note,
+    bool bookmarked,
+    AppLocalizations l10n,
+  ) async {
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        globalPosition & const Size(1, 1),
+        Offset.zero & overlay.size,
+      ),
+      items: <PopupMenuEntry<String>>[
+        PopupMenuItem<String>(
+          value: 'openNewTab',
+          height: 32,
+          child: Text(l10n.openInNewTab),
+        ),
+        PopupMenuItem<String>(
+          value: 'openToRight',
+          height: 32,
+          child: Text(l10n.openToRight),
+        ),
+        const PopupMenuDivider(height: 1),
+        PopupMenuItem<String>(
+          value: 'rename',
+          height: 32,
+          child: Text(l10n.renameCommand),
+        ),
+        PopupMenuItem<String>(
+          value: 'move',
+          height: 32,
+          child: Text(l10n.moveCommand),
+        ),
+        PopupMenuItem<String>(
+          value: 'duplicate',
+          height: 32,
+          child: Text(l10n.duplicateCommand),
+        ),
+        PopupMenuItem<String>(
+          value: 'copyPath',
+          height: 32,
+          child: Text(l10n.copyPathCommand),
+        ),
+        PopupMenuItem<String>(
+          value: 'copyUrl',
+          height: 32,
+          child: Text(l10n.copyGraphinkUrlCommand),
+        ),
+        PopupMenuItem<String>(
+          value: 'bookmark',
+          height: 32,
+          child: Text(l10n.toggleBookmarkCommand),
+        ),
+        PopupMenuItem<String>(
+          value: 'reveal',
+          height: 32,
+          child: Text(l10n.revealInFilesystem),
+        ),
+        PopupMenuItem<String>(
+          value: 'openDefault',
+          height: 32,
+          child: Text(l10n.openInDefaultApp),
+        ),
+        const PopupMenuDivider(height: 1),
+        PopupMenuItem<String>(
+          value: 'trash',
+          height: 32,
+          child: Text(l10n.deleteToTrashCommand),
+        ),
+      ],
+    );
+    if (action == null) return;
+    switch (action) {
+      case 'openNewTab':
+        await _openInNewTab(note);
+      case 'openToRight':
+        await _openToRight(note);
+      case 'reveal':
+        await _revealInFilesystem(note);
+      case 'openDefault':
+        await _openInDefaultApp(note);
+      case 'rename':
+        await _renameNote(note);
+      case 'move':
+        await _moveNote(note);
+      case 'duplicate':
+        await _duplicateNote(note);
+      case 'copyPath':
+        await _copyText(note.relativePath);
+      case 'copyUrl':
+        await _copyText(
+          'graphink://open?vault=${Uri.encodeQueryComponent(controller.snapshot.rootPath)}&file=${Uri.encodeQueryComponent(note.relativePath)}',
+        );
+      case 'bookmark':
+        await controller.toggleBookmark(note.relativePath);
+      case 'trash':
+        await _trashNote(note);
+    }
   }
 
   List<Widget> _folderRows(
@@ -794,106 +983,46 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         onWillAcceptWithDetails: (details) => details.data.folder != folder,
         onAcceptWithDetails: (details) =>
             _moveNoteToFolder(details.data, folder),
-        builder: (context, candidates, rejected) => Container(
-          color: candidates.isNotEmpty
-              ? AppTokens.elevated
-              : Colors.transparent,
-          child: InkWell(
-            onTap: () => setState(() {
-              if (collapsed) {
-                _collapsed.remove(folder);
-              } else {
-                _collapsed.add(folder);
-              }
-            }),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppTokens.space2 + depth * 12.0,
-                AppTokens.space2,
-                AppTokens.space1,
-                AppTokens.space2,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    collapsed
-                        ? LucideIcons.chevronRight
-                        : LucideIcons.chevronDown,
-                    size: 13,
-                    color: AppTokens.inkMuted,
-                  ),
-                  const SizedBox(width: AppTokens.space1),
-                  Expanded(
-                    child: Text(
-                      p.basename(folder),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.ui(
-                        size: AppTokens.textMeta,
-                        color: AppTokens.inkSecondary,
-                        weight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  PopupMenuButton<String>(
-                    padding: EdgeInsets.zero,
-                    iconSize: 13,
-                    tooltip: l10n.actionsLabel,
-                    icon: Icon(
-                      LucideIcons.moreHorizontal,
-                      color: AppTokens.inkMuted,
-                    ),
-                    onSelected: (action) {
-                      switch (action) {
-                        case 'newNote':
-                          _newNote(folder);
-                        case 'search':
-                          controller.openSearchOverlay(query: 'path:"$folder"');
-                        case 'rename':
-                          _renameFolder(folder);
-                        case 'trash':
-                          _trashFolder(folder);
-                      }
-                    },
-                    itemBuilder: (context) => <PopupMenuEntry<String>>[
-                      PopupMenuItem<String>(
-                        value: 'newNote',
-                        height: 34,
-                        child: Text(l10n.newNoteDialogTitle),
-                      ),
-                      PopupMenuItem<String>(
-                        value: 'search',
-                        height: 34,
-                        child: Text(l10n.searchInFolder),
-                      ),
-                      PopupMenuItem<String>(
-                        value: 'rename',
-                        height: 34,
-                        child: Text(l10n.renameCommand),
-                      ),
-                      PopupMenuItem<String>(
-                        value: 'trash',
-                        height: 34,
-                        child: Text(l10n.deleteToTrashCommand),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+        builder: (context, candidates, rejected) => _ObsidianTreeRow(
+          depth: depth,
+          isFolder: true,
+          isDropTarget: candidates.isNotEmpty,
+          leading: AnimatedRotation(
+            turns: collapsed ? -0.25 : 0.0,
+            duration: AppTokens.duration(
+              AppTokens.motionMicro,
+              reducedMotion: controller.reducedMotion,
+            ),
+            curve: AppTokens.curveStandard,
+            child: Icon(
+              LucideIcons.chevronDown,
+              size: 12,
+              color: AppTokens.inkMuted,
             ),
           ),
+          label: p.basename(folder),
+          onTap: () => setState(() {
+            if (collapsed) {
+              _collapsed.remove(folder);
+            } else {
+              _collapsed.add(folder);
+            }
+          }),
+          onContextMenu: (pos) => _showFolderMenu(context, pos, folder, l10n),
+          actionsTooltip: l10n.actionsLabel,
         ),
       ),
     ];
     if (collapsed) return widgets;
-    for (final note in notesByFolder[folder] ?? const <NoteDocument>[]) {
-      widgets.add(_noteRow(note, depth + 1, l10n));
-    }
+    // Obsidian order inside folder: child folders first, then notes.
     for (final child in allFolders) {
       if (child.startsWith('$folder/') &&
           !child.substring(folder.length + 1).contains('/')) {
         widgets.addAll(_folderRows(child, allFolders, notesByFolder, l10n));
       }
+    }
+    for (final note in notesByFolder[folder] ?? const <NoteDocument>[]) {
+      widgets.add(_noteRow(note, depth + 1, l10n));
     }
     return widgets;
   }
@@ -902,162 +1031,32 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     final selected = controller.selectedNodeId == note.id;
     final multiSelected = _selectedPaths.contains(note.relativePath);
     final bookmarked = controller.isBookmarked(note.relativePath);
-    final row = InkWell(
+    final row = _ObsidianTreeRow(
+      depth: depth,
+      isFolder: false,
+      selected: selected,
+      multiSelected: multiSelected,
+      leading: multiSelected
+          ? Icon(LucideIcons.check, size: 12, color: AppTokens.inkPrimary)
+          : bookmarked
+          ? Icon(LucideIcons.bookmark, size: 11, color: AppTokens.inkMuted)
+          : null,
+      label: note.title,
       onTap: () => _handleNoteTap(note),
-      child: Container(
-        color: multiSelected
-            ? AppTokens.borderStrong.withValues(alpha: 0.45)
-            : selected
-            ? AppTokens.elevated
-            : Colors.transparent,
-        padding: EdgeInsets.fromLTRB(
-          AppTokens.space3 + depth * 12.0,
-          AppTokens.space1,
-          AppTokens.space1,
-          AppTokens.space1,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              multiSelected
-                  ? LucideIcons.check
-                  : bookmarked
-                  ? LucideIcons.bookmark
-                  : LucideIcons.fileText,
-              size: 14,
-              color: (selected || multiSelected)
-                  ? AppTokens.inkPrimary
-                  : AppTokens.inkMuted,
-            ),
-            const SizedBox(width: AppTokens.space2),
-            Expanded(
-              child: Text(
-                note.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.ui(
-                  size: AppTokens.textBody,
-                  color: selected
-                      ? AppTokens.inkPrimary
-                      : AppTokens.inkSecondary,
-                  weight: selected ? FontWeight.w600 : FontWeight.w400,
-                ),
-              ),
-            ),
-            PopupMenuButton<String>(
-              padding: EdgeInsets.zero,
-              iconSize: 13,
-              tooltip: l10n.actionsLabel,
-              icon: Icon(
-                LucideIcons.moreHorizontal,
-                color: AppTokens.inkMuted,
-              ),
-              onSelected: (action) {
-                switch (action) {
-                  case 'openNewTab':
-                    _openInNewTab(note);
-                  case 'openToRight':
-                    _openToRight(note);
-                  case 'reveal':
-                    _revealInFilesystem(note);
-                  case 'openDefault':
-                    _openInDefaultApp(note);
-                  case 'rename':
-                    _renameNote(note);
-                  case 'move':
-                    _moveNote(note);
-                  case 'duplicate':
-                    _duplicateNote(note);
-                  case 'copyPath':
-                    _copyText(note.relativePath);
-                  case 'copyUrl':
-                    _copyText(
-                      'graphink://open?vault=${Uri.encodeQueryComponent(controller.snapshot.rootPath)}&file=${Uri.encodeQueryComponent(note.relativePath)}',
-                    );
-                  case 'bookmark':
-                    controller.toggleBookmark(note.relativePath);
-                  case 'trash':
-                    _trashNote(note);
-                }
-              },
-              itemBuilder: (context) => <PopupMenuEntry<String>>[
-                PopupMenuItem<String>(
-                  value: 'openNewTab',
-                  height: 34,
-                  child: Text(l10n.openInNewTab),
-                ),
-                PopupMenuItem<String>(
-                  value: 'openToRight',
-                  height: 34,
-                  child: Text(l10n.openToRight),
-                ),
-                const PopupMenuDivider(height: 1),
-                PopupMenuItem<String>(
-                  value: 'rename',
-                  height: 34,
-                  child: Text(l10n.renameCommand),
-                ),
-                PopupMenuItem<String>(
-                  value: 'move',
-                  height: 34,
-                  child: Text(l10n.moveCommand),
-                ),
-                PopupMenuItem<String>(
-                  value: 'duplicate',
-                  height: 34,
-                  child: Text(l10n.duplicateCommand),
-                ),
-                PopupMenuItem<String>(
-                  value: 'copyPath',
-                  height: 34,
-                  child: Text(l10n.copyPathCommand),
-                ),
-                PopupMenuItem<String>(
-                  value: 'copyUrl',
-                  height: 34,
-                  child: Text(l10n.copyGraphinkUrlCommand),
-                ),
-                PopupMenuItem<String>(
-                  value: 'bookmark',
-                  height: 34,
-                  child: Text(
-                    bookmarked
-                        ? l10n.toggleBookmarkCommand
-                        : l10n.toggleBookmarkCommand,
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'reveal',
-                  height: 34,
-                  child: Text(l10n.revealInFilesystem),
-                ),
-                PopupMenuItem<String>(
-                  value: 'openDefault',
-                  height: 34,
-                  child: Text(l10n.openInDefaultApp),
-                ),
-                const PopupMenuDivider(height: 1),
-                PopupMenuItem<String>(
-                  value: 'trash',
-                  height: 34,
-                  child: Text(l10n.deleteToTrashCommand),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+      onContextMenu: (pos) =>
+          _showNoteMenu(context, pos, note, bookmarked, l10n),
+      actionsTooltip: l10n.actionsLabel,
     );
     return Draggable<NoteDocument>(
       data: note,
       feedback: Material(
         color: Colors.transparent,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             color: AppTokens.overlay,
             border: Border.all(color: AppTokens.borderStrong, width: 1),
-            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           ),
           child: Text(note.title, style: AppTheme.ui(size: AppTokens.textMeta)),
         ),
@@ -1167,4 +1166,236 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       ),
     );
   }
+}
+
+class _ExplorerActionIcon extends StatefulWidget {
+  const _ExplorerActionIcon({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+    this.active = false,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  State<_ExplorerActionIcon> createState() => _ExplorerActionIconState();
+}
+
+class _ExplorerActionIconState extends State<_ExplorerActionIcon> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: widget.tooltip,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: AppTokens.motionMicro,
+            width: 28,
+            height: 26,
+            margin: const EdgeInsets.symmetric(horizontal: 1),
+            decoration: BoxDecoration(
+              color: widget.active
+                  ? AppTokens.elevated
+                  : _hovered
+                  ? AppTokens.elevated.withValues(alpha: 0.65)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            ),
+            child: Icon(
+              widget.icon,
+              size: 14,
+              color: (widget.active || _hovered)
+                  ? AppTokens.inkPrimary
+                  : AppTokens.inkSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Obsidian-style compact 28px file/folder tree row with vertical indent guides,
+/// rounded pill selection/hover, right-click menu and hover-only actions button.
+class _ObsidianTreeRow extends StatefulWidget {
+  const _ObsidianTreeRow({
+    required this.depth,
+    required this.isFolder,
+    required this.label,
+    required this.onTap,
+    required this.onContextMenu,
+    required this.actionsTooltip,
+    this.leading,
+    this.selected = false,
+    this.multiSelected = false,
+    this.isDropTarget = false,
+  });
+
+  final int depth;
+  final bool isFolder;
+  final Widget? leading;
+  final String label;
+  final VoidCallback onTap;
+  final ValueChanged<Offset> onContextMenu;
+  final String actionsTooltip;
+  final bool selected;
+  final bool multiSelected;
+  final bool isDropTarget;
+
+  @override
+  State<_ObsidianTreeRow> createState() => _ObsidianTreeRowState();
+}
+
+class _ObsidianTreeRowState extends State<_ObsidianTreeRow> {
+  bool _hovered = false;
+
+  static const double _indentStep = 16.0;
+  static const double _baseLeft = 10.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = widget.isDropTarget
+        ? AppTokens.borderStrong.withValues(alpha: 0.5)
+        : widget.multiSelected
+        ? AppTokens.borderStrong.withValues(alpha: 0.45)
+        : widget.selected
+        ? AppTokens.elevated
+        : _hovered
+        ? AppTokens.elevated.withValues(alpha: 0.55)
+        : Colors.transparent;
+
+    final textColor = widget.selected || widget.multiSelected || _hovered
+        ? AppTokens.inkPrimary
+        : AppTokens.inkSecondary;
+
+    // Align note text cleanly with folder labels: folders have a 16px chevron
+    // slot; notes reserve the same slot only when they show a leading icon or
+    // sit at root/inside a folder so hierarchy lines stay crisp.
+    final leftPad =
+        _baseLeft + widget.depth * _indentStep + (widget.isFolder ? 0.0 : 16.0);
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onSecondaryTapDown: (details) =>
+            widget.onContextMenu(details.globalPosition),
+        child: CustomPaint(
+          painter: widget.depth > 0
+              ? _TreeGuidesPainter(
+                  depth: widget.depth,
+                  baseLeft: _baseLeft + 6.0,
+                  indentStep: _indentStep,
+                  color: AppTokens.border.withValues(alpha: 0.85),
+                )
+              : null,
+          child: Container(
+            height: 28,
+            margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            padding: EdgeInsets.only(left: leftPad - 6, right: 4),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            ),
+            child: Row(
+              children: [
+                if (widget.isFolder)
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: Center(child: widget.leading),
+                  )
+                else if (widget.leading != null) ...[
+                  SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: Center(child: widget.leading),
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                if (widget.isFolder) const SizedBox(width: 3),
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: 13,
+                      color: textColor,
+                      weight: widget.isFolder || widget.selected
+                          ? FontWeight.w500
+                          : FontWeight.w400,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+                if (_hovered)
+                  Tooltip(
+                    message: widget.actionsTooltip,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (details) =>
+                          widget.onContextMenu(details.globalPosition),
+                      child: SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: Icon(
+                          LucideIcons.moreHorizontal,
+                          size: 13,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TreeGuidesPainter extends CustomPainter {
+  const _TreeGuidesPainter({
+    required this.depth,
+    required this.baseLeft,
+    required this.indentStep,
+    required this.color,
+  });
+
+  final int depth;
+  final double baseLeft;
+  final double indentStep;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    for (var i = 0; i < depth; i++) {
+      final x = baseLeft + i * indentStep + 0.5;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TreeGuidesPainter oldDelegate) =>
+      oldDelegate.depth != depth ||
+      oldDelegate.color != color ||
+      oldDelegate.baseLeft != baseLeft ||
+      oldDelegate.indentStep != indentStep;
 }

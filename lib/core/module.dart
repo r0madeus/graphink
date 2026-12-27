@@ -120,20 +120,14 @@ class ModuleContext {
     required this.keybindings,
     required this.settings,
     required this.cleanups,
-    required Map<String, SettingsSchema> settingsSchemas,
-    required List<void Function()> layoutReadyCallbacks,
-    required Map<String, RibbonActionContribution> ribbonActions,
-    required Map<String, SidebarPanelContribution> sidebarPanels,
-    required Map<String, ViewTypeContribution> viewTypes,
-    required Map<String, StatusBarItemContribution> statusBarItems,
-    required VoidCallback onContributionsChanged,
-  }) : _settingsSchemas = settingsSchemas,
-       _layoutReadyCallbacks = layoutReadyCallbacks,
-       _ribbonActions = ribbonActions,
-       _sidebarPanels = sidebarPanels,
-       _viewTypes = viewTypes,
-       _statusBarItems = statusBarItems,
-       _onContributionsChanged = onContributionsChanged;
+    required this._settingsSchemas,
+    required this._layoutReadyCallbacks,
+    required this._ribbonActions,
+    required this._sidebarPanels,
+    required this._viewTypes,
+    required this._statusBarItems,
+    required this._onContributionsChanged,
+  });
 
   final String moduleId;
   final CommandRegistry commands;

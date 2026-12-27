@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_tokens.dart';
 import 'graphink_palette.dart';
+import 'graphink_theme_extension.dart';
 
 /// Application theme implementing the Sharp-Contrast Instrument (Monochrome + REC)
 /// design language without decorative shadows, glassmorphism, or gradients.
@@ -126,6 +127,9 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: palette.brightness,
+      extensions: <ThemeExtension<dynamic>>[
+        GraphinkThemeExtension(palette: palette),
+      ],
       colorScheme: colorScheme,
       scaffoldBackgroundColor: palette.canvas,
       canvasColor: palette.canvas,

@@ -271,6 +271,16 @@ class WorkspaceSession extends ChangeNotifier {
     _changed();
   }
 
+  void splitPaneByMovingTab(
+    String fromPaneId,
+    String tabId,
+    String targetPaneId,
+    SplitAxis axis,
+  ) {
+    _state.splitPaneByMovingTab(fromPaneId, tabId, targetPaneId, axis);
+    _changed();
+  }
+
   void reorderTab(String paneId, int oldIndex, int newIndex) {
     _state.reorderTab(paneId, oldIndex, newIndex);
     _changed();

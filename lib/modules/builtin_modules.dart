@@ -317,7 +317,7 @@ class _DailyNotesModule extends GraphinkModule {
         labelBuilder: (l10n) => l10n.dailyNoteCommand,
         groupBuilder: (l10n) => l10n.moduleDailyName,
         callback: () async {
-          final two = (int v) => v.toString().padLeft(2, '0');
+          String two(int v) => v.toString().padLeft(2, '0');
           final now = DateTime.now();
           final title = '${now.year}-${two(now.month)}-${two(now.day)}';
           final folderSetting = ctx.settings.getString(
