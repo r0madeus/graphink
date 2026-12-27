@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -30,9 +32,9 @@ android {
     }
 
     val keystorePropsFile = rootProject.file("key.properties")
-    val keystoreProps = java.util.Properties()
+    val keystoreProps = Properties()
     if (keystorePropsFile.exists()) {
-        keystorePropsFile.inputStream().use { keystoreProps.load(it) }
+        keystorePropsFile.inputStream().use { stream -> keystoreProps.load(stream) }
     }
     val envStoreFile = System.getenv("GRAPHINK_KEYSTORE_PATH") ?: keystoreProps.getProperty("storeFile")
     val envStorePass = System.getenv("GRAPHINK_KEYSTORE_PASSWORD") ?: keystoreProps.getProperty("storePassword")

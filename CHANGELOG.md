@@ -3,6 +3,14 @@
 All notable changes to Graphink are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`.
 
+## 0.9.0+12 — Obsidian parity, 7 API v2 plugins, Canvas, Bases & Mobile Gamepad (2026-12-27)
+
+- **Obsidian-parity File Explorer & Workspace:** fixed duplicate nested folder rendering, added 1px vertical tree indent guides, compact 28px rows, right-click + hover context menus, centered icon toolbar, bottom vault switcher, full keyboard navigation (Arrows/Enter/F2/Delete), drag-to-edge split panes, Back/Forward tab history arrows, Obsidian empty tab screen, and editor-first startup on fresh real vaults.
+- **Reader & Markdown Upgrades:** collapsible headings (`#`–`######`), LaTeX display math blocks (`$$...$$`), Markdown footnotes (`[^id]` / `[^id]: ...`), and OS System Trash (Freedesktop Trash on Linux).
+- **7 Official Bundled QuickJS API v2 Plugins + Pure-Rust HTTPS/TLS:** added `rustls` + `rustls-rustcrypto` + `webpki-roots` for `https://` plugin fetch, 1-click bundled plugin catalog in Plugin Manager, and 7 ready-to-install plugins (`law-linker`, `smart-cards`, `flashcards-srs`, `calibre-bridge`, `vault-hygiene`, `focus-meter`, `quick-templates`).
+- **Canvas, Bases, Pop-Out & Mobile:** Obsidian JSON Canvas 1.0 infinite whiteboard (`.canvas`), Bases Table & Kanban board (`.base`), draggable/resizable in-app floating pop-out note window, Mobile Formatting Keyboard & Markdown Gamepad, Android Share Sheet Quick Capture (`graphink://capture`, `graphink://daily`), Android home-screen widget, and `key.properties`/env-var Android release signing support.
+- **Architecture & Cleanup:** added `GraphinkThemeExtension` (`ThemeExtension` + `lerp`), split `workspace_shell.dart`, `note_drawer.dart`, `workspace_controller.dart`, and `graph_canvas.dart` into modular `part` files, and removed unused `cupertino_icons`, `material_ui`, `ios/`, and duplicated docs.
+
 ## 0.8.1+11 — Native window chrome & OS standards (2026-12-27)
 
 - Linux (GNOME/GTK): client-side `GtkHeaderBar`, dark-theme preference and live header/background colors following the active Graphink theme (no more white title bar).
