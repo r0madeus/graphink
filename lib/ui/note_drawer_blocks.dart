@@ -125,6 +125,106 @@ class _ReadingQueryEmbedState extends State<_ReadingQueryEmbed> {
   }
 }
 
+class _ReadingPluginCodeBlock extends StatefulWidget {
+  const _ReadingPluginCodeBlock({
+    required this.controller,
+    required this.language,
+    required this.code,
+    required this.notePath,
+    required this.copyLabel,
+  });
+
+  final WorkspaceController controller;
+  final String language;
+  final String code;
+  final String notePath;
+  final String copyLabel;
+
+  @override
+  State<_ReadingPluginCodeBlock> createState() =>
+      _ReadingPluginCodeBlockState();
+}
+
+class _ReadingPluginCodeBlockState extends State<_ReadingPluginCodeBlock> {
+  Future<plugin_bridge.PluginCodeBlockResult?>? _future;
+  String? _cacheKey;
+
+  @override
+  void initState() {
+    super.initState();
+    _ensureLoaded();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ReadingPluginCodeBlock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _ensureLoaded();
+  }
+
+  void _ensureLoaded() {
+    final key =
+        '${widget.language}|${widget.notePath}|${widget.code.hashCode}|${widget.controller.snapshot.scannedAt.millisecondsSinceEpoch}';
+    if (_cacheKey != key) {
+      _cacheKey = key;
+      _future = widget.controller.pluginRenderCodeBlock(
+        widget.language,
+        widget.code,
+        context: <String, dynamic>{
+          'notePath': widget.notePath,
+          'language': widget.language,
+        },
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<plugin_bridge.PluginCodeBlockResult?>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return Container(
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.all(AppTokens.space3),
+            decoration: BoxDecoration(
+              color: AppTokens.canvas,
+              border: Border.all(color: AppTokens.border, width: 1),
+            ),
+            child: const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 1.5),
+            ),
+          );
+        }
+        final rendered = snapshot.data;
+        if (rendered == null || rendered.schemaJson.trim().isEmpty) {
+          return _ReadingCodeBlock(
+            code: widget.code,
+            language: widget.language,
+            copyLabel: widget.copyLabel,
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: PluginViewPanel(
+            pluginId: rendered.pluginId,
+            viewId: 'codeblock:${widget.language}',
+            schemaJson: rendered.schemaJson,
+            onEvent: (event) async {
+              await widget.controller.pluginUiEvent(
+                rendered.pluginId,
+                'codeblock:${widget.language}',
+                jsonEncode(event),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _ReadingCodeBlock extends StatelessWidget {
   const _ReadingCodeBlock({
     required this.code,

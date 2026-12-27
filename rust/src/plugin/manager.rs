@@ -7,9 +7,11 @@ use std::time::Duration;
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Value};
 
-use crate::api::plugin_api::{PluginEvent, PluginInfo};
-use crate::plugin::manifest::{load_manifest, PluginManifest};
-use crate::plugin::worker::{spawn_worker, HostContext, PluginLiveState, WorkerHandle, WorkerMsg};
+use crate::api::plugin_api::{PluginCodeBlockResult, PluginEvent, PluginInfo};
+use crate::plugin::manifest::{load_manifest, parse_manifest, PluginManifest, MANIFEST_FILE};
+use crate::plugin::worker::{
+    spawn_worker, EditorSnapshot, HostContext, PluginLiveState, WorkerHandle, WorkerMsg,
+};
 use crate::vault::fs_atomic::atomic_write;
 use crate::vault::store::get_vault;
 
@@ -31,6 +33,7 @@ struct VaultPlugins {
     state_path: PathBuf,
     plugins: Mutex<HashMap<String, PluginEntry>>,
     events: Arc<Mutex<Vec<PluginEvent>>>,
+    editor_state: Arc<Mutex<EditorSnapshot>>,
 }
 
 static MANAGERS: OnceLock<Mutex<HashMap<String, Arc<VaultPlugins>>>> = OnceLock::new();
@@ -102,7 +105,7 @@ impl VaultPlugins {
                     worker: None,
                 },
             );
-            let _ = enabled; // loaded below through trust flow
+            let _ = enabled;
         }
         *self.plugins.lock().unwrap() = next;
         Ok(())
@@ -133,10 +136,12 @@ impl VaultPlugins {
         let host = Arc::new(HostContext {
             vault_id: self.vault_id.clone(),
             plugin_id: entry.manifest.id.clone(),
+            api_version: entry.manifest.api_version,
             plugin_dir: entry.dir.clone(),
             permissions: entry.approved_permissions.iter().cloned().collect(),
             state: fresh_state.clone(),
             events: self.events.clone(),
+            editor_state: self.editor_state.clone(),
         });
         match spawn_worker(host, source, Duration::from_secs(3)) {
             Ok(handle) => {
@@ -178,6 +183,7 @@ impl VaultPlugins {
                 continue;
             }
             entry.approved_permissions = approved;
+            entry.enabled = true;
             if let Err(err) = self.start_worker(entry) {
                 *entry.error.lock().unwrap() = Some(err.to_string());
             }
@@ -195,6 +201,18 @@ impl VaultPlugins {
         let views = entry
             .state
             .views
+            .lock()
+            .map(|guard| guard.clone())
+            .unwrap_or_default();
+        let keybindings = entry
+            .state
+            .keybindings
+            .lock()
+            .map(|guard| guard.clone())
+            .unwrap_or_default();
+        let code_blocks = entry
+            .state
+            .code_blocks
             .lock()
             .map(|guard| guard.clone())
             .unwrap_or_default();
@@ -231,6 +249,8 @@ impl VaultPlugins {
             logs,
             commands,
             views,
+            keybindings,
+            code_blocks,
             settings_schema_json,
             status_text,
         }
@@ -257,6 +277,7 @@ fn manager_for(vault_id: &str) -> Result<Arc<VaultPlugins>> {
         plugins_dir,
         plugins: Mutex::new(HashMap::new()),
         events: Arc::new(Mutex::new(Vec::new())),
+        editor_state: Arc::new(Mutex::new(EditorSnapshot::default())),
     });
     manager.discover()?;
     managers()
@@ -466,4 +487,246 @@ pub fn plugin_save_data(vault_id: &str, plugin_id: &str, data_json: &str) -> Res
     let _ = entry;
     let path = manager.plugins_dir.join(plugin_id).join("data.json");
     atomic_write(&path, data_json.as_bytes())
+}
+
+pub fn set_editor_state(
+    vault_id: &str,
+    path: String,
+    content: String,
+    selection_start: i32,
+    selection_end: i32,
+) -> Result<()> {
+    let manager = manager_for(vault_id)?;
+    let mut snap = manager.editor_state.lock().unwrap();
+    snap.path = path;
+    snap.content = content;
+    snap.selection_start = selection_start;
+    snap.selection_end = selection_end;
+    Ok(())
+}
+
+pub fn dispatch_event(vault_id: &str, event_name: &str, payload_json: &str) -> Result<()> {
+    let manager = manager_for(vault_id)?;
+    let normalized = match event_name.trim() {
+        "noteOpen" | "onNoteOpen" => "noteOpen",
+        "noteSave" | "onNoteSave" => "noteSave",
+        "vaultChange" | "onVaultChange" => "vaultChange",
+        other => bail!("Unknown plugin event: {other}"),
+    };
+    let targets: Vec<mpsc::Sender<WorkerMsg>> = {
+        let guard = manager.plugins.lock().unwrap();
+        guard
+            .values()
+            .filter_map(|entry| {
+                let worker = entry.worker.as_ref()?;
+                let subscribed = entry
+                    .state
+                    .event_subscriptions
+                    .lock()
+                    .map(|subs| subs.contains(normalized))
+                    .unwrap_or(false);
+                if subscribed {
+                    Some(worker.tx.clone())
+                } else {
+                    None
+                }
+            })
+            .collect()
+    };
+    for sender in targets {
+        let (tx, rx) = mpsc::channel();
+        if sender
+            .send(WorkerMsg::DispatchEvent {
+                event_name: normalized.to_string(),
+                payload_json: payload_json.to_string(),
+                respond: tx,
+            })
+            .is_ok()
+        {
+            let _ = rx.recv_timeout(Duration::from_secs(2));
+        }
+    }
+    Ok(())
+}
+
+pub fn render_code_block(
+    vault_id: &str,
+    language: &str,
+    source: &str,
+    context_json: &str,
+) -> Result<Option<PluginCodeBlockResult>> {
+    let manager = manager_for(vault_id)?;
+    let lang = language.trim().to_ascii_lowercase();
+    if lang.is_empty() {
+        return Ok(None);
+    }
+    let target: Option<(String, mpsc::Sender<WorkerMsg>)> = {
+        let guard = manager.plugins.lock().unwrap();
+        let mut ids: Vec<&String> = guard.keys().collect();
+        ids.sort();
+        ids.into_iter().find_map(|id| {
+            let entry = guard.get(id)?;
+            let worker = entry.worker.as_ref()?;
+            let handles = entry
+                .state
+                .code_blocks
+                .lock()
+                .map(|blocks| blocks.iter().any(|b| b == &lang))
+                .unwrap_or(false);
+            if handles {
+                Some((entry.manifest.id.clone(), worker.tx.clone()))
+            } else {
+                None
+            }
+        })
+    };
+    let Some((plugin_id, sender)) = target else {
+        return Ok(None);
+    };
+    let (tx, rx) = mpsc::channel();
+    sender
+        .send(WorkerMsg::RenderCodeBlock {
+            language: lang,
+            source: source.to_string(),
+            context_json: context_json.to_string(),
+            respond: tx,
+        })
+        .map_err(|_| anyhow!("Plugin worker stopped"))?;
+    match rx.recv_timeout(Duration::from_secs(3)) {
+        Ok(Ok(schema_json)) => Ok(Some(PluginCodeBlockResult {
+            plugin_id,
+            schema_json,
+        })),
+        Ok(Err(err)) => bail!(err),
+        Err(_) => bail!("Plugin code block render timed out"),
+    }
+}
+
+fn copy_dir_safe(src: &std::path::Path, dst: &std::path::Path, depth: usize) -> Result<()> {
+    if depth > 6 {
+        bail!("Plugin archive directory nesting is too deep");
+    }
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        if file_type.is_symlink() {
+            continue;
+        }
+        let name = entry.file_name();
+        let name_str = name.to_string_lossy();
+        if name_str == "." || name_str == ".." || name_str.starts_with("__MACOSX") {
+            continue;
+        }
+        let src_path = entry.path();
+        let dst_path = dst.join(&name);
+        if file_type.is_dir() {
+            copy_dir_safe(&src_path, &dst_path, depth + 1)?;
+        } else if file_type.is_file() {
+            std::fs::copy(&src_path, &dst_path)?;
+        }
+    }
+    Ok(())
+}
+
+pub fn install_plugin_from_dir(vault_id: &str, source_dir: &str) -> Result<PluginInfo> {
+    let manager = manager_for(vault_id)?;
+    let src_root = PathBuf::from(source_dir);
+    if !src_root.is_dir() {
+        bail!("Source plugin path is not a directory: {source_dir}");
+    }
+    // Support both direct plugin folder and a single nested wrapper folder (common in .zip files).
+    let effective_src = if src_root.join(MANIFEST_FILE).is_file() {
+        src_root
+    } else {
+        let mut subdirs = Vec::new();
+        for item in std::fs::read_dir(&src_root)?.flatten() {
+            if item.file_type().map(|t| t.is_dir()).unwrap_or(false)
+                && item.path().join(MANIFEST_FILE).is_file()
+            {
+                subdirs.push(item.path());
+            }
+        }
+        if subdirs.len() == 1 {
+            subdirs.remove(0)
+        } else {
+            bail!("Missing {MANIFEST_FILE} in {source_dir}");
+        }
+    };
+
+    let raw_manifest = std::fs::read_to_string(effective_src.join(MANIFEST_FILE))
+        .with_context(|| format!("Unable to read {MANIFEST_FILE}"))?;
+    let parsed_json: Value = serde_json::from_str(&raw_manifest)
+        .with_context(|| format!("Invalid JSON in {MANIFEST_FILE}"))?;
+    let manifest = parse_manifest(&parsed_json, "")?;
+    let main_file = effective_src.join(&manifest.main);
+    if !main_file.is_file() {
+        bail!("Missing plugin entry file: {}", manifest.main);
+    }
+
+    let dest_dir = manager.plugins_dir.join(&manifest.id);
+    if dest_dir.exists() {
+        // Unload existing worker before replacing files.
+        let mut guard = manager.plugins.lock().unwrap();
+        if let Some(existing) = guard.get_mut(&manifest.id) {
+            if let Some(worker) = existing.worker.take() {
+                let (tx, rx) = mpsc::channel();
+                let _ = worker.tx.send(WorkerMsg::Unload { respond: tx });
+                let _ = rx.recv_timeout(Duration::from_secs(2));
+            }
+            existing.state.loaded.store(false, Ordering::SeqCst);
+        }
+        drop(guard);
+        std::fs::remove_dir_all(&dest_dir)?;
+    }
+    copy_dir_safe(&effective_src, &dest_dir, 0)?;
+
+    manager.unload_all_workers();
+    manager.discover()?;
+    let _ = manager.load_enabled_trusted();
+    let infos = manager.infos();
+    infos
+        .into_iter()
+        .find(|p| p.id == manifest.id)
+        .ok_or_else(|| anyhow!("Installed plugin could not be loaded: {}", manifest.id))
+}
+
+pub fn uninstall_plugin(vault_id: &str, plugin_id: &str) -> Result<Vec<PluginInfo>> {
+    let manager = manager_for(vault_id)?;
+    if plugin_id.is_empty()
+        || plugin_id.contains('/')
+        || plugin_id.contains('\\')
+        || plugin_id.contains("..")
+    {
+        bail!("Invalid plugin id: {plugin_id}");
+    }
+    let dir_to_remove = {
+        let mut guard = manager.plugins.lock().unwrap();
+        let Some(mut entry) = guard.remove(plugin_id) else {
+            bail!("Plugin not found: {plugin_id}");
+        };
+        if let Some(worker) = entry.worker.take() {
+            let (tx, rx) = mpsc::channel();
+            let _ = worker.tx.send(WorkerMsg::Unload { respond: tx });
+            let _ = rx.recv_timeout(Duration::from_secs(2));
+        }
+        entry.state.loaded.store(false, Ordering::SeqCst);
+        entry.dir
+    };
+    if dir_to_remove.starts_with(&manager.plugins_dir) && dir_to_remove.exists() {
+        std::fs::remove_dir_all(&dir_to_remove)?;
+    }
+    let persisted = manager.read_state();
+    let mut state = serde_json::Map::new();
+    for (id, (en, perms)) in persisted {
+        if id == plugin_id {
+            continue;
+        }
+        state.insert(id, json!({"enabled": en, "permissions": perms}));
+    }
+    atomic_write(
+        &manager.state_path,
+        serde_json::to_string_pretty(&Value::Object(state))?.as_bytes(),
+    )?;
+    Ok(manager.infos())
 }

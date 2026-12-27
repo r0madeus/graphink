@@ -46,6 +46,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParsedNote dco_decode_box_autoadd_parsed_note(dynamic raw);
 
   @protected
+  PluginCodeBlockResult dco_decode_box_autoadd_plugin_code_block_result(
+    dynamic raw,
+  );
+
+  @protected
   CoreConfig dco_decode_core_config(dynamic raw);
 
   @protected
@@ -109,6 +114,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PluginInfo> dco_decode_list_plugin_info(dynamic raw);
 
   @protected
+  List<PluginKeybindingInfo> dco_decode_list_plugin_keybinding_info(
+    dynamic raw,
+  );
+
+  @protected
   List<PluginViewInfo> dco_decode_list_plugin_view_info(dynamic raw);
 
   @protected
@@ -147,6 +157,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParsedNote? dco_decode_opt_box_autoadd_parsed_note(dynamic raw);
 
   @protected
+  PluginCodeBlockResult? dco_decode_opt_box_autoadd_plugin_code_block_result(
+    dynamic raw,
+  );
+
+  @protected
   List<String>? dco_decode_opt_list_String(dynamic raw);
 
   @protected
@@ -162,6 +177,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParsedRelation dco_decode_parsed_relation(dynamic raw);
 
   @protected
+  PluginCodeBlockResult dco_decode_plugin_code_block_result(dynamic raw);
+
+  @protected
   PluginCommandInfo dco_decode_plugin_command_info(dynamic raw);
 
   @protected
@@ -169,6 +187,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PluginInfo dco_decode_plugin_info(dynamic raw);
+
+  @protected
+  PluginKeybindingInfo dco_decode_plugin_keybinding_info(dynamic raw);
 
   @protected
   PluginViewInfo dco_decode_plugin_view_info(dynamic raw);
@@ -254,6 +275,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParsedNote sse_decode_box_autoadd_parsed_note(SseDeserializer deserializer);
 
   @protected
+  PluginCodeBlockResult sse_decode_box_autoadd_plugin_code_block_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CoreConfig sse_decode_core_config(SseDeserializer deserializer);
 
   @protected
@@ -329,6 +355,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PluginInfo> sse_decode_list_plugin_info(SseDeserializer deserializer);
 
   @protected
+  List<PluginKeybindingInfo> sse_decode_list_plugin_keybinding_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PluginViewInfo> sse_decode_list_plugin_view_info(
     SseDeserializer deserializer,
   );
@@ -377,6 +408,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PluginCodeBlockResult? sse_decode_opt_box_autoadd_plugin_code_block_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
 
   @protected
@@ -394,6 +430,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParsedRelation sse_decode_parsed_relation(SseDeserializer deserializer);
 
   @protected
+  PluginCodeBlockResult sse_decode_plugin_code_block_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PluginCommandInfo sse_decode_plugin_command_info(
     SseDeserializer deserializer,
   );
@@ -403,6 +444,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PluginInfo sse_decode_plugin_info(SseDeserializer deserializer);
+
+  @protected
+  PluginKeybindingInfo sse_decode_plugin_keybinding_info(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PluginViewInfo sse_decode_plugin_view_info(SseDeserializer deserializer);
@@ -496,6 +542,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_parsed_note(
     ParsedNote self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_plugin_code_block_result(
+    PluginCodeBlockResult self,
     SseSerializer serializer,
   );
 
@@ -599,6 +651,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_plugin_keybinding_info(
+    List<PluginKeybindingInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_plugin_view_info(
     List<PluginViewInfo> self,
     SseSerializer serializer,
@@ -665,6 +723,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_plugin_code_block_result(
+    PluginCodeBlockResult? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
 
   @protected
@@ -686,6 +750,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_plugin_code_block_result(
+    PluginCodeBlockResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_plugin_command_info(
     PluginCommandInfo self,
     SseSerializer serializer,
@@ -696,6 +766,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_plugin_info(PluginInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_keybinding_info(
+    PluginKeybindingInfo self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_plugin_view_info(

@@ -633,5 +633,24 @@
   "mobileToggleMode": "Toggle Live Preview / Source",
   "mobileFind": "Find in note",
   "undoLabel": "Undo",
-  "redoLabel": "Redo"
+  "redoLabel": "Redo",
+  "pluginInstallFolder": "Install from folder",
+  "pluginInstallZip": "Install from .zip",
+  "pluginUninstall": "Uninstall",
+  "pluginUninstallConfirm": "Uninstall plugin \"{name}\"?",
+  "@pluginUninstallConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginInstalled": "Installed plugin: {name}",
+  "@pluginInstalled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

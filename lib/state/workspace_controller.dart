@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -857,6 +858,82 @@ class WorkspaceController extends ChangeNotifier {
     return core.pluginDrainEvents(vaultId);
   }
 
+  final Set<String> _pluginCodeBlockLanguages = <String>{};
+
+  Set<String> get pluginCodeBlockLanguages =>
+      Set<String>.unmodifiable(_pluginCodeBlockLanguages);
+
+  bool hasPluginCodeBlock(String language) =>
+      _pluginCodeBlockLanguages.contains(language.trim().toLowerCase());
+
+  void updatePluginCodeBlockLanguages(Iterable<String> languages) {
+    _pluginCodeBlockLanguages
+      ..clear()
+      ..addAll(languages.map((l) => l.trim().toLowerCase()));
+  }
+
+  Future<void> pluginDispatchEvent(
+    String eventName,
+    Map<String, dynamic> payload,
+  ) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return;
+    final core = await GraphinkCore.ensureInitialized();
+    await core.pluginDispatchEvent(vaultId, eventName, jsonEncode(payload));
+  }
+
+  Future<plugin_bridge.PluginCodeBlockResult?> pluginRenderCodeBlock(
+    String language,
+    String source, {
+    Map<String, dynamic> context = const <String, dynamic>{},
+  }) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return null;
+    final core = await GraphinkCore.ensureInitialized();
+    return core.pluginRenderCodeBlock(
+      vaultId,
+      language,
+      source,
+      jsonEncode(context),
+    );
+  }
+
+  Future<void> pluginSetEditorState({
+    required String path,
+    required String content,
+    required int selectionStart,
+    required int selectionEnd,
+  }) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return;
+    final core = await GraphinkCore.ensureInitialized();
+    await core.pluginSetEditorState(
+      vaultId,
+      path,
+      content,
+      selectionStart,
+      selectionEnd,
+    );
+  }
+
+  Future<plugin_bridge.PluginInfo?> pluginInstallFromDir(
+    String sourceDir,
+  ) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return null;
+    final core = await GraphinkCore.ensureInitialized();
+    return core.pluginInstallFromDir(vaultId, sourceDir);
+  }
+
+  Future<List<plugin_bridge.PluginInfo>> pluginUninstall(
+    String pluginId,
+  ) async {
+    final vaultId = await _vaultIdForQueries();
+    if (vaultId == null) return const <plugin_bridge.PluginInfo>[];
+    final core = await GraphinkCore.ensureInitialized();
+    return core.pluginUninstall(vaultId, pluginId);
+  }
+
   Future<void> setSelectedNoteProperty(String key, Object? value) async {
     final note = selectedNode?.note;
     if (note == null) return;
@@ -1596,6 +1673,14 @@ class WorkspaceController extends ChangeNotifier {
       }
     }
     notifyListeners();
+    if (!_snapshot.isSample && _snapshot.rootPath.isNotEmpty) {
+      unawaited(
+        pluginDispatchEvent('noteSave', <String, dynamic>{
+          'path': updatedNote.relativePath,
+          'title': updatedNote.title,
+        }).catchError((_) {}),
+      );
+    }
   }
 
   /// Materializes a ghost node as a real `.md` note in a disk-backed vault.

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:livemd_flutter/livemd_flutter.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../graph/graph_models.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/relation_labels.dart';
@@ -19,6 +21,7 @@ import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
 import '../vault/vault_scanner.dart';
 import 'local_graph.dart';
+import 'plugin_manager.dart';
 import 'workspace/note_properties.dart';
 import 'markdown_editing_controller.dart';
 
@@ -2061,6 +2064,17 @@ class NoteDrawerState extends State<NoteDrawer> {
               l10n: l10n,
               onOpen: (path) =>
                   controller.openNoteByPath(path, openDrawer: true),
+            ),
+          );
+        } else if (language.isNotEmpty &&
+            controller.hasPluginCodeBlock(language)) {
+          widgets.add(
+            _ReadingPluginCodeBlock(
+              controller: controller,
+              language: language,
+              code: codeLines.join('\n'),
+              notePath: controller.selectedNode?.note?.relativePath ?? '',
+              copyLabel: l10n.copyCode,
             ),
           );
         } else {

@@ -1424,4 +1424,23 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get redoLabel => 'Yinele';
+
+  @override
+  String get pluginInstallFolder => 'Klasörden ekle';
+
+  @override
+  String get pluginInstallZip => '.zip\'ten ekle';
+
+  @override
+  String get pluginUninstall => 'Kaldır';
+
+  @override
+  String pluginUninstallConfirm(String name) {
+    return '\"$name\" eklentisi kaldırılsın mı?';
+  }
+
+  @override
+  String pluginInstalled(String name) {
+    return 'Eklenti kuruldu: $name';
+  }
 }

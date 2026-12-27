@@ -392,6 +392,68 @@ class GraphinkCore {
       dataJson: dataJson,
     );
   }
+
+  Future<void> pluginDispatchEvent(
+    String vaultId,
+    String eventName,
+    String payloadJson,
+  ) {
+    return plugin_bridge.pluginDispatchEvent(
+      vaultId: vaultId,
+      eventName: eventName,
+      payloadJson: payloadJson,
+    );
+  }
+
+  Future<plugin_bridge.PluginCodeBlockResult?> pluginRenderCodeBlock(
+    String vaultId,
+    String language,
+    String source,
+    String contextJson,
+  ) {
+    return plugin_bridge.pluginRenderCodeBlock(
+      vaultId: vaultId,
+      language: language,
+      source: source,
+      contextJson: contextJson,
+    );
+  }
+
+  Future<void> pluginSetEditorState(
+    String vaultId,
+    String path,
+    String content,
+    int selectionStart,
+    int selectionEnd,
+  ) {
+    return plugin_bridge.pluginSetEditorState(
+      vaultId: vaultId,
+      path: path,
+      content: content,
+      selectionStart: selectionStart,
+      selectionEnd: selectionEnd,
+    );
+  }
+
+  Future<plugin_bridge.PluginInfo> pluginInstallFromDir(
+    String vaultId,
+    String sourceDir,
+  ) {
+    return plugin_bridge.pluginInstallFromDir(
+      vaultId: vaultId,
+      sourceDir: sourceDir,
+    );
+  }
+
+  Future<List<plugin_bridge.PluginInfo>> pluginUninstall(
+    String vaultId,
+    String pluginId,
+  ) {
+    return plugin_bridge.pluginUninstall(
+      vaultId: vaultId,
+      pluginId: pluginId,
+    );
+  }
 }
 
 class _CoreDirs {

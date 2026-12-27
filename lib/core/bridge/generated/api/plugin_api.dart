@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `blocking`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<List<PluginInfo>> listPlugins({required String vaultId}) =>
     RustLib.instance.api.crateApiPluginApiListPlugins(vaultId: vaultId);
@@ -70,6 +70,79 @@ Future<void> pluginSaveData({
   pluginId: pluginId,
   dataJson: dataJson,
 );
+
+Future<void> pluginDispatchEvent({
+  required String vaultId,
+  required String eventName,
+  required String payloadJson,
+}) => RustLib.instance.api.crateApiPluginApiPluginDispatchEvent(
+  vaultId: vaultId,
+  eventName: eventName,
+  payloadJson: payloadJson,
+);
+
+Future<PluginCodeBlockResult?> pluginRenderCodeBlock({
+  required String vaultId,
+  required String language,
+  required String source,
+  required String contextJson,
+}) => RustLib.instance.api.crateApiPluginApiPluginRenderCodeBlock(
+  vaultId: vaultId,
+  language: language,
+  source: source,
+  contextJson: contextJson,
+);
+
+Future<void> pluginSetEditorState({
+  required String vaultId,
+  required String path,
+  required String content,
+  required int selectionStart,
+  required int selectionEnd,
+}) => RustLib.instance.api.crateApiPluginApiPluginSetEditorState(
+  vaultId: vaultId,
+  path: path,
+  content: content,
+  selectionStart: selectionStart,
+  selectionEnd: selectionEnd,
+);
+
+Future<PluginInfo> pluginInstallFromDir({
+  required String vaultId,
+  required String sourceDir,
+}) => RustLib.instance.api.crateApiPluginApiPluginInstallFromDir(
+  vaultId: vaultId,
+  sourceDir: sourceDir,
+);
+
+Future<List<PluginInfo>> pluginUninstall({
+  required String vaultId,
+  required String pluginId,
+}) => RustLib.instance.api.crateApiPluginApiPluginUninstall(
+  vaultId: vaultId,
+  pluginId: pluginId,
+);
+
+class PluginCodeBlockResult {
+  final String pluginId;
+  final String schemaJson;
+
+  const PluginCodeBlockResult({
+    required this.pluginId,
+    required this.schemaJson,
+  });
+
+  @override
+  int get hashCode => pluginId.hashCode ^ schemaJson.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PluginCodeBlockResult &&
+          runtimeType == other.runtimeType &&
+          pluginId == other.pluginId &&
+          schemaJson == other.schemaJson;
+}
 
 class PluginCommandInfo {
   final String pluginId;
@@ -141,6 +214,8 @@ class PluginInfo {
   final List<String> logs;
   final List<PluginCommandInfo> commands;
   final List<PluginViewInfo> views;
+  final List<PluginKeybindingInfo> keybindings;
+  final List<String> codeBlocks;
   final String settingsSchemaJson;
   final String statusText;
 
@@ -159,6 +234,8 @@ class PluginInfo {
     required this.logs,
     required this.commands,
     required this.views,
+    required this.keybindings,
+    required this.codeBlocks,
     required this.settingsSchemaJson,
     required this.statusText,
   });
@@ -179,6 +256,8 @@ class PluginInfo {
       logs.hashCode ^
       commands.hashCode ^
       views.hashCode ^
+      keybindings.hashCode ^
+      codeBlocks.hashCode ^
       settingsSchemaJson.hashCode ^
       statusText.hashCode;
 
@@ -201,8 +280,35 @@ class PluginInfo {
           logs == other.logs &&
           commands == other.commands &&
           views == other.views &&
+          keybindings == other.keybindings &&
+          codeBlocks == other.codeBlocks &&
           settingsSchemaJson == other.settingsSchemaJson &&
           statusText == other.statusText;
+}
+
+class PluginKeybindingInfo {
+  final String pluginId;
+  final String commandId;
+  final String shortcut;
+
+  const PluginKeybindingInfo({
+    required this.pluginId,
+    required this.commandId,
+    required this.shortcut,
+  });
+
+  @override
+  int get hashCode =>
+      pluginId.hashCode ^ commandId.hashCode ^ shortcut.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PluginKeybindingInfo &&
+          runtimeType == other.runtimeType &&
+          pluginId == other.pluginId &&
+          commandId == other.commandId &&
+          shortcut == other.shortcut;
 }
 
 class PluginViewInfo {
@@ -210,17 +316,23 @@ class PluginViewInfo {
   final String id;
   final String title;
   final String schemaJson;
+  final String location;
 
   const PluginViewInfo({
     required this.pluginId,
     required this.id,
     required this.title,
     required this.schemaJson,
+    required this.location,
   });
 
   @override
   int get hashCode =>
-      pluginId.hashCode ^ id.hashCode ^ title.hashCode ^ schemaJson.hashCode;
+      pluginId.hashCode ^
+      id.hashCode ^
+      title.hashCode ^
+      schemaJson.hashCode ^
+      location.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -230,5 +342,6 @@ class PluginViewInfo {
           pluginId == other.pluginId &&
           id == other.id &&
           title == other.title &&
-          schemaJson == other.schemaJson;
+          schemaJson == other.schemaJson &&
+          location == other.location;
 }

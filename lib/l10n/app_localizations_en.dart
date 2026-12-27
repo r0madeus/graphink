@@ -1421,4 +1421,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get redoLabel => 'Redo';
+
+  @override
+  String get pluginInstallFolder => 'Install from folder';
+
+  @override
+  String get pluginInstallZip => 'Install from .zip';
+
+  @override
+  String get pluginUninstall => 'Uninstall';
+
+  @override
+  String pluginUninstallConfirm(String name) {
+    return 'Uninstall plugin \"$name\"?';
+  }
+
+  @override
+  String pluginInstalled(String name) {
+    return 'Installed plugin: $name';
+  }
 }

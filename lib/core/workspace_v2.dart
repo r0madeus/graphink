@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'workspace_layout.dart' show SplitAxis;
 
 /// View types that can live inside a workspace tab.
-enum WorkspaceViewKind { graph, note, search, bookmarks, relationQuery }
+enum WorkspaceViewKind { graph, note, search, bookmarks, relationQuery, plugin }
 
 /// Sections available in the left sidebar.
 enum WorkspaceLeftSection { files, search, bookmarks }
@@ -13,17 +13,24 @@ enum WorkspaceRightPanel { backlinks, outgoing, outline, tags, properties }
 
 /// A single tab inside a workspace pane.
 class WorkspaceTabV2 {
-  WorkspaceTabV2({required this.id, required this.kind, this.notePath});
+  WorkspaceTabV2({
+    required this.id,
+    required this.kind,
+    this.notePath,
+    this.viewKey,
+  });
 
   final String id;
   WorkspaceViewKind kind;
   String? notePath;
+  String? viewKey;
   bool pinned = false;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
     'kind': kind.name,
     if (notePath != null) 'notePath': notePath,
+    if (viewKey != null) 'viewKey': viewKey,
     if (pinned) 'pinned': true,
   };
 
@@ -36,6 +43,7 @@ class WorkspaceTabV2 {
       id: json['id'] as String? ?? 'tab',
       kind: kind,
       notePath: json['notePath'] as String?,
+      viewKey: json['viewKey'] as String?,
     )..pinned = json['pinned'] == true;
   }
 }

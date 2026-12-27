@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -102,6 +103,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   late final ModuleRegistry _modules;
   bool _modulesReady = false;
   final Set<String> _pluginCommandIds = <String>{};
+  final Set<String> _pluginOwnerIds = <String>{};
+  Timer? _pluginEventDebounce;
+  String? _lastPluginNotePath;
+  DateTime? _lastPluginScannedAt;
   StreamSubscription<Uri>? _deepLinkSubscription;
   String _moduleStateRoot = '';
   String _pendingModuleRoot = '';
@@ -222,18 +227,130 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     }
   }
 
+  Future<void> _drainAndHandlePluginEvents() async {
+    final controller = widget.controller;
+    if (controller.snapshot.isSample || controller.snapshot.rootPath.isEmpty) {
+      return;
+    }
+    try {
+      final events = await controller.pluginDrainEvents();
+      if (!mounted || events.isEmpty) return;
+      var needsSync = false;
+      for (final event in events) {
+        switch (event.kind) {
+          case 'notification':
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                backgroundColor: AppTokens.overlay,
+                content: Text(
+                  event.message,
+                  style: AppTheme.ui(size: AppTokens.textMeta),
+                ),
+              ),
+            );
+          case 'status_bar':
+          case 'view_updated':
+            needsSync = true;
+          case 'editor_replace':
+          case 'editor_insert':
+            await _applyPluginEditorEvent(event.kind, event.payloadJson);
+        }
+      }
+      if (needsSync && mounted) {
+        await _syncPluginCommands();
+      }
+    } catch (_) {
+      // Event draining failures must never break the workspace.
+    }
+  }
+
+  Future<void> _applyPluginEditorEvent(String kind, String payloadJson) async {
+    final controller = widget.controller;
+    final note = controller.selectedNode?.note;
+    if (note == null) return;
+    try {
+      final decoded = jsonDecode(payloadJson);
+      if (decoded is! Map<String, dynamic>) return;
+      final targetPath = decoded['path']?.toString() ?? '';
+      if (targetPath.isNotEmpty && targetPath != note.relativePath) return;
+      final text = decoded['text']?.toString() ?? '';
+      final current = note.rawContent;
+      String next;
+      if (kind == 'editor_replace') {
+        final start = ((decoded['start'] as num?)?.toInt() ?? 0).clamp(
+          0,
+          current.length,
+        );
+        final end = ((decoded['end'] as num?)?.toInt() ?? start).clamp(
+          start,
+          current.length,
+        );
+        next = current.replaceRange(start, end, text);
+      } else {
+        final offset =
+            ((decoded['offset'] as num?)?.toInt() ?? current.length).clamp(
+              0,
+              current.length,
+            );
+        next = current.replaceRange(offset, offset, text);
+      }
+      if (next != current) {
+        await controller.saveSelectedNote(next, exitEditMode: false);
+      }
+    } catch (_) {
+      // Ignore malformed editor mutation payloads.
+    }
+  }
+
+  void _schedulePluginEvent(String eventName, Map<String, dynamic> payload) {
+    final controller = widget.controller;
+    if (controller.snapshot.isSample || controller.snapshot.rootPath.isEmpty) {
+      return;
+    }
+    _pluginEventDebounce?.cancel();
+    _pluginEventDebounce = Timer(const Duration(milliseconds: 120), () async {
+      if (!mounted) return;
+      try {
+        await controller.pluginDispatchEvent(eventName, payload);
+        await _drainAndHandlePluginEvents();
+      } catch (_) {
+        // Plugin event failures must not break workspace updates.
+      }
+    });
+  }
+
   Future<void> _syncPluginCommands() async {
     if (!_modulesReady) return;
     for (final id in _pluginCommandIds.toList()) {
       _modules.commands.unregister(id);
+      _modules.keybindings.unregister(id);
     }
     _pluginCommandIds.clear();
+    for (final ownerId in _pluginOwnerIds.toList()) {
+      _modules.unregisterExternalContributions(ownerId);
+    }
+    _pluginOwnerIds.clear();
     final controller = widget.controller;
     final root = controller.snapshot.rootPath;
-    if (root.isEmpty || controller.snapshot.isSample) return;
+    if (root.isEmpty || controller.snapshot.isSample) {
+      controller.updatePluginCodeBlockLanguages(const <String>[]);
+      return;
+    }
     try {
       final plugins = await controller.listPlugins();
+      final allCodeBlocks = <String>{};
       for (final plugin in plugins.where((p) => p.loaded)) {
+        final ownerId = 'plugin:${plugin.id}';
+        _pluginOwnerIds.add(ownerId);
+        allCodeBlocks.addAll(plugin.codeBlocks);
+
+        final shortcutsByCommand = <String, List<String>>{};
+        for (final kb in plugin.keybindings) {
+          shortcutsByCommand
+              .putIfAbsent(kb.commandId, () => <String>[])
+              .add(kb.shortcut);
+        }
+
         for (final command in plugin.commands) {
           final id = 'plugin:${plugin.id}:${command.id}';
           _modules.commands.register(
@@ -241,25 +358,20 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               id: id,
               labelBuilder: (_) => '${command.title} · ${plugin.name}',
               groupBuilder: (l10n) => l10n.pluginsTitle,
-              moduleId: 'plugin:${plugin.id}',
+              moduleId: ownerId,
               callback: () async {
                 try {
-                  await controller.invokePluginCommand(plugin.id, command.id);
-                  final events = await controller.pluginDrainEvents();
-                  if (!mounted) return;
-                  for (final event in events.where(
-                    (e) => e.kind == 'notification',
-                  )) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        backgroundColor: AppTokens.overlay,
-                        content: Text(
-                          event.message,
-                          style: AppTheme.ui(size: AppTokens.textMeta),
-                        ),
-                      ),
+                  final note = controller.selectedNode?.note;
+                  if (note != null) {
+                    await controller.pluginSetEditorState(
+                      path: note.relativePath,
+                      content: note.rawContent,
+                      selectionStart: 0,
+                      selectionEnd: 0,
                     );
                   }
+                  await controller.invokePluginCommand(plugin.id, command.id);
+                  await _drainAndHandlePluginEvents();
                 } catch (err) {
                   if (!mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -275,9 +387,86 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               },
             ),
           );
+          final defaults = shortcutsByCommand[command.id];
+          if (defaults != null && defaults.isNotEmpty) {
+            _modules.keybindings.registerDefaults(id, defaults);
+          }
           _pluginCommandIds.add(id);
         }
+
+        if (plugin.statusText.trim().isNotEmpty) {
+          final statusText = plugin.statusText.trim();
+          _modules.registerExternalStatusBarItem(
+            StatusBarItemContribution(
+              id: '$ownerId:status',
+              moduleId: ownerId,
+              order: 200,
+              textBuilder: (_) => statusText,
+              tooltipBuilder: (_) => plugin.name,
+            ),
+          );
+        }
+
+        for (final view in plugin.views) {
+          Widget buildViewWidget(BuildContext context) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(AppTokens.space2),
+              child: PluginViewPanel(
+                pluginId: plugin.id,
+                viewId: view.id,
+                schemaJson: view.schemaJson,
+                onEvent: (event) async {
+                  await controller.pluginUiEvent(
+                    plugin.id,
+                    view.id,
+                    jsonEncode(event),
+                  );
+                  await _drainAndHandlePluginEvents();
+                  await _syncPluginCommands();
+                },
+              ),
+            );
+          }
+
+          final viewKey = '${plugin.id}:${view.id}';
+          if (view.location == 'left' || view.location == 'right') {
+            _modules.registerExternalSidebarPanel(
+              SidebarPanelContribution(
+                id: '$ownerId:view:${view.id}',
+                moduleId: ownerId,
+                side: view.location == 'left'
+                    ? SidebarSide.left
+                    : SidebarSide.right,
+                icon: LucideIcons.puzzle,
+                labelBuilder: (_) => view.title,
+                order: 200,
+                builder: (context, l10n) => buildViewWidget(context),
+              ),
+            );
+          } else if (view.location == 'tab') {
+            _modules.registerExternalViewType(
+              ViewTypeContribution(
+                kind: 'plugin:$viewKey',
+                moduleId: ownerId,
+                icon: LucideIcons.puzzle,
+                labelBuilder: (_) => view.title,
+                builder: (context, l10n, _) => buildViewWidget(context),
+              ),
+            );
+            _modules.registerExternalRibbonAction(
+              RibbonActionContribution(
+                id: '$ownerId:ribbon:${view.id}',
+                moduleId: ownerId,
+                icon: LucideIcons.puzzle,
+                tooltipBuilder: (_) => '${view.title} · ${plugin.name}',
+                order: 200,
+                onTap: () => _session.openOrFocusPluginView(viewKey),
+              ),
+            );
+          }
+        }
       }
+      controller.updatePluginCodeBlockLanguages(allCodeBlocks);
     } catch (_) {
       // Plugin discovery failures must never break the workspace.
     }
@@ -288,7 +477,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final controller = widget.controller;
     final root = controller.snapshot.rootPath;
     final rootKey = '${controller.snapshot.isSample}:$root';
-    final selectedPath = controller.selectedNode?.note?.relativePath;
+    final selectedNote = controller.selectedNode?.note;
+    final selectedPath = selectedNote?.relativePath;
     if (!_navigatingHistory &&
         selectedPath != null &&
         selectedPath != _lastHistoryPath) {
@@ -298,6 +488,31 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       }
       _historyPaths.add(selectedPath);
       _historyIndex = _historyPaths.length - 1;
+    }
+    if (!controller.snapshot.isSample && root.isNotEmpty) {
+      if (selectedPath != null && selectedPath != _lastPluginNotePath) {
+        _lastPluginNotePath = selectedPath;
+        unawaited(
+          controller.pluginSetEditorState(
+            path: selectedPath,
+            content: selectedNote?.rawContent ?? '',
+            selectionStart: 0,
+            selectionEnd: 0,
+          ),
+        );
+        _schedulePluginEvent('noteOpen', <String, dynamic>{
+          'path': selectedPath,
+          'title': selectedNote?.title ?? '',
+        });
+      }
+      final scannedAt = controller.snapshot.scannedAt;
+      if (_lastPluginScannedAt != null && _lastPluginScannedAt != scannedAt) {
+        _schedulePluginEvent('vaultChange', <String, dynamic>{
+          'rootPath': root,
+          'noteCount': controller.snapshot.notes.length,
+        });
+      }
+      _lastPluginScannedAt = scannedAt;
     }
     if (rootKey != _sessionRootKey) {
       _sessionRootKey = rootKey;
@@ -898,6 +1113,20 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             _session.state.activeLeaf.tabs.first.id,
           ),
         );
+      case WorkspaceViewKind.plugin:
+        final pluginView = _modules.viewType('plugin:${tab.viewKey ?? ''}');
+        if (pluginView != null) {
+          return pluginView.builder(context, l10n, tab.viewKey);
+        }
+        return Center(
+          child: Text(
+            l10n.panelEmpty,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              color: AppTokens.inkMuted,
+            ),
+          ),
+        );
     }
   }
 
@@ -1441,6 +1670,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   @override
   void dispose() {
+    _pluginEventDebounce?.cancel();
     widget.controller.removeListener(_onControllerChanged);
     _session.dispose();
     unawaited(_deepLinkSubscription?.cancel());

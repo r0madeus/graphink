@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
+import '../core/plugin_installer.dart';
 import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
@@ -491,6 +493,115 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
     await _load();
   }
 
+  Future<void> _installFromFolder() async {
+    final l10n = AppLocalizations.of(context)!;
+    final path = await getDirectoryPath();
+    if (path == null || path.trim().isEmpty || !mounted) return;
+    try {
+      final info = await widget.controller.pluginInstallFromDir(path);
+      if (mounted && info != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTokens.overlay,
+            content: Text(
+              l10n.pluginInstalled(info.name),
+              style: AppTheme.ui(size: AppTokens.textMeta),
+            ),
+          ),
+        );
+      }
+      await _load();
+      widget.onPluginsChanged?.call();
+    } catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTokens.overlay,
+            content: Text('$err', style: AppTheme.ui(size: AppTokens.textMeta)),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _installFromZip() async {
+    final l10n = AppLocalizations.of(context)!;
+    final file = await openFile(
+      acceptedTypeGroups: const <XTypeGroup>[
+        XTypeGroup(label: 'ZIP', extensions: <String>['zip']),
+      ],
+    );
+    if (file == null || file.path.trim().isEmpty || !mounted) return;
+    try {
+      final info = await PluginInstaller.installFromZip(
+        widget.controller,
+        file.path,
+      );
+      if (mounted && info != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTokens.overlay,
+            content: Text(
+              l10n.pluginInstalled(info.name),
+              style: AppTheme.ui(size: AppTokens.textMeta),
+            ),
+          ),
+        );
+      }
+      await _load();
+      widget.onPluginsChanged?.call();
+    } catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTokens.overlay,
+            content: Text('$err', style: AppTheme.ui(size: AppTokens.textMeta)),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _uninstallPlugin(plugin_bridge.PluginInfo plugin) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(l10n.pluginUninstall),
+        content: Text(
+          l10n.pluginUninstallConfirm(plugin.name),
+          style: AppTheme.ui(size: AppTokens.textMeta),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.pluginUninstall),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await widget.controller.pluginUninstall(plugin.id);
+      await _load();
+      widget.onPluginsChanged?.call();
+    } catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTokens.overlay,
+            content: Text('$err', style: AppTheme.ui(size: AppTokens.textMeta)),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -524,6 +635,26 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                         size: AppTokens.textMeta,
                         weight: FontWeight.w600,
                       ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.pluginInstallFolder,
+                    iconSize: 15,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _installFromFolder,
+                    icon: const Icon(
+                      LucideIcons.folderPlus,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.pluginInstallZip,
+                    iconSize: 15,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _installFromZip,
+                    icon: const Icon(
+                      LucideIcons.fileArchive,
+                      color: AppTokens.inkMuted,
                     ),
                   ),
                   IconButton(
@@ -779,6 +910,16 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
               Switch(
                 value: plugin.enabled,
                 onChanged: (value) => _togglePlugin(plugin, value),
+              ),
+              IconButton(
+                tooltip: l10n.pluginUninstall,
+                iconSize: 15,
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _uninstallPlugin(plugin),
+                icon: const Icon(
+                  LucideIcons.trash2,
+                  color: AppTokens.inkMuted,
+                ),
               ),
             ],
           ),

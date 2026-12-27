@@ -179,6 +179,33 @@ class WorkspaceSession extends ChangeNotifier {
     _changed();
   }
 
+  WorkspaceTabV2 openOrFocusPluginView(String viewKey, {String? paneId}) {
+    for (final leaf in _state.leaves) {
+      for (final tab in leaf.tabs) {
+        if (tab.kind == WorkspaceViewKind.plugin && tab.viewKey == viewKey) {
+          _state.activePaneId = leaf.id;
+          leaf.activeTabId = tab.id;
+          _changed();
+          return tab;
+        }
+      }
+    }
+    final leaf = paneId == null
+        ? _state.activeLeaf
+        : _state.leaves.where((l) => l.id == paneId).firstOrNull ??
+              _state.activeLeaf;
+    final tab = WorkspaceTabV2(
+      id: WorkspaceV2State.nextId('tab'),
+      kind: WorkspaceViewKind.plugin,
+      viewKey: viewKey,
+    );
+    leaf.tabs.add(tab);
+    leaf.activeTabId = tab.id;
+    _state.activePaneId = leaf.id;
+    _changed();
+    return tab;
+  }
+
   WorkspaceTabV2 openNoteInNewTab(String path) {
     final leaf = _state.activeLeaf;
     final tab = WorkspaceTabV2(

@@ -59,8 +59,8 @@ pub fn parse_manifest(value: &serde_json::Value, folder_name: &str) -> Result<Pl
     let name = get_str("name")?;
     let version = get_str("version")?;
     let api_version = obj.get("apiVersion").and_then(|v| v.as_i64()).unwrap_or(1) as i32;
-    if api_version != 1 {
-        bail!("Unsupported plugin apiVersion: {api_version} (host supports 1)");
+    if api_version != 1 && api_version != 2 {
+        bail!("Unsupported plugin apiVersion: {api_version} (host supports 1 or 2)");
     }
     let main = obj
         .get("main")
@@ -91,6 +91,11 @@ pub fn parse_manifest(value: &serde_json::Value, folder_name: &str) -> Result<Pl
             "views",
             "settings",
             "network",
+            "editor.read",
+            "editor.write",
+            "events",
+            "keybindings",
+            "codeblocks",
         ];
         let mut seen = HashSet::new();
         for item in list {
@@ -171,7 +176,12 @@ mod tests {
         )
         .is_err());
         assert!(parse_manifest(
-            &json!({"id": "a", "name": "x", "version": "1", "apiVersion": 2}),
+            &json!({"id": "a", "name": "x", "version": "1", "apiVersion": 2, "permissions": ["editor.read", "events", "codeblocks", "keybindings"]}),
+            "a"
+        )
+        .is_ok());
+        assert!(parse_manifest(
+            &json!({"id": "a", "name": "x", "version": "1", "apiVersion": 3}),
             "a"
         )
         .is_err());

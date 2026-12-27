@@ -501,5 +501,24 @@
   "mobileToggleMode": "Canlı önizleme / Kaynak",
   "mobileFind": "Notta bul",
   "undoLabel": "Geri al",
-  "redoLabel": "Yinele"
+  "redoLabel": "Yinele",
+  "pluginInstallFolder": "Klasörden ekle",
+  "pluginInstallZip": ".zip'ten ekle",
+  "pluginUninstall": "Kaldır",
+  "pluginUninstallConfirm": "\"{name}\" eklentisi kaldırılsın mı?",
+  "@pluginUninstallConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginInstalled": "Eklenti kuruldu: {name}",
+  "@pluginInstalled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

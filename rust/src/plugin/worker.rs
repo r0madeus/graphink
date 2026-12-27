@@ -8,8 +8,11 @@ use std::time::{Duration, Instant};
 use rquickjs::{Context, Ctx, Function, Runtime};
 use serde_json::{json, Value};
 
-use crate::api::plugin_api::{PluginCommandInfo, PluginEvent, PluginViewInfo};
+use crate::api::plugin_api::{
+    PluginCommandInfo, PluginEvent, PluginKeybindingInfo, PluginViewInfo,
+};
 use crate::index::search;
+use crate::plugin::http_client;
 use crate::vault::{self, fs_atomic};
 
 const MEMORY_LIMIT_BYTES: usize = 32 * 1024 * 1024;
@@ -17,6 +20,14 @@ const MAX_STACK_BYTES: usize = 512 * 1024;
 const EXECUTION_TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_LOGS: usize = 100;
 const MAX_STRING_ARG: usize = 2 * 1024 * 1024;
+
+#[derive(Clone, Debug, Default)]
+pub struct EditorSnapshot {
+    pub path: String,
+    pub content: String,
+    pub selection_start: i32,
+    pub selection_end: i32,
+}
 
 pub enum WorkerMsg {
     InvokeCommand {
@@ -27,6 +38,17 @@ pub enum WorkerMsg {
         view_id: String,
         event_json: String,
         respond: Sender<Result<(), String>>,
+    },
+    DispatchEvent {
+        event_name: String,
+        payload_json: String,
+        respond: Sender<Result<(), String>>,
+    },
+    RenderCodeBlock {
+        language: String,
+        source: String,
+        context_json: String,
+        respond: Sender<Result<String, String>>,
     },
     Unload {
         respond: Sender<()>,
@@ -41,6 +63,9 @@ pub struct WorkerHandle {
 pub struct PluginLiveState {
     pub commands: Mutex<Vec<PluginCommandInfo>>,
     pub views: Mutex<Vec<PluginViewInfo>>,
+    pub keybindings: Mutex<Vec<PluginKeybindingInfo>>,
+    pub code_blocks: Mutex<Vec<String>>,
+    pub event_subscriptions: Mutex<HashSet<String>>,
     pub settings_schema_json: Mutex<String>,
     pub logs: Mutex<Vec<String>>,
     pub loaded: AtomicBool,
@@ -50,10 +75,12 @@ pub struct PluginLiveState {
 pub struct HostContext {
     pub vault_id: String,
     pub plugin_id: String,
+    pub api_version: i32,
     pub plugin_dir: PathBuf,
     pub permissions: HashSet<String>,
     pub state: Arc<PluginLiveState>,
     pub events: Arc<Mutex<Vec<PluginEvent>>>,
+    pub editor_state: Arc<Mutex<EditorSnapshot>>,
 }
 
 impl HostContext {
@@ -136,7 +163,22 @@ fn host_register_command(host: &HostContext, id: &str, title: &str) -> String {
     json_ok(Value::Null)
 }
 
-fn host_register_view(host: &HostContext, id: &str, title: &str, schema_json: &str) -> String {
+fn normalize_view_location(location: &str) -> String {
+    match location.trim().to_ascii_lowercase().as_str() {
+        "tab" => "tab".to_string(),
+        "left" => "left".to_string(),
+        "right" => "right".to_string(),
+        _ => "panel".to_string(),
+    }
+}
+
+fn host_register_view(
+    host: &HostContext,
+    id: &str,
+    title: &str,
+    schema_json: &str,
+    location: &str,
+) -> String {
     if let Err(err) = host.require("views") {
         return json_err(err);
     }
@@ -164,6 +206,7 @@ fn host_register_view(host: &HostContext, id: &str, title: &str, schema_json: &s
         id: id.to_string(),
         title: title.chars().take(120).collect(),
         schema_json: schema_json.to_string(),
+        location: normalize_view_location(location),
     });
     json_ok(Value::Null)
 }
@@ -193,8 +236,15 @@ fn host_update_view(host: &HostContext, id: &str, schema_json: &str) -> String {
             id: id.to_string(),
             title: id.to_string(),
             schema_json: schema_json.to_string(),
+            location: "panel".to_string(),
         });
     }
+    host.push_event(PluginEvent {
+        kind: "view_updated".to_string(),
+        plugin_id: host.plugin_id.clone(),
+        message: id.to_string(),
+        payload_json: schema_json.to_string(),
+    });
     json_ok(Value::Null)
 }
 
@@ -236,9 +286,16 @@ fn host_notify(host: &HostContext, message: &str) -> String {
 }
 
 fn host_status_bar(host: &HostContext, text: &str) -> String {
+    let trimmed: String = text.chars().take(200).collect();
     if let Ok(mut slot) = host.state.status_text.lock() {
-        *slot = text.chars().take(200).collect();
+        *slot = trimmed.clone();
     }
+    host.push_event(PluginEvent {
+        kind: "status_bar".to_string(),
+        plugin_id: host.plugin_id.clone(),
+        message: trimmed,
+        payload_json: String::new(),
+    });
     json_ok(Value::Null)
 }
 
@@ -375,29 +432,207 @@ fn host_vault_backlinks(host: &HostContext, path: &str) -> String {
     }
 }
 
-fn host_http_fetch(host: &HostContext, url: &str) -> String {
-    let has_network = host.permissions.contains("network")
-        || host.permissions.iter().any(|p| p.starts_with("network:"));
-    if !has_network {
-        return json_err("Missing permission: network");
+fn host_http_fetch(host: &HostContext, url: &str, options_json: &str) -> String {
+    match http_client::execute_fetch(&host.permissions, url, options_json) {
+        Ok(value) => json_ok(value),
+        Err(err) => json_err(err),
     }
-    let host_part = url
-        .split("://")
-        .nth(1)
-        .and_then(|rest| rest.split('/').next())
-        .unwrap_or_default();
-    if host_part.is_empty() {
-        return json_err("Invalid URL");
+}
+
+fn host_register_keybinding(host: &HostContext, command_id: &str, shortcut: &str) -> String {
+    if !host.permissions.contains("keybindings") && !host.permissions.contains("commands") {
+        return json_err("Missing permission: keybindings");
     }
-    let allowed = host.permissions.contains("network")
-        || host.permissions.contains(&format!("network:{host_part}"))
-        || host.permissions.contains("network:*");
-    if !allowed {
-        return json_err(format!("Network host is not allowed: {host_part}"));
+    let command_id = command_id.trim();
+    let shortcut = shortcut.trim();
+    if command_id.is_empty() || command_id.len() > 64 {
+        return json_err("Invalid command id");
     }
-    // M4 v1 sandbox exposes the capability boundary; real HTTP fetching is
-    // wired in a later milestone.
-    json_err("http.fetch is not available in this host build")
+    if shortcut.is_empty() || shortcut.len() > 64 {
+        return json_err("Invalid shortcut");
+    }
+    let Ok(mut keybindings) = host.state.keybindings.lock() else {
+        return json_err("Plugin state unavailable");
+    };
+    if let Some(existing) = keybindings.iter_mut().find(|k| k.command_id == command_id) {
+        existing.shortcut = shortcut.to_string();
+    } else {
+        keybindings.push(PluginKeybindingInfo {
+            plugin_id: host.plugin_id.clone(),
+            command_id: command_id.to_string(),
+            shortcut: shortcut.to_string(),
+        });
+    }
+    json_ok(Value::Null)
+}
+
+fn host_register_code_block(host: &HostContext, language: &str) -> String {
+    if !host.permissions.contains("codeblocks") && !host.permissions.contains("views") {
+        return json_err("Missing permission: codeblocks");
+    }
+    let lang = language.trim().to_ascii_lowercase();
+    if lang.is_empty()
+        || lang.len() > 32
+        || !lang
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        return json_err("Invalid code block language");
+    }
+    let Ok(mut blocks) = host.state.code_blocks.lock() else {
+        return json_err("Plugin state unavailable");
+    };
+    if !blocks.iter().any(|existing| existing == &lang) {
+        blocks.push(lang);
+    }
+    json_ok(Value::Null)
+}
+
+fn host_subscribe_event(host: &HostContext, event_name: &str) -> String {
+    if !host.permissions.contains("events") && !host.permissions.contains("vault.read") {
+        return json_err("Missing permission: events");
+    }
+    let normalized = match event_name.trim() {
+        "noteOpen" | "onNoteOpen" => "noteOpen",
+        "noteSave" | "onNoteSave" => "noteSave",
+        "vaultChange" | "onVaultChange" => "vaultChange",
+        other => return json_err(format!("Unknown event: {other}")),
+    };
+    if let Ok(mut subs) = host.state.event_subscriptions.lock() {
+        subs.insert(normalized.to_string());
+    }
+    json_ok(Value::Null)
+}
+
+fn slice_chars(text: &str, start: usize, end: usize) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let s = start.min(chars.len());
+    let e = end.min(chars.len());
+    let (lo, hi) = if s <= e { (s, e) } else { (e, s) };
+    chars[lo..hi].iter().collect()
+}
+
+fn replace_char_range(text: &str, start: usize, end: usize, replacement: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let s = start.min(chars.len());
+    let e = end.min(chars.len());
+    let (lo, hi) = if s <= e { (s, e) } else { (e, s) };
+    let mut out = String::with_capacity(text.len() + replacement.len());
+    for ch in &chars[..lo] {
+        out.push(*ch);
+    }
+    out.push_str(replacement);
+    for ch in &chars[hi..] {
+        out.push(*ch);
+    }
+    out
+}
+
+fn host_editor_get_active_note(host: &HostContext) -> String {
+    if let Err(err) = host.require("editor.read") {
+        return json_err(err);
+    }
+    let Ok(snap) = host.editor_state.lock() else {
+        return json_err("Editor state unavailable");
+    };
+    if snap.path.is_empty() {
+        return json_ok(Value::Null);
+    }
+    json_ok(json!({
+        "path": snap.path,
+        "content": snap.content,
+        "selectionStart": snap.selection_start,
+        "selectionEnd": snap.selection_end,
+    }))
+}
+
+fn host_editor_get_selection(host: &HostContext) -> String {
+    if let Err(err) = host.require("editor.read") {
+        return json_err(err);
+    }
+    let Ok(snap) = host.editor_state.lock() else {
+        return json_err("Editor state unavailable");
+    };
+    let start = snap.selection_start.max(0) as usize;
+    let end = snap.selection_end.max(0) as usize;
+    let selected = slice_chars(&snap.content, start, end);
+    json_ok(json!({
+        "text": selected,
+        "start": snap.selection_start,
+        "end": snap.selection_end,
+    }))
+}
+
+fn host_editor_replace_selection(host: &HostContext, text: &str) -> String {
+    if let Err(err) = host.require("editor.write") {
+        return json_err(err);
+    }
+    if let Err(err) = sanitize_arg(text) {
+        return json_err(err);
+    }
+    let Ok(mut snap) = host.editor_state.lock() else {
+        return json_err("Editor state unavailable");
+    };
+    if snap.path.is_empty() {
+        return json_err("No active note in editor");
+    }
+    let start = snap.selection_start.max(0) as usize;
+    let end = snap.selection_end.max(0) as usize;
+    let lo = start.min(end);
+    let hi = start.max(end);
+    snap.content = replace_char_range(&snap.content, lo, hi, text);
+    let new_caret = (lo + text.chars().count()) as i32;
+    snap.selection_start = new_caret;
+    snap.selection_end = new_caret;
+    let payload = json!({
+        "path": snap.path,
+        "text": text,
+        "start": lo,
+        "end": hi,
+    })
+    .to_string();
+    drop(snap);
+    host.push_event(PluginEvent {
+        kind: "editor_replace".to_string(),
+        plugin_id: host.plugin_id.clone(),
+        message: String::new(),
+        payload_json: payload,
+    });
+    json_ok(Value::Null)
+}
+
+fn host_editor_insert_at_cursor(host: &HostContext, text: &str) -> String {
+    if let Err(err) = host.require("editor.write") {
+        return json_err(err);
+    }
+    if let Err(err) = sanitize_arg(text) {
+        return json_err(err);
+    }
+    let Ok(mut snap) = host.editor_state.lock() else {
+        return json_err("Editor state unavailable");
+    };
+    if snap.path.is_empty() {
+        return json_err("No active note in editor");
+    }
+    let offset = snap.selection_end.max(0) as usize;
+    snap.content = replace_char_range(&snap.content, offset, offset, text);
+    let new_caret = (offset + text.chars().count()) as i32;
+    snap.selection_start = new_caret;
+    snap.selection_end = new_caret;
+    let payload = json!({
+        "path": snap.path,
+        "text": text,
+        "offset": offset,
+    })
+    .to_string();
+    drop(snap);
+    host.push_event(PluginEvent {
+        kind: "editor_insert".to_string(),
+        plugin_id: host.plugin_id.clone(),
+        message: String::new(),
+        payload_json: payload,
+    });
+    json_ok(Value::Null)
 }
 
 fn js_string_literal(value: &str) -> String {
@@ -416,10 +651,23 @@ const JS_WRAPPER: &str = r#"
   };
   const commands = {};
   const views = {};
+  const codeBlocks = {};
+  const eventHandlers = { noteOpen: [], noteSave: [], vaultChange: [] };
   const uiHandlers = [];
   const unloadHandlers = [];
+  const subscribe = (name, fn) => {
+    if (typeof fn !== 'function') throw new Error('Event handler must be a function');
+    call('__host_subscribeEvent', name);
+    eventHandlers[name].push(fn);
+  };
+  const registerCodeBlock = (lang, fn) => {
+    if (typeof fn !== 'function') throw new Error('Code block renderer must be a function');
+    const key = String(lang).trim().toLowerCase();
+    call('__host_registerCodeBlock', key);
+    codeBlocks[key] = fn;
+  };
   G.graphink = {
-    apiVersion: 1,
+    apiVersion: typeof G.__host_apiVersion === 'number' ? G.__host_apiVersion : 2,
     commands: {
       register(id, title, fn) {
         if (typeof fn !== 'function') throw new Error('Command callback must be a function');
@@ -427,15 +675,39 @@ const JS_WRAPPER: &str = r#"
         commands[String(id)] = fn;
       },
     },
+    keybindings: {
+      register(commandId, shortcut) {
+        call('__host_registerKeybinding', String(commandId), String(shortcut));
+      },
+    },
     views: {
-      register(id, title, schema) {
-        call('__host_registerView', String(id), String(title), JSON.stringify(schema || {}));
+      register(id, title, schema, options) {
+        const location = options && options.location ? String(options.location) : 'panel';
+        call('__host_registerView', String(id), String(title), JSON.stringify(schema || {}), location);
         views[String(id)] = schema || {};
       },
       update(id, schema) {
         call('__host_updateView', String(id), JSON.stringify(schema || {}));
         views[String(id)] = schema || {};
       },
+    },
+    codeBlocks: {
+      register: registerCodeBlock,
+    },
+    registerCodeBlock,
+    events: {
+      onNoteOpen(fn) { subscribe('noteOpen', fn); },
+      onNoteSave(fn) { subscribe('noteSave', fn); },
+      onVaultChange(fn) { subscribe('vaultChange', fn); },
+    },
+    onNoteOpen(fn) { subscribe('noteOpen', fn); },
+    onNoteSave(fn) { subscribe('noteSave', fn); },
+    onVaultChange(fn) { subscribe('vaultChange', fn); },
+    editor: {
+      getActiveNote() { return call('__host_editor_getActiveNote'); },
+      getSelection() { return call('__host_editor_getSelection'); },
+      replaceSelection(text) { return call('__host_editor_replaceSelection', String(text)); },
+      insertAtCursor(text) { return call('__host_editor_insertAtCursor', String(text)); },
     },
     settings: {
       register(schema) {
@@ -470,7 +742,9 @@ const JS_WRAPPER: &str = r#"
       backlinks(path) { return call('__host_vault_backlinks', String(path)); },
     },
     http: {
-      fetch(url) { return call('__host_http_fetch', String(url)); },
+      fetch(url, options) {
+        return call('__host_http_fetch', String(url), JSON.stringify(options || {}));
+      },
     },
   };
   G.__graphink_callCommand = function (id) {
@@ -489,6 +763,31 @@ const JS_WRAPPER: &str = r#"
       }
     }
     return JSON.stringify({ ok: true, value: null });
+  };
+  G.__graphink_dispatchEvent = function (eventName, payloadJson) {
+    const list = eventHandlers[String(eventName)] || [];
+    const payload = payloadJson ? JSON.parse(payloadJson) : {};
+    for (const handler of list) {
+      try {
+        handler(payload);
+      } catch (err) {
+        // One failing event handler must not break other handlers.
+      }
+    }
+    return JSON.stringify({ ok: true, value: null });
+  };
+  G.__graphink_renderCodeBlock = function (lang, source, contextJson) {
+    const key = String(lang).trim().toLowerCase();
+    const fn = codeBlocks[key];
+    if (typeof fn !== 'function') {
+      throw new Error('Code block renderer not found: ' + key);
+    }
+    const ctx = contextJson ? JSON.parse(contextJson) : {};
+    const schema = fn(String(source), ctx);
+    if (!schema || typeof schema !== 'object') {
+      throw new Error('Code block renderer must return a UI schema object');
+    }
+    return JSON.stringify(schema);
   };
   G.__graphink_unload = function () {
     while (unloadHandlers.length) {
@@ -516,6 +815,7 @@ fn js_error_text(ctx: &Ctx<'_>, err: rquickjs::Error) -> String {
 
 fn setup_host_functions<'js>(ctx: Ctx<'js>, host: Arc<HostContext>) -> rquickjs::Result<()> {
     let globals = ctx.globals();
+    globals.set("__host_apiVersion", host.api_version)?;
 
     let h = host.clone();
     globals.set(
@@ -526,11 +826,21 @@ fn setup_host_functions<'js>(ctx: Ctx<'js>, host: Arc<HostContext>) -> rquickjs:
     )?;
     let h = host.clone();
     globals.set(
+        "__host_registerKeybinding",
+        Function::new(
+            ctx.clone(),
+            move |command_id: String, shortcut: String| -> String {
+                host_register_keybinding(&h, &command_id, &shortcut)
+            },
+        )?,
+    )?;
+    let h = host.clone();
+    globals.set(
         "__host_registerView",
         Function::new(
             ctx.clone(),
-            move |id: String, title: String, schema: String| -> String {
-                host_register_view(&h, &id, &title, &schema)
+            move |id: String, title: String, schema: String, location: String| -> String {
+                host_register_view(&h, &id, &title, &schema, &location)
             },
         )?,
     )?;
@@ -539,6 +849,48 @@ fn setup_host_functions<'js>(ctx: Ctx<'js>, host: Arc<HostContext>) -> rquickjs:
         "__host_updateView",
         Function::new(ctx.clone(), move |id: String, schema: String| -> String {
             host_update_view(&h, &id, &schema)
+        })?,
+    )?;
+    let h = host.clone();
+    globals.set(
+        "__host_registerCodeBlock",
+        Function::new(ctx.clone(), move |language: String| -> String {
+            host_register_code_block(&h, &language)
+        })?,
+    )?;
+    let h = host.clone();
+    globals.set(
+        "__host_subscribeEvent",
+        Function::new(ctx.clone(), move |event_name: String| -> String {
+            host_subscribe_event(&h, &event_name)
+        })?,
+    )?;
+    let h = host.clone();
+    globals.set(
+        "__host_editor_getActiveNote",
+        Function::new(ctx.clone(), move || -> String {
+            host_editor_get_active_note(&h)
+        })?,
+    )?;
+    let h = host.clone();
+    globals.set(
+        "__host_editor_getSelection",
+        Function::new(ctx.clone(), move || -> String {
+            host_editor_get_selection(&h)
+        })?,
+    )?;
+    let h = host.clone();
+    globals.set(
+        "__host_editor_replaceSelection",
+        Function::new(ctx.clone(), move |text: String| -> String {
+            host_editor_replace_selection(&h, &text)
+        })?,
+    )?;
+    let h = host.clone();
+    globals.set(
+        "__host_editor_insertAtCursor",
+        Function::new(ctx.clone(), move |text: String| -> String {
+            host_editor_insert_at_cursor(&h, &text)
         })?,
     )?;
     let h = host.clone();
@@ -637,9 +989,12 @@ fn setup_host_functions<'js>(ctx: Ctx<'js>, host: Arc<HostContext>) -> rquickjs:
     let h = host;
     globals.set(
         "__host_http_fetch",
-        Function::new(ctx.clone(), move |url: String| -> String {
-            host_http_fetch(&h, &url)
-        })?,
+        Function::new(
+            ctx.clone(),
+            move |url: String, options_json: String| -> String {
+                host_http_fetch(&h, &url, &options_json)
+            },
+        )?,
     )?;
     Ok(())
 }
@@ -658,8 +1013,6 @@ pub fn spawn_worker(
         .name(format!("graphink-plugin-{}", host.plugin_id))
         .spawn(move || {
             if let Err(err) = run_worker(host, main_source, rx, load_tx) {
-                // Load failure is sent by run_worker; if it failed even before
-                // sending, there is nothing else to notify here.
                 let _ = err;
             }
         })
@@ -743,6 +1096,49 @@ fn run_worker(
                     Ok(_) => Ok(()),
                     Err(err) => Err(format!(
                         "Plugin UI event error: {}",
+                        js_error_text(&ctx, err)
+                    )),
+                });
+                let _ = respond.send(result);
+            }
+            WorkerMsg::DispatchEvent {
+                event_name,
+                payload_json,
+                respond,
+            } => {
+                if let Ok(mut guard) = deadline.lock() {
+                    *guard = Instant::now() + EXECUTION_TIMEOUT;
+                }
+                let script = format!(
+                    "__graphink_dispatchEvent({}, {})",
+                    js_string_literal(&event_name),
+                    js_string_literal(&payload_json)
+                );
+                let result = context.with(|ctx| match ctx.eval::<String, _>(script) {
+                    Ok(_) => Ok(()),
+                    Err(err) => Err(format!("Plugin event error: {}", js_error_text(&ctx, err))),
+                });
+                let _ = respond.send(result);
+            }
+            WorkerMsg::RenderCodeBlock {
+                language,
+                source,
+                context_json,
+                respond,
+            } => {
+                if let Ok(mut guard) = deadline.lock() {
+                    *guard = Instant::now() + EXECUTION_TIMEOUT;
+                }
+                let script = format!(
+                    "__graphink_renderCodeBlock({}, {}, {})",
+                    js_string_literal(&language),
+                    js_string_literal(&source),
+                    js_string_literal(&context_json)
+                );
+                let result = context.with(|ctx| match ctx.eval::<String, _>(script) {
+                    Ok(schema) => Ok(schema),
+                    Err(err) => Err(format!(
+                        "Plugin code block error: {}",
                         js_error_text(&ctx, err)
                     )),
                 });
