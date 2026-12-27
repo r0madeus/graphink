@@ -3,6 +3,13 @@
 All notable changes to Graphink are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`.
 
+## 0.8.1+11 — Native window chrome & OS standards (2026-12-27)
+
+- Linux (GNOME/GTK): client-side `GtkHeaderBar`, dark-theme preference and live header/background colors following the active Graphink theme (no more white title bar).
+- Windows 10/11: DWM dark mode, caption, text and border colors now follow the active theme (light themes no longer get a dark title bar).
+- Android 14/15+: transparent edge-to-edge system bars with icon contrast driven by the in-app theme.
+- New `PlatformWindowChrome` bridge (`com.r0madeus.graphink/window_chrome`) with tests.
+
 ## 0.8.0+10 — Dynamic Theme System & Obsidian-Parity UI/UX Motion Polish (2026-12-27)
 
 - **Dynamic Theme System:** Runtime `GraphinkPalette` + dynamic `AppTokens` +

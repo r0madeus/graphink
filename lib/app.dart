@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/platform_window_chrome.dart';
 import 'l10n/app_localizations.dart';
 import 'state/workspace_controller.dart';
 import 'theme/app_theme.dart';
@@ -58,6 +59,7 @@ class _GraphinkAppState extends State<GraphinkApp> {
       builder: (context, _) {
         final palette = _controller.resolvePalette(platformBrightness);
         AppTokens.setPalette(palette);
+        PlatformWindowChrome.apply(palette);
         return MaterialApp(
           title: 'Graphink',
           debugShowCheckedModeBanner: false,
