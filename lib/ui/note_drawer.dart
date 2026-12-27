@@ -867,10 +867,11 @@ class NoteDrawerState extends State<NoteDrawer> {
                       ),
                       trailing: TextButton(
                         onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(this.context);
                           Navigator.of(context).pop();
                           await controller.restoreHistoryVersion(entry.id);
-                          if (this.context.mounted) {
-                            ScaffoldMessenger.of(this.context).showSnackBar(
+                          if (mounted) {
+                            messenger.showSnackBar(
                               SnackBar(
                                 backgroundColor: AppTokens.overlay,
                                 content: Text(

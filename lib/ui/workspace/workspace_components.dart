@@ -57,7 +57,8 @@ IconData workspaceViewIcon(WorkspaceTabV2 tab) {
 
 /// Horizontal tab strip for a single workspace pane.
 class WorkspaceTabStrip extends StatelessWidget {
-  const WorkspaceTabStrip({super.key, 
+  const WorkspaceTabStrip({
+    super.key,
     required this.session,
     required this.leaf,
     required this.isActivePane,
@@ -65,6 +66,8 @@ class WorkspaceTabStrip extends StatelessWidget {
     required this.onActivate,
     required this.onClose,
     required this.onNewTab,
+    this.onBack,
+    this.onForward,
     this.leading,
     this.trailing,
   });
@@ -76,6 +79,8 @@ class WorkspaceTabStrip extends StatelessWidget {
   final ValueChanged<WorkspaceTabV2> onActivate;
   final ValueChanged<WorkspaceTabV2> onClose;
   final VoidCallback onNewTab;
+  final VoidCallback? onBack;
+  final VoidCallback? onForward;
   final Widget? leading;
   final Widget? trailing;
 
@@ -97,6 +102,19 @@ class WorkspaceTabStrip extends StatelessWidget {
       child: Row(
         children: [
           ?leading,
+          if (isActivePane && (onBack != null || onForward != null)) ...[
+            _TabNavButton(
+              icon: LucideIcons.arrowLeft,
+              tooltip: l10n.mobileBack,
+              onTap: onBack,
+            ),
+            _TabNavButton(
+              icon: LucideIcons.arrowRight,
+              tooltip: l10n.mobileForward,
+              onTap: onForward,
+            ),
+            const SizedBox(width: 2),
+          ],
           Expanded(
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
@@ -135,6 +153,41 @@ class WorkspaceTabStrip extends StatelessWidget {
           ),
           ?trailing,
         ],
+      ),
+    );
+  }
+}
+
+class _TabNavButton extends StatelessWidget {
+  const _TabNavButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        child: SizedBox(
+          width: 26,
+          height: 26,
+          child: Icon(
+            icon,
+            size: 13,
+            color: enabled
+                ? AppTokens.inkSecondary
+                : AppTokens.inkMuted.withValues(alpha: 0.4),
+          ),
+        ),
       ),
     );
   }

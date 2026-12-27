@@ -1228,7 +1228,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         .where((chord) => chord.isNotEmpty)
         .toList();
     final ok = registry.keybindings.bind(command.id, chords);
-    if (!mounted) return;
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: AppTokens.overlay,

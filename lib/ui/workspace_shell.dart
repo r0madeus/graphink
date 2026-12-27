@@ -584,17 +584,22 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       isSample: controller.snapshot.isSample,
     );
     if (!mounted) return;
-    if (!controller.snapshot.isSample &&
-        !_session.hadSavedState &&
-        controller.selectedNode?.note?.relativePath != null) {
+    if (!controller.snapshot.isSample && !_session.hadSavedState) {
       _syncingNoteTab = true;
       try {
-        _session.openNote(controller.selectedNode!.note!.relativePath);
+        final initialPath =
+            controller.selectedNode?.note?.relativePath ??
+            controller.snapshot.notes.firstOrNull?.relativePath;
+        if (initialPath != null && initialPath.isNotEmpty) {
+          _session.openNote(initialPath);
+          if (!controller.isDrawerOpen) {
+            controller.setDrawerOpen(true);
+          }
+        } else {
+          _session.openNote('');
+        }
         if (!_session.state.leftSidebarVisible) {
           _session.toggleLeftSidebar(visible: true);
-        }
-        if (!controller.isDrawerOpen) {
-          controller.setDrawerOpen(true);
         }
       } finally {
         _syncingNoteTab = false;
@@ -985,6 +990,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 onActivate: (tab) => _activateWorkspaceTab(leaf, tab),
                 onClose: (tab) => _closeWorkspaceTab(leaf, tab),
                 onNewTab: _openNoteTab,
+                onBack: _historyIndex > 0 ? () => _historyMove(-1) : null,
+                onForward:
+                    _historyIndex >= 0 &&
+                        _historyIndex < _historyPaths.length - 1
+                    ? () => _historyMove(1)
+                    : null,
                 leading: isFirstLeaf
                     ? Padding(
                         padding: const EdgeInsets.only(right: AppTokens.space1),
