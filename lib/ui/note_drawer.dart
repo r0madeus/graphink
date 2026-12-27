@@ -485,7 +485,7 @@ class NoteDrawerState extends State<NoteDrawer> {
         if (const <String>{'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'}
                 .contains(ext) &&
             File(cleaned).existsSync()) {
-          return insertImageFromPath(cleaned);
+          return await insertImageFromPath(cleaned);
         }
       }
     } catch (_) {}
