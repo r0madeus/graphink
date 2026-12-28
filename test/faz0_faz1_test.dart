@@ -15,6 +15,9 @@ import 'package:path/path.dart' as p;
 void main() {
   setUpAll(() async {
     await GraphinkCore.ensureInitialized();
+  });
+
+  setUp(() {
     registerBuiltInFileViewers();
   });
 

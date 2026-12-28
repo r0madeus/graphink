@@ -94,6 +94,28 @@ class StatusBarItemContribution {
   final int order;
 }
 
+/// Editor toolbar action contributed by a built-in module (e.g. voice recorder
+/// or camera photo capture), automatically removed when the module is disabled.
+class EditorToolbarContribution {
+  const EditorToolbarContribution({
+    required this.id,
+    required this.moduleId,
+    required this.builder,
+    this.order = 100,
+  });
+
+  final String id;
+  final String moduleId;
+  final Widget Function(
+    BuildContext context,
+    AppLocalizations l10n,
+    Future<void> Function(String snippet) insertSnippet,
+    Future<bool> Function(String sourcePath) insertImageFromPath,
+  )
+  builder;
+  final int order;
+}
+
 /// Executes cleanup callbacks in LIFO order (Obsidian-style unload safety).
 class CleanupStack {
   final List<Cleanup> _cleanups = <Cleanup>[];
@@ -120,14 +142,22 @@ class ModuleContext {
     required this.keybindings,
     required this.settings,
     required this.cleanups,
-    required this._settingsSchemas,
-    required this._layoutReadyCallbacks,
-    required this._ribbonActions,
-    required this._sidebarPanels,
-    required this._viewTypes,
-    required this._statusBarItems,
-    required this._onContributionsChanged,
-  });
+    required Map<String, SettingsSchema> settingsSchemas,
+    required List<void Function()> layoutReadyCallbacks,
+    required Map<String, RibbonActionContribution> ribbonActions,
+    required Map<String, SidebarPanelContribution> sidebarPanels,
+    required Map<String, ViewTypeContribution> viewTypes,
+    required Map<String, StatusBarItemContribution> statusBarItems,
+    required Map<String, EditorToolbarContribution> editorToolbarItems,
+    required VoidCallback onContributionsChanged,
+  }) : _settingsSchemas = settingsSchemas,
+       _layoutReadyCallbacks = layoutReadyCallbacks,
+       _ribbonActions = ribbonActions,
+       _sidebarPanels = sidebarPanels,
+       _viewTypes = viewTypes,
+       _statusBarItems = statusBarItems,
+       _editorToolbarItems = editorToolbarItems,
+       _onContributionsChanged = onContributionsChanged;
 
   final String moduleId;
   final CommandRegistry commands;
@@ -140,6 +170,7 @@ class ModuleContext {
   final Map<String, SidebarPanelContribution> _sidebarPanels;
   final Map<String, ViewTypeContribution> _viewTypes;
   final Map<String, StatusBarItemContribution> _statusBarItems;
+  final Map<String, EditorToolbarContribution> _editorToolbarItems;
   final VoidCallback _onContributionsChanged;
 
   /// Registers a command with optional default shortcut chords.
@@ -209,6 +240,16 @@ class ModuleContext {
     });
   }
 
+  /// Registers an editor toolbar item; automatically removed on module disable.
+  void registerEditorToolbarItem(EditorToolbarContribution item) {
+    _editorToolbarItems[item.id] = item;
+    _onContributionsChanged();
+    cleanups.add(() {
+      _editorToolbarItems.remove(item.id);
+      _onContributionsChanged();
+    });
+  }
+
   void onLayoutReady(void Function() callback) {
     _layoutReadyCallbacks.add(callback);
   }
@@ -263,6 +304,8 @@ class ModuleRegistry extends ChangeNotifier {
       <String, ViewTypeContribution>{};
   final Map<String, StatusBarItemContribution> _statusBarItems =
       <String, StatusBarItemContribution>{};
+  final Map<String, EditorToolbarContribution> _editorToolbarItems =
+      <String, EditorToolbarContribution>{};
   final List<void Function()> _layoutReadyCallbacks = <void Function()>[];
   Future<void> Function(Map<String, bool> enabledMap)? onEnabledChanged;
   bool _layoutReady = false;
@@ -295,6 +338,12 @@ class ModuleRegistry extends ChangeNotifier {
 
   List<StatusBarItemContribution> get statusBarItems {
     final list = _statusBarItems.values.toList(growable: false)
+      ..sort((a, b) => a.order.compareTo(b.order));
+    return list;
+  }
+
+  List<EditorToolbarContribution> get editorToolbarItems {
+    final list = _editorToolbarItems.values.toList(growable: false)
       ..sort((a, b) => a.order.compareTo(b.order));
     return list;
   }
@@ -335,6 +384,7 @@ class ModuleRegistry extends ChangeNotifier {
     _sidebarPanels.removeWhere((_, item) => item.moduleId == moduleId);
     _viewTypes.removeWhere((_, item) => item.moduleId == moduleId);
     _statusBarItems.removeWhere((_, item) => item.moduleId == moduleId);
+    _editorToolbarItems.removeWhere((_, item) => item.moduleId == moduleId);
     notifyListeners();
   }
 
@@ -401,6 +451,7 @@ class ModuleRegistry extends ChangeNotifier {
       sidebarPanels: _sidebarPanels,
       viewTypes: _viewTypes,
       statusBarItems: _statusBarItems,
+      editorToolbarItems: _editorToolbarItems,
       onContributionsChanged: _notifyContributionsChanged,
     );
     entry.context = ctx;
@@ -485,6 +536,7 @@ class ModuleRegistry extends ChangeNotifier {
       _sidebarPanels.clear();
       _viewTypes.clear();
       _statusBarItems.clear();
+      _editorToolbarItems.clear();
     } finally {
       _batching = false;
     }

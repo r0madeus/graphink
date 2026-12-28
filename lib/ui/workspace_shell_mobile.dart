@@ -327,10 +327,11 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                         child: Text(l10n.toggleRightSidebar),
                       ),
                       const PopupMenuDivider(height: 1),
-                      PopupMenuItem(
-                        value: 'quickNotes',
-                        child: Text(l10n.quickNotesTitle),
-                      ),
+                      if (_isModuleVisible('quick-notes'))
+                        PopupMenuItem(
+                          value: 'quickNotes',
+                          child: Text(l10n.quickNotesTitle),
+                        ),
                       PopupMenuItem(
                         value: 'graph',
                         child: Text(l10n.ribbonGraph),

@@ -12,6 +12,15 @@ typedef FileViewerBuilder = Widget Function(
   String? fragment,
 );
 
+/// Optional builder callback for rendering an inline `![[file.ext]]` embed
+/// directly inside a Markdown note's reading view.
+typedef FileEmbedBuilder = Widget Function(
+  BuildContext context,
+  WorkspaceController controller,
+  String relativePath,
+  String absolutePath,
+);
+
 /// Describes a modular file viewer registered for one or more file extensions.
 class FileViewerRegistration {
   const FileViewerRegistration({
@@ -20,6 +29,7 @@ class FileViewerRegistration {
     required this.icon,
     required this.extensions,
     required this.builder,
+    this.inlineBuilder,
   });
 
   final String id;
@@ -29,6 +39,9 @@ class FileViewerRegistration {
   /// Lowercase extensions with leading dot (e.g. `{'.pdf'}`).
   final Set<String> extensions;
   final FileViewerBuilder builder;
+
+  /// Optional inline embed renderer for `![[file.ext]]` inside Markdown notes.
+  final FileEmbedBuilder? inlineBuilder;
 }
 
 /// Extension-based modular registry that maps vault file extensions to their
@@ -66,6 +79,13 @@ class FileViewerRegistry {
     final ext = p.extension(clean).toLowerCase();
     if (ext.isEmpty) return null;
     return _byExtension[ext];
+  }
+
+  /// Looks up a registered viewer that also provides an [inlineBuilder] for
+  /// `![[file.ext]]` embeds inside Markdown notes.
+  FileViewerRegistration? inlineViewerForPath(String relativePath) {
+    final reg = viewerForPath(relativePath);
+    return reg?.inlineBuilder != null ? reg : null;
   }
 
   bool canOpen(String relativePath) => viewerForPath(relativePath) != null;

@@ -25,7 +25,6 @@ import '../vault/models.dart';
 import 'context_panel.dart';
 import 'graph_canvas.dart';
 import 'palette_overlay.dart';
-import 'pdf_viewer_view.dart';
 import 'plugin_manager.dart';
 import 'quick_notes_board.dart';
 import 'relation_query.dart';
@@ -142,7 +141,6 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   @override
   void initState() {
     super.initState();
-    registerBuiltInFileViewers();
     _ownsUpdater = widget.updater == null;
     _updater = widget.updater ?? AppUpdater();
     if (widget.autoCheckUpdates) {
@@ -220,6 +218,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       newNoteDialog: _showNewNoteDialog,
       pickVaultFolder: _pickVaultFolder,
       checkForUpdates: _openUpdateDialog,
+      openQuickNotes: () {
+        _session.openOrFocusView(WorkspaceViewKind.quickNotes);
+        if (controller.isDrawerOpen) {
+          controller.setDrawerOpen(false);
+        }
+      },
     );
     await _modules.load(
       buildBuiltInModules(controller, actions),
@@ -929,15 +933,6 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             isModuleEnabled: _isModuleVisible,
             extraActions: <RibbonActionContribution>[
               RibbonActionContribution(
-                id: 'builtin.quickNotes',
-                moduleId: 'quickNotes',
-                icon: LucideIcons.stickyNote,
-                tooltipBuilder: (l) => l.quickNotesTitle,
-                order: 9,
-                onTap: () =>
-                    _session.openOrFocusView(WorkspaceViewKind.quickNotes),
-              ),
-              RibbonActionContribution(
                 id: 'builtin.canvas',
                 moduleId: 'canvas',
                 icon: LucideIcons.layoutDashboard,
@@ -1441,6 +1436,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           onToggleExpand: () => setState(() => _noteExpanded = !_noteExpanded),
           tabId: tab.id,
           tabStateStore: _tabStates,
+          editorToolbarItems: _modules.editorToolbarItems,
         );
       case WorkspaceViewKind.search:
         return WorkspaceSearchSidebar(controller: controller, l10n: l10n);
@@ -1472,6 +1468,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         return QuickNotesBoardView(
           controller: controller,
           onOpenNote: (path) => _openNoteInNewTab(path),
+          showVoiceCapture: _isModuleVisible('media'),
+          showCameraCapture: _isModuleVisible('camera'),
         );
       case WorkspaceViewKind.fileViewer:
         final path = tab.notePath ?? '';
@@ -1988,6 +1986,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   isExpanded: _isDrawerExpanded,
                   onToggleExpand: () =>
                       setState(() => _isDrawerExpanded = !_isDrawerExpanded),
+                  editorToolbarItems: _modules.editorToolbarItems,
                 ),
               ),
             ),
@@ -2007,6 +2006,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         hideChromeHeader: true,
         tabId: _session.state.activeLeaf.activeTab?.id,
         tabStateStore: _tabStates,
+        editorToolbarItems: _modules.editorToolbarItems,
       );
     }
     final activeTab = _session.state.activeLeaf.activeTab;
@@ -2030,6 +2030,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       return QuickNotesBoardView(
         controller: controller,
         onOpenNote: (path) => _openNoteInNewTab(path),
+        showVoiceCapture: _isModuleVisible('media'),
+        showCameraCapture: _isModuleVisible('camera'),
       );
     }
     if (activeTab != null && activeTab.kind == WorkspaceViewKind.fileViewer) {

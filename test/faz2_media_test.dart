@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:graphink/core/file_viewer_registry.dart';
 import 'package:graphink/core/graphink_core.dart';
 import 'package:graphink/core/media_service.dart';
+import 'package:graphink/core/module.dart';
 import 'package:graphink/l10n/app_localizations.dart';
+import 'package:graphink/modules/builtin_modules.dart';
 import 'package:graphink/state/workspace_controller.dart';
 import 'package:graphink/ui/media_player_view.dart';
 import 'package:graphink/ui/note_drawer.dart';
@@ -229,6 +231,79 @@ void main() {
           (e) => e.kind == 'capture_action' && e.message == 'audio',
         ),
         isTrue,
+      );
+    },
+  );
+
+  test(
+    'Modularity: quick-notes, pdf-viewer, media and camera toggle cleanly via ModuleRegistry',
+    () async {
+      final controller = WorkspaceController();
+      addTearDown(controller.dispose);
+      final registry = ModuleRegistry();
+      final actions = ModuleShellActions(
+        newNoteDialog: () async {},
+        pickVaultFolder: () async {},
+        checkForUpdates: () async {},
+        openQuickNotes: () {},
+      );
+      await registry.load(buildBuiltInModules(controller, actions));
+
+      expect(registry.isEnabled('quick-notes'), isTrue);
+      expect(registry.isEnabled('pdf-viewer'), isTrue);
+      expect(registry.isEnabled('media'), isTrue);
+      expect(registry.isEnabled('camera'), isTrue);
+      expect(FileViewerRegistry.instance.canOpen('doc.pdf'), isTrue);
+      expect(
+        FileViewerRegistry.instance.inlineViewerForPath('rec.m4a'),
+        isNotNull,
+      );
+      expect(
+        registry.editorToolbarItems.any((i) => i.id == 'module.media.voiceRecord'),
+        isTrue,
+      );
+      expect(
+        registry.editorToolbarItems.any((i) => i.id == 'module.camera.capture'),
+        isTrue,
+      );
+      expect(
+        registry.ribbonActions.any((a) => a.id == 'module.quickNotes'),
+        isTrue,
+      );
+
+      // Disabling each module must cleanly remove its viewer/toolbar/ribbon contributions.
+      await registry.setEnabled('pdf-viewer', false);
+      expect(FileViewerRegistry.instance.canOpen('doc.pdf'), isFalse);
+
+      await registry.setEnabled('media', false);
+      expect(
+        FileViewerRegistry.instance.inlineViewerForPath('rec.m4a'),
+        isNull,
+      );
+      expect(
+        registry.editorToolbarItems.any((i) => i.id == 'module.media.voiceRecord'),
+        isFalse,
+      );
+
+      await registry.setEnabled('camera', false);
+      expect(
+        registry.editorToolbarItems.any((i) => i.id == 'module.camera.capture'),
+        isFalse,
+      );
+
+      await registry.setEnabled('quick-notes', false);
+      expect(
+        registry.ribbonActions.any((a) => a.id == 'module.quickNotes'),
+        isFalse,
+      );
+
+      // Re-enabling restores them cleanly.
+      await registry.setEnabled('pdf-viewer', true);
+      await registry.setEnabled('media', true);
+      expect(FileViewerRegistry.instance.canOpen('doc.pdf'), isTrue);
+      expect(
+        FileViewerRegistry.instance.inlineViewerForPath('rec.m4a'),
+        isNotNull,
       );
     },
   );

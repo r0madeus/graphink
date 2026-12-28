@@ -45,6 +45,13 @@ void registerMediaFileViewers([FileViewerRegistry? registry]) {
         isVideo: false,
         initialSeconds: MediaPlayerView.parseTimeFragment(fragment),
       ),
+      inlineBuilder: (context, controller, relativePath, absolutePath) =>
+          InlineMediaPlayerCard(
+            controller: controller,
+            relativePath: relativePath,
+            absolutePath: absolutePath,
+            isVideo: false,
+          ),
     ),
   );
   target.register(
@@ -59,6 +66,13 @@ void registerMediaFileViewers([FileViewerRegistry? registry]) {
         isVideo: true,
         initialSeconds: MediaPlayerView.parseTimeFragment(fragment),
       ),
+      inlineBuilder: (context, controller, relativePath, absolutePath) =>
+          InlineMediaPlayerCard(
+            controller: controller,
+            relativePath: relativePath,
+            absolutePath: absolutePath,
+            isVideo: true,
+          ),
     ),
   );
 }

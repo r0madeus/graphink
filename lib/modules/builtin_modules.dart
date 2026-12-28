@@ -1,10 +1,18 @@
-import 'package:flutter/widgets.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/commands.dart';
+import '../core/file_viewer_registry.dart';
+import '../core/media_service.dart';
 import '../core/module.dart';
 import '../core/settings.dart';
 import '../state/workspace_controller.dart';
+import '../theme/app_theme.dart';
+import '../theme/app_tokens.dart';
+import '../ui/media_player_view.dart';
+import '../ui/pdf_viewer_view.dart';
 
 /// Shell-level actions modules can invoke (dialogs/pickers that need context).
 class ModuleShellActions {
@@ -12,11 +20,13 @@ class ModuleShellActions {
     required this.newNoteDialog,
     required this.pickVaultFolder,
     required this.checkForUpdates,
+    this.openQuickNotes,
   });
 
   final Future<void> Function() newNoteDialog;
   final Future<void> Function() pickVaultFolder;
   final Future<void> Function() checkForUpdates;
+  final VoidCallback? openQuickNotes;
 }
 
 class _GraphModule extends GraphinkModule {
@@ -488,6 +498,203 @@ class _UpdatesModule extends GraphinkModule {
   }
 }
 
+class _QuickNotesModule extends GraphinkModule {
+  const _QuickNotesModule(this.actions);
+  final ModuleShellActions actions;
+
+  @override
+  String get id => 'quick-notes';
+  @override
+  ModuleLabelBuilder get nameBuilder =>
+      (l10n) => l10n.quickNotesTitle;
+  @override
+  IconData get icon => LucideIcons.stickyNote;
+
+  @override
+  Future<void> enable(ModuleContext ctx) async {
+    final open = actions.openQuickNotes;
+    if (open != null) {
+      ctx.registerRibbonAction(
+        RibbonActionContribution(
+          id: 'module.quickNotes',
+          moduleId: id,
+          icon: LucideIcons.stickyNote,
+          tooltipBuilder: (l10n) => l10n.quickNotesTitle,
+          order: 9,
+          onTap: open,
+        ),
+      );
+      ctx.registerCommand(
+        AppCommand(
+          id: 'quickNotes.open',
+          labelBuilder: (l10n) => l10n.quickNotesTitle,
+          callback: () async => open(),
+        ),
+      );
+    }
+  }
+}
+
+class _PdfViewerModule extends GraphinkModule {
+  const _PdfViewerModule();
+
+  @override
+  String get id => 'pdf-viewer';
+  @override
+  ModuleLabelBuilder get nameBuilder =>
+      (_) => 'PDF Viewer';
+  @override
+  IconData get icon => LucideIcons.fileText;
+
+  @override
+  Future<void> enable(ModuleContext ctx) async {
+    FileViewerRegistry.instance.register(
+      FileViewerRegistration(
+        id: 'builtin.pdf',
+        label: 'PDF Viewer',
+        icon: LucideIcons.fileText,
+        extensions: const <String>{'.pdf'},
+        builder: (context, controller, relativePath, fragment) => PdfViewerView(
+          controller: controller,
+          relativePath: relativePath,
+          initialPage: PdfViewerView.parsePageFragment(fragment),
+        ),
+      ),
+    );
+    ctx.cleanups.add(() {
+      FileViewerRegistry.instance.unregister('builtin.pdf');
+    });
+  }
+}
+
+class _MediaModule extends GraphinkModule {
+  const _MediaModule(this.controller);
+  final WorkspaceController controller;
+
+  @override
+  String get id => 'media';
+  @override
+  ModuleLabelBuilder get nameBuilder =>
+      (l10n) => l10n.mediaRecordVoice;
+  @override
+  IconData get icon => LucideIcons.music;
+
+  @override
+  Future<void> enable(ModuleContext ctx) async {
+    registerMediaFileViewers(FileViewerRegistry.instance);
+    ctx.cleanups.add(() {
+      FileViewerRegistry.instance.unregister('builtin.audio');
+      FileViewerRegistry.instance.unregister('builtin.video');
+    });
+
+    ctx.registerEditorToolbarItem(
+      EditorToolbarContribution(
+        id: 'module.media.voiceRecord',
+        moduleId: id,
+        order: 10,
+        builder: (context, l10n, insertSnippet, _) {
+          return ListenableBuilder(
+            listenable: MediaService.instance,
+            builder: (context, _) {
+              final rec = MediaService.instance.isRecording;
+              return Tooltip(
+                message: rec ? l10n.mediaStopRecording : l10n.mediaRecordVoice,
+                child: InkWell(
+                  onTap: () => unawaited(() async {
+                    final root = controller.snapshot.rootPath;
+                    if (root.isEmpty || controller.snapshot.isSample) return;
+                    if (MediaService.instance.isRecording) {
+                      final rel = await MediaService.instance.stopVoiceRecording(
+                        root,
+                      );
+                      if (rel != null) {
+                        await insertSnippet('![[$rel]]\n');
+                      }
+                    } else {
+                      await MediaService.instance.startVoiceRecording(root);
+                    }
+                  }()),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          rec ? LucideIcons.square : LucideIcons.mic,
+                          size: 13,
+                          color: rec ? AppTokens.signalRec : AppTokens.inkMuted,
+                        ),
+                        if (rec) ...[
+                          const SizedBox(width: 3),
+                          Text(
+                            MediaService.formatTimestamp(
+                              MediaService.instance.recordingElapsed,
+                            ),
+                            style: AppTheme.mono(
+                              size: 10.5,
+                              color: AppTokens.signalRec,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _CameraModule extends GraphinkModule {
+  const _CameraModule(this.controller);
+  final WorkspaceController controller;
+
+  @override
+  String get id => 'camera';
+  @override
+  ModuleLabelBuilder get nameBuilder =>
+      (l10n) => l10n.mediaCapturePhoto;
+  @override
+  IconData get icon => LucideIcons.camera;
+
+  @override
+  Future<void> enable(ModuleContext ctx) async {
+    ctx.registerEditorToolbarItem(
+      EditorToolbarContribution(
+        id: 'module.camera.capture',
+        moduleId: id,
+        order: 20,
+        builder: (context, l10n, _, insertImageFromPath) {
+          return Tooltip(
+            message: l10n.mediaCapturePhoto,
+            child: InkWell(
+              onTap: () => unawaited(() async {
+                if (controller.snapshot.isSample) return;
+                final path = await MediaService.instance.captureCameraPhoto();
+                if (path != null && path.isNotEmpty) {
+                  await insertImageFromPath(path);
+                }
+              }()),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
+                  LucideIcons.camera,
+                  size: 13,
+                  color: AppTokens.inkMuted,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 /// Built-in core modules. All features stay toggleable "lego" pieces.
 List<GraphinkModule> buildBuiltInModules(
   WorkspaceController controller,
@@ -503,6 +710,10 @@ List<GraphinkModule> buildBuiltInModules(
     _DailyNotesModule(controller),
     _TemplatesModule(controller),
     _BookmarksModule(controller),
+    _QuickNotesModule(actions),
+    const _PdfViewerModule(),
+    _MediaModule(controller),
+    _CameraModule(controller),
     _WorkspaceModule(controller),
     _UpdatesModule(actions),
   ];

@@ -20,12 +20,16 @@ class QuickNotesBoardView extends StatefulWidget {
     required this.controller,
     required this.onOpenNote,
     this.folder = 'Inbox',
+    this.showVoiceCapture = true,
+    this.showCameraCapture = true,
     super.key,
   });
 
   final WorkspaceController controller;
   final ValueChanged<String> onOpenNote;
   final String folder;
+  final bool showVoiceCapture;
+  final bool showCameraCapture;
 
   @override
   State<QuickNotesBoardView> createState() => _QuickNotesBoardViewState();
@@ -732,29 +736,31 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
                   icon: const Icon(LucideIcons.listChecks),
                 ),
                 if (!widget.controller.snapshot.isSample) ...[
-                  ListenableBuilder(
-                    listenable: MediaService.instance,
-                    builder: (context, _) {
-                      final rec = MediaService.instance.isRecording;
-                      return IconButton(
-                        tooltip: rec
-                            ? l10n.mediaStopRecording
-                            : l10n.mediaRecordVoice,
-                        iconSize: 19,
-                        onPressed: () => unawaited(_toggleVoiceNote()),
-                        icon: Icon(
-                          rec ? LucideIcons.square : LucideIcons.mic,
-                          color: rec ? AppTokens.signalRec : null,
-                        ),
-                      );
-                    },
-                  ),
-                  IconButton(
-                    tooltip: l10n.mediaCapturePhoto,
-                    iconSize: 19,
-                    onPressed: () => unawaited(_captureCameraCard()),
-                    icon: const Icon(LucideIcons.camera),
-                  ),
+                  if (widget.showVoiceCapture)
+                    ListenableBuilder(
+                      listenable: MediaService.instance,
+                      builder: (context, _) {
+                        final rec = MediaService.instance.isRecording;
+                        return IconButton(
+                          tooltip: rec
+                              ? l10n.mediaStopRecording
+                              : l10n.mediaRecordVoice,
+                          iconSize: 19,
+                          onPressed: () => unawaited(_toggleVoiceNote()),
+                          icon: Icon(
+                            rec ? LucideIcons.square : LucideIcons.mic,
+                            color: rec ? AppTokens.signalRec : null,
+                          ),
+                        );
+                      },
+                    ),
+                  if (widget.showCameraCapture)
+                    IconButton(
+                      tooltip: l10n.mediaCapturePhoto,
+                      iconSize: 19,
+                      onPressed: () => unawaited(_captureCameraCard()),
+                      icon: const Icon(LucideIcons.camera),
+                    ),
                   IconButton(
                     tooltip: l10n.quickNotesPhoto,
                     iconSize: 19,

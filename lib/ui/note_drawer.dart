@@ -11,7 +11,9 @@ import 'package:livemd_flutter/livemd_flutter.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
+import '../core/file_viewer_registry.dart';
 import '../core/media_service.dart';
+import '../core/module.dart';
 import '../graph/graph_models.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/relation_labels.dart';
@@ -23,7 +25,6 @@ import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
 import '../vault/vault_scanner.dart';
 import 'local_graph.dart';
-import 'media_player_view.dart';
 import 'plugin_manager.dart';
 import 'workspace/note_properties.dart';
 import 'markdown_editing_controller.dart';
@@ -43,6 +44,7 @@ class NoteDrawer extends StatefulWidget {
     this.onToggleExpand,
     this.tabId,
     this.tabStateStore,
+    this.editorToolbarItems = const <EditorToolbarContribution>[],
     super.key,
   });
 
@@ -54,6 +56,7 @@ class NoteDrawer extends StatefulWidget {
   final VoidCallback? onToggleExpand;
   final String? tabId;
   final NoteTabStateStore? tabStateStore;
+  final List<EditorToolbarContribution> editorToolbarItems;
 
   @override
   State<NoteDrawer> createState() => NoteDrawerState();
@@ -418,30 +421,10 @@ class NoteDrawerState extends State<NoteDrawer> {
     return insertImageFromPath(file.path);
   }
 
-  /// Starts or stops a voice recording and embeds `![[attachments/rec_...]]`
-  /// at the current editor cursor when stopped.
-  Future<void> _toggleEditorVoiceRecording() async {
-    if (widget.controller.snapshot.isSample) return;
-    final root = widget.controller.snapshot.rootPath;
-    if (MediaService.instance.isRecording) {
-      final rel = await MediaService.instance.stopVoiceRecording(root);
-      if (rel != null && mounted) {
-        _insertSnippet('![[$rel]]\n');
-        _hasUnsavedChanges = true;
-        await _saveEdit(exitEditMode: false);
-      }
-    } else {
-      await MediaService.instance.startVoiceRecording(root);
-    }
-  }
-
-  /// Captures a photo via native camera (Android) or file picker (desktop)
-  /// and embeds it into the active note.
-  Future<bool> _captureEditorPhoto() async {
-    if (widget.controller.snapshot.isSample) return false;
-    final path = await MediaService.instance.captureCameraPhoto();
-    if (path == null || path.isEmpty || !mounted) return false;
-    return insertImageFromPath(path);
+  Future<void> _insertSnippetAndSave(String snippet) async {
+    _insertSnippet(snippet);
+    _hasUnsavedChanges = true;
+    await _saveEdit(exitEditMode: false);
   }
 
   /// Pastes an image from the OS clipboard (PNG bytes on Linux/Windows, or an
@@ -1677,61 +1660,13 @@ class NoteDrawerState extends State<NoteDrawer> {
                 ),
                 const SizedBox(width: AppTokens.space2),
                 if (!widget.controller.snapshot.isSample) ...[
-                  ListenableBuilder(
-                    listenable: MediaService.instance,
-                    builder: (context, _) {
-                      final rec = MediaService.instance.isRecording;
-                      return Tooltip(
-                        message: rec
-                            ? l10n.mediaStopRecording
-                            : l10n.mediaRecordVoice,
-                        child: InkWell(
-                          onTap: () => unawaited(_toggleEditorVoiceRecording()),
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  rec ? LucideIcons.square : LucideIcons.mic,
-                                  size: 13,
-                                  color: rec
-                                      ? AppTokens.signalRec
-                                      : AppTokens.inkMuted,
-                                ),
-                                if (rec) ...[
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    MediaService.formatTimestamp(
-                                      MediaService.instance.recordingElapsed,
-                                    ),
-                                    style: AppTheme.mono(
-                                      size: 10.5,
-                                      color: AppTokens.signalRec,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  Tooltip(
-                    message: l10n.mediaCapturePhoto,
-                    child: InkWell(
-                      onTap: () => unawaited(_captureEditorPhoto()),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(
-                          LucideIcons.camera,
-                          size: 13,
-                          color: AppTokens.inkMuted,
-                        ),
-                      ),
+                  for (final item in widget.editorToolbarItems)
+                    item.builder(
+                      context,
+                      l10n,
+                      _insertSnippetAndSave,
+                      insertImageFromPath,
                     ),
-                  ),
                   Tooltip(
                     message: 'Attach image (Ctrl+Shift+V)',
                     child: InkWell(

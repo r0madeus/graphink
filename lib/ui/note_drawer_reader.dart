@@ -735,9 +735,9 @@ extension _NoteDrawerReader on NoteDrawerState {
             r'\.(png|jpe?g|webp|gif|bmp|svg)$',
             caseSensitive: false,
           ).hasMatch(target);
-          final ext = p.extension(target).toLowerCase();
-          final isAudio = kAudioExtensions.contains(ext);
-          final isVideo = kVideoExtensions.contains(ext);
+          final inlineReg = isImage
+              ? null
+              : FileViewerRegistry.instance.inlineViewerForPath(target);
           if (isImage) {
             widgets.add(
               _buildPreparedMarkdownBody(
@@ -750,17 +750,12 @@ extension _NoteDrawerReader on NoteDrawerState {
                 ),
               ),
             );
-          } else if (isAudio || isVideo) {
+          } else if (inlineReg != null) {
             final abs = p.isAbsolute(target)
                 ? target
                 : p.join(controller.snapshot.rootPath, target);
             widgets.add(
-              InlineMediaPlayerCard(
-                controller: controller,
-                relativePath: target,
-                absolutePath: abs,
-                isVideo: isVideo,
-              ),
+              inlineReg.inlineBuilder!(context, controller, target, abs),
             );
           } else {
             final embedded = _findEmbeddedNote(controller, target);
@@ -945,7 +940,7 @@ extension _NoteDrawerReader on NoteDrawerState {
             href.substring('graphink://note/'.length),
           );
           final baseTarget = rawTarget.split('#').first.trim();
-          if (baseTarget.toLowerCase().endsWith('.pdf') ||
+          if (FileViewerRegistry.instance.canOpen(baseTarget) ||
               rawTarget.contains('#')) {
             unawaited(controller.openNoteByPath(rawTarget));
           } else {
