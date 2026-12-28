@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::Path;
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use rust_lib_locus::api::vault_api::{CoreConfig, FileKind, WriteStatus};
@@ -11,6 +12,18 @@ use rust_lib_locus::vault::{
 use tempfile::tempdir;
 
 fn open_temp_vault(root: &Path) -> String {
+    // Tests in this binary run in parallel; configure core_state once with a
+    // process-lifetime directory so no test mutates another test's recovery path.
+    static CONFIG_DIRS: OnceLock<(tempfile::TempDir, tempfile::TempDir)> = OnceLock::new();
+    static INIT: std::sync::Once = std::sync::Once::new();
+    let dirs = CONFIG_DIRS.get_or_init(|| (tempdir().unwrap(), tempdir().unwrap()));
+    INIT.call_once(|| {
+        core_state::set_config(CoreConfig {
+            app_data_dir: dirs.0.path().to_string_lossy().into_owned(),
+            cache_dir: dirs.1.path().to_string_lossy().into_owned(),
+        })
+        .unwrap();
+    });
     let info = open_vault(root.to_str().unwrap()).expect("open vault");
     info.vault_id
 }
@@ -135,13 +148,6 @@ fn create_and_write_are_atomic_and_conflict_aware() {
 fn recovery_snapshots_can_be_listed_and_restored() {
     let dir = tempdir().unwrap();
     let root = dir.path();
-    let app_data = tempdir().unwrap();
-    let cache = tempdir().unwrap();
-    core_state::set_config(CoreConfig {
-        app_data_dir: app_data.path().to_string_lossy().into_owned(),
-        cache_dir: cache.path().to_string_lossy().into_owned(),
-    })
-    .unwrap();
     let vault_id = open_temp_vault(root);
     create_note(&vault_id, "Note.md", "version 1\n").unwrap();
     write_note(&vault_id, "Note.md", "version 2\n", None).unwrap();
@@ -261,13 +267,6 @@ fn watcher_emits_external_change_events() {
 fn permanent_delete_saves_recovery_and_enforces_containment() {
     let dir = tempdir().unwrap();
     let root = dir.path();
-    let data_dir = tempdir().unwrap();
-    let cache_dir = tempdir().unwrap();
-    core_state::set_config(CoreConfig {
-        app_data_dir: data_dir.path().to_str().unwrap().to_string(),
-        cache_dir: cache_dir.path().to_str().unwrap().to_string(),
-    })
-    .unwrap();
     let vault_id = open_temp_vault(root);
 
     create_note(&vault_id, "Silinecek.md", "important body\n").unwrap();

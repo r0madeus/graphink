@@ -259,8 +259,6 @@ jobs:
       - name: Prepare Android NDK/libclang bindgen environment
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y libclang-dev
           sdk_dir="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           ndk_dir="${ANDROID_NDK_LATEST_HOME:-}"
           if [ -z "$ndk_dir" ] || [ ! -d "$ndk_dir" ]; then
@@ -272,10 +270,24 @@ jobs:
           fi
           sysroot="$ndk_dir/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
           echo "BINDGEN_EXTRA_CLANG_ARGS_aarch64-linux-android=--target=aarch64-linux-android24 --sysroot=$sysroot -I$sysroot/usr/include/aarch64-linux-android -I$sysroot/usr/include" >> "$GITHUB_ENV"
-          libclang_dir="$(dirname "$(find /usr/lib -name 'libclang.so*' 2>/dev/null | head -1)")"
-          if [ -n "$libclang_dir" ]; then
-            echo "LIBCLANG_PATH=$libclang_dir" >> "$GITHUB_ENV"
+          # bindgen only needs the libclang shared library (runtime), not -dev
+          # headers. Reuse the runner's preinstalled libclang and only fall back
+          # to apt when it is genuinely missing (apt mirror can be very slow).
+          libclang_path="$(ldconfig -p 2>/dev/null | awk '/libclang(-[0-9]+)?\.so/ && !/cpp/ {print $NF; exit}')"
+          if [ -z "$libclang_path" ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libclang-dev
+            libclang_path="$(ldconfig -p 2>/dev/null | awk '/libclang(-[0-9]+)?\.so/ && !/cpp/ {print $NF; exit}')"
           fi
+          if [ -z "$libclang_path" ]; then
+            libclang_path="$(find /usr/lib /usr/local/lib -name 'libclang.so*' ! -name '*cpp*' 2>/dev/null | head -1)"
+          fi
+          if [ -z "$libclang_path" ]; then
+            echo "libclang shared library not found" >&2
+            exit 1
+          fi
+          echo "Using libclang: $libclang_path"
+          echo "LIBCLANG_PATH=$(dirname "$libclang_path")" >> "$GITHUB_ENV"
 
       - name: Configure Android release signing (if secrets are set)
         env:
