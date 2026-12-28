@@ -3508,6 +3508,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'…and {count} more'**
   String vaultHealthMoreIssues(int count);
+
+  /// No description provided for @pdfZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get pdfZoomOut;
+
+  /// No description provided for @pdfZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get pdfZoomIn;
+
+  /// No description provided for @pdfTextView.
+  ///
+  /// In en, this message translates to:
+  /// **'Text view'**
+  String get pdfTextView;
+
+  /// No description provided for @pdfHighlightMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get pdfHighlightMode;
+
+  /// No description provided for @pdfHighlightModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag on the page to highlight a passage.'**
+  String get pdfHighlightModeHint;
+
+  /// No description provided for @pdfHighlights.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get pdfHighlights;
+
+  /// No description provided for @pdfNoHighlights.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlights yet. Turn on Highlight and drag on the page.'**
+  String get pdfNoHighlights;
+
+  /// No description provided for @pdfHighlightQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote (optional)'**
+  String get pdfHighlightQuote;
+
+  /// No description provided for @pdfHighlightNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get pdfHighlightNote;
+
+  /// No description provided for @pdfHighlightDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete highlight'**
+  String get pdfHighlightDelete;
+
+  /// No description provided for @pdfHighlightGoToPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String pdfHighlightGoToPage(int page);
+
+  /// No description provided for @pdfHighlightSendToNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to note'**
+  String get pdfHighlightSendToNote;
+
+  /// No description provided for @pdfHighlightAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight sent to note'**
+  String get pdfHighlightAdded;
 }
 
 class _AppLocalizationsDelegate

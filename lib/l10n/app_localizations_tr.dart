@@ -1815,4 +1815,47 @@ class AppLocalizationsTr extends AppLocalizations {
   String vaultHealthMoreIssues(int count) {
     return '…ve $count tane daha';
   }
+
+  @override
+  String get pdfZoomOut => 'Uzaklaştır';
+
+  @override
+  String get pdfZoomIn => 'Yakınlaştır';
+
+  @override
+  String get pdfTextView => 'Metin görünümü';
+
+  @override
+  String get pdfHighlightMode => 'Vurgula';
+
+  @override
+  String get pdfHighlightModeHint =>
+      'Bir bölümü vurgulamak için sayfada sürükle.';
+
+  @override
+  String get pdfHighlights => 'Vurgular';
+
+  @override
+  String get pdfNoHighlights =>
+      'Henüz vurgu yok. Vurgula\'yı açıp sayfada sürükle.';
+
+  @override
+  String get pdfHighlightQuote => 'Alıntı (isteğe bağlı)';
+
+  @override
+  String get pdfHighlightNote => 'Not (isteğe bağlı)';
+
+  @override
+  String get pdfHighlightDelete => 'Vurguyu sil';
+
+  @override
+  String pdfHighlightGoToPage(int page) {
+    return 'Sayfa $page';
+  }
+
+  @override
+  String get pdfHighlightSendToNote => 'Nota aktar';
+
+  @override
+  String get pdfHighlightAdded => 'Vurgu nota aktarıldı';
 }

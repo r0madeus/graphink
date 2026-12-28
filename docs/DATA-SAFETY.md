@@ -10,7 +10,8 @@ the built-in safety net and the security boundaries enforced by the core.
   writable, the app falls back to `Documents/Locus Backups/` (desktop) or the
   app documents directory (Android).
 - Backups include notes, attachments, `.locus/` sidecars (workspace, layout,
-  themes, plugins, RSS cache), and `.obsidian/` compatibility files.
+  themes, plugins, RSS cache, `pdf-annotations.json`), and `.obsidian/`
+  compatibility files.
 - `.trash/`, `.git/`, `node_modules/`, temporary `*.locus-tmp-*` files and
   symbolic links are skipped (the UI reports how many symlinks were skipped).
 - Archives are written atomically (sibling temp file + rename), so an

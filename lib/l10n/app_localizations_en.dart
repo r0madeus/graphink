@@ -1810,4 +1810,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String vaultHealthMoreIssues(int count) {
     return '…and $count more';
   }
+
+  @override
+  String get pdfZoomOut => 'Zoom out';
+
+  @override
+  String get pdfZoomIn => 'Zoom in';
+
+  @override
+  String get pdfTextView => 'Text view';
+
+  @override
+  String get pdfHighlightMode => 'Highlight';
+
+  @override
+  String get pdfHighlightModeHint => 'Drag on the page to highlight a passage.';
+
+  @override
+  String get pdfHighlights => 'Highlights';
+
+  @override
+  String get pdfNoHighlights =>
+      'No highlights yet. Turn on Highlight and drag on the page.';
+
+  @override
+  String get pdfHighlightQuote => 'Quote (optional)';
+
+  @override
+  String get pdfHighlightNote => 'Note (optional)';
+
+  @override
+  String get pdfHighlightDelete => 'Delete highlight';
+
+  @override
+  String pdfHighlightGoToPage(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get pdfHighlightSendToNote => 'Send to note';
+
+  @override
+  String get pdfHighlightAdded => 'Highlight sent to note';
 }

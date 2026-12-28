@@ -692,6 +692,119 @@ struct EvalResult {
     spans: Vec<(usize, usize)>,
 }
 
+// ---------------------------------------------------------------------------
+// Turkish-friendly lexical matching (suffix + softening + typo tolerance)
+// ---------------------------------------------------------------------------
+
+fn soften_last(word: &str) -> Option<String> {
+    let mut chars: Vec<char> = word.chars().collect();
+    let last = chars.pop()?;
+    let replacement = match last {
+        'p' => 'b',
+        't' => 'd',
+        'k' => 'g',
+        _ => return None,
+    };
+    chars.push(replacement);
+    Some(chars.into_iter().collect())
+}
+
+fn variant_forms(word: &str) -> Vec<String> {
+    let mut out = vec![word.to_string()];
+    if let Some(soft) = soften_last(word) {
+        out.push(soft);
+    }
+    out
+}
+
+fn edit_distance_within(a: &str, b: &str, max: usize) -> bool {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    if a.len().abs_diff(b.len()) > max {
+        return false;
+    }
+    if a.is_empty() {
+        return b.len() <= max;
+    }
+    if b.is_empty() {
+        return a.len() <= max;
+    }
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    let mut cur = vec![0usize; b.len() + 1];
+    for (i, ca) in a.iter().enumerate() {
+        cur[0] = i + 1;
+        for (j, cb) in b.iter().enumerate() {
+            let cost = if ca == cb { 0 } else { 1 };
+            cur[j + 1] = (prev[j + 1] + 1).min(cur[j] + 1).min(prev[j] + cost);
+        }
+        std::mem::swap(&mut prev, &mut cur);
+    }
+    prev[b.len()] <= max
+}
+
+fn word_token_matches(token: &str, term: &str) -> bool {
+    if token == term {
+        return true;
+    }
+    if token.is_empty() || term.is_empty() {
+        return false;
+    }
+    let term_len = term.chars().count();
+    let token_len = token.chars().count();
+    // Prefix matching covers Turkish suffixes appended to a root query
+    // (istisna -> istisnanın). Reverse matching helps when the query itself
+    // carries a suffix (istisnanın -> istisna).
+    if term_len >= 2 && token.starts_with(term) {
+        return true;
+    }
+    if token_len >= 4 && term.starts_with(token) {
+        return true;
+    }
+    // Final consonant softening (kitap -> kitabı, ağaç -> ağacı, renk -> rengi).
+    let term_variants = variant_forms(term);
+    let token_variants = variant_forms(token);
+    if term_len >= 3 {
+        for t in &term_variants {
+            for k in &token_variants {
+                if k.starts_with(t.as_str()) {
+                    return true;
+                }
+                if t.chars().count() >= 4 && k.chars().count() >= 4 && t.starts_with(k.as_str()) {
+                    return true;
+                }
+            }
+        }
+    }
+    // Typo tolerance (1 edit for 4-7 chars, 2 for >= 8 chars), including a
+    // suffix attached after the misspelled root.
+    let max_edits = if term_len >= 8 {
+        2
+    } else if term_len >= 4 {
+        1
+    } else {
+        0
+    };
+    if max_edits > 0 {
+        for t in &term_variants {
+            if edit_distance_within(t, token, max_edits) {
+                return true;
+            }
+            let tlen = t.chars().count();
+            if token_len > tlen {
+                let upper = (tlen + max_edits).min(token_len);
+                let lower = tlen.saturating_sub(max_edits).max(1);
+                for plen in lower..=upper {
+                    let prefix: String = token.chars().take(plen).collect();
+                    if edit_distance_within(t, &prefix, max_edits) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
 fn eval_expr(expr: &Expr, ctx: &EvalCtx, slice: &EvalSlice) -> EvalResult {
     match expr {
         Expr::Word(term) => {
@@ -701,7 +814,7 @@ fn eval_expr(expr: &Expr, ctx: &EvalCtx, slice: &EvalSlice) -> EvalResult {
             let spans: Vec<(usize, usize)> = slice
                 .tokens
                 .iter()
-                .filter(|token| &token.text == term)
+                .filter(|token| word_token_matches(&token.text, term))
                 .map(|token| (token.orig_start + slice.base, token.orig_end + slice.base))
                 .collect();
             EvalResult {
@@ -716,10 +829,9 @@ fn eval_expr(expr: &Expr, ctx: &EvalCtx, slice: &EvalSlice) -> EvalResult {
             let mut spans = Vec::new();
             if slice.tokens.len() >= terms.len() {
                 for start in 0..=slice.tokens.len() - terms.len() {
-                    let matches = terms
-                        .iter()
-                        .enumerate()
-                        .all(|(offset, term)| &slice.tokens[start + offset].text == term);
+                    let matches = terms.iter().enumerate().all(|(offset, term)| {
+                        word_token_matches(&slice.tokens[start + offset].text, term)
+                    });
                     if matches {
                         let first = &slice.tokens[start];
                         let last = &slice.tokens[start + terms.len() - 1];
@@ -1042,11 +1154,22 @@ fn fts_candidates(index: &IndexStore, terms: &[String]) -> Result<Vec<(String, f
     if terms.is_empty() {
         return Ok(Vec::new());
     }
-    let query = terms
-        .iter()
-        .map(|term| format!("\"{}\"", term.replace('"', "\"\"")))
-        .collect::<Vec<_>>()
-        .join(" OR ");
+    let mut clauses = Vec::new();
+    for term in terms {
+        if term.is_empty() {
+            continue;
+        }
+        let escaped = term.replace('"', "\"\"");
+        clauses.push(format!("\"{escaped}\""));
+        // Prefix FTS terms retrieve Turkish suffix forms as candidates.
+        if term.chars().count() >= 3 && term.chars().all(|c| c.is_alphanumeric() || c == '_') {
+            clauses.push(format!("{term}*"));
+        }
+    }
+    if clauses.is_empty() {
+        return Ok(Vec::new());
+    }
+    let query = clauses.join(" OR ");
     let mut stmt = index.connection().prepare(
         "SELECT path, bm25(fts_notes) AS rank FROM fts_notes WHERE fts_notes MATCH ?1 ORDER BY rank",
     )?;
@@ -1199,13 +1322,19 @@ pub fn search_notes(vault_id: &str, query: &str, limit: i32, offset: i32) -> Res
                     took_ms: started.elapsed().as_secs_f64() * 1000.0,
                 });
             }
-            match fts_candidates(index, &terms) {
-                Ok(rows) => rows,
-                Err(_) => all_note_paths(index)?
-                    .into_iter()
-                    .map(|path| (path, 0.0))
-                    .collect(),
+            // Start from FTS matches for ranking, then append every remaining
+            // note so tolerant matching (Turkish suffixes + typo tolerance)
+            // never misses notes the exact FTS index does not rank.
+            let fts_rows = fts_candidates(index, &terms).unwrap_or_default();
+            let mut seen: std::collections::HashSet<String> =
+                fts_rows.iter().map(|(path, _)| path.clone()).collect();
+            let mut merged = fts_rows;
+            for path in all_note_paths(index)? {
+                if seen.insert(path.clone()) {
+                    merged.push((path, 0.0));
+                }
             }
+            merged
         };
         candidates.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
         let mut all_hits: Vec<SearchHit> = Vec::new();

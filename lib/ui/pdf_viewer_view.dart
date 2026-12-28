@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,11 +10,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/file_viewer_registry.dart';
+import '../core/pdf_annotation_store.dart';
 import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import 'media_player_view.dart';
+import 'responsive_utils.dart';
 
 /// Registers all built-in modular file viewers (PDF, audio, video) with
 /// [FileViewerRegistry].
@@ -36,7 +40,8 @@ void registerBuiltInFileViewers([FileViewerRegistry? registry]) {
 
 /// In-vault modular PDF viewer supporting page rendering (Android native
 /// `PdfRenderer`, Linux `pdftoppm`), selectable text extraction, `#page=N`
-/// deep-linking, and 1-click page citation (`[[file.pdf#page=N]]`).
+/// deep-linking, 1-click page citation, persistent highlights/annotations and
+/// sending highlights to notes.
 class PdfViewerView extends StatefulWidget {
   const PdfViewerView({
     required this.controller,
@@ -66,6 +71,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
   static const MethodChannel _androidPdfChannel = MethodChannel(
     'com.r0madeus.locus/pdf_renderer',
   );
+  static const PdfAnnotationStore _annotationStore = PdfAnnotationStore();
 
   int _pageCount = 1;
   int _currentPage = 1;
@@ -75,6 +81,12 @@ class _PdfViewerViewState extends State<PdfViewerView> {
   Uint8List? _renderedPageBytes;
   String _extractedText = '';
   bool _showTextPanel = false;
+  double _pageAspect = 1 / 1.414;
+  List<PdfHighlight> _highlights = const <PdfHighlight>[];
+  bool _highlightMode = false;
+  bool _showAnnotationsPanel = false;
+  Offset? _dragStart;
+  Rect? _draftRect;
 
   File get _pdfFile {
     final root = widget.controller.snapshot.rootPath;
@@ -84,10 +96,13 @@ class _PdfViewerViewState extends State<PdfViewerView> {
     return File(p.join(root, widget.relativePath));
   }
 
+  String get _vaultRoot => widget.controller.snapshot.rootPath;
+
   @override
   void initState() {
     super.initState();
     _currentPage = widget.initialPage.clamp(1, 99999);
+    unawaited(_loadAnnotations());
     unawaited(_loadDocument());
   }
 
@@ -96,10 +111,47 @@ class _PdfViewerViewState extends State<PdfViewerView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.relativePath != widget.relativePath) {
       _currentPage = widget.initialPage.clamp(1, 99999);
+      _highlights = const <PdfHighlight>[];
+      _showAnnotationsPanel = false;
+      _highlightMode = false;
+      _draftRect = null;
+      _dragStart = null;
+      unawaited(_loadAnnotations());
       unawaited(_loadDocument());
     } else if (oldWidget.initialPage != widget.initialPage) {
       unawaited(_goToPage(widget.initialPage));
     }
+  }
+
+  Future<void> _loadAnnotations() async {
+    final root = _vaultRoot;
+    if (root.trim().isEmpty) {
+      if (mounted) setState(() => _highlights = const <PdfHighlight>[]);
+      return;
+    }
+    try {
+      final loaded = await _annotationStore.loadHighlights(
+        widget.controller.stateStore,
+        root,
+        widget.relativePath,
+      );
+      if (!mounted) return;
+      setState(() => _highlights = loaded);
+    } catch (_) {
+      if (mounted) setState(() => _highlights = const <PdfHighlight>[]);
+    }
+  }
+
+  Future<void> _persistAnnotations() async {
+    if (widget.controller.snapshot.isSample) return;
+    final root = _vaultRoot;
+    if (root.trim().isEmpty) return;
+    await _annotationStore.saveHighlights(
+      widget.controller.stateStore,
+      root,
+      widget.relativePath,
+      _highlights,
+    );
   }
 
   Future<void> _loadDocument() async {
@@ -108,6 +160,10 @@ class _PdfViewerViewState extends State<PdfViewerView> {
       _error = null;
       _renderedPageBytes = null;
       _extractedText = '';
+      _highlightMode = false;
+      _showAnnotationsPanel = false;
+      _draftRect = null;
+      _dragStart = null;
     });
     final file = _pdfFile;
     if (!file.existsSync()) {
@@ -156,6 +212,19 @@ class _PdfViewerViewState extends State<PdfViewerView> {
       if (matches.isNotEmpty) return matches.length;
     } catch (_) {}
     return 1;
+  }
+
+  Future<double?> _aspectForBytes(Uint8List bytes) async {
+    try {
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final width = frame.image.width;
+      final height = frame.image.height;
+      frame.image.dispose();
+      codec.dispose();
+      if (width > 0 && height > 0) return width / height;
+    } catch (_) {}
+    return null;
   }
 
   Future<void> _renderCurrentPage(File file) async {
@@ -227,6 +296,21 @@ class _PdfViewerViewState extends State<PdfViewerView> {
       _extractedText = text;
       _loading = false;
     });
+    if (pngBytes != null) {
+      final bytesForAspect = pngBytes;
+      unawaited(
+        _aspectForBytes(bytesForAspect).then((aspect) {
+          if (!mounted ||
+              aspect == null ||
+              !aspect.isFinite ||
+              aspect <= 0 ||
+              !identical(_renderedPageBytes, bytesForAspect)) {
+            return;
+          }
+          setState(() => _pageAspect = aspect);
+        }),
+      );
+    }
   }
 
   Future<String> _extractBasicPdfText(File file) async {
@@ -249,6 +333,35 @@ class _PdfViewerViewState extends State<PdfViewerView> {
     if (target == _currentPage && _renderedPageBytes != null) return;
     _currentPage = target;
     await _renderCurrentPage(_pdfFile);
+  }
+
+  Future<void> _sendSnippetToNote(String snippet, String message) async {
+    await Clipboard.setData(ClipboardData(text: snippet.trim()));
+    final controller = widget.controller;
+    final activeNode = controller.selectedNode;
+    if (activeNode != null &&
+        activeNode.note != null &&
+        !controller.snapshot.isSample) {
+      await controller.saveNoteById(
+        activeNode.id,
+        '${activeNode.note!.rawContent}$snippet',
+        exitEditMode: false,
+      );
+    } else if (!controller.snapshot.isSample) {
+      final baseName = p.basenameWithoutExtension(widget.relativePath);
+      await controller.createNote(
+        title: '$baseName p.$_currentPage',
+        folder: 'Inbox',
+        initialBody: '# $baseName (p.$_currentPage)\n$snippet',
+      );
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppTokens.overlay,
+        content: Text(message, style: AppTheme.ui(size: AppTokens.textMeta)),
+      ),
+    );
   }
 
   Future<void> _citeCurrentPage() async {
@@ -290,36 +403,134 @@ class _PdfViewerViewState extends State<PdfViewerView> {
     final snippet = quote.trim().isEmpty
         ? '\n- $link\n'
         : '\n> ${quote.trim()}\n> — $link\n';
+    await _sendSnippetToNote(snippet, link);
+  }
 
-    await Clipboard.setData(ClipboardData(text: snippet.trim()));
-    final activeNode = widget.controller.selectedNode;
-    if (activeNode != null &&
-        activeNode.note != null &&
-        !widget.controller.snapshot.isSample) {
-      await widget.controller.saveNoteById(
-        activeNode.id,
-        '${activeNode.note!.rawContent}$snippet',
-        exitEditMode: false,
-      );
-    } else if (!widget.controller.snapshot.isSample) {
-      final baseName = p.basenameWithoutExtension(widget.relativePath);
-      await widget.controller.createNote(
-        title: '$baseName p.$_currentPage',
-        folder: 'Inbox',
-        initialBody: '# $baseName (p.$_currentPage)\n$snippet',
-      );
-    }
+  Future<void> _sendHighlightToNote(PdfHighlight highlight) async {
+    final l10n = AppLocalizations.of(context)!;
+    final link = '[[${widget.relativePath}#page=${highlight.page}]]';
+    final lines = <String>[];
+    final quote = highlight.quote.trim();
+    final note = highlight.note.trim();
+    if (quote.isNotEmpty) lines.add('> $quote');
+    if (note.isNotEmpty) lines.add('> $note');
+    lines.add('> — $link');
+    final snippet = '\n${lines.join('\n')}\n';
+    await _sendSnippetToNote(snippet, '${l10n.pdfHighlightAdded} · $link');
+  }
 
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: AppTokens.overlay,
-          content: Text(
-            link,
-            style: AppTheme.mono(size: AppTokens.textMeta),
+  Future<void> _deleteHighlight(PdfHighlight highlight) async {
+    setState(() {
+      _highlights = _highlights
+          .where((h) => h.id != highlight.id)
+          .toList(growable: false);
+    });
+    await _persistAnnotations();
+  }
+
+  Future<void> _showHighlightEditor({
+    PdfHighlight? existing,
+    Rect? rect,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final quoteController = TextEditingController(text: existing?.quote ?? '');
+    final noteController = TextEditingController(text: existing?.note ?? '');
+    final result = await showDialog<Object?>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(
+          existing == null ? l10n.pdfHighlightMode : l10n.pdfHighlights,
+          style: AppTheme.heading(size: AppTokens.textSection),
+        ),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: quoteController,
+                maxLines: 3,
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                decoration: InputDecoration(
+                  labelText: l10n.pdfHighlightQuote,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space2),
+              TextField(
+                controller: noteController,
+                maxLines: 3,
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                decoration: InputDecoration(labelText: l10n.pdfHighlightNote),
+              ),
+            ],
           ),
         ),
-      );
+        actions: [
+          if (existing != null)
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop('delete'),
+              child: Text(l10n.pdfHighlightDelete),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop((
+              quoteController.text,
+              noteController.text,
+            )),
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+    quoteController.dispose();
+    noteController.dispose();
+    if (!mounted) return;
+    if (result == 'delete' && existing != null) {
+      await _deleteHighlight(existing);
+      return;
+    }
+    if (result is (String, String)) {
+      final quote = result.$1.trim();
+      final note = result.$2.trim();
+      if (existing != null) {
+        setState(() {
+          _highlights = _highlights
+              .map(
+                (h) => h.id == existing.id
+                    ? h.copyWith(quote: quote, note: note)
+                    : h,
+              )
+              .toList(growable: false);
+        });
+      } else if (rect != null) {
+        final now = DateTime.now();
+        final highlight = PdfHighlight(
+          id: 'h${now.microsecondsSinceEpoch}',
+          page: _currentPage,
+          x: rect.left,
+          y: rect.top,
+          width: rect.width,
+          height: rect.height,
+          quote: quote,
+          note: note,
+          createdAtMs: now.millisecondsSinceEpoch,
+        );
+        setState(() {
+          _highlights = <PdfHighlight>[..._highlights, highlight];
+          _highlightMode = false;
+          _draftRect = null;
+          _dragStart = null;
+        });
+      }
+      await _persistAnnotations();
+      return;
+    }
+    if (rect != null) {
+      setState(() => _draftRect = null);
     }
   }
 
@@ -337,119 +548,449 @@ class _PdfViewerViewState extends State<PdfViewerView> {
     } catch (_) {}
   }
 
+  BoxDecoration _highlightDecoration({required bool draft}) => BoxDecoration(
+    color: AppTokens.signalRec.withValues(alpha: draft ? 0.16 : 0.24),
+    border: Border.all(
+      color: AppTokens.signalRec.withValues(alpha: draft ? 0.7 : 0.9),
+      width: 1.2,
+    ),
+    borderRadius: BorderRadius.circular(2),
+  );
+
+  Widget _buildPageCanvas(
+    AppLocalizations l10n,
+    BuildContext context,
+    BoxConstraints constraints,
+  ) {
+    final available = constraints.maxWidth - AppTokens.space8;
+    final width = math.min(math.max(available, 120.0), 900.0);
+    final height = width / _pageAspect;
+    final pageHighlights = _highlights
+        .where((h) => h.page == _currentPage)
+        .toList(growable: false);
+
+    Widget pageStack = SizedBox(
+      width: width,
+      height: height,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Image.memory(
+              _renderedPageBytes!,
+              fit: BoxFit.fill,
+              gaplessPlayback: true,
+            ),
+          ),
+          for (final highlight in pageHighlights)
+            Positioned(
+              left: highlight.x * width,
+              top: highlight.y * height,
+              width: math.max(4, highlight.width * width),
+              height: math.max(4, highlight.height * height),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _highlightMode
+                    ? null
+                    : () => unawaited(
+                        _showHighlightEditor(existing: highlight),
+                      ),
+                child: DecoratedBox(
+                  decoration: _highlightDecoration(draft: false),
+                ),
+              ),
+            ),
+          if (_draftRect != null)
+            Positioned(
+              left: _draftRect!.left * width,
+              top: _draftRect!.top * height,
+              width: math.max(2, _draftRect!.width * width),
+              height: math.max(2, _draftRect!.height * height),
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: _highlightDecoration(draft: true),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    if (!_highlightMode) return Center(child: pageStack);
+
+    Offset normalize(Offset local) => Offset(
+      (local.dx / width).clamp(0.0, 1.0),
+      (local.dy / height).clamp(0.0, 1.0),
+    );
+
+    return Center(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanStart: (details) {
+          final start = normalize(details.localPosition);
+          setState(() {
+            _dragStart = start;
+            _draftRect = null;
+          });
+        },
+        onPanUpdate: (details) {
+          final start = _dragStart;
+          if (start == null) return;
+          final current = normalize(details.localPosition);
+          setState(() {
+            _draftRect = Rect.fromPoints(start, current);
+          });
+        },
+        onPanEnd: (_) {
+          final rect = _draftRect;
+          _dragStart = null;
+          if (rect != null && rect.width > 0.01 && rect.height > 0.01) {
+            unawaited(_showHighlightEditor(rect: rect));
+          } else {
+            setState(() => _draftRect = null);
+          }
+        },
+        onPanCancel: () {
+          setState(() {
+            _dragStart = null;
+            _draftRect = null;
+          });
+        },
+        child: pageStack,
+      ),
+    );
+  }
+
+  Widget _buildAnnotationsPanel(AppLocalizations l10n, bool touch) {
+    final highlights = <PdfHighlight>[..._highlights]
+      ..sort((a, b) {
+        final byPage = a.page.compareTo(b.page);
+        if (byPage != 0) return byPage;
+        return a.y.compareTo(b.y);
+      });
+    if (highlights.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppTokens.space6),
+          child: Text(
+            l10n.pdfNoHighlights,
+            textAlign: TextAlign.center,
+            style: AppTheme.ui(
+              size: AppTokens.textBody,
+              color: AppTokens.inkSecondary,
+              height: 1.5,
+            ),
+          ),
+        ),
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.all(AppTokens.space4),
+      itemCount: highlights.length,
+      separatorBuilder: (_, _) => const SizedBox(height: AppTokens.space2),
+      itemBuilder: (context, index) {
+        final highlight = highlights[index];
+        final quote = highlight.quote.trim();
+        final note = highlight.note.trim();
+        final actionSize = touch ? kMinTouchTarget : 34.0;
+        return Container(
+          padding: const EdgeInsets.all(AppTokens.space3),
+          decoration: BoxDecoration(
+            color: AppTokens.surface,
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+            border: Border.all(color: AppTokens.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    onTap: () {
+                      setState(() => _showAnnotationsPanel = false);
+                      unawaited(_goToPage(highlight.page));
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTokens.signalRec.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusXs,
+                        ),
+                        border: Border.all(
+                          color: AppTokens.signalRec.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Text(
+                        l10n.pdfHighlightGoToPage(highlight.page),
+                        style: AppTheme.mono(
+                          size: AppTokens.textKicker,
+                          color: AppTokens.signalRec,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: l10n.pdfHighlightDelete,
+                    iconSize: 15,
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: actionSize,
+                      minHeight: actionSize,
+                    ),
+                    onPressed: () => unawaited(
+                      _deleteHighlight(highlight),
+                    ),
+                    icon: Icon(LucideIcons.trash2, color: AppTokens.inkMuted),
+                  ),
+                ],
+              ),
+              if (quote.isNotEmpty) ...[
+                const SizedBox(height: AppTokens.space1),
+                Text(
+                  quote,
+                  style: AppTheme.ui(
+                    size: AppTokens.textBody,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+              if (note.isNotEmpty) ...[
+                const SizedBox(height: AppTokens.space1),
+                Text(
+                  note,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    color: AppTokens.inkSecondary,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppTokens.space1),
+              Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: () => unawaited(
+                      _sendHighlightToNote(highlight),
+                    ),
+                    icon: const Icon(LucideIcons.upload, size: 13),
+                    label: Text(l10n.pdfHighlightSendToNote),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => unawaited(
+                      _showHighlightEditor(existing: highlight),
+                    ),
+                    icon: const Icon(LucideIcons.pencil, size: 13),
+                    label: Text(l10n.edit),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final fileName = p.basename(widget.relativePath);
+    final touch = isTouchLayout(context);
+    final toolbarSize = touch ? kMinTouchTarget : 36.0;
+
+    Widget toolbarAction({
+      required IconData icon,
+      required String tooltip,
+      VoidCallback? onPressed,
+      bool active = false,
+    }) {
+      return IconButton(
+        tooltip: tooltip,
+        iconSize: 16,
+        padding: EdgeInsets.zero,
+        constraints: BoxConstraints(
+          minWidth: toolbarSize,
+          minHeight: toolbarSize,
+        ),
+        onPressed: onPressed,
+        icon: Icon(
+          icon,
+          color: active ? AppTokens.accentPrimary : AppTokens.inkSecondary,
+        ),
+      );
+    }
 
     return Container(
       color: AppTokens.canvas,
       child: Column(
         children: [
-          // Top PDF toolbar
+          // Top PDF toolbar (horizontally scrollable on narrow screens).
           Container(
-            height: 42,
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+            height: touch ? 48 : 44,
             decoration: BoxDecoration(
               color: AppTokens.surface,
               border: Border(
                 bottom: BorderSide(color: AppTokens.border, width: 1),
               ),
             ),
-            child: Row(
-              children: [
-                Icon(
-                  LucideIcons.fileText,
-                  size: 15,
-                  color: AppTokens.accentPrimary,
-                ),
-                const SizedBox(width: AppTokens.space2),
-                Expanded(
-                  child: Text(
-                    fileName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(
-                      size: AppTokens.textMeta,
-                      weight: FontWeight.w600,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+              child: Row(
+                children: [
+                  Icon(
+                    LucideIcons.fileText,
+                    size: 15,
+                    color: AppTokens.accentPrimary,
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  SizedBox(
+                    width: touch ? 110 : 220,
+                    child: Text(
+                      fileName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        weight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: l10n.mobileBack,
-                  iconSize: 16,
-                  onPressed: _currentPage > 1
-                      ? () => unawaited(_goToPage(_currentPage - 1))
-                      : null,
-                  icon: const Icon(LucideIcons.chevronLeft),
-                ),
-                Text(
-                  '$_currentPage / $_pageCount',
-                  style: AppTheme.mono(
-                    size: AppTokens.textKicker,
-                    color: AppTokens.inkSecondary,
+                  toolbarAction(
+                    icon: LucideIcons.chevronLeft,
+                    tooltip: l10n.mobileBack,
+                    onPressed: _currentPage > 1
+                        ? () => unawaited(_goToPage(_currentPage - 1))
+                        : null,
                   ),
-                ),
-                IconButton(
-                  tooltip: l10n.mobileForward,
-                  iconSize: 16,
-                  onPressed: _currentPage < _pageCount
-                      ? () => unawaited(_goToPage(_currentPage + 1))
-                      : null,
-                  icon: const Icon(LucideIcons.chevronRight),
-                ),
-                IconButton(
-                  tooltip: 'Zoom out',
-                  iconSize: 15,
-                  onPressed: _zoom > 0.75
-                      ? () {
-                          _zoom = (_zoom - 0.25).clamp(0.75, 2.0);
-                          unawaited(_renderCurrentPage(_pdfFile));
-                        }
-                      : null,
-                  icon: const Icon(LucideIcons.zoomOut),
-                ),
-                IconButton(
-                  tooltip: 'Zoom in',
-                  iconSize: 15,
-                  onPressed: _zoom < 2.0
-                      ? () {
-                          _zoom = (_zoom + 0.25).clamp(0.75, 2.0);
-                          unawaited(_renderCurrentPage(_pdfFile));
-                        }
-                      : null,
-                  icon: const Icon(LucideIcons.zoomIn),
-                ),
-                IconButton(
-                  tooltip: l10n.pdfCitePage,
-                  iconSize: 15,
-                  onPressed: () => unawaited(_citeCurrentPage()),
-                  icon: const Icon(LucideIcons.quote),
-                ),
-                if (_extractedText.isNotEmpty)
-                  IconButton(
-                    tooltip: 'Text view',
-                    iconSize: 15,
-                    onPressed: () =>
-                        setState(() => _showTextPanel = !_showTextPanel),
-                    icon: Icon(
-                      LucideIcons.alignLeft,
-                      color: _showTextPanel
-                          ? AppTokens.accentPrimary
-                          : AppTokens.inkSecondary,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      '$_currentPage / $_pageCount',
+                      style: AppTheme.mono(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.inkSecondary,
+                      ),
                     ),
                   ),
-                if (Platform.isLinux || Platform.isWindows || Platform.isMacOS)
-                  IconButton(
-                    tooltip: l10n.pdfOpenExternal,
-                    iconSize: 15,
-                    onPressed: () => unawaited(_openExternally()),
-                    icon: const Icon(LucideIcons.externalLink),
+                  toolbarAction(
+                    icon: LucideIcons.chevronRight,
+                    tooltip: l10n.mobileForward,
+                    onPressed: _currentPage < _pageCount
+                        ? () => unawaited(_goToPage(_currentPage + 1))
+                        : null,
                   ),
-              ],
+                  toolbarAction(
+                    icon: LucideIcons.zoomOut,
+                    tooltip: l10n.pdfZoomOut,
+                    onPressed: _zoom > 0.75
+                        ? () {
+                            _zoom = (_zoom - 0.25).clamp(0.75, 2.0);
+                            unawaited(_renderCurrentPage(_pdfFile));
+                          }
+                        : null,
+                  ),
+                  toolbarAction(
+                    icon: LucideIcons.zoomIn,
+                    tooltip: l10n.pdfZoomIn,
+                    onPressed: _zoom < 2.0
+                        ? () {
+                            _zoom = (_zoom + 0.25).clamp(0.75, 2.0);
+                            unawaited(_renderCurrentPage(_pdfFile));
+                          }
+                        : null,
+                  ),
+                  toolbarAction(
+                    icon: LucideIcons.highlighter,
+                    tooltip: l10n.pdfHighlightMode,
+                    active: _highlightMode,
+                    onPressed: () {
+                      setState(() {
+                        _highlightMode = !_highlightMode;
+                        _showAnnotationsPanel = false;
+                        _draftRect = null;
+                        _dragStart = null;
+                      });
+                    },
+                  ),
+                  toolbarAction(
+                    icon: LucideIcons.list,
+                    tooltip: l10n.pdfHighlights,
+                    active: _showAnnotationsPanel,
+                    onPressed: () {
+                      setState(() {
+                        _showAnnotationsPanel = !_showAnnotationsPanel;
+                        _highlightMode = false;
+                        _draftRect = null;
+                        _dragStart = null;
+                      });
+                    },
+                  ),
+                  if (_highlights.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Text(
+                        '${_highlights.length}',
+                        style: AppTheme.mono(
+                          size: AppTokens.textKicker,
+                          color: AppTokens.signalRec,
+                        ),
+                      ),
+                    ),
+                  toolbarAction(
+                    icon: LucideIcons.quote,
+                    tooltip: l10n.pdfCitePage,
+                    onPressed: () => unawaited(_citeCurrentPage()),
+                  ),
+                  if (_extractedText.isNotEmpty)
+                    toolbarAction(
+                      icon: LucideIcons.alignLeft,
+                      tooltip: l10n.pdfTextView,
+                      active: _showTextPanel,
+                      onPressed: () =>
+                          setState(() => _showTextPanel = !_showTextPanel),
+                    ),
+                  if (Platform.isLinux ||
+                      Platform.isWindows ||
+                      Platform.isMacOS)
+                    toolbarAction(
+                      icon: LucideIcons.externalLink,
+                      tooltip: l10n.pdfOpenExternal,
+                      onPressed: () => unawaited(_openExternally()),
+                    ),
+                ],
+              ),
             ),
           ),
-
+          if (_highlightMode)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space4,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: AppTokens.signalRec.withValues(alpha: 0.10),
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppTokens.signalRec.withValues(alpha: 0.35),
+                  ),
+                ),
+              ),
+              child: Text(
+                l10n.pdfHighlightModeHint,
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.signalRec,
+                ),
+              ),
+            ),
           // Main page viewport
           Expanded(
             child: _loading
@@ -467,6 +1008,8 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                       ),
                     ),
                   )
+                : _showAnnotationsPanel
+                ? _buildAnnotationsPanel(l10n, touch)
                 : _showTextPanel || _renderedPageBytes == null
                 ? SingleChildScrollView(
                     padding: const EdgeInsets.all(AppTokens.space4),
@@ -498,17 +1041,15 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                 : InteractiveViewer(
                     minScale: 0.75,
                     maxScale: 3.5,
+                    panEnabled: !_highlightMode,
+                    scaleEnabled: !_highlightMode,
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(AppTokens.space4),
-                      child: Center(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(
-                            AppTokens.radiusSm,
-                          ),
-                          child: Image.memory(
-                            _renderedPageBytes!,
-                            fit: BoxFit.contain,
-                          ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => _buildPageCanvas(
+                          l10n,
+                          context,
+                          constraints,
                         ),
                       ),
                     ),

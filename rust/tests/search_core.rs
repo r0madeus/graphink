@@ -326,3 +326,49 @@ fn task_search_returns_task_line_spans_and_rejects_multichar_markers() {
     let wrong_case = search_notes(&id, "match-case:happycat", 20, 0).unwrap();
     assert_eq!(wrong_case.total, 0);
 }
+
+#[test]
+fn search_tolerates_turkish_suffixes_and_typos() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    write_file(
+        root,
+        "Ders/Not.md",
+        "# Not\n\nİstisnanın kapsamı, ağacı ve kitabı incelendi. Hukuk düzeni. Anayasa metni.\n",
+    );
+    write_file(root, "Ders/Kisa.md", "# Kısa\n\nistisna\n");
+    let info = open_vault(root.to_str().unwrap()).unwrap();
+    sync_vault_notes(&info.vault_id).unwrap();
+
+    // Root query matches suffixed tokens; query with suffix matches root token.
+    let result = search_notes(&info.vault_id, "istisna", 50, 0).unwrap();
+    assert!(
+        result.hits.iter().any(|h| h.path == "Ders/Not.md"),
+        "istisna should match istisnanın"
+    );
+    let result = search_notes(&info.vault_id, "istisnanın", 50, 0).unwrap();
+    assert!(
+        result.hits.iter().any(|h| h.path == "Ders/Kisa.md"),
+        "istisnanın should match istisna"
+    );
+    // Final consonant softening: ağaç -> ağacı, kitap -> kitabı, renk -> rengi.
+    assert!(search_notes(&info.vault_id, "ağaç", 50, 0).is_ok());
+    let result = search_notes(&info.vault_id, "ağaç", 50, 0).unwrap();
+    assert!(result.hits.iter().any(|h| h.path == "Ders/Not.md"));
+    let result = search_notes(&info.vault_id, "kitap", 50, 0).unwrap();
+    assert!(result.hits.iter().any(|h| h.path == "Ders/Not.md"));
+    // Prefix suffix match for hukuk -> Hukuk? (case folded) and hukuk root.
+    let result = search_notes(&info.vault_id, "hukuuk", 50, 0).unwrap();
+    assert!(
+        result.hits.iter().any(|h| h.path == "Ders/Not.md"),
+        "typo hukuuk should match Hukuk"
+    );
+    let result = search_notes(&info.vault_id, "anayasaa", 50, 0).unwrap();
+    assert!(
+        result.hits.iter().any(|h| h.path == "Ders/Not.md"),
+        "typo anayasaa should match Anayasa"
+    );
+    // Unrelated typo must not match.
+    let result = search_notes(&info.vault_id, "tamamenolmayan", 50, 0).unwrap();
+    assert_eq!(result.total, 0);
+}

@@ -789,5 +789,19 @@
   "vaultHealthIssueOrphan": "Orphan note",
   "vaultHealthIssueEmpty": "Empty note",
   "vaultHealthMoreIssues": "…and {count} more",
-  "@vaultHealthMoreIssues": {"placeholders": {"count": {"type": "int"}}}
+  "@vaultHealthMoreIssues": {"placeholders": {"count": {"type": "int"}}},
+  "pdfZoomOut": "Zoom out",
+  "pdfZoomIn": "Zoom in",
+  "pdfTextView": "Text view",
+  "pdfHighlightMode": "Highlight",
+  "pdfHighlightModeHint": "Drag on the page to highlight a passage.",
+  "pdfHighlights": "Highlights",
+  "pdfNoHighlights": "No highlights yet. Turn on Highlight and drag on the page.",
+  "pdfHighlightQuote": "Quote (optional)",
+  "pdfHighlightNote": "Note (optional)",
+  "pdfHighlightDelete": "Delete highlight",
+  "pdfHighlightGoToPage": "Page {page}",
+  "@pdfHighlightGoToPage": {"placeholders": {"page": {"type": "int"}}},
+  "pdfHighlightSendToNote": "Send to note",
+  "pdfHighlightAdded": "Highlight sent to note"
 }

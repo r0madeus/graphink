@@ -657,5 +657,19 @@
   "vaultHealthIssueOrphan": "Bağlantısız not",
   "vaultHealthIssueEmpty": "Boş not",
   "vaultHealthMoreIssues": "…ve {count} tane daha",
-  "@vaultHealthMoreIssues": {"placeholders": {"count": {"type": "int"}}}
+  "@vaultHealthMoreIssues": {"placeholders": {"count": {"type": "int"}}},
+  "pdfZoomOut": "Uzaklaştır",
+  "pdfZoomIn": "Yakınlaştır",
+  "pdfTextView": "Metin görünümü",
+  "pdfHighlightMode": "Vurgula",
+  "pdfHighlightModeHint": "Bir bölümü vurgulamak için sayfada sürükle.",
+  "pdfHighlights": "Vurgular",
+  "pdfNoHighlights": "Henüz vurgu yok. Vurgula'yı açıp sayfada sürükle.",
+  "pdfHighlightQuote": "Alıntı (isteğe bağlı)",
+  "pdfHighlightNote": "Not (isteğe bağlı)",
+  "pdfHighlightDelete": "Vurguyu sil",
+  "pdfHighlightGoToPage": "Sayfa {page}",
+  "@pdfHighlightGoToPage": {"placeholders": {"page": {"type": "int"}}},
+  "pdfHighlightSendToNote": "Nota aktar",
+  "pdfHighlightAdded": "Vurgu nota aktarıldı"
 }

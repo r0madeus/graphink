@@ -1,3 +1,8 @@
+## 0.13.0+18 — PDF Highlights & Turkish/Fuzzy Search (2026-12-28)
+- **PDF highlights & annotations:** draw highlight rectangles on PDF pages on Linux, Windows and Android; add optional quote/note, persist them in `<vault>/.locus/pdf-annotations.json`, edit/delete them, jump to their page, and send highlights to the active note (or a new Inbox note) with a `[[file.pdf#page=N]]` link. The PDF toolbar is now horizontally scrollable with 44px touch targets and localized labels.
+- **Turkish & fuzzy search:** lexical search now tolerates Turkish suffixes (`istisna` ↔ `istisnanın`), final-consonant softening (`ağaç` ↔ `ağacı`, `kitap` ↔ `kitabı`, `renk` ↔ `rengi`), and single/double-edit typos while FTS still provides ranking candidates and span highlighting. Search input remains folded for Turkish dotted/dotless I and diacritics.
+- **Tests:** added PDF annotation model/store tests and Turkish suffix/consonant/typo search tests.
+
 # Changelog
 
 All notable changes to Locus are documented here. Versions follow
