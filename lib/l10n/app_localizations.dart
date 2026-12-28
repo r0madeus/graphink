@@ -671,6 +671,30 @@ abstract class AppLocalizations {
   /// **'Download update'**
   String get downloadUpdate;
 
+  /// No description provided for @updateRestarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing update and restarting…'**
+  String get updateRestarting;
+
+  /// No description provided for @updateInstallerOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'System installer opened. Follow the prompts to finish.'**
+  String get updateInstallerOpened;
+
+  /// No description provided for @updateManualInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded to the opened folder. Finish the installation from there.'**
+  String get updateManualInstall;
+
+  /// No description provided for @updateSignatureInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The update signature could not be verified. Update refused.'**
+  String get updateSignatureInvalid;
+
   /// No description provided for @checkAgain.
   ///
   /// In en, this message translates to:

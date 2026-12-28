@@ -314,6 +314,22 @@ class AppLocalizationsTr extends AppLocalizations {
   String get downloadUpdate => 'Güncellemeyi indir';
 
   @override
+  String get updateRestarting =>
+      'Güncelleme kuruluyor ve yeniden başlatılıyor…';
+
+  @override
+  String get updateInstallerOpened =>
+      'Sistem kurulumu açıldı. Tamamlamak için adımları izle.';
+
+  @override
+  String get updateManualInstall =>
+      'İndirilenler klasörü açıldı. Kurulumu oradan tamamlayabilirsin.';
+
+  @override
+  String get updateSignatureInvalid =>
+      'Güncelleme imzası doğrulanamadı. Güncelleme reddedildi.';
+
+  @override
   String get checkAgain => 'Tekrar kontrol et';
 
   @override

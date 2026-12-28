@@ -12,6 +12,7 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 anyhow = "1"
 flutter_rust_bridge = "=2.13.0"
 hex = "0.4"
+minisign-verify = "0.3.2"
 notify = "8"
 regex = "1"
 rquickjs = "0.15"

@@ -3,9 +3,11 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locus/update/app_updater.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:locus/core/bridge/generated/api/update_api.dart' as update_bridge;
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/update/app_updater.dart';
 
 void main() {
   group('AppUpdater version and checksum helpers', () {
@@ -23,11 +25,9 @@ void main() {
     test('parseSha256Sums parses GNU checksum lines cleanly', () {
       final hashA = 'a' * 64;
       final hashB = 'B' * 64;
-      final content = '''
-# Locus release checksums
-$hashA  Locus-0.2.0-windows-x64.zip
-$hashB *Locus-0.2.0-android-arm64.apk
-''';
+      final content = '# Locus release checksums\n'
+          '$hashA  Locus-0.2.0-windows-x64.zip\n'
+          '$hashB *Locus-0.2.0-android-arm64.apk\n';
       final parsed = AppUpdater.parseSha256Sums(content);
       expect(parsed['Locus-0.2.0-windows-x64.zip'], hashA);
       expect(parsed['Locus-0.2.0-android-arm64.apk'], 'b' * 64);
@@ -66,8 +66,12 @@ $hashB *Locus-0.2.0-android-arm64.apk
     });
   });
 
-  group('AppUpdater network check and SHA-256 verification', () {
-    test('checkForUpdates detects newer release and resolves SHA256SUMS.txt', () async {
+  group('AppUpdater network check and signed verification', () {
+    const downloadBase =
+        'https://github.com/r0madeus/locus/releases/download/v0.2.0';
+    const tagUrl = 'https://github.com/r0madeus/locus/releases/tag/v0.2.0';
+
+    test('checkForUpdates detects newer release and resolves signed manifest', () async {
       final mockClient = MockClient((request) async {
         expect(
           request.url.toString(),
@@ -77,16 +81,20 @@ $hashB *Locus-0.2.0-android-arm64.apk
           jsonEncode({
             'tag_name': 'v0.2.0',
             'body': 'Added 2-hop Context Lens.',
-            'html_url': 'https://github.com/r0madeus/locus/releases/tag/v0.2.0',
+            'html_url': tagUrl,
             'assets': [
               {
                 'name': 'Locus-0.2.0-android-arm64.apk',
                 'browser_download_url':
-                    'https://example.com/Locus-0.2.0-android-arm64.apk',
+                    '$downloadBase/Locus-0.2.0-android-arm64.apk',
               },
               {
                 'name': 'SHA256SUMS.txt',
-                'browser_download_url': 'https://example.com/SHA256SUMS.txt',
+                'browser_download_url': '$downloadBase/SHA256SUMS.txt',
+              },
+              {
+                'name': 'SHA256SUMS.txt.minisig',
+                'browser_download_url': '$downloadBase/SHA256SUMS.txt.minisig',
               },
             ],
           }),
@@ -104,10 +112,14 @@ $hashB *Locus-0.2.0-android-arm64.apk
       expect(result.hasUpdate, isTrue);
       expect(result.release?.tagName, 'v0.2.0');
       expect(result.release?.assetName, 'Locus-0.2.0-android-arm64.apk');
-      expect(result.release?.checksumsUrl, 'https://example.com/SHA256SUMS.txt');
+      expect(result.release?.checksumsUrl, '$downloadBase/SHA256SUMS.txt');
+      expect(
+        result.release?.checksumsSignatureUrl,
+        '$downloadBase/SHA256SUMS.txt.minisig',
+      );
     });
 
-    test('downloadAndVerify verifies matching SHA-256 and rejects mismatch', () async {
+    test('downloadAndVerify verifies signature + SHA-256 and rejects mismatch', () async {
       final tempDir = await Directory.systemTemp.createTemp('locus_upd_');
       addTearDown(() async {
         if (await tempDir.exists()) await tempDir.delete(recursive: true);
@@ -118,12 +130,20 @@ $hashB *Locus-0.2.0-android-arm64.apk
       final badHash = '0' * 64;
 
       var serveBadChecksum = false;
+      final requested = <String>[];
       final mockClient = MockClient.streaming((request, _) async {
+        requested.add(request.url.toString());
         if (request.url.path.endsWith('SHA256SUMS.txt')) {
           final body =
               '${serveBadChecksum ? badHash : goodHash}  Locus-0.2.0-linux-x64.tar.gz\n';
           final bytes = utf8.encode(body);
           return http.StreamedResponse(Stream.value(bytes), 200);
+        }
+        if (request.url.path.endsWith('SHA256SUMS.txt.minisig')) {
+          return http.StreamedResponse(
+            Stream.value(utf8.encode('fake-signature')),
+            200,
+          );
         }
         return http.StreamedResponse(
           Stream.value(payload),
@@ -132,32 +152,42 @@ $hashB *Locus-0.2.0-android-arm64.apk
         );
       });
 
+      String? verifiedSums;
+      String? verifiedSig;
       final updater = AppUpdater(
         httpClient: mockClient,
         cacheDirProvider: () async => tempDir,
         platformOverride: 'linux',
+        signatureVerifier: (sums, signature) async {
+          verifiedSums = sums;
+          verifiedSig = signature;
+        },
       );
 
       const release = UpdateReleaseInfo(
         tagName: 'v0.2.0',
         version: '0.2.0',
         releaseNotes: '',
-        htmlUrl: '',
+        htmlUrl: tagUrl,
         assetName: 'Locus-0.2.0-linux-x64.tar.gz',
-        assetDownloadUrl: 'https://example.com/Locus-0.2.0-linux-x64.tar.gz',
-        checksumsUrl: 'https://example.com/SHA256SUMS.txt',
+        assetDownloadUrl: '$downloadBase/Locus-0.2.0-linux-x64.tar.gz',
+        checksumsUrl: '$downloadBase/SHA256SUMS.txt',
+        checksumsSignatureUrl: '$downloadBase/SHA256SUMS.txt.minisig',
       );
 
-      // 1. Valid checksum succeeds and writes verified file.
+      // 1. Valid signature + checksum succeeds and writes verified file.
       final progressLog = <double>[];
       final ok = await updater.downloadAndVerify(
         release,
         onProgress: progressLog.add,
       );
       expect(ok.checksumVerified, isTrue);
+      expect(ok.signatureVerified, isTrue);
       expect(ok.sha256Hex, goodHash);
       expect(await ok.file.exists(), isTrue);
       expect(progressLog.last, 1.0);
+      expect(verifiedSig, 'fake-signature');
+      expect(verifiedSums, contains('Locus-0.2.0-linux-x64.tar.gz'));
 
       // 2. Corrupted checksum throws FormatException and removes file.
       serveBadChecksum = true;
@@ -166,6 +196,113 @@ $hashB *Locus-0.2.0-android-arm64.apk
         throwsFormatException,
       );
       expect(await ok.file.exists(), isFalse);
+      expect(requested.any((u) => u.endsWith('.minisig')), isTrue);
+    });
+
+    test('downloadAndVerify refuses invalid signature before downloading asset', () async {
+      final tempDir = await Directory.systemTemp.createTemp('locus_upd_sig_');
+      addTearDown(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
+      final requested = <String>[];
+      final mockClient = MockClient((request) async {
+        requested.add(request.url.toString());
+        if (request.url.path.endsWith('.minisig')) {
+          return http.Response('bad-signature', 200);
+        }
+        if (request.url.path.endsWith('SHA256SUMS.txt')) {
+          return http.Response('${'a' * 64}  Locus-0.2.0-linux-x64.tar.gz\n', 200);
+        }
+        return http.Response('payload', 200);
+      });
+      final updater = AppUpdater(
+        httpClient: mockClient,
+        cacheDirProvider: () async => tempDir,
+        platformOverride: 'linux',
+        signatureVerifier: (_, _) async =>
+            throw const UpdateSignatureException(),
+      );
+      const release = UpdateReleaseInfo(
+        tagName: 'v0.2.0',
+        version: '0.2.0',
+        releaseNotes: '',
+        htmlUrl: tagUrl,
+        assetName: 'Locus-0.2.0-linux-x64.tar.gz',
+        assetDownloadUrl: '$downloadBase/Locus-0.2.0-linux-x64.tar.gz',
+        checksumsUrl: '$downloadBase/SHA256SUMS.txt',
+        checksumsSignatureUrl: '$downloadBase/SHA256SUMS.txt.minisig',
+      );
+      await expectLater(
+        () => updater.downloadAndVerify(release),
+        throwsA(isA<UpdateSignatureException>()),
+      );
+      expect(
+        requested.any((u) => u.endsWith('Locus-0.2.0-linux-x64.tar.gz')),
+        isFalse,
+      );
+    });
+
+    test('rejects unsigned manifests and unofficial download URLs', () async {
+      final tempDir = await Directory.systemTemp.createTemp('locus_upd_url_');
+      addTearDown(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
+      final updater = AppUpdater(
+        httpClient: MockClient((_) async => http.Response('', 404)),
+        cacheDirProvider: () async => tempDir,
+        platformOverride: 'linux',
+      );
+      const unsigned = UpdateReleaseInfo(
+        tagName: 'v0.2.0',
+        version: '0.2.0',
+        releaseNotes: '',
+        htmlUrl: tagUrl,
+        assetName: 'Locus-0.2.0-linux-x64.tar.gz',
+        assetDownloadUrl: '$downloadBase/Locus-0.2.0-linux-x64.tar.gz',
+        checksumsUrl: '$downloadBase/SHA256SUMS.txt',
+      );
+      await expectLater(
+        () => updater.downloadAndVerify(unsigned),
+        throwsA(isA<UpdateSignatureException>()),
+      );
+      const unofficial = UpdateReleaseInfo(
+        tagName: 'v0.2.0',
+        version: '0.2.0',
+        releaseNotes: '',
+        htmlUrl: tagUrl,
+        assetName: 'Locus-0.2.0-linux-x64.tar.gz',
+        assetDownloadUrl: 'https://evil.example/Locus-0.2.0-linux-x64.tar.gz',
+        checksumsUrl: '$downloadBase/SHA256SUMS.txt',
+        checksumsSignatureUrl: '$downloadBase/SHA256SUMS.txt.minisig',
+      );
+      await expectLater(
+        () => updater.downloadAndVerify(unofficial),
+        throwsFormatException,
+      );
+    });
+
+    test('Rust core verifies real Minisign signature and rejects tampering', () async {
+      await LocusCore.ensureInitialized();
+      const sums = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  Locus-0.12.0-linux-x64.tar.gz\n";
+      const signature = "untrusted comment: signature from minisign secret key\nRUSSQ1EXc/zeZFeWQFg43ODnowbbMbYz3xuAI4BTIpb6giY33NmHlDVF+tL5LnbA7ak5cyKiRVfmIVy+sMJSGm7/Zu6JpXsDUwE=\ntrusted comment: timestamp:1798480454\tfile:test_sums.txt\thashed\nJjj0ZsUND4TFjp9eEh1qew1BsjWyFrX1iDc45ZpC0eYRasSSFD9Ehbxa5jqcZ3+RBV5G9xc04CnICpUX/119AA==\n";
+      update_bridge.verifyUpdateChecksums(
+        checksums: sums,
+        signature: signature,
+      );
+      expect(
+        () => update_bridge.verifyUpdateChecksums(
+          checksums: sums.replaceFirst('0123456789abcdef', 'fedcba9876543210'),
+          signature: signature,
+        ),
+        throwsA(anything),
+      );
+      expect(
+        () => update_bridge.verifyUpdateChecksums(
+          checksums: sums,
+          signature: 'not-a-signature',
+        ),
+        throwsA(anything),
+      );
     });
   });
 }

@@ -6,6 +6,7 @@
 import 'api/core_api.dart';
 import 'api/note_api.dart';
 import 'api/plugin_api.dart';
+import 'api/update_api.dart';
 import 'api/vault_api.dart';
 
 import 'dart:async';
@@ -72,7 +73,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 40434554;
+  int get rustContentHash => -1033912746;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -283,6 +284,11 @@ abstract class RustLibApi extends BaseApi {
   Future<List<UnlinkedMentionEntry>> crateApiNoteApiUnlinkedMentions({
     required String vaultId,
     required String path,
+  });
+
+  void crateApiUpdateApiVerifyUpdateChecksums({
+    required String checksums,
+    required String signature,
   });
 
   Stream<VaultEvent> crateApiVaultApiWatchVault({required String vaultId});
@@ -1727,6 +1733,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  void crateApiUpdateApiVerifyUpdateChecksums({
+    required String checksums,
+    required String signature,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(checksums, serializer);
+          sse_encode_String(signature, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiUpdateApiVerifyUpdateChecksumsConstMeta,
+        argValues: [checksums, signature],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiUpdateApiVerifyUpdateChecksumsConstMeta =>
+      const TaskConstMeta(
+        debugName: "verify_update_checksums",
+        argNames: ["checksums", "signature"],
+      );
+
+  @override
   Stream<VaultEvent> crateApiVaultApiWatchVault({required String vaultId}) {
     final sink = RustStreamSink<VaultEvent>();
     unawaited(
@@ -1739,7 +1775,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 43,
+              funcId: 44,
               port: port_,
             );
           },
@@ -1779,7 +1815,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 45,
             port: port_,
           );
         },

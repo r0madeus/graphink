@@ -8,6 +8,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/bridge/generated/api/update_api.dart' as update_bridge;
+import '../core/locus_core.dart';
+import 'linux_update_installer.dart';
+
 /// Metadata for a GitHub Release discovered by [AppUpdater].
 class UpdateReleaseInfo {
   const UpdateReleaseInfo({
@@ -18,6 +22,7 @@ class UpdateReleaseInfo {
     required this.assetName,
     required this.assetDownloadUrl,
     this.checksumsUrl,
+    this.checksumsSignatureUrl,
   });
 
   final String tagName;
@@ -27,6 +32,7 @@ class UpdateReleaseInfo {
   final String assetName;
   final String assetDownloadUrl;
   final String? checksumsUrl;
+  final String? checksumsSignatureUrl;
 }
 
 /// Result of checking GitHub Releases against the currently installed version.
@@ -48,15 +54,47 @@ class UpdateDownloadResult {
     required this.file,
     required this.sha256Hex,
     required this.checksumVerified,
+    required this.signatureVerified,
   });
 
   final File file;
   final String sha256Hex;
   final bool checksumVerified;
+  final bool signatureVerified;
 }
 
-/// GitHub Releases in-app updater with streaming SHA-256 verification
-/// (`SHA256SUMS.txt`) and platform-native install handoff.
+/// Outcome of handing a verified update artifact to the platform installer.
+enum UpdateInstallOutcome {
+  /// Installer/swap helper was launched and the app is about to exit.
+  restarting,
+
+  /// System package installer was opened (Android).
+  installerOpened,
+
+  /// Downloaded file needs manual installation; its folder was opened.
+  manualFallback,
+
+  /// In-app installation is not available for this file/platform.
+  unsupported,
+}
+
+/// Thrown when the Minisign signature of `SHA256SUMS.txt` is missing/invalid.
+class UpdateSignatureException implements Exception {
+  const UpdateSignatureException([
+    this.message = 'The update signature could not be verified.',
+  ]);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+typedef UpdateSignatureVerifier =
+    Future<void> Function(String checksums, String signature);
+
+/// GitHub Releases in-app updater with Minisign-signed checksum verification,
+/// streaming SHA-256 checks, and platform-native install handoff.
 class AppUpdater {
   AppUpdater({
     this.repository = 'r0madeus/locus',
@@ -64,8 +102,22 @@ class AppUpdater {
     this._versionProvider,
     this._cacheDirProvider,
     this._platformOverride,
-  })  : _client = httpClient ?? http.Client(),
-        _ownsClient = httpClient == null;
+    UpdateSignatureVerifier? signatureVerifier,
+  }) : _client = httpClient ?? http.Client(),
+       _ownsClient = httpClient == null,
+       _signatureVerifier =
+           signatureVerifier ?? _defaultSignatureVerifier;
+
+  /// Only release assets from this prefix are accepted for download.
+  static const String releaseDownloadPrefix =
+      'https://github.com/r0madeus/locus/releases/download/';
+
+  /// Allowed prefix for Locus release pages.
+  static const String releasePagePrefix =
+      'https://github.com/r0madeus/locus/releases/';
+
+  /// Allows unit tests to intercept process exit after a self-update.
+  static void Function(int code) exitProcess = exit;
 
   final String repository;
   final http.Client _client;
@@ -73,9 +125,27 @@ class AppUpdater {
   final Future<String> Function()? _versionProvider;
   final Future<Directory> Function()? _cacheDirProvider;
   final String? _platformOverride;
+  final UpdateSignatureVerifier _signatureVerifier;
 
   static const MethodChannel _channel =
       MethodChannel('com.r0madeus.locus/storage');
+
+  static Future<void> _defaultSignatureVerifier(
+    String checksums,
+    String signature,
+  ) async {
+    await LocusCore.ensureInitialized();
+    try {
+      update_bridge.verifyUpdateChecksums(
+        checksums: checksums,
+        signature: signature,
+      );
+    } on UpdateSignatureException {
+      rethrow;
+    } catch (err) {
+      throw UpdateSignatureException('Update signature verification failed: $err');
+    }
+  }
 
   String get _platformKey {
     if (_platformOverride != null) return _platformOverride;
@@ -167,17 +237,17 @@ class AppUpdater {
     return switch (platform) {
       'android' => findBySuffix(const <String>['-android-arm64.apk', '.apk']),
       'windows' => findBySuffix(
-          const <String>[
-            '-windows-x64-setup.exe',
-            '_x64-setup.exe',
-            '.exe',
-            '-windows-x64.zip',
-            '.zip',
-          ],
-        ),
+        const <String>[
+          '-windows-x64-setup.exe',
+          '_x64-setup.exe',
+          '.exe',
+          '-windows-x64.zip',
+          '.zip',
+        ],
+      ),
       'linux' => findBySuffix(
-          const <String>['.appimage', '-linux-x64.tar.gz', '.tar.gz'],
-        ),
+        const <String>['-linux-x64.tar.gz', '.tar.gz'],
+      ),
       _ => null,
     };
   }
@@ -213,6 +283,12 @@ class AppUpdater {
     if (decoded is! Map<String, Object?>) {
       throw const FormatException('Invalid GitHub release JSON response');
     }
+    if (decoded['draft'] == true || decoded['prerelease'] == true) {
+      return UpdateCheckResult(
+        currentVersion: currentVersion,
+        hasUpdate: false,
+      );
+    }
 
     final tagName = (decoded['tag_name'] as String? ?? '').trim();
     if (tagName.isEmpty) {
@@ -241,11 +317,13 @@ class AppUpdater {
     }
 
     String? checksumsUrl;
+    String? signatureUrl;
     for (final item in rawAssets.whereType<Map<String, Object?>>()) {
       final name = (item['name'] as String? ?? '').trim();
       if (name == 'SHA256SUMS.txt') {
         checksumsUrl = item['browser_download_url'] as String?;
-        break;
+      } else if (name == 'SHA256SUMS.txt.minisig') {
+        signatureUrl = item['browser_download_url'] as String?;
       }
     }
 
@@ -258,6 +336,7 @@ class AppUpdater {
       assetDownloadUrl:
           (chosenAsset['browser_download_url'] as String? ?? '').trim(),
       checksumsUrl: checksumsUrl,
+      checksumsSignatureUrl: signatureUrl,
     );
 
     return UpdateCheckResult(
@@ -267,27 +346,69 @@ class AppUpdater {
     );
   }
 
-  /// Downloads [release]'s platform asset with streaming progress and verifies
-  /// its SHA-256 checksum against `SHA256SUMS.txt` when published.
+  void _requireOfficialReleaseUrl(String url, String label) {
+    if (!url.startsWith(releaseDownloadPrefix)) {
+      throw FormatException(
+        'Refusing to download $label from an unofficial URL.',
+      );
+    }
+  }
+
+  Future<String> _fetchSignedChecksums(UpdateReleaseInfo release) async {
+    final checksumsUrl = release.checksumsUrl;
+    final signatureUrl = release.checksumsSignatureUrl;
+    if (checksumsUrl == null ||
+        checksumsUrl.isEmpty ||
+        signatureUrl == null ||
+        signatureUrl.isEmpty) {
+      throw const UpdateSignatureException(
+        'This release has no signed checksum manifest.',
+      );
+    }
+    _requireOfficialReleaseUrl(checksumsUrl, 'SHA256SUMS.txt');
+    _requireOfficialReleaseUrl(signatureUrl, 'SHA256SUMS.txt.minisig');
+
+    final sumResponse = await _client.get(Uri.parse(checksumsUrl));
+    if (sumResponse.statusCode != 200) {
+      throw HttpException(
+        'Failed to fetch SHA256SUMS.txt (HTTP ${sumResponse.statusCode})',
+      );
+    }
+    final sigResponse = await _client.get(Uri.parse(signatureUrl));
+    if (sigResponse.statusCode != 200) {
+      throw HttpException(
+        'Failed to fetch SHA256SUMS.txt.minisig '
+        '(HTTP ${sigResponse.statusCode})',
+      );
+    }
+
+    try {
+      await _signatureVerifier(sumResponse.body, sigResponse.body);
+    } on UpdateSignatureException {
+      rethrow;
+    } catch (err) {
+      throw UpdateSignatureException(
+        'Update signature verification failed: $err',
+      );
+    }
+    return sumResponse.body;
+  }
+
+  /// Downloads [release]'s platform asset with streaming progress. Requires a
+  /// valid Minisign signature for `SHA256SUMS.txt` before trusting the checksum
+  /// list, then verifies the asset's SHA-256 from that signed list.
   Future<UpdateDownloadResult> downloadAndVerify(
     UpdateReleaseInfo release, {
     void Function(double progress)? onProgress,
   }) async {
-    String? expectedSha256;
-    if (release.checksumsUrl != null && release.checksumsUrl!.isNotEmpty) {
-      final sumResponse = await _client.get(Uri.parse(release.checksumsUrl!));
-      if (sumResponse.statusCode != 200) {
-        throw HttpException(
-          'Failed to fetch SHA256SUMS.txt (HTTP ${sumResponse.statusCode})',
-        );
-      }
-      final sums = parseSha256Sums(sumResponse.body);
-      expectedSha256 = sums[release.assetName];
-      if (expectedSha256 == null) {
-        throw FormatException(
-          'No SHA-256 entry found for ${release.assetName} in SHA256SUMS.txt',
-        );
-      }
+    _requireOfficialReleaseUrl(release.assetDownloadUrl, release.assetName);
+    final signedSums = await _fetchSignedChecksums(release);
+    final sums = parseSha256Sums(signedSums);
+    final expectedSha256 = sums[release.assetName];
+    if (expectedSha256 == null) {
+      throw FormatException(
+        'No SHA-256 entry found for ${release.assetName} in SHA256SUMS.txt',
+      );
     }
 
     final baseDir = _cacheDirProvider != null
@@ -335,12 +456,13 @@ class AppUpdater {
     }
 
     final actualSha = digestSink.digest.toString().toLowerCase();
-    if (expectedSha256 != null && actualSha != expectedSha256) {
+    if (actualSha != expectedSha256) {
       if (await targetFile.exists()) {
         await targetFile.delete();
       }
       throw FormatException(
-        'SHA-256 checksum mismatch for ${release.assetName}: expected $expectedSha256, got $actualSha',
+        'SHA-256 checksum mismatch for ${release.assetName}: '
+        'expected $expectedSha256, got $actualSha',
       );
     }
 
@@ -348,45 +470,92 @@ class AppUpdater {
     return UpdateDownloadResult(
       file: targetFile,
       sha256Hex: actualSha,
-      checksumVerified: expectedSha256 != null,
+      checksumVerified: true,
+      signatureVerified: true,
     );
   }
 
-  /// Hands off a verified downloaded asset to the platform installer/explorer.
-  Future<bool> launchInstaller(File file) async {
-    if (!await file.exists()) return false;
+  /// Hands off a verified downloaded asset to the platform installer.
+  Future<UpdateInstallOutcome> installDownloadedUpdate(File file) async {
+    if (!await file.exists()) return UpdateInstallOutcome.unsupported;
+
     if (Platform.isAndroid) {
       try {
         final ok = await _channel.invokeMethod<bool>(
           'installApk',
           <String, Object?>{'path': file.path},
         );
-        return ok ?? false;
+        return (ok ?? false)
+            ? UpdateInstallOutcome.installerOpened
+            : UpdateInstallOutcome.unsupported;
       } catch (_) {
-        return false;
+        return UpdateInstallOutcome.unsupported;
       }
     }
+
     if (Platform.isWindows) {
-      if (file.path.toLowerCase().endsWith('.exe')) {
-        await Process.start(file.path, const <String>[], mode: ProcessStartMode.detached);
-      } else {
+      final lower = file.path.toLowerCase();
+      if (lower.endsWith('.exe')) {
+        await Process.start(
+          file.path,
+          const <String>[],
+          mode: ProcessStartMode.detached,
+        );
+        _scheduleExit();
+        return UpdateInstallOutcome.restarting;
+      }
+      if (lower.endsWith('.zip')) {
         await Process.start(
           'explorer.exe',
           <String>['/select,', file.path],
           mode: ProcessStartMode.detached,
         );
+        return UpdateInstallOutcome.manualFallback;
       }
-      return true;
+      return UpdateInstallOutcome.unsupported;
     }
+
     if (Platform.isLinux) {
-      await Process.start(
-        'xdg-open',
-        <String>[p.dirname(file.path)],
-        mode: ProcessStartMode.detached,
-      );
-      return true;
+      final lower = file.path.toLowerCase();
+      if (lower.endsWith('.tar.gz') || lower.endsWith('.tgz')) {
+        final executablePath = LinuxUpdateInstaller.resolveExecutablePath();
+        if (LinuxUpdateInstaller.canSelfUpdateSync(executablePath)) {
+          try {
+            final staging = await LinuxUpdateInstaller.stageArchive(
+              archivePath: file.path,
+              executablePath: executablePath,
+            );
+            await LinuxUpdateInstaller.spawnSwapAndRelaunch(
+              executablePath: executablePath,
+              stagingDir: staging.path,
+            );
+            _scheduleExit();
+            return UpdateInstallOutcome.restarting;
+          } catch (_) {
+            // Fall back to manual install below.
+          }
+        }
+        await LinuxUpdateInstaller.openDownloadFolder(file.path);
+        return UpdateInstallOutcome.manualFallback;
+      }
+      await LinuxUpdateInstaller.openDownloadFolder(file.path);
+      return UpdateInstallOutcome.manualFallback;
     }
-    return false;
+
+    return UpdateInstallOutcome.unsupported;
+  }
+
+  /// Kept for backwards compatibility with older call sites/tests.
+  Future<bool> launchInstaller(File file) async {
+    final outcome = await installDownloadedUpdate(file);
+    return outcome == UpdateInstallOutcome.restarting ||
+        outcome == UpdateInstallOutcome.installerOpened;
+  }
+
+  void _scheduleExit() {
+    Future<void>.delayed(const Duration(milliseconds: 400), () {
+      exitProcess(0);
+    });
   }
 
   void dispose() {

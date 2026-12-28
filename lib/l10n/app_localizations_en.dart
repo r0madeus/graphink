@@ -312,6 +312,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadUpdate => 'Download update';
 
   @override
+  String get updateRestarting => 'Installing update and restarting…';
+
+  @override
+  String get updateInstallerOpened =>
+      'System installer opened. Follow the prompts to finish.';
+
+  @override
+  String get updateManualInstall =>
+      'Downloaded to the opened folder. Finish the installation from there.';
+
+  @override
+  String get updateSignatureInvalid =>
+      'The update signature could not be verified. Update refused.';
+
+  @override
   String get checkAgain => 'Check again';
 
   @override

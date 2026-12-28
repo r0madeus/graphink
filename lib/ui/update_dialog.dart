@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -29,6 +31,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
   String? _error;
   UpdateCheckResult? _checkResult;
   UpdateDownloadResult? _downloadResult;
+  UpdateInstallOutcome? _installOutcome;
 
   @override
   void initState() {
@@ -65,6 +68,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
       _isDownloading = true;
       _downloadProgress = 0.0;
       _error = null;
+      _downloadResult = null;
+      _installOutcome = null;
     });
     try {
       final downloaded = await widget.updater.downloadAndVerify(
@@ -76,16 +81,56 @@ class _UpdateDialogState extends State<UpdateDialog> {
       if (mounted) {
         setState(() => _downloadResult = downloaded);
       }
-      await widget.updater.launchInstaller(downloaded.file);
+      await _installDownloaded(downloaded.file);
     } catch (err) {
       if (mounted) {
-        setState(() => _error = err.toString());
+        final l10n = AppLocalizations.of(context);
+        setState(() {
+          _error = err is UpdateSignatureException
+              ? (l10n?.updateSignatureInvalid ?? err.message)
+              : err.toString();
+        });
       }
     } finally {
       if (mounted) {
         setState(() => _isDownloading = false);
       }
     }
+  }
+
+  Future<void> _installExisting() async {
+    final downloaded = _downloadResult;
+    if (downloaded == null) return;
+    setState(() {
+      _error = null;
+      _installOutcome = null;
+    });
+    try {
+      await _installDownloaded(downloaded.file);
+    } catch (err) {
+      if (mounted) {
+        setState(() => _error = err.toString());
+      }
+    }
+  }
+
+  Future<void> _installDownloaded(File file) async {
+    final outcome = await widget.updater.installDownloadedUpdate(file);
+    if (mounted) {
+      setState(() => _installOutcome = outcome);
+    }
+  }
+
+  String _installOutcomeText(
+    AppLocalizations l10n,
+    UpdateInstallOutcome outcome,
+  ) {
+    return switch (outcome) {
+      UpdateInstallOutcome.restarting => l10n.updateRestarting,
+      UpdateInstallOutcome.installerOpened => l10n.updateInstallerOpened,
+      UpdateInstallOutcome.manualFallback => l10n.updateManualInstall,
+      UpdateInstallOutcome.unsupported => l10n.updateManualInstall,
+    };
   }
 
   @override
@@ -241,7 +286,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       const SizedBox(width: AppTokens.space2),
                       Expanded(
                         child: Text(
-                          _downloadResult!.checksumVerified
+                          _downloadResult!.checksumVerified &&
+                                  _downloadResult!.signatureVerified
                               ? l10n.updateVerifiedReady
                               : l10n.updateDownloadedReady,
                           maxLines: 1,
@@ -254,6 +300,16 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       ),
                     ],
                   ),
+                  if (_installOutcome != null) ...[
+                    const SizedBox(height: AppTokens.space2),
+                    Text(
+                      _installOutcomeText(l10n, _installOutcome!),
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.inkSecondary,
+                      ),
+                    ),
+                  ],
                 ],
               ] else
                 Text(
@@ -280,7 +336,14 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       release != null) ...[
                     const SizedBox(width: AppTokens.space2),
                     FilledButton.icon(
-                      onPressed: () => _downloadAndInstall(release),
+                      onPressed:
+                          _installOutcome == UpdateInstallOutcome.restarting ||
+                                  _installOutcome ==
+                                      UpdateInstallOutcome.installerOpened
+                              ? null
+                              : (_downloadResult != null
+                                    ? _installExisting
+                                    : () => _downloadAndInstall(release)),
                       icon: const Icon(LucideIcons.download, size: 14),
                       label: Text(
                         _downloadResult != null

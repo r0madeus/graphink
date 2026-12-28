@@ -51,6 +51,9 @@ flutter build linux --release
 After changing the Rust FFI surface in `rust/src/api/`, regenerate bindings with
 `flutter_rust_bridge_codegen generate` (version pinned to 2.13.0).
 
+Release updates are signed with Minisign and verified in-app; see
+`docs/UPDATE-SIGNING.md` for the public key, secret handling and rotation.
+
 ## Modules & plugins
 
 Core features (graph, files, search, panels, daily notes, templates, bookmarks, editor,

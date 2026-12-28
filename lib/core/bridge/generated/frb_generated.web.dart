@@ -9,6 +9,7 @@
 import 'api/core_api.dart';
 import 'api/note_api.dart';
 import 'api/plugin_api.dart';
+import 'api/update_api.dart';
 import 'api/vault_api.dart';
 
 import 'dart:async';
