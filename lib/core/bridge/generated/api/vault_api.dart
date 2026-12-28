@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `blocking`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<VaultInfo> openVault({required String root}) =>
     RustLib.instance.api.crateApiVaultApiOpenVault(root: root);
@@ -117,8 +117,58 @@ Future<WriteResult> restoreRecovery({
 Future<List<String>> listTrash({required String vaultId}) =>
     RustLib.instance.api.crateApiVaultApiListTrash(vaultId: vaultId);
 
+Future<BackupInfo> backupVault({
+  required String vaultId,
+  required String destZip,
+}) => RustLib.instance.api.crateApiVaultApiBackupVault(
+  vaultId: vaultId,
+  destZip: destZip,
+);
+
+Future<RestoreInfo> restoreBackupZip({
+  required String zipPath,
+  required String targetDir,
+}) => RustLib.instance.api.crateApiVaultApiRestoreBackupZip(
+  zipPath: zipPath,
+  targetDir: targetDir,
+);
+
+Future<VaultHealthReport> checkVaultHealth({required String vaultId}) =>
+    RustLib.instance.api.crateApiVaultApiCheckVaultHealth(vaultId: vaultId);
+
 Stream<VaultEvent> watchVault({required String vaultId}) =>
     RustLib.instance.api.crateApiVaultApiWatchVault(vaultId: vaultId);
+
+class BackupInfo {
+  final String path;
+  final int fileCount;
+  final PlatformInt64 totalBytes;
+  final int skippedSymlinks;
+
+  const BackupInfo({
+    required this.path,
+    required this.fileCount,
+    required this.totalBytes,
+    required this.skippedSymlinks,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^
+      fileCount.hashCode ^
+      totalBytes.hashCode ^
+      skippedSymlinks.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BackupInfo &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          fileCount == other.fileCount &&
+          totalBytes == other.totalBytes &&
+          skippedSymlinks == other.skippedSymlinks;
+}
 
 class CoreConfig {
   final String appDataDir;
@@ -295,6 +345,30 @@ class RenameResult {
           updatedLinks == other.updatedLinks;
 }
 
+class RestoreInfo {
+  final String path;
+  final int fileCount;
+  final PlatformInt64 totalBytes;
+
+  const RestoreInfo({
+    required this.path,
+    required this.fileCount,
+    required this.totalBytes,
+  });
+
+  @override
+  int get hashCode => path.hashCode ^ fileCount.hashCode ^ totalBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RestoreInfo &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          fileCount == other.fileCount &&
+          totalBytes == other.totalBytes;
+}
+
 class TrashResult {
   final String trashPath;
 
@@ -347,6 +421,77 @@ enum VaultEventKind {
   folderDeleted,
   fileRenamed,
   error,
+}
+
+class VaultHealthIssue {
+  final String kind;
+  final String sourcePath;
+  final String target;
+  final String detail;
+
+  const VaultHealthIssue({
+    required this.kind,
+    required this.sourcePath,
+    required this.target,
+    required this.detail,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^ sourcePath.hashCode ^ target.hashCode ^ detail.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VaultHealthIssue &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          sourcePath == other.sourcePath &&
+          target == other.target &&
+          detail == other.detail;
+}
+
+class VaultHealthReport {
+  final int noteCount;
+  final int fileCount;
+  final int brokenLinkCount;
+  final int missingAttachmentCount;
+  final int orphanNoteCount;
+  final int emptyNoteCount;
+  final List<VaultHealthIssue> issues;
+
+  const VaultHealthReport({
+    required this.noteCount,
+    required this.fileCount,
+    required this.brokenLinkCount,
+    required this.missingAttachmentCount,
+    required this.orphanNoteCount,
+    required this.emptyNoteCount,
+    required this.issues,
+  });
+
+  @override
+  int get hashCode =>
+      noteCount.hashCode ^
+      fileCount.hashCode ^
+      brokenLinkCount.hashCode ^
+      missingAttachmentCount.hashCode ^
+      orphanNoteCount.hashCode ^
+      emptyNoteCount.hashCode ^
+      issues.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VaultHealthReport &&
+          runtimeType == other.runtimeType &&
+          noteCount == other.noteCount &&
+          fileCount == other.fileCount &&
+          brokenLinkCount == other.brokenLinkCount &&
+          missingAttachmentCount == other.missingAttachmentCount &&
+          orphanNoteCount == other.orphanNoteCount &&
+          emptyNoteCount == other.emptyNoteCount &&
+          issues == other.issues;
 }
 
 class VaultInfo {

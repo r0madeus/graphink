@@ -3376,6 +3376,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close all tabs'**
   String get tabMenuCloseAll;
+
+  /// No description provided for @vaultSafetyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & health'**
+  String get vaultSafetyTitle;
+
+  /// No description provided for @vaultSafetyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up notes, attachments, themes and plugins. Restores always create a new vault folder and never overwrite the current vault.'**
+  String get vaultSafetyDescription;
+
+  /// No description provided for @vaultBackupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up vault'**
+  String get vaultBackupAction;
+
+  /// No description provided for @vaultRestoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup…'**
+  String get vaultRestoreAction;
+
+  /// No description provided for @vaultHealthAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Check vault health'**
+  String get vaultHealthAction;
+
+  /// No description provided for @vaultBackupRequiresVault.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a local vault first.'**
+  String get vaultBackupRequiresVault;
+
+  /// No description provided for @vaultBackupSuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup created'**
+  String get vaultBackupSuccessTitle;
+
+  /// No description provided for @vaultBackupSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{files} files · {size}'**
+  String vaultBackupSummary(int files, String size);
+
+  /// No description provided for @vaultBackupSkippedSymlinks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} symbolic links skipped'**
+  String vaultBackupSkippedSymlinks(int count);
+
+  /// No description provided for @vaultRestoredNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored as a new vault: {name}'**
+  String vaultRestoredNotice(String name);
+
+  /// No description provided for @vaultHealthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault health'**
+  String get vaultHealthTitle;
+
+  /// No description provided for @vaultHealthSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{notes} notes · {files} files'**
+  String vaultHealthSummary(int notes, int files);
+
+  /// No description provided for @vaultHealthBrokenLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Broken links: {count}'**
+  String vaultHealthBrokenLinks(int count);
+
+  /// No description provided for @vaultHealthMissingAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing attachments: {count}'**
+  String vaultHealthMissingAttachments(int count);
+
+  /// No description provided for @vaultHealthOrphans.
+  ///
+  /// In en, this message translates to:
+  /// **'Orphan notes: {count}'**
+  String vaultHealthOrphans(int count);
+
+  /// No description provided for @vaultHealthEmptyNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty notes: {count}'**
+  String vaultHealthEmptyNotes(int count);
+
+  /// No description provided for @vaultHealthNoIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'No broken links, missing attachments, orphan or empty notes found.'**
+  String get vaultHealthNoIssues;
+
+  /// No description provided for @vaultHealthIssueBrokenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Broken link'**
+  String get vaultHealthIssueBrokenLink;
+
+  /// No description provided for @vaultHealthIssueMissingAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing attachment'**
+  String get vaultHealthIssueMissingAttachment;
+
+  /// No description provided for @vaultHealthIssueOrphan.
+  ///
+  /// In en, this message translates to:
+  /// **'Orphan note'**
+  String get vaultHealthIssueOrphan;
+
+  /// No description provided for @vaultHealthIssueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty note'**
+  String get vaultHealthIssueEmpty;
+
+  /// No description provided for @vaultHealthMoreIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'…and {count} more'**
+  String vaultHealthMoreIssues(int count);
 }
 
 class _AppLocalizationsDelegate

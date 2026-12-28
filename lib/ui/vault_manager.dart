@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
+import '../core/bridge/generated/api/vault_api.dart' as vault_bridge;
 import '../core/locus_core.dart';
 import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
@@ -34,6 +36,7 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
   final TextEditingController _nameController = TextEditingController();
   late final TextEditingController _parentController;
   bool _busy = false;
+  bool _safetyBusy = false;
 
   @override
   void initState() {
@@ -192,6 +195,220 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
     }
   }
 
+  String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    final kb = bytes / 1024;
+    if (kb < 1024) return '${kb.toStringAsFixed(1)} KB';
+    final mb = kb / 1024;
+    if (mb < 1024) return '${mb.toStringAsFixed(1)} MB';
+    return '${(mb / 1024).toStringAsFixed(2)} GB';
+  }
+
+  String _timestamp(DateTime now) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${now.year}${two(now.month)}${two(now.day)}-'
+        '${two(now.hour)}${two(now.minute)}${two(now.second)}';
+  }
+
+  String _sanitizeName(String raw, String fallback) {
+    final cleaned = raw.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '-');
+    final trimmed = cleaned.replaceAll(RegExp(r'[- ]+$'), '').trim();
+    if (trimmed.isEmpty) return fallback;
+    return trimmed.length > 60 ? trimmed.substring(0, 60) : trimmed;
+  }
+
+  String _uniquePath(String parent, String stem, String extension) {
+    var candidate = p.join(parent, '$stem$extension');
+    var counter = 2;
+    while (File(candidate).existsSync() || Directory(candidate).existsSync()) {
+      candidate = p.join(parent, '$stem-$counter$extension');
+      counter++;
+    }
+    return candidate;
+  }
+
+  bool _requireRealVault(AppLocalizations l10n) {
+    final snapshot = widget.controller.snapshot;
+    if (snapshot.isSample || snapshot.rootPath.trim().isEmpty) {
+      _notice(l10n.vaultBackupRequiresVault);
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> _backupVault() async {
+    if (_safetyBusy) return;
+    final l10n = AppLocalizations.of(context)!;
+    if (!_requireRealVault(l10n)) return;
+    setState(() => _safetyBusy = true);
+    try {
+      final root = widget.controller.snapshot.rootPath;
+      final core = await LocusCore.ensureInitialized();
+      final vaultId = await core.ensureVaultId(p.normalize(root));
+      final base = _sanitizeName(p.basename(root), 'locus-vault');
+      final stamp = _timestamp(DateTime.now());
+      vault_bridge.BackupInfo info;
+      try {
+        final dest = _uniquePath(
+          p.dirname(root),
+          '$base-backup-$stamp',
+          '.zip',
+        );
+        info = await core.backupVault(vaultId, dest);
+      } catch (_) {
+        // Fallback to Documents if the vault parent folder is read-only.
+        final docs = await getApplicationDocumentsDirectory();
+        final dir = Directory(p.join(docs.path, 'Locus Backups'));
+        await dir.create(recursive: true);
+        final dest = _uniquePath(
+          dir.path,
+          '$base-backup-$stamp',
+          '.zip',
+        );
+        info = await core.backupVault(vaultId, dest);
+      }
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: AppTokens.overlay,
+          title: Text(l10n.vaultBackupSuccessTitle),
+          content: SizedBox(
+            width: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SelectableText(
+                  info.path,
+                  style: AppTheme.ui(size: AppTokens.textMeta),
+                ),
+                const SizedBox(height: AppTokens.space2),
+                Text(
+                  l10n.vaultBackupSummary(
+                    info.fileCount,
+                    _formatBytes(info.totalBytes),
+                  ),
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    color: AppTokens.inkSecondary,
+                  ),
+                ),
+                if (info.skippedSymlinks > 0) ...[
+                  const SizedBox(height: AppTokens.space1),
+                  Text(
+                    l10n.vaultBackupSkippedSymlinks(info.skippedSymlinks),
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: info.path));
+                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                if (mounted) _notice(l10n.copyPathDone);
+              },
+              child: Text(l10n.vaultCopyPathAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.close),
+            ),
+          ],
+        ),
+      );
+    } catch (err) {
+      if (mounted) _notice('${l10n.errorTitle}: $err');
+    } finally {
+      if (mounted) setState(() => _safetyBusy = false);
+    }
+  }
+
+  Future<void> _restoreBackup() async {
+    if (_safetyBusy) return;
+    final l10n = AppLocalizations.of(context)!;
+    String? zipPath;
+    try {
+      const zipGroup = XTypeGroup(label: 'ZIP', extensions: <String>['zip']);
+      final picked = await openFile(acceptedTypeGroups: const [zipGroup]);
+      zipPath = picked?.path;
+    } catch (err) {
+      if (mounted) _notice('${l10n.errorTitle}: $err');
+      return;
+    }
+    if (zipPath == null || zipPath.isEmpty || !mounted) return;
+    setState(() => _safetyBusy = true);
+    try {
+      final core = await LocusCore.ensureInitialized();
+      final snapshot = widget.controller.snapshot;
+      final preferredParent = !snapshot.isSample &&
+              snapshot.rootPath.trim().isNotEmpty
+          ? p.dirname(snapshot.rootPath)
+          : (Platform.environment['HOME'] ??
+                Platform.environment['USERPROFILE'] ??
+                Directory.current.path);
+      final base = _sanitizeName(p.basenameWithoutExtension(zipPath), 'vault');
+      final stamp = _timestamp(DateTime.now());
+      final parents = <String>[preferredParent];
+      try {
+        final docs = await getApplicationDocumentsDirectory();
+        if (!parents.contains(docs.path)) parents.add(docs.path);
+      } catch (_) {}
+      vault_bridge.RestoreInfo? restored;
+      String? lastError;
+      for (final parent in parents) {
+        try {
+          await Directory(parent).create(recursive: true);
+          final target = _uniquePath(parent, '$base-restored-$stamp', '');
+          restored = await core.restoreBackupZip(zipPath, target);
+          break;
+        } catch (err) {
+          lastError = err.toString();
+        }
+      }
+      if (restored == null) {
+        throw FormatException(lastError ?? 'Restore failed');
+      }
+      if (!mounted) return;
+      await widget.controller.openVaultDirectory(restored.path);
+      if (!mounted) return;
+      _notice(l10n.vaultRestoredNotice(p.basename(restored.path)));
+      widget.onClose();
+    } catch (err) {
+      if (mounted) _notice('${l10n.errorTitle}: $err');
+    } finally {
+      if (mounted) setState(() => _safetyBusy = false);
+    }
+  }
+
+  Future<void> _checkHealth() async {
+    if (_safetyBusy) return;
+    final l10n = AppLocalizations.of(context)!;
+    if (!_requireRealVault(l10n)) return;
+    setState(() => _safetyBusy = true);
+    try {
+      final core = await LocusCore.ensureInitialized();
+      final root = widget.controller.snapshot.rootPath;
+      final vaultId = await core.ensureVaultId(p.normalize(root));
+      final report = await core.checkVaultHealth(vaultId);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _VaultHealthDialog(report: report),
+      );
+    } catch (err) {
+      if (mounted) _notice('${l10n.errorTitle}: $err');
+    } finally {
+      if (mounted) setState(() => _safetyBusy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -313,6 +530,48 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
                       icon: const Icon(LucideIcons.folderOpen, size: 14),
                       label: Text(l10n.vaultOpenFolder),
                     ),
+                  ),
+                  const SizedBox(height: AppTokens.space4),
+                  const Divider(height: 1),
+                  const SizedBox(height: AppTokens.space3),
+                  Text(
+                    l10n.vaultSafetyTitle,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      weight: FontWeight.w700,
+                      color: AppTokens.inkSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space1),
+                  Text(
+                    l10n.vaultSafetyDescription,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkMuted,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space2),
+                  Wrap(
+                    spacing: AppTokens.space2,
+                    runSpacing: AppTokens.space2,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _safetyBusy ? null : _backupVault,
+                        icon: const Icon(LucideIcons.download, size: 14),
+                        label: Text(l10n.vaultBackupAction),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _safetyBusy ? null : _restoreBackup,
+                        icon: const Icon(LucideIcons.upload, size: 14),
+                        label: Text(l10n.vaultRestoreAction),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _safetyBusy ? null : _checkHealth,
+                        icon: const Icon(LucideIcons.shieldCheck, size: 14),
+                        label: Text(l10n.vaultHealthAction),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppTokens.space4),
                   const Divider(height: 1),
@@ -500,6 +759,146 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _VaultHealthDialog extends StatelessWidget {
+  const _VaultHealthDialog({required this.report});
+
+  final vault_bridge.VaultHealthReport report;
+
+  String _issueLabel(AppLocalizations l10n, String kind) {
+    return switch (kind) {
+      'broken_link' => l10n.vaultHealthIssueBrokenLink,
+      'missing_attachment' => l10n.vaultHealthIssueMissingAttachment,
+      'orphan_note' => l10n.vaultHealthIssueOrphan,
+      'empty_note' => l10n.vaultHealthIssueEmpty,
+      _ => kind,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final issues = report.issues;
+    final shown = issues.take(100).toList(growable: false);
+    final hasMore = issues.length > shown.length;
+    return AlertDialog(
+      backgroundColor: AppTokens.overlay,
+      title: Text(l10n.vaultHealthTitle, style: AppTheme.heading(size: 16)),
+      content: SizedBox(
+        width: (MediaQuery.sizeOf(context).width - 96).clamp(260.0, 520.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.vaultHealthSummary(report.noteCount, report.fileCount),
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: AppTokens.inkSecondary,
+              ),
+            ),
+            const SizedBox(height: AppTokens.space2),
+            Wrap(
+              spacing: AppTokens.space3,
+              runSpacing: AppTokens.space1,
+              children: [
+                Text(
+                  l10n.vaultHealthBrokenLinks(report.brokenLinkCount),
+                  style: AppTheme.ui(size: AppTokens.textKicker),
+                ),
+                Text(
+                  l10n.vaultHealthMissingAttachments(
+                    report.missingAttachmentCount,
+                  ),
+                  style: AppTheme.ui(size: AppTokens.textKicker),
+                ),
+                Text(
+                  l10n.vaultHealthOrphans(report.orphanNoteCount),
+                  style: AppTheme.ui(size: AppTokens.textKicker),
+                ),
+                Text(
+                  l10n.vaultHealthEmptyNotes(report.emptyNoteCount),
+                  style: AppTheme.ui(size: AppTokens.textKicker),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTokens.space3),
+            if (issues.isEmpty)
+              Text(
+                l10n.vaultHealthNoIssues,
+                style: AppTheme.ui(
+                  size: AppTokens.textMeta,
+                  color: AppTokens.statusOk,
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 320),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: shown.length + (hasMore ? 1 : 0),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    if (index >= shown.length) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          l10n.vaultHealthMoreIssues(
+                            issues.length - shown.length,
+                          ),
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.inkMuted,
+                          ),
+                        ),
+                      );
+                    }
+                    final issue = shown[index];
+                    final target = issue.target.isEmpty
+                        ? ''
+                        : ' → ${issue.target}';
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${_issueLabel(l10n, issue.kind)}$target',
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            issue.detail.isEmpty
+                                ? issue.sourcePath
+                                : '${issue.sourcePath} — ${issue.detail}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.inkMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.close),
+        ),
+      ],
     );
   }
 }

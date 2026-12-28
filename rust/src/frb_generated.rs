@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1033912746;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1581365078;
 
 // Section: executor
 
@@ -113,6 +113,81 @@ fn wire__crate__api__note_api__backlinks_impl(
                     (move || async move {
                         let output_ok =
                             crate::api::note_api::backlinks(api_vault_id, api_path).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__vault_api__backup_vault_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "backup_vault",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_vault_id = <String>::sse_decode(&mut deserializer);
+            let api_dest_zip = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::vault_api::backup_vault(api_vault_id, api_dest_zip).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__vault_api__check_vault_health_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "check_vault_health",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_vault_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::vault_api::check_vault_health(api_vault_id).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -1376,6 +1451,45 @@ fn wire__crate__api__vault_api__rename_entry_impl(
         },
     )
 }
+fn wire__crate__api__vault_api__restore_backup_zip_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "restore_backup_zip",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_zip_path = <String>::sse_decode(&mut deserializer);
+            let api_target_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::vault_api::restore_backup_zip(api_zip_path, api_target_dir)
+                                .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__vault_api__restore_from_trash_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1875,6 +1989,22 @@ impl SseDecode for crate::api::note_api::BacklinkEntry {
     }
 }
 
+impl SseDecode for crate::api::vault_api::BackupInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_fileCount = <i32>::sse_decode(deserializer);
+        let mut var_totalBytes = <i64>::sse_decode(deserializer);
+        let mut var_skippedSymlinks = <i32>::sse_decode(deserializer);
+        return crate::api::vault_api::BackupInfo {
+            path: var_path,
+            file_count: var_fileCount,
+            total_bytes: var_totalBytes,
+            skipped_symlinks: var_skippedSymlinks,
+        };
+    }
+}
+
 impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2279,6 +2409,20 @@ impl SseDecode for Vec<crate::api::note_api::UnlinkedMentionEntry> {
     }
 }
 
+impl SseDecode for Vec<crate::api::vault_api::VaultHealthIssue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::vault_api::VaultHealthIssue>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for crate::api::vault_api::MarkdownFileData {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2649,6 +2793,20 @@ impl SseDecode for crate::api::vault_api::RenameResult {
     }
 }
 
+impl SseDecode for crate::api::vault_api::RestoreInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_fileCount = <i32>::sse_decode(deserializer);
+        let mut var_totalBytes = <i64>::sse_decode(deserializer);
+        return crate::api::vault_api::RestoreInfo {
+            path: var_path,
+            file_count: var_fileCount,
+            total_bytes: var_totalBytes,
+        };
+    }
+}
+
 impl SseDecode for crate::api::note_api::SearchHit {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2778,6 +2936,45 @@ impl SseDecode for crate::api::vault_api::VaultEventKind {
     }
 }
 
+impl SseDecode for crate::api::vault_api::VaultHealthIssue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_sourcePath = <String>::sse_decode(deserializer);
+        let mut var_target = <String>::sse_decode(deserializer);
+        let mut var_detail = <String>::sse_decode(deserializer);
+        return crate::api::vault_api::VaultHealthIssue {
+            kind: var_kind,
+            source_path: var_sourcePath,
+            target: var_target,
+            detail: var_detail,
+        };
+    }
+}
+
+impl SseDecode for crate::api::vault_api::VaultHealthReport {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_noteCount = <i32>::sse_decode(deserializer);
+        let mut var_fileCount = <i32>::sse_decode(deserializer);
+        let mut var_brokenLinkCount = <i32>::sse_decode(deserializer);
+        let mut var_missingAttachmentCount = <i32>::sse_decode(deserializer);
+        let mut var_orphanNoteCount = <i32>::sse_decode(deserializer);
+        let mut var_emptyNoteCount = <i32>::sse_decode(deserializer);
+        let mut var_issues =
+            <Vec<crate::api::vault_api::VaultHealthIssue>>::sse_decode(deserializer);
+        return crate::api::vault_api::VaultHealthReport {
+            note_count: var_noteCount,
+            file_count: var_fileCount,
+            broken_link_count: var_brokenLinkCount,
+            missing_attachment_count: var_missingAttachmentCount,
+            orphan_note_count: var_orphanNoteCount,
+            empty_note_count: var_emptyNoteCount,
+            issues: var_issues,
+        };
+    }
+}
+
 impl SseDecode for crate::api::vault_api::VaultInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2830,89 +3027,96 @@ fn pde_ffi_dispatcher_primary_impl(
     match func_id {
         1 => wire__crate__api__note_api__all_properties_impl(port, ptr, rust_vec_len, data_len),
         2 => wire__crate__api__note_api__backlinks_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__vault_api__close_vault_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__vault_api__create_folder_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__vault_api__create_note_impl(port, ptr, rust_vec_len, data_len),
-        6 => {
+        3 => wire__crate__api__vault_api__backup_vault_impl(port, ptr, rust_vec_len, data_len),
+        4 => {
+            wire__crate__api__vault_api__check_vault_health_impl(port, ptr, rust_vec_len, data_len)
+        }
+        5 => wire__crate__api__vault_api__close_vault_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__vault_api__create_folder_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__vault_api__create_note_impl(port, ptr, rust_vec_len, data_len),
+        8 => {
             wire__crate__api__vault_api__delete_permanently_impl(port, ptr, rust_vec_len, data_len)
         }
-        7 => wire__crate__api__core_api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__core_api__init_core_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__plugin_api__invoke_plugin_command_impl(
+        9 => wire__crate__api__core_api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__core_api__init_core_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__plugin_api__invoke_plugin_command_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        10 => wire__crate__api__note_api__list_notes_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__plugin_api__list_plugins_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__vault_api__list_recovery_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__vault_api__list_trash_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__vault_api__list_tree_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__vault_api__move_to_trash_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__note_api__note_outline_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__vault_api__open_vault_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__note_api__outgoing_links_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__plugin_api__plugin_dispatch_event_impl(
+        12 => wire__crate__api__note_api__list_notes_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__plugin_api__list_plugins_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__vault_api__list_recovery_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__vault_api__list_trash_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__vault_api__list_tree_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__vault_api__move_to_trash_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__note_api__note_outline_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__vault_api__open_vault_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__note_api__outgoing_links_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__plugin_api__plugin_dispatch_event_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        21 => wire__crate__api__plugin_api__plugin_drain_events_impl(
+        23 => wire__crate__api__plugin_api__plugin_drain_events_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        22 => wire__crate__api__plugin_api__plugin_get_data_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__plugin_api__plugin_install_from_dir_impl(
+        24 => wire__crate__api__plugin_api__plugin_get_data_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__plugin_api__plugin_install_from_dir_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        24 => wire__crate__api__plugin_api__plugin_render_code_block_impl(
+        26 => wire__crate__api__plugin_api__plugin_render_code_block_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        25 => {
+        27 => {
             wire__crate__api__plugin_api__plugin_save_data_impl(port, ptr, rust_vec_len, data_len)
         }
-        26 => wire__crate__api__plugin_api__plugin_set_editor_state_impl(
+        28 => wire__crate__api__plugin_api__plugin_set_editor_state_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        27 => wire__crate__api__plugin_api__plugin_ui_event_impl(port, ptr, rust_vec_len, data_len),
-        28 => {
+        29 => wire__crate__api__plugin_api__plugin_ui_event_impl(port, ptr, rust_vec_len, data_len),
+        30 => {
             wire__crate__api__plugin_api__plugin_uninstall_impl(port, ptr, rust_vec_len, data_len)
         }
-        29 => wire__crate__api__note_api__quick_switch_impl(port, ptr, rust_vec_len, data_len),
-        30 => {
+        31 => wire__crate__api__note_api__quick_switch_impl(port, ptr, rust_vec_len, data_len),
+        32 => {
             wire__crate__api__vault_api__read_markdown_files_impl(port, ptr, rust_vec_len, data_len)
         }
-        31 => wire__crate__api__vault_api__read_text_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__note_api__refresh_note_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__plugin_api__reload_plugins_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__vault_api__rename_entry_impl(port, ptr, rust_vec_len, data_len),
-        35 => {
+        33 => wire__crate__api__vault_api__read_text_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__note_api__refresh_note_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__plugin_api__reload_plugins_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__vault_api__rename_entry_impl(port, ptr, rust_vec_len, data_len),
+        37 => {
+            wire__crate__api__vault_api__restore_backup_zip_impl(port, ptr, rust_vec_len, data_len)
+        }
+        38 => {
             wire__crate__api__vault_api__restore_from_trash_impl(port, ptr, rust_vec_len, data_len)
         }
-        36 => wire__crate__api__vault_api__restore_recovery_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__note_api__search_notes_impl(port, ptr, rust_vec_len, data_len),
-        38 => {
+        39 => wire__crate__api__vault_api__restore_recovery_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__note_api__search_notes_impl(port, ptr, rust_vec_len, data_len),
+        41 => {
             wire__crate__api__plugin_api__set_plugin_enabled_impl(port, ptr, rust_vec_len, data_len)
         }
-        39 => wire__crate__api__note_api__sync_index_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__note_api__sync_vault_notes_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__note_api__tags_with_counts_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__note_api__unlinked_mentions_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__vault_api__watch_vault_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__vault_api__write_note_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__note_api__sync_index_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__note_api__sync_vault_notes_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__note_api__tags_with_counts_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__note_api__unlinked_mentions_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__vault_api__watch_vault_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__vault_api__write_note_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2925,8 +3129,8 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        19 => wire__crate__api__note_api__parse_note_text_impl(ptr, rust_vec_len, data_len),
-        43 => {
+        21 => wire__crate__api__note_api__parse_note_text_impl(ptr, rust_vec_len, data_len),
+        46 => {
             wire__crate__api__update_api__verify_update_checksums_impl(ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -2960,6 +3164,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::note_api::BacklinkEntry>
     for crate::api::note_api::BacklinkEntry
 {
     fn into_into_dart(self) -> crate::api::note_api::BacklinkEntry {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::vault_api::BackupInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.path.into_into_dart().into_dart(),
+            self.file_count.into_into_dart().into_dart(),
+            self.total_bytes.into_into_dart().into_dart(),
+            self.skipped_symlinks.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::vault_api::BackupInfo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::vault_api::BackupInfo>
+    for crate::api::vault_api::BackupInfo
+{
+    fn into_into_dart(self) -> crate::api::vault_api::BackupInfo {
         self
     }
 }
@@ -3511,6 +3738,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::vault_api::RenameResult>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::vault_api::RestoreInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.path.into_into_dart().into_dart(),
+            self.file_count.into_into_dart().into_dart(),
+            self.total_bytes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::vault_api::RestoreInfo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::vault_api::RestoreInfo>
+    for crate::api::vault_api::RestoreInfo
+{
+    fn into_into_dart(self) -> crate::api::vault_api::RestoreInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::note_api::SearchHit {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3689,6 +3938,55 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::vault_api::VaultEventKind>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::vault_api::VaultHealthIssue {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.source_path.into_into_dart().into_dart(),
+            self.target.into_into_dart().into_dart(),
+            self.detail.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::vault_api::VaultHealthIssue
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::vault_api::VaultHealthIssue>
+    for crate::api::vault_api::VaultHealthIssue
+{
+    fn into_into_dart(self) -> crate::api::vault_api::VaultHealthIssue {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::vault_api::VaultHealthReport {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.note_count.into_into_dart().into_dart(),
+            self.file_count.into_into_dart().into_dart(),
+            self.broken_link_count.into_into_dart().into_dart(),
+            self.missing_attachment_count.into_into_dart().into_dart(),
+            self.orphan_note_count.into_into_dart().into_dart(),
+            self.empty_note_count.into_into_dart().into_dart(),
+            self.issues.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::vault_api::VaultHealthReport
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::vault_api::VaultHealthReport>
+    for crate::api::vault_api::VaultHealthReport
+{
+    fn into_into_dart(self) -> crate::api::vault_api::VaultHealthReport {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::vault_api::VaultInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3790,6 +4088,16 @@ impl SseEncode for crate::api::note_api::BacklinkEntry {
         <crate::api::note_api::RelationOrigin>::sse_encode(self.origin, serializer);
         <i32>::sse_encode(self.line, serializer);
         <String>::sse_encode(self.context, serializer);
+    }
+}
+
+impl SseEncode for crate::api::vault_api::BackupInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.path, serializer);
+        <i32>::sse_encode(self.file_count, serializer);
+        <i64>::sse_encode(self.total_bytes, serializer);
+        <i32>::sse_encode(self.skipped_symlinks, serializer);
     }
 }
 
@@ -4102,6 +4410,16 @@ impl SseEncode for Vec<crate::api::note_api::UnlinkedMentionEntry> {
     }
 }
 
+impl SseEncode for Vec<crate::api::vault_api::VaultHealthIssue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::vault_api::VaultHealthIssue>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::vault_api::MarkdownFileData {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4348,6 +4666,15 @@ impl SseEncode for crate::api::vault_api::RenameResult {
     }
 }
 
+impl SseEncode for crate::api::vault_api::RestoreInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.path, serializer);
+        <i32>::sse_encode(self.file_count, serializer);
+        <i64>::sse_encode(self.total_bytes, serializer);
+    }
+}
+
 impl SseEncode for crate::api::note_api::SearchHit {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4442,6 +4769,29 @@ impl SseEncode for crate::api::vault_api::VaultEventKind {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::vault_api::VaultHealthIssue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.source_path, serializer);
+        <String>::sse_encode(self.target, serializer);
+        <String>::sse_encode(self.detail, serializer);
+    }
+}
+
+impl SseEncode for crate::api::vault_api::VaultHealthReport {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.note_count, serializer);
+        <i32>::sse_encode(self.file_count, serializer);
+        <i32>::sse_encode(self.broken_link_count, serializer);
+        <i32>::sse_encode(self.missing_attachment_count, serializer);
+        <i32>::sse_encode(self.orphan_note_count, serializer);
+        <i32>::sse_encode(self.empty_note_count, serializer);
+        <Vec<crate::api::vault_api::VaultHealthIssue>>::sse_encode(self.issues, serializer);
     }
 }
 

@@ -296,18 +296,18 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "${KEYSTORE_B64:-}" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/locus-release.jks"
-            cat > android/key.properties <<EOF
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is not set; refusing to publish a debug-signed release APK (docs/ANDROID_SIGNING.md)."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/locus-release.jks"
+          cat > android/key.properties <<EOF
           storeFile=$RUNNER_TEMP/locus-release.jks
           storePassword=$KEYSTORE_PASSWORD
           keyAlias=$KEY_ALIAS
           keyPassword=$KEY_PASSWORD
           EOF
-            echo "Permanent Android release signing enabled."
-          else
-            echo "ANDROID_KEYSTORE_BASE64 secret not set; falling back to debug signing."
-          fi
+          echo "Permanent Android release signing enabled."
 
       - name: Build Android APK (arm64)
         env:

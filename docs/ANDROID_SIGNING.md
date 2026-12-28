@@ -30,7 +30,7 @@ Then in GitHub → **Settings → Secrets and variables → Actions**, add these
 | `ANDROID_KEY_ALIAS` | `locus` |
 | `ANDROID_KEY_PASSWORD` | Key password |
 
-The Release workflow decodes `ANDROID_KEYSTORE_BASE64` and passes the signing variables to Gradle automatically.
+The Release workflow decodes `ANDROID_KEYSTORE_BASE64` and passes the signing variables to Gradle automatically. Official tag releases **fail closed** if the signing secret is missing; a debug-signed APK is never published.
 
 > **Legacy compatibility:** `android/app/build.gradle.kts` still accepts the old `GRAPHINK_KEYSTORE_PATH` / `GRAPHINK_KEYSTORE_PASSWORD` / `GRAPHINK_KEY_ALIAS` / `GRAPHINK_KEY_PASSWORD` environment variables as fallbacks, and an existing `graphink-release.jks` keystore can be reused by pointing `storeFile` at it (the signing certificate is unchanged by the app rename).
 

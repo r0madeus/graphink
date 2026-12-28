@@ -459,6 +459,18 @@ class LocusCore {
       pluginId: pluginId,
     );
   }
+
+  Future<rust.BackupInfo> backupVault(String vaultId, String destZip) {
+    return rust.backupVault(vaultId: vaultId, destZip: destZip);
+  }
+
+  Future<rust.RestoreInfo> restoreBackupZip(String zipPath, String targetDir) {
+    return rust.restoreBackupZip(zipPath: zipPath, targetDir: targetDir);
+  }
+
+  Future<rust.VaultHealthReport> checkVaultHealth(String vaultId) {
+    return rust.checkVaultHealth(vaultId: vaultId);
+  }
 }
 
 class _CoreDirs {

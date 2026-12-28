@@ -54,6 +54,9 @@ After changing the Rust FFI surface in `rust/src/api/`, regenerate bindings with
 Release updates are signed with Minisign and verified in-app; see
 `docs/UPDATE-SIGNING.md` for the public key, secret handling and rotation.
 
+Backups, restore safety rules, vault health checks and security boundaries are
+documented in `docs/DATA-SAFETY.md`.
+
 ## Modules & plugins
 
 Core features (graph, files, search, panels, daily notes, templates, bookmarks, editor,

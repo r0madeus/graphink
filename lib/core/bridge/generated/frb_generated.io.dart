@@ -38,6 +38,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BacklinkEntry dco_decode_backlink_entry(dynamic raw);
 
   @protected
+  BackupInfo dco_decode_backup_info(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -149,6 +152,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<VaultHealthIssue> dco_decode_list_vault_health_issue(dynamic raw);
+
+  @protected
   MarkdownFileData dco_decode_markdown_file_data(dynamic raw);
 
   @protected
@@ -214,6 +220,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RenameResult dco_decode_rename_result(dynamic raw);
 
   @protected
+  RestoreInfo dco_decode_restore_info(dynamic raw);
+
+  @protected
   SearchHit dco_decode_search_hit(dynamic raw);
 
   @protected
@@ -244,6 +253,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VaultEventKind dco_decode_vault_event_kind(dynamic raw);
 
   @protected
+  VaultHealthIssue dco_decode_vault_health_issue(dynamic raw);
+
+  @protected
+  VaultHealthReport dco_decode_vault_health_report(dynamic raw);
+
+  @protected
   VaultInfo dco_decode_vault_info(dynamic raw);
 
   @protected
@@ -265,6 +280,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BacklinkEntry sse_decode_backlink_entry(SseDeserializer deserializer);
+
+  @protected
+  BackupInfo sse_decode_backup_info(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
@@ -398,6 +416,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<VaultHealthIssue> sse_decode_list_vault_health_issue(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MarkdownFileData sse_decode_markdown_file_data(SseDeserializer deserializer);
 
   @protected
@@ -473,6 +496,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RenameResult sse_decode_rename_result(SseDeserializer deserializer);
 
   @protected
+  RestoreInfo sse_decode_restore_info(SseDeserializer deserializer);
+
+  @protected
   SearchHit sse_decode_search_hit(SseDeserializer deserializer);
 
   @protected
@@ -505,6 +531,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VaultEventKind sse_decode_vault_event_kind(SseDeserializer deserializer);
 
   @protected
+  VaultHealthIssue sse_decode_vault_health_issue(SseDeserializer deserializer);
+
+  @protected
+  VaultHealthReport sse_decode_vault_health_report(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   VaultInfo sse_decode_vault_info(SseDeserializer deserializer);
 
   @protected
@@ -530,6 +564,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_backlink_entry(BacklinkEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_backup_info(BackupInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
@@ -709,6 +746,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_vault_health_issue(
+    List<VaultHealthIssue> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_markdown_file_data(
     MarkdownFileData self,
     SseSerializer serializer,
@@ -811,6 +854,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_rename_result(RenameResult self, SseSerializer serializer);
 
   @protected
+  void sse_encode_restore_info(RestoreInfo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_search_hit(SearchHit self, SseSerializer serializer);
 
   @protected
@@ -843,6 +889,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_vault_event_kind(
     VaultEventKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vault_health_issue(
+    VaultHealthIssue self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vault_health_report(
+    VaultHealthReport self,
     SseSerializer serializer,
   );
 

@@ -98,6 +98,40 @@ pub enum VaultEventKind {
 }
 
 #[derive(Clone, Debug)]
+pub struct BackupInfo {
+    pub path: String,
+    pub file_count: i32,
+    pub total_bytes: i64,
+    pub skipped_symlinks: i32,
+}
+
+#[derive(Clone, Debug)]
+pub struct RestoreInfo {
+    pub path: String,
+    pub file_count: i32,
+    pub total_bytes: i64,
+}
+
+#[derive(Clone, Debug)]
+pub struct VaultHealthIssue {
+    pub kind: String,
+    pub source_path: String,
+    pub target: String,
+    pub detail: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct VaultHealthReport {
+    pub note_count: i32,
+    pub file_count: i32,
+    pub broken_link_count: i32,
+    pub missing_attachment_count: i32,
+    pub orphan_note_count: i32,
+    pub empty_note_count: i32,
+    pub issues: Vec<VaultHealthIssue>,
+}
+
+#[derive(Clone, Debug)]
 pub struct VaultEvent {
     pub kind: VaultEventKind,
     pub path: String,
@@ -191,6 +225,18 @@ pub async fn restore_recovery(
 
 pub async fn list_trash(vault_id: String) -> Result<Vec<String>> {
     blocking(move || vault::list_trash(&vault_id)).await
+}
+
+pub async fn backup_vault(vault_id: String, dest_zip: String) -> Result<BackupInfo> {
+    blocking(move || vault::backup::backup_vault(&vault_id, &dest_zip)).await
+}
+
+pub async fn restore_backup_zip(zip_path: String, target_dir: String) -> Result<RestoreInfo> {
+    blocking(move || vault::backup::restore_backup_zip(&zip_path, &target_dir)).await
+}
+
+pub async fn check_vault_health(vault_id: String) -> Result<VaultHealthReport> {
+    blocking(move || vault::health::check_vault_health(&vault_id)).await
 }
 
 pub fn watch_vault(vault_id: String, sink: StreamSink<VaultEvent>) -> Result<()> {

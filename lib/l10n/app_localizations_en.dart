@@ -1724,4 +1724,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tabMenuCloseAll => 'Close all tabs';
+
+  @override
+  String get vaultSafetyTitle => 'Backup & health';
+
+  @override
+  String get vaultSafetyDescription =>
+      'Back up notes, attachments, themes and plugins. Restores always create a new vault folder and never overwrite the current vault.';
+
+  @override
+  String get vaultBackupAction => 'Back up vault';
+
+  @override
+  String get vaultRestoreAction => 'Restore from backup…';
+
+  @override
+  String get vaultHealthAction => 'Check vault health';
+
+  @override
+  String get vaultBackupRequiresVault => 'Open a local vault first.';
+
+  @override
+  String get vaultBackupSuccessTitle => 'Backup created';
+
+  @override
+  String vaultBackupSummary(int files, String size) {
+    return '$files files · $size';
+  }
+
+  @override
+  String vaultBackupSkippedSymlinks(int count) {
+    return '$count symbolic links skipped';
+  }
+
+  @override
+  String vaultRestoredNotice(String name) {
+    return 'Restored as a new vault: $name';
+  }
+
+  @override
+  String get vaultHealthTitle => 'Vault health';
+
+  @override
+  String vaultHealthSummary(int notes, int files) {
+    return '$notes notes · $files files';
+  }
+
+  @override
+  String vaultHealthBrokenLinks(int count) {
+    return 'Broken links: $count';
+  }
+
+  @override
+  String vaultHealthMissingAttachments(int count) {
+    return 'Missing attachments: $count';
+  }
+
+  @override
+  String vaultHealthOrphans(int count) {
+    return 'Orphan notes: $count';
+  }
+
+  @override
+  String vaultHealthEmptyNotes(int count) {
+    return 'Empty notes: $count';
+  }
+
+  @override
+  String get vaultHealthNoIssues =>
+      'No broken links, missing attachments, orphan or empty notes found.';
+
+  @override
+  String get vaultHealthIssueBrokenLink => 'Broken link';
+
+  @override
+  String get vaultHealthIssueMissingAttachment => 'Missing attachment';
+
+  @override
+  String get vaultHealthIssueOrphan => 'Orphan note';
+
+  @override
+  String get vaultHealthIssueEmpty => 'Empty note';
+
+  @override
+  String vaultHealthMoreIssues(int count) {
+    return '…and $count more';
+  }
 }

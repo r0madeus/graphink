@@ -53,11 +53,18 @@ pub fn parse_options(options_json: &str) -> Result<HttpRequestOptions, String> {
     }
     if let Some(headers) = obj.get("headers").and_then(|v| v.as_object()) {
         for (k, v) in headers {
-            if k.contains('\r') || k.contains('\n') || k.contains(':') {
+            if k.is_empty()
+                || !k
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b))
+            {
                 return Err(format!("Invalid header name: {k}"));
             }
             let val = v.as_str().unwrap_or_default();
-            if val.contains('\r') || val.contains('\n') {
+            if val
+                .chars()
+                .any(|c| c == '\r' || c == '\n' || c.is_control())
+            {
                 return Err(format!("Invalid header value for {k}"));
             }
             opts.headers.insert(k.clone(), val.to_string());
@@ -88,6 +95,9 @@ struct ParsedUrl {
 }
 
 fn parse_url(url: &str) -> Result<ParsedUrl, String> {
+    if url.chars().any(|c| c.is_control() || c == ' ' || c == '\t') {
+        return Err("Invalid URL: whitespace or control characters".to_string());
+    }
     let trimmed = url.trim();
     let Some((scheme, rest)) = trimmed.split_once("://") else {
         return Err("Invalid URL: missing scheme".to_string());
@@ -362,4 +372,18 @@ fn exchange_http<S: Read + Write>(
         }
     }
     Ok(raw)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_control_characters_in_urls_and_headers() {
+        let perms: HashSet<String> = ["network:example.com".to_string()].into_iter().collect();
+        assert!(execute_fetch(&perms, "https://example.com/a\r\nX-Evil: 1", "{}").is_err());
+        assert!(execute_fetch(&perms, "https://example.com/a b", "{}").is_err());
+        assert!(parse_options(r#"{"headers":{"Bad Name":"x"}}"#).is_err());
+        assert!(parse_options(r#"{"headers":{"X-Test":"ok\r\nInjected: 1"}}"#).is_err());
+    }
 }

@@ -117,3 +117,37 @@ fn deleting_a_vault_with_broken_index_does_not_block_reading() {
     let read = read_text(&vault_id, "A.md").unwrap();
     assert_eq!(read.content, "# A\n");
 }
+
+#[cfg(unix)]
+#[test]
+fn external_symlinks_are_not_scanned_readable_or_writable() {
+    use std::os::unix::fs::symlink;
+    let dir = tempdir().unwrap();
+    let root = dir.path().join("vault");
+    fs::create_dir_all(&root).unwrap();
+    let outside_dir = tempdir().unwrap();
+    let secret = outside_dir.path().join("secret.md");
+    fs::write(&secret, "# Secret\n\ntop secret\n").unwrap();
+    symlink(&secret, root.join("leak.md")).unwrap();
+    write_file(&root, "Inside.md", "# Inside\n");
+
+    let info = open_vault(root.to_str().unwrap()).unwrap();
+    let vault_id = info.vault_id;
+    let tree = rust_lib_locus::vault::list_tree(&vault_id).unwrap();
+    assert!(!tree.iter().any(|e| e.path == "leak.md"));
+    assert!(read_text(&vault_id, "leak.md").is_err());
+    assert!(write_note(&vault_id, "leak.md", "# Hacked\n", None).is_err());
+    assert_eq!(
+        fs::read_to_string(&secret).unwrap(),
+        "# Secret\n\ntop secret\n"
+    );
+    // Internal symlinks still resolve within the vault.
+    symlink(root.join("Inside.md"), root.join("alias.md")).unwrap();
+    let info2 = open_vault(root.to_str().unwrap()).unwrap();
+    let tree2 = rust_lib_locus::vault::list_tree(&info2.vault_id).unwrap();
+    assert!(tree2.iter().any(|e| e.path == "alias.md"));
+    assert_eq!(
+        read_text(&info2.vault_id, "alias.md").unwrap().content,
+        "# Inside\n"
+    );
+}

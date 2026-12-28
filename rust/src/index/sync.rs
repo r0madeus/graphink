@@ -11,7 +11,7 @@ use crate::vault::filters::IgnoreFilters;
 use crate::vault::fs_atomic::strip_bom;
 use crate::vault::paths::is_markdown_path;
 use crate::vault::scan::scan_tree;
-use crate::vault::store::{full_path, get_vault, sha256_hex, Vault};
+use crate::vault::store::{ensure_contained_path, full_path, get_vault, sha256_hex, Vault};
 
 fn ensure_index_locked(vault: &Arc<Vault>) -> Result<()> {
     let mut guard = vault.index.lock().unwrap();
@@ -133,6 +133,9 @@ pub fn refresh_note(vault_id: &str, path: &str) -> Result<Option<ParsedNote>> {
         return Ok(None);
     }
     let full = full_path(&vault, &rel);
+    if ensure_contained_path(&vault, &full).is_err() {
+        return Ok(None);
+    }
     let Ok(meta) = fs::metadata(&full) else {
         let mut guard = vault.index.lock().unwrap();
         if let Some(index) = guard.as_mut() {

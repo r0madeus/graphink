@@ -14,7 +14,10 @@ use crate::vault::links::rewrite_links_after_rename;
 use crate::vault::paths::{is_markdown_path, normalize_rel_path, validate_new_path};
 use crate::vault::recovery;
 use crate::vault::scan::scan_tree;
-use crate::vault::store::{full_path, get_vault, set_realpath, sha256_hex, Vault};
+use crate::vault::store::{
+    ensure_contained_path, ensure_parent_contained, full_path, get_vault, set_realpath, sha256_hex,
+    Vault,
+};
 
 fn entry_for_path(path: &str, full: &Path) -> Result<FileEntry> {
     let meta = fs::metadata(full)?;
@@ -147,6 +150,7 @@ pub fn read_text(vault_id: &str, path: &str) -> Result<ReadTextResult> {
     let vault = get_vault(vault_id)?;
     let rel = normalize_rel_path(path, true)?;
     let full = full_path(&vault, &rel);
+    ensure_contained_path(&vault, &full)?;
     let (content, raw, meta) =
         read_text_file(&full).with_context(|| format!("Failed to read vault note: {rel}"))?;
     Ok(ReadTextResult {
@@ -164,6 +168,7 @@ fn write_note_locked(
     expected_sha256: Option<&str>,
 ) -> Result<WriteResult> {
     let full = full_path(vault, rel);
+    ensure_contained_path(vault, &full)?;
     let existing = fs::read(&full).ok();
     if let Some(expected) = expected_sha256.map(str::trim).filter(|s| !s.is_empty()) {
         let expected = expected.to_ascii_lowercase();
@@ -237,6 +242,7 @@ pub fn create_note(vault_id: &str, path: &str, content: &str) -> Result<FileEntr
     let _guard = vault.io_lock.lock().unwrap();
     let rel = validate_new_path(path)?;
     let full = full_path(&vault, &rel);
+    ensure_contained_path(&vault, &full)?;
     if full.exists() {
         bail!("AlreadyExists: {rel}");
     }
@@ -254,6 +260,7 @@ pub fn create_folder(vault_id: &str, path: &str) -> Result<FileEntry> {
     let _guard = vault.io_lock.lock().unwrap();
     let rel = validate_new_path(path)?;
     let full = full_path(&vault, &rel);
+    ensure_contained_path(&vault, &full)?;
     if full.exists() {
         bail!("AlreadyExists: {rel}");
     }
@@ -281,10 +288,12 @@ pub fn rename_entry(
         });
     }
     let old_full = full_path(&vault, &old_rel);
+    ensure_parent_contained(&vault, &old_full)?;
     if !old_full.exists() {
         bail!("NotFound: {old_rel}");
     }
     let new_full = full_path(&vault, &new_rel);
+    ensure_contained_path(&vault, &new_full)?;
     if new_full.exists() {
         bail!("AlreadyExists: {new_rel}");
     }
@@ -373,6 +382,7 @@ pub fn move_to_trash(vault_id: &str, path: &str) -> Result<TrashResult> {
     let _guard = vault.io_lock.lock().unwrap();
     let rel = normalize_rel_path(path, false)?;
     let full = full_path(&vault, &rel);
+    ensure_parent_contained(&vault, &full)?;
     if !full.exists() {
         bail!("NotFound: {rel}");
     }
@@ -421,6 +431,7 @@ pub fn delete_permanently(vault_id: &str, path: &str) -> Result<()> {
     let _guard = vault.io_lock.lock().unwrap();
     let rel = normalize_rel_path(path, false)?;
     let full = full_path(&vault, &rel);
+    ensure_parent_contained(&vault, &full)?;
     let meta = match fs::symlink_metadata(&full) {
         Ok(m) => m,
         Err(_) => bail!("NotFound: {rel}"),
@@ -460,11 +471,13 @@ pub fn restore_from_trash(
     };
     let target_input = target_path.unwrap_or_else(|| stripped.to_string());
     let target_rel = validate_new_path(&target_input)?;
+    ensure_contained_path(&vault, &vault.root.join(&trash_rel))?;
     let trash_full = vault.root.join(&trash_rel);
     if !trash_full.exists() {
         bail!("NotFound: {trash_rel}");
     }
     let target_full = full_path(&vault, &target_rel);
+    ensure_contained_path(&vault, &target_full)?;
     if target_full.exists() {
         bail!("AlreadyExists: {target_rel}");
     }

@@ -25,13 +25,22 @@ pub fn scan_tree(root: &Path, filters: &IgnoreFilters) -> Result<ScanResult> {
     if !root_meta.is_dir() {
         anyhow::bail!("Vault path is not a directory: {}", root.display());
     }
-    walk(root, "", filters, &mut entries, &mut realpaths);
+    let canonical_root = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+    walk(
+        root,
+        &canonical_root,
+        "",
+        filters,
+        &mut entries,
+        &mut realpaths,
+    );
     entries.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(ScanResult { entries, realpaths })
 }
 
 fn walk(
     root: &Path,
+    canonical_root: &Path,
     rel_dir: &str,
     filters: &IgnoreFilters,
     entries: &mut Vec<FileEntry>,
@@ -76,14 +85,18 @@ fn walk(
             continue;
         };
         if file_type.is_symlink() {
-            // Follow file symlinks, skip directory symlinks to avoid cycles.
+            // Follow file symlinks only when they resolve inside this vault;
+            // skip directory symlinks to avoid cycles and symlink escapes.
             let Ok(meta) = fs::metadata(entry.path()) else {
                 continue;
             };
-            if meta.is_dir() {
+            if meta.is_dir() || !meta.is_file() {
                 continue;
             }
-            if !meta.is_file() {
+            let Ok(target) = fs::canonicalize(entry.path()) else {
+                continue;
+            };
+            if !target.starts_with(canonical_root) {
                 continue;
             }
             if filters.matches_file(&rel) {
@@ -110,7 +123,7 @@ fn walk(
                 mtime_ms: meta.map(|m| system_time_to_ms(m.modified())).unwrap_or(0),
             });
             realpaths.insert(rel.clone(), real_rel);
-            walk(root, &rel, filters, entries, realpaths);
+            walk(root, canonical_root, &rel, filters, entries, realpaths);
         } else if file_type.is_file() {
             if filters.matches_file(&rel) {
                 continue;

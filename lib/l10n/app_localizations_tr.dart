@@ -1729,4 +1729,90 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get tabMenuCloseAll => 'Tüm sekmeleri kapat';
+
+  @override
+  String get vaultSafetyTitle => 'Yedek ve sağlık';
+
+  @override
+  String get vaultSafetyDescription =>
+      'Notları, ekleri, temaları ve eklentileri yedekle. Geri yükleme her zaman yeni bir kasa klasörü oluşturur; mevcut kasayı değiştirmez.';
+
+  @override
+  String get vaultBackupAction => 'Kasadan yedek al';
+
+  @override
+  String get vaultRestoreAction => 'Yedekten geri yükle…';
+
+  @override
+  String get vaultHealthAction => 'Kasa sağlığını denetle';
+
+  @override
+  String get vaultBackupRequiresVault => 'Önce yerel bir kasa aç.';
+
+  @override
+  String get vaultBackupSuccessTitle => 'Yedek oluşturuldu';
+
+  @override
+  String vaultBackupSummary(int files, String size) {
+    return '$files dosya · $size';
+  }
+
+  @override
+  String vaultBackupSkippedSymlinks(int count) {
+    return '$count sembolik bağlantı atlandı';
+  }
+
+  @override
+  String vaultRestoredNotice(String name) {
+    return 'Yeni kasa olarak geri yüklendi: $name';
+  }
+
+  @override
+  String get vaultHealthTitle => 'Kasa sağlığı';
+
+  @override
+  String vaultHealthSummary(int notes, int files) {
+    return '$notes not · $files dosya';
+  }
+
+  @override
+  String vaultHealthBrokenLinks(int count) {
+    return 'Kırık bağlantı: $count';
+  }
+
+  @override
+  String vaultHealthMissingAttachments(int count) {
+    return 'Eksik ek: $count';
+  }
+
+  @override
+  String vaultHealthOrphans(int count) {
+    return 'Bağlantısız not: $count';
+  }
+
+  @override
+  String vaultHealthEmptyNotes(int count) {
+    return 'Boş not: $count';
+  }
+
+  @override
+  String get vaultHealthNoIssues =>
+      'Kırık bağlantı, eksik ek, bağlantısız veya boş not bulunamadı.';
+
+  @override
+  String get vaultHealthIssueBrokenLink => 'Kırık bağlantı';
+
+  @override
+  String get vaultHealthIssueMissingAttachment => 'Eksik ek';
+
+  @override
+  String get vaultHealthIssueOrphan => 'Bağlantısız not';
+
+  @override
+  String get vaultHealthIssueEmpty => 'Boş not';
+
+  @override
+  String vaultHealthMoreIssues(int count) {
+    return '…ve $count tane daha';
+  }
 }

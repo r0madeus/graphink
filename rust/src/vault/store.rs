@@ -120,6 +120,61 @@ pub fn full_path(vault: &Vault, rel: &str) -> PathBuf {
     vault.root.join(real)
 }
 
+/// Verifies every existing component of [full] (including the final entry)
+/// resolves inside the vault root. Rejects symlink escapes (e.g. a vault
+/// symlink pointing at an arbitrary file outside the vault).
+pub fn ensure_contained_path(vault: &Vault, full: &Path) -> Result<()> {
+    ensure_path_components(vault, full, true)
+}
+
+/// Like [ensure_contained_path] but only validates ancestor directories; used
+/// when moving/deleting a symlink itself (the link target may be outside).
+pub fn ensure_parent_contained(vault: &Vault, full: &Path) -> Result<()> {
+    ensure_path_components(vault, full, false)
+}
+
+fn ensure_path_components(vault: &Vault, full: &Path, check_final: bool) -> Result<()> {
+    let root = fs::canonicalize(&vault.root).unwrap_or_else(|_| vault.root.clone());
+    let rel = full
+        .strip_prefix(&vault.root)
+        .with_context(|| format!("Path escapes vault root: {}", full.display()))?;
+    let components: Vec<_> = rel.components().collect();
+    let mut current = vault.root.clone();
+    for (index, component) in components.iter().enumerate() {
+        current.push(component);
+        let is_final = index + 1 == components.len();
+        let meta = match fs::symlink_metadata(&current) {
+            Ok(meta) => meta,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => break,
+            Err(err) => {
+                return Err(err)
+                    .with_context(|| format!("Path check failed: {}", current.display()))
+            }
+        };
+        if meta.file_type().is_symlink() {
+            if !check_final && is_final {
+                continue;
+            }
+            let target = fs::canonicalize(&current)
+                .with_context(|| format!("Unresolvable symlink in vault: {}", current.display()))?;
+            if !target.starts_with(&root) {
+                bail!(
+                    "Refusing path through symlink outside vault: {}",
+                    rel.to_string_lossy()
+                );
+            }
+        }
+    }
+    if check_final && full.exists() {
+        let canon = fs::canonicalize(full)
+            .with_context(|| format!("Failed to resolve path: {}", full.display()))?;
+        if !canon.starts_with(&root) {
+            bail!("Refusing path outside vault: {}", rel.to_string_lossy());
+        }
+    }
+    Ok(())
+}
+
 pub fn refresh_realpaths_for_dir(vault: &Vault, rel_dir: &str) {
     let mut realpaths = vault.realpaths.lock().unwrap();
     let base = vault.root.join(rel_dir);

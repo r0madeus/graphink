@@ -13,6 +13,7 @@ import '../state/workspace_controller.dart';
 /// and excessive uncompressed output sizes.
 class PluginInstaller {
   static const int _maxEntries = 512;
+  static const int _maxArchiveBytes = 32 * 1024 * 1024;
   static const int _maxTotalBytes = 16 * 1024 * 1024;
   static const int _localFileHeaderSig = 0x04034b50;
   static const int _centralDirHeaderSig = 0x02014b50;
@@ -28,6 +29,9 @@ class PluginInstaller {
     final file = File(zipPath);
     if (!await file.exists()) {
       throw FileSystemException('Plugin archive not found', zipPath);
+    }
+    if (await file.length() > _maxArchiveBytes) {
+      throw const FormatException('ZIP archive exceeds maximum archive size');
     }
     final bytes = await file.readAsBytes();
     final tempDir = await Directory.systemTemp.createTemp('locus-plugin-');
@@ -124,16 +128,22 @@ class PluginInstaller {
       if (dataEnd > bytes.length) {
         throw const FormatException('Truncated ZIP entry payload');
       }
-      if (totalWritten + uncompressedSize > _maxTotalBytes) {
+      final remaining = _maxTotalBytes - totalWritten;
+      if (uncompressedSize < 0 ||
+          uncompressedSize > remaining ||
+          compressedSize > _maxArchiveBytes) {
         throw const FormatException('ZIP archive exceeds maximum size limit');
       }
 
       final compressedSlice = bytes.sublist(dataStart, dataEnd);
       final List<int> content;
       if (compression == 0) {
+        if (compressedSlice.length > remaining) {
+          throw const FormatException('ZIP archive exceeds maximum size limit');
+        }
         content = compressedSlice;
       } else if (compression == 8) {
-        content = ZLibDecoder(raw: true).convert(compressedSlice);
+        content = _inflateLimited(compressedSlice, remaining);
       } else {
         throw FormatException(
           'Unsupported ZIP compression method ($compression) for $entryName',
@@ -151,6 +161,18 @@ class PluginInstaller {
     }
   }
 
+  static Uint8List _inflateLimited(List<int> compressed, int maxBytes) {
+    final sink = _LimitedBytesSink(maxBytes);
+    try {
+      final input = ZLibDecoder(raw: true).startChunkedConversion(sink);
+      input.add(compressed);
+      input.close();
+    } catch (_) {
+      throw const FormatException('ZIP archive exceeds maximum size limit');
+    }
+    return sink.takeBytes();
+  }
+
   static int _findEndOfCentralDirectory(Uint8List bytes, ByteData data) {
     if (bytes.length < 22) return -1;
     final minOffset = (bytes.length - 65557).clamp(0, bytes.length - 22);
@@ -161,4 +183,26 @@ class PluginInstaller {
     }
     return -1;
   }
+}
+
+class _LimitedBytesSink implements Sink<List<int>> {
+  _LimitedBytesSink(this.limit);
+
+  final int limit;
+  final BytesBuilder _builder = BytesBuilder(copy: false);
+  int _length = 0;
+
+  @override
+  void add(List<int> chunk) {
+    _length += chunk.length;
+    if (_length > limit) {
+      throw const FormatException('ZIP archive exceeds maximum size limit');
+    }
+    _builder.add(chunk);
+  }
+
+  @override
+  void close() {}
+
+  Uint8List takeBytes() => _builder.takeBytes();
 }
