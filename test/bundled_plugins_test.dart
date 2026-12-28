@@ -2,20 +2,20 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/bundled_plugins.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/core/bundled_plugins.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/vault/vault_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   test('all 7 bundled API v2 plugins install, load, and execute cleanly', () async {
-    final dir = Directory.systemTemp.createTempSync('graphink_bundled_test_');
+    final dir = Directory.systemTemp.createTempSync('locus_bundled_test_');
     addTearDown(() => dir.deleteSync(recursive: true));
 
     File('${dir.path}/Borclar.md').writeAsStringSync('''# Borclar Hukuku

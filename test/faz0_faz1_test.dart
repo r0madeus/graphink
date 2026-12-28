@@ -2,19 +2,19 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/file_viewer_registry.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/l10n/app_localizations.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/ui/pdf_viewer_view.dart';
-import 'package:graphink/ui/quick_notes_board.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/file_viewer_registry.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/l10n/app_localizations.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/ui/pdf_viewer_view.dart';
+import 'package:locus/ui/quick_notes_board.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   setUp(() {
@@ -51,7 +51,7 @@ void main() {
       final controller = WorkspaceController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,
@@ -76,7 +76,7 @@ void main() {
   testWidgets(
     'Faz 1: QuickNotesBoardView creates Markdown cards and toggles inline checklists',
     (tester) async {
-      final dir = Directory.systemTemp.createTempSync('graphink_keep_');
+      final dir = Directory.systemTemp.createTempSync('locus_keep_');
       addTearDown(() => dir.deleteSync(recursive: true));
       Directory(p.join(dir.path, 'Inbox')).createSync(recursive: true);
       File(p.join(dir.path, 'Inbox', 'Errands.md')).writeAsStringSync(
@@ -145,7 +145,7 @@ void main() {
   testWidgets(
     'Faz 1: PdfViewerView opens in-vault PDF with #page=N routing and page count',
     (tester) async {
-      final dir = Directory.systemTemp.createTempSync('graphink_pdf_');
+      final dir = Directory.systemTemp.createTempSync('locus_pdf_');
       addTearDown(() => dir.deleteSync(recursive: true));
       // Minimal valid-structure 2-page PDF text fixture for cross-platform tests.
       File(p.join(dir.path, 'Manual.pdf')).writeAsStringSync(
@@ -154,7 +154,7 @@ void main() {
         '2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >> endobj\n'
         '3 0 obj << /Type /Page /Parent 2 0 R >> endobj\n'
         '4 0 obj << /Type /Page /Parent 2 0 R >> endobj\n'
-        '(Graphink PDF Sample Text) Tj\n'
+        '(Locus PDF Sample Text) Tj\n'
         '%%EOF\n',
       );
 
@@ -195,7 +195,7 @@ void main() {
 
       expect(find.text('Manual.pdf'), findsOneWidget);
       expect(find.text('2 / 2'), findsOneWidget);
-      expect(find.textContaining('Graphink PDF Sample Text'), findsOneWidget);
+      expect(find.textContaining('Locus PDF Sample Text'), findsOneWidget);
     },
   );
 }

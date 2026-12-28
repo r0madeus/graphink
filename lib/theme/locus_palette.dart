@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Immutable 14-color design palette for Graphink.
+/// Immutable 14-color design palette for Locus.
 ///
-/// Built-in presets and user-installed JSON themes (`<vault>/.graphink/themes/*.json`)
+/// Built-in presets and user-installed JSON themes (`<vault>/.locus/themes/*.json`)
 /// both map directly onto this palette so every surface, border, text style, and
 /// graph canvas element stays consistent without CSS parsing overhead.
-class GraphinkPalette {
-  const GraphinkPalette({
+class LocusPalette {
+  const LocusPalette({
     required this.id,
     required this.name,
     required this.brightness,
@@ -49,7 +49,7 @@ class GraphinkPalette {
   static const String systemThemeId = 'system';
 
   /// Default Calm Paper (Obsidian Minimal-inspired) low-strain dark palette.
-  static const GraphinkPalette calmPaperDark = GraphinkPalette(
+  static const LocusPalette calmPaperDark = LocusPalette(
     id: 'calm-paper-dark',
     name: 'Calm Paper Dark',
     brightness: Brightness.dark,
@@ -71,7 +71,7 @@ class GraphinkPalette {
   );
 
   /// Clean, borderless light paper palette.
-  static const GraphinkPalette paperLight = GraphinkPalette(
+  static const LocusPalette paperLight = LocusPalette(
     id: 'paper-light',
     name: 'Paper Light',
     brightness: Brightness.light,
@@ -93,7 +93,7 @@ class GraphinkPalette {
   );
 
   /// High-contrast Neomodern (Monochrome + REC) dark palette.
-  static const GraphinkPalette neomodernDark = GraphinkPalette(
+  static const LocusPalette neomodernDark = LocusPalette(
     id: 'neomodern-dark',
     name: 'Neomodern Dark',
     brightness: Brightness.dark,
@@ -115,7 +115,7 @@ class GraphinkPalette {
   );
 
   /// Deep blue-slate dark palette for extended night reading.
-  static const GraphinkPalette midnightInk = GraphinkPalette(
+  static const LocusPalette midnightInk = LocusPalette(
     id: 'midnight-ink',
     name: 'Midnight Ink',
     brightness: Brightness.dark,
@@ -136,9 +136,9 @@ class GraphinkPalette {
     isBuiltIn: true,
   );
 
-  static const GraphinkPalette defaultDark = calmPaperDark;
+  static const LocusPalette defaultDark = calmPaperDark;
 
-  static const List<GraphinkPalette> builtIns = <GraphinkPalette>[
+  static const List<LocusPalette> builtIns = <LocusPalette>[
     calmPaperDark,
     paperLight,
     neomodernDark,
@@ -166,9 +166,9 @@ class GraphinkPalette {
     return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
   }
 
-  /// Parses a JSON theme file into a [GraphinkPalette], falling back to
+  /// Parses a JSON theme file into a [LocusPalette], falling back to
   /// [paperLight] or [defaultDark] for any omitted color keys.
-  factory GraphinkPalette.fromJson(
+  factory LocusPalette.fromJson(
     Map<String, dynamic> json, {
     String? fallbackId,
   }) {
@@ -195,7 +195,7 @@ class GraphinkPalette {
     Color pick(String key, Color fallback) =>
         parseHexColor(colors[key]) ?? fallback;
 
-    return GraphinkPalette(
+    return LocusPalette(
       id: rawId,
       name: rawName.isEmpty ? rawId : rawName,
       brightness: brightness,

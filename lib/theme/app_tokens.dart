@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
-import 'graphink_palette.dart';
+import 'locus_palette.dart';
 
-/// Design tokens for Graphink.
+/// Design tokens for Locus.
 ///
-/// Colors read from the active [GraphinkPalette] so switching built-in or
+/// Colors read from the active [LocusPalette] so switching built-in or
 /// custom JSON themes updates every widget and custom painter dynamically.
 /// Spacing, radii, typography scale, and motion durations remain compile-time
 /// constants.
 abstract final class AppTokens {
-  static GraphinkPalette _palette = GraphinkPalette.defaultDark;
+  static LocusPalette _palette = LocusPalette.defaultDark;
 
-  static GraphinkPalette get palette => _palette;
+  static LocusPalette get palette => _palette;
 
-  static void setPalette(GraphinkPalette next) {
+  static void setPalette(LocusPalette next) {
     _palette = next;
   }
 

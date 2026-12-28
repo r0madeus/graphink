@@ -2,18 +2,18 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/theme/app_tokens.dart';
-import 'package:graphink/ui/motion_primitives.dart';
-import 'package:graphink/ui/note_drawer.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/theme/app_tokens.dart';
+import 'package:locus/ui/motion_primitives.dart';
+import 'package:locus/ui/note_drawer.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   group('Motion primitives', () {
@@ -102,7 +102,7 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
 
-        final tmpDir = Directory.systemTemp.createTempSync('graphink_ux_desk_');
+        final tmpDir = Directory.systemTemp.createTempSync('locus_ux_desk_');
         addTearDown(() => tmpDir.deleteSync(recursive: true));
         final controller = WorkspaceController(
           preferences: VaultPreferences(
@@ -112,7 +112,7 @@ void main() {
         addTearDown(controller.dispose);
 
         await tester.pumpWidget(
-          GraphinkApp(
+          LocusApp(
             controller: controller,
             locale: const Locale('en'),
             enableAmbientMotion: false,
@@ -146,7 +146,7 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
 
-        final tmpDir = Directory.systemTemp.createTempSync('graphink_ux_mob_');
+        final tmpDir = Directory.systemTemp.createTempSync('locus_ux_mob_');
         addTearDown(() => tmpDir.deleteSync(recursive: true));
         final controller = WorkspaceController(
           preferences: VaultPreferences(
@@ -156,7 +156,7 @@ void main() {
         addTearDown(controller.dispose);
 
         await tester.pumpWidget(
-          GraphinkApp(
+          LocusApp(
             controller: controller,
             locale: const Locale('en'),
             enableAmbientMotion: false,
@@ -165,7 +165,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(AnimatedEdgeDrawer), findsAtLeastNWidgets(2));
-        expect(find.text('Graphink'), findsOneWidget);
+        expect(find.text('Locus'), findsOneWidget);
 
         controller.selectNode('constitution');
         await tester.pumpAndSettle();

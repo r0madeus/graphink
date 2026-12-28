@@ -10,7 +10,7 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
-  String get appTitle => 'Graphink';
+  String get appTitle => 'Locus';
 
   @override
   String get menuTooltip => 'Klasör ve ayarlar';
@@ -290,7 +290,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String updateVersionAvailable(String tag) {
-    return 'Graphink $tag sürümü hazır';
+    return 'Locus $tag sürümü hazır';
   }
 
   @override
@@ -854,7 +854,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pluginEnabled => 'Etkin';
 
   @override
-  String get pluginNoPlugins => ' .graphink/plugins içinde eklenti yok';
+  String get pluginNoPlugins => ' .locus/plugins içinde eklenti yok';
 
   @override
   String get pluginOpenView => 'Görünümü aç';
@@ -870,7 +870,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String pluginDataFolderHint(String id) {
-    return 'Eklenti verisi .graphink/plugins/$id/data.json içinde tutulur';
+    return 'Eklenti verisi .locus/plugins/$id/data.json içinde tutulur';
   }
 
   @override
@@ -1061,7 +1061,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get copyPathCommand => 'Yolu kopyala';
 
   @override
-  String get copyGraphinkUrlCommand => 'Graphink URL\'sini kopyala';
+  String get copyLocusUrlCommand => 'Locus URL\'sini kopyala';
 
   @override
   String get copyPathDone => 'Panoya kopyalandı';
@@ -1386,7 +1386,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsAboutText =>
-      'Graphink — tipli ilişkilerle yerel-öncelikli Markdown bilgi grafiği.';
+      'Locus — tipli ilişkilerle yerel-öncelikli Markdown bilgi grafiği.';
 
   @override
   String get settingsPluginCenterHint =>

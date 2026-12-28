@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use rust_lib_graphink::index::search::{quick_switch, search_notes};
-use rust_lib_graphink::index::sync::sync_vault_notes;
-use rust_lib_graphink::vault::{open_vault, read_markdown_files, write_note};
+use rust_lib_locus::index::search::{quick_switch, search_notes};
+use rust_lib_locus::index::sync::sync_vault_notes;
+use rust_lib_locus::vault::{open_vault, read_markdown_files, write_note};
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -41,12 +41,12 @@ fn main() {
     let quick = quick_switch(&info.vault_id, "konu 00042", Vec::new(), 10).expect("quick switch");
     let quick_elapsed = quick_started.elapsed();
     let second_started = Instant::now();
-    let _summary = rust_lib_graphink::index::sync::sync_vault(&info.vault_id).expect("resync");
+    let _summary = rust_lib_locus::index::sync::sync_vault(&info.vault_id).expect("resync");
     let resync_elapsed = second_started.elapsed();
     // Incremental update: modify one existing note and re-sync.
     let mut incremental_elapsed = std::time::Duration::ZERO;
     if let Some(target) = quick.first() {
-        if let Ok(read) = rust_lib_graphink::vault::read_text(&info.vault_id, &target.path) {
+        if let Ok(read) = rust_lib_locus::vault::read_text(&info.vault_id, &target.path) {
             let updated = format!(
                 "{}\nbenchmark guncelleme {}\n",
                 read.content,
@@ -54,7 +54,7 @@ fn main() {
             );
             let started = Instant::now();
             let _ = write_note(&info.vault_id, &target.path, &updated, None);
-            let _ = rust_lib_graphink::index::sync::sync_vault(&info.vault_id);
+            let _ = rust_lib_locus::index::sync::sync_vault(&info.vault_id);
             incremental_elapsed = started.elapsed();
         }
     }

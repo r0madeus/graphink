@@ -1,6 +1,6 @@
 // Not İçi Flashcard (SM-2) — QuickJS API v2
 const DAY_MS = 24 * 60 * 60 * 1000;
-let state = graphink.data.load() || { cards: {} };
+let state = locus.data.load() || { cards: {} };
 if (!state.cards) state.cards = {};
 
 let queue = [];
@@ -8,10 +8,10 @@ let showAnswer = false;
 
 function scanCards() {
   const found = [];
-  const files = graphink.vault.list().filter((p) => p.endsWith('.md'));
+  const files = locus.vault.list().filter((p) => p.endsWith('.md'));
   for (const path of files) {
     let text = '';
-    try { text = graphink.vault.read(path); } catch (_) { continue; }
+    try { text = locus.vault.read(path); } catch (_) { continue; }
     let inFence = false;
     for (const raw of text.split(/\r?\n/)) {
       const t = raw.trim();
@@ -57,14 +57,14 @@ function gradeCurrent(quality) {
     ease = Math.max(1.3, ease + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));
   }
   state.cards[card.id] = { reps, interval, ease, due: Date.now() + interval * DAY_MS };
-  graphink.data.save(state);
+  locus.data.save(state);
   showAnswer = false;
   render();
 }
 
 function render() {
   if (queue.length === 0) {
-    graphink.views.update('srs', {
+    locus.views.update('srs', {
       type: 'column',
       children: [
         { type: 'heading', text: 'Flashcard Tekrar' },
@@ -93,16 +93,16 @@ function render() {
       ]
     });
   }
-  graphink.views.update('srs', { type: 'column', children });
+  locus.views.update('srs', { type: 'column', children });
 }
 
-graphink.views.register('srs', 'Flashcard SRS', { type: 'column', children: [] }, { location: 'right' });
-graphink.commands.register('scan', 'Flashcard kartlarını tara', () => {
+locus.views.register('srs', 'Flashcard SRS', { type: 'column', children: [] }, { location: 'right' });
+locus.commands.register('scan', 'Flashcard kartlarını tara', () => {
   const res = scanCards();
-  graphink.notify(`${res.due}/${res.total} kart tekrar bekliyor.`);
+  locus.notify(`${res.due}/${res.total} kart tekrar bekliyor.`);
   return res;
 });
-graphink.onUiEvent((viewId, ev) => {
+locus.onUiEvent((viewId, ev) => {
   if (viewId !== 'srs' || !ev) return;
   if (ev.id === 'rescan') scanCards();
   else if (ev.id === 'reveal') { showAnswer = true; render(); }

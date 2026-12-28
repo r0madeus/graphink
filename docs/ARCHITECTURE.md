@@ -1,7 +1,7 @@
-# Graphink Architecture (M0–M1 baseline)
+# Locus Architecture (M0–M1 baseline)
 
-Graphink is a local-first Markdown note-taking app whose UI stays in **Flutter + Dart**
-while the native **Rust core** (`rust/`, crate `rust_lib_graphink`) owns vault I/O,
+Locus is a local-first Markdown note-taking app whose UI stays in **Flutter + Dart**
+while the native **Rust core** (`rust/`, crate `rust_lib_locus`) owns vault I/O,
 watching and write operations. The bridge is
 [`flutter_rust_bridge`](https://crates.io/crates/flutter_rust_bridge) 2.13.0.
 
@@ -13,7 +13,7 @@ Flutter UI (Dart)
   lib/vault/vault_scanner.dart     Scan/watch/save through Rust core + persistent index
         │
         ▼
-  lib/core/graphink_core.dart      Thin Dart facade (init, vault sessions, ops, search, queries)
+  lib/core/locus_core.dart      Thin Dart facade (init, vault sessions, ops, search, queries)
   lib/core/bridge/generated/       Generated FRB bindings (do not edit by hand)
         │  flutter_rust_bridge (async + streams)
         ▼
@@ -50,10 +50,10 @@ Rust core (rust/src)
 |---|---|
 | Notes and attachments | `<vault>/**` (plain `.md` files, source of truth) |
 | Obsidian settings | `<vault>/.obsidian/**` (read-only compatibility) |
-| Graphink vault state | `<vault>/.graphink/` (`layout.json` for pinned coordinates) |
-| Recovery snapshots | OS app-data dir `graphink/recovery/<vault_id>/<path_hash>/<ms>.snap` (last 20 per note) |
+| Locus vault state | `<vault>/.locus/` (`layout.json` for pinned coordinates) |
+| Recovery snapshots | OS app-data dir `locus/recovery/<vault_id>/<path_hash>/<ms>.snap` (last 20 per note) |
 | Trash | `<vault>/.trash/<original relative path>` with ` 2`, ` 3` collision suffixes |
-| Derived index (M2) | OS cache dir `graphink/vaults/<vault_id>/index.sqlite` (SQLite WAL + FTS5) |
+| Derived index (M2) | OS cache dir `locus/vaults/<vault_id>/index.sqlite` (SQLite WAL + FTS5) |
 
 `vault_id` is the first 16 hex characters of SHA-256 over the canonical vault root path.
 
@@ -64,12 +64,12 @@ Rust core (rust/src)
 - `write_note` is atomic, snapshots the previous version for Markdown notes, returns
   `written` / `unchanged` / `conflict`, and updates the watcher's known-stat map so
   own writes never echo back as external events.
-- Flutter-free core modules: `graphink_core.dart`, DTO facades, `vault_state_store.dart`
+- Flutter-free core modules: `locus_core.dart`, DTO facades, `vault_state_store.dart`
   and `workspace_layout.dart` have no Flutter imports. `commands.dart`, `module.dart`
   and `settings.dart` intentionally use Flutter `foundation/services/widgets` for
   `ChangeNotifier`, `ShortcutActivator` and `IconData`. Tests build the native library
   first with `tool/build_core.sh` (release) so the generated FRB loader finds
-  `rust/target/release/librust_lib_graphink.so` when `flutter test` runs.
+  `rust/target/release/librust_lib_locus.so` when `flutter test` runs.
 - Coordinate rule: Rust works in UTF-8 bytes internally; all Dart-facing ranges
   (`ParsedRelation.start_u16/end_u16`, `SearchSpan`, headings, outline) are UTF-16
   code-unit offsets into the full raw note content.
@@ -97,16 +97,16 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
 
 ## M3 — Flutter modules & core UX (2026-12-26)
 
-- `lib/core/module.dart`: `GraphinkModule` lifecycle, `ModuleRegistry`, LIFO
+- `lib/core/module.dart`: `LocusModule` lifecycle, `ModuleRegistry`, LIFO
   `CleanupStack`, `ModuleContext` (commands, keybindings, settings schema, layout-ready).
 - `lib/core/commands.dart`: `CommandRegistry`, `KeybindingService` (chord parsing,
   overrides, Flutter shortcut map). `lib/core/settings.dart`: declarative settings schema
   and persistent `SettingsStore`. `lib/core/workspace_layout.dart`: persisted pane/tab
-  split tree (`.graphink/workspace.json`). `lib/core/vault_state_store.dart`: atomic
-  `.graphink/*.json` sidecar state (never notes).
+  split tree (`.locus/workspace.json`). `lib/core/vault_state_store.dart`: atomic
+  `.locus/*.json` sidecar state (never notes).
 - Built-in modules (`lib/modules/builtin_modules.dart`): graph, files, search,
   command-palette, editor, panels, daily-notes, templates, bookmarks, workspace, updates;
-  each toggleable in Settings and persisted in `.graphink/modules.json`.
+  each toggleable in Settings and persisted in `.locus/modules.json`.
 - UI overlays: file explorer sidebar with note/folder create, rename, move, trash and
   restore; command palette (`Ctrl+P`), quick switcher (`Ctrl+O`), global search
   (`Ctrl+Shift+F`) backed by the Rust index; note panels (backlinks, outgoing, unlinked
@@ -119,8 +119,8 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
 
 ## M4 — Sandboxed plugin host v1 (2026-12-26)
 
-- `rust/src/plugin/`: manifest validation (`graphink-plugin.json`), discovery under
-  `<vault>/.graphink/plugins/<id>/`, per-vault manager with trust state
+- `rust/src/plugin/`: manifest validation (`locus-plugin.json`), discovery under
+  `<vault>/.locus/plugins/<id>/`, per-vault manager with trust state
   (`state.json`), QuickJS worker thread per plugin (`rquickjs`), 3 s execution deadline,
   32 MB memory / 512 KB stack limits, no Node/DOM/fs globals.
 - Capability-gated host functions: `vault.read/write/create/delete`, `commands`, `views`,
@@ -142,17 +142,17 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
 
 - Note view local mini graph (`lib/ui/local_graph.dart`): interactive 1-hop
   neighbourhood rendered with CustomPainter; taps open the neighbour note.
-- Relation query view (`lib/ui/relation_query.dart`, "Graphink Bases"): filter typed
+- Relation query view (`lib/ui/relation_query.dart`, "Locus Bases"): filter typed
   relations by type, qualified-only and free-text; jump to relation endpoints.
   Registered as command `graph.relationQuery` (`Alt+Q`) and in the vault menu.
-- `graphink://` deep links (`lib/core/deep_link_service.dart`):
+- `locus://` deep links (`lib/core/deep_link_service.dart`):
   `open?file=&vault=`, `search?query=`, `new?title=&folder=&content=`.
   - Linux: GApplication `G_APPLICATION_HANDLES_OPEN` forwards URIs from a second
-    instance to the primary via the `com.r0madeus.graphink/deep_link` method channel;
+    instance to the primary via the `com.r0madeus.locus/deep_link` method channel;
     pending URIs are fetched by Dart on startup (`linux/runner/my_application.cc`).
-  - Android: `VIEW`/`BROWSABLE` intent filter for `graphink` scheme; MainActivity
+  - Android: `VIEW`/`BROWSABLE` intent filter for `locus` scheme; MainActivity
     forwards initial/new-intent URIs over the same method channel.
-  - CLI arguments containing `graphink://` are parsed by Dart `main`.
+  - CLI arguments containing `locus://` are parsed by Dart `main`.
 - Mobile shell: `PopScope` back handling closes overlay → sidebar → filters/search →
   drawer → selection before exiting; Android edge-to-edge + transparent system bars;
   reduced-motion preference also disables ambient canvas motion.
@@ -164,7 +164,7 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
 
 - Resilience tests: 5 MB note pipeline, read-only directory write failures with
   no temp leaks, recovery snapshot cap (20/note), corrupt SQLite cache rebuild,
-  corrupt `.graphink` sidecar fallback, Turkish search/property/file-name tests.
+  corrupt `.locus` sidecar fallback, Turkish search/property/file-name tests.
 - Quality: `tool/check_l10n.dart` verifies EN/TR ARB key and placeholder parity and
   runs in CI; keyboard focus color token added; local mini graph exposes Semantics.
 - CI: `flutter-checks` runs l10n check, FRB binding drift check, Rust fmt/clippy/tests,
@@ -220,10 +220,10 @@ Gamepad, native mobile quick-capture/widgets and OS pop-out windows.
   multi-pane note rendering and tab drag-and-drop are not wired). Light theme, editor
   auto-pair/list continuation/Tab indent/line numbers, Ctrl-click links, and Live
   Preview are not implemented yet. Module enabled state persists per vault in
-  `.graphink/modules.json`.
+  `.locus/modules.json`.
 - ✅ M4: QuickJS sandboxed plugin host with manifest/trust, capabilities, commands,
   declarative views, plugin manager UI and samples (local folder install only).
-- ✅ M5: local mini graph, typed relation query, `graphink://` deep links with Linux
+- ✅ M5: local mini graph, typed relation query, `locus://` deep links with Linux
   and Android single-instance forwarding, mobile back/edge-to-edge/reduced-motion polish.
 - ✅ M6: hardening tests, l10n check/CI, benchmarks, docs, 0.5.0 version bump (1.0
   tag deliberately not cut). CI verified Linux, Windows and Android release builds on

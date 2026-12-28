@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="assets/icon/graphink_logo.svg" alt="Graphink logo" width="96" height="96" />
+  <img src="assets/icon/locus_logo.svg" alt="Locus logo" width="96" height="96" />
 </p>
 
-# Graphink
+# Locus
+
+> Previously known as Graphink — renamed in v0.12.0.
 
 A cross-platform, local-first concept graph lens for Markdown vaults built with pure **Flutter + Dart**.
 
@@ -30,14 +32,14 @@ A cross-platform, local-first concept graph lens for Markdown vaults built with 
 
 ## Development
 
-Graphink uses **Flutter + Dart** for the UI and a native **Rust core**
+Locus uses **Flutter + Dart** for the UI and a native **Rust core**
 (`rust/`, via `flutter_rust_bridge` 2.13.0) for vault storage, watching and
 atomic write operations. See `docs/ARCHITECTURE.md` for the layer map and
 `docs/benchmarks.md` for performance records.
 
 ```bash
 flutter pub get
-tool/build_core.sh          # builds rust/target/release/librust_lib_graphink.so
+tool/build_core.sh          # builds rust/target/release/librust_lib_locus.so
 dart run tool/check_l10n.dart
 flutter analyze --no-fatal-infos
 flutter test                # needs the native library built above
@@ -53,14 +55,14 @@ After changing the Rust FFI surface in `rust/src/api/`, regenerate bindings with
 
 Core features (graph, files, search, panels, daily notes, templates, bookmarks, editor,
 command palette) are toggleable modules registered through the shared
-`ModuleRegistry`. Local plugins live in `<vault>/.graphink/plugins/<id>/` and run in a
+`ModuleRegistry`. Local plugins live in `<vault>/.locus/plugins/<id>/` and run in a
 sandboxed QuickJS worker with explicit permission approval; see
 [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) and `examples/plugins/`. Architecture is
 documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Workspace and editing
 
-Graphink 0.5 ships an Obsidian-level workspace: ribbon, tabbed split panes, left/right
+Locus 0.5 ships an Obsidian-level workspace: ribbon, tabbed split panes, left/right
 sidebars, stacked tabs, pinned sidebar notes, named workspace layouts, unified
 `workspace.json` v2 with legacy migration, Live Preview editing via `livemd_flutter`
 (Source and Reading modes included), slash commands, `[[note#heading]]` / `[[#^block]]`
@@ -72,11 +74,11 @@ phone shell with tab switcher, side drawers and editor toolbar. See
 
 ## Deep links
 
-Graphink accepts `graphink://` URIs from the command line, Linux second-instance
+Locus accepts `locus://` URIs from the command line, Linux second-instance
 forwarding and Android intents:
 
 ```bash
-graphink 'graphink://open?file=Hukuk/Anayasa.md'
-graphink 'graphink://search?query=istisna'
-graphink 'graphink://new?title=Yeni%20Not&folder=Hukuk'
+locus 'locus://open?file=Hukuk/Anayasa.md'
+locus 'locus://search?query=istisna'
+locus 'locus://new?title=Yeni%20Not&folder=Hukuk'
 ```

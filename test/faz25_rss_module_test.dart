@@ -2,23 +2,23 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/commands.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/core/module.dart';
-import 'package:graphink/core/rss/rss.dart';
-import 'package:graphink/core/settings.dart';
-import 'package:graphink/l10n/app_localizations.dart';
-import 'package:graphink/modules/builtin_modules.dart';
-import 'package:graphink/modules/rss_module.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/theme/app_theme.dart';
-import 'package:graphink/ui/rss_reader_view.dart';
-import 'package:graphink/ui/workspace/workspace_components.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/core/commands.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/core/module.dart';
+import 'package:locus/core/rss/rss.dart';
+import 'package:locus/core/settings.dart';
+import 'package:locus/l10n/app_localizations.dart';
+import 'package:locus/modules/builtin_modules.dart';
+import 'package:locus/modules/rss_module.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/theme/app_theme.dart';
+import 'package:locus/ui/rss_reader_view.dart';
+import 'package:locus/ui/workspace/workspace_components.dart';
+import 'package:locus/vault/vault_preferences.dart';
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   test(
@@ -39,7 +39,7 @@ void main() {
         settings: SettingsStore(),
       );
 
-      await registry.load(<GraphinkModule>[
+      await registry.load(<LocusModule>[
         RssReaderModule(controller, actions),
       ]);
 
@@ -90,7 +90,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
 
       final tempVault = Directory.systemTemp.createTempSync(
-        'graphink_rss_shell_',
+        'locus_rss_shell_',
       );
       addTearDown(() {
         if (tempVault.existsSync()) {
@@ -134,7 +134,7 @@ void main() {
       addTearDown(() async => registry.unloadAll());
 
       await tester.runAsync(() async {
-        await registry.load(<GraphinkModule>[
+        await registry.load(<LocusModule>[
           RssReaderModule(
             controller,
             ModuleShellActions(

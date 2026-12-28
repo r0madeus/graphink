@@ -2,37 +2,37 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/core/workspace_layout.dart' show SplitAxis;
-import 'package:graphink/core/workspace_v2.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/theme/app_theme.dart';
-import 'package:graphink/theme/app_tokens.dart';
-import 'package:graphink/theme/graphink_palette.dart';
-import 'package:graphink/theme/graphink_theme_extension.dart';
-import 'package:graphink/ui/file_explorer.dart';
-import 'package:graphink/ui/note_drawer.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/core/workspace_layout.dart' show SplitAxis;
+import 'package:locus/core/workspace_v2.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/theme/app_theme.dart';
+import 'package:locus/theme/app_tokens.dart';
+import 'package:locus/theme/locus_palette.dart';
+import 'package:locus/theme/locus_theme_extension.dart';
+import 'package:locus/ui/file_explorer.dart';
+import 'package:locus/ui/note_drawer.dart';
+import 'package:locus/vault/vault_preferences.dart';
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   tearDown(() {
-    AppTokens.setPalette(GraphinkPalette.neomodernDark);
+    AppTokens.setPalette(LocusPalette.neomodernDark);
   });
 
-  group('GraphinkThemeExtension', () {
+  group('LocusThemeExtension', () {
     test('attached to AppTheme.fromPalette and interpolates smoothly', () {
-      final darkTheme = AppTheme.fromPalette(GraphinkPalette.neomodernDark);
-      final lightTheme = AppTheme.fromPalette(GraphinkPalette.paperLight);
-      final darkExt = darkTheme.extension<GraphinkThemeExtension>();
-      final lightExt = lightTheme.extension<GraphinkThemeExtension>();
+      final darkTheme = AppTheme.fromPalette(LocusPalette.neomodernDark);
+      final lightTheme = AppTheme.fromPalette(LocusPalette.paperLight);
+      final darkExt = darkTheme.extension<LocusThemeExtension>();
+      final lightExt = lightTheme.extension<LocusThemeExtension>();
       expect(darkExt, isNotNull);
       expect(lightExt, isNotNull);
-      expect(darkExt!.palette.id, GraphinkPalette.neomodernDark.id);
+      expect(darkExt!.palette.id, LocusPalette.neomodernDark.id);
 
       final mid = darkExt.lerp(lightExt, 0.5);
       expect(mid.palette.canvas, isNot(equals(darkExt.palette.canvas)));
@@ -74,7 +74,7 @@ void main() {
     testWidgets('nested folders render once without duplication', (
       tester,
     ) async {
-      final dir = Directory.systemTemp.createTempSync('graphink_tree_');
+      final dir = Directory.systemTemp.createTempSync('locus_tree_');
       addTearDown(() => dir.deleteSync(recursive: true));
       Directory('${dir.path}/Hukuk/Borclar').createSync(recursive: true);
       File('${dir.path}/RootNote.md').writeAsStringSync('# Root\n\nBody\n');
@@ -95,7 +95,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,

@@ -2,32 +2,32 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/core/vault_state_store.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/core/vault_state_store.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   test(
     'corrupt sidecar state falls back to defaults without losing notes',
     () async {
-      final tempDir = await Directory.systemTemp.createTemp('graphink_m6_');
+      final tempDir = await Directory.systemTemp.createTemp('locus_m6_');
       addTearDown(() => tempDir.delete(recursive: true));
       await File(p.join(tempDir.path, 'Not.md'))
           .writeAsString('# Not\n\nİçerik\n');
-      final graphink = Directory(p.join(tempDir.path, '.graphink'))
+      final locus = Directory(p.join(tempDir.path, '.locus'))
         ..createSync(recursive: true);
-      await File(p.join(graphink.path, 'settings.json'))
+      await File(p.join(locus.path, 'settings.json'))
           .writeAsString('{bozuk');
-      await File(p.join(graphink.path, 'workspace.json'))
+      await File(p.join(locus.path, 'workspace.json'))
           .writeAsString('delete_all');
-      await File(p.join(graphink.path, 'bookmarks.json')).writeAsString('[1,2');
-      await File(p.join(graphink.path, 'search.json')).writeAsString('nope');
+      await File(p.join(locus.path, 'bookmarks.json')).writeAsString('[1,2');
+      await File(p.join(locus.path, 'search.json')).writeAsString('nope');
 
       final controller = WorkspaceController(
         preferences: VaultPreferences(
@@ -53,7 +53,7 @@ void main() {
   test(
     'Turkish uppercase/diacritic search and Turkish file names work',
     () async {
-      final tempDir = await Directory.systemTemp.createTemp('graphink_m6_tr_');
+      final tempDir = await Directory.systemTemp.createTemp('locus_m6_tr_');
       addTearDown(() => tempDir.delete(recursive: true));
       await Directory(p.join(tempDir.path, 'Hukuk')).create();
       await File(p.join(tempDir.path, 'Hukuk', 'İstisna Notu.md'))
@@ -112,7 +112,7 @@ tags: [hukuk/istisna]
   );
 
   test('workspace layout and sidecar writes are atomic and readable', () async {
-    final tempDir = await Directory.systemTemp.createTemp('graphink_m6_state_');
+    final tempDir = await Directory.systemTemp.createTemp('locus_m6_state_');
     addTearDown(() => tempDir.delete(recursive: true));
     const store = VaultStateStore();
     await store.saveMap(tempDir.path, 'settings.json', <String, dynamic>{
@@ -122,7 +122,7 @@ tags: [hukuk/istisna]
     final settings = await store.loadMap(tempDir.path, 'settings.json');
     expect(settings['fontScale'], 1.15);
     expect(settings['reducedMotion'], isTrue);
-    final leftovers = Directory(p.join(tempDir.path, '.graphink'))
+    final leftovers = Directory(p.join(tempDir.path, '.locus'))
         .listSync()
         .where((e) => e.path.contains('.tmp-'))
         .toList();

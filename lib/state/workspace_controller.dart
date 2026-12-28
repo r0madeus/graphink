@@ -8,14 +8,15 @@ import 'package:path/path.dart' as p;
 import '../core/bridge/generated/api/note_api.dart' as note_bridge;
 import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../core/bridge/generated/api/vault_api.dart' as vault_bridge;
+import '../core/deep_link_service.dart';
 import '../core/file_viewer_registry.dart';
-import '../core/graphink_core.dart';
+import '../core/locus_core.dart';
 import '../core/vault_state_store.dart';
 import '../core/workspace_layout.dart';
 import '../graph/graph_builder.dart';
 import '../graph/graph_models.dart';
 import '../theme/app_tokens.dart';
-import '../theme/graphink_palette.dart';
+import '../theme/locus_palette.dart';
 import '../theme/theme_store.dart';
 import '../vault/layout_store.dart';
 import '../vault/markdown_parser.dart';
@@ -123,8 +124,8 @@ class WorkspaceController extends ChangeNotifier {
   int _lensDepth = 1;
   bool _isLinkMode = false;
   Locale? _locale;
-  String _themeId = GraphinkPalette.defaultDark.id;
-  List<GraphinkPalette> _customThemes = const <GraphinkPalette>[];
+  String _themeId = LocusPalette.defaultDark.id;
+  List<LocusPalette> _customThemes = const <LocusPalette>[];
 
   VaultSnapshot get snapshot => _snapshot;
   GraphIndex get graph => _graph;
@@ -155,11 +156,11 @@ class WorkspaceController extends ChangeNotifier {
   bool get isLinkMode => _isLinkMode;
   Locale? get locale => _locale;
   String get themeId => _themeId;
-  List<GraphinkPalette> get customThemes =>
-      List<GraphinkPalette>.unmodifiable(_customThemes);
-  List<GraphinkPalette> get availableThemes =>
-      List<GraphinkPalette>.unmodifiable(<GraphinkPalette>[
-        ...GraphinkPalette.builtIns,
+  List<LocusPalette> get customThemes =>
+      List<LocusPalette>.unmodifiable(_customThemes);
+  List<LocusPalette> get availableThemes =>
+      List<LocusPalette>.unmodifiable(<LocusPalette>[
+        ...LocusPalette.builtIns,
         ..._customThemes,
       ]);
 
@@ -175,9 +176,10 @@ class WorkspaceController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Handles `graphink://open`, `graphink://search` and `graphink://new`.
+  /// Handles `locus://open`, `locus://search` and `locus://new` (plus
+  /// legacy `graphink://` links from older shares/shortcuts).
   Future<void> handleDeepLink(Uri uri) async {
-    if (uri.scheme.toLowerCase() != 'graphink') return;
+    if (!DeepLinkService.isSupportedScheme(uri.scheme)) return;
     final action = uri.host.isNotEmpty
         ? uri.host.toLowerCase()
         : (uri.pathSegments.isNotEmpty
@@ -865,7 +867,7 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<String?> _vaultIdForQueries() async {
     if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return null;
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.ensureVaultId(_snapshot.rootPath);
   }
 
@@ -882,7 +884,7 @@ class WorkspaceController extends ChangeNotifier {
     if (vaultId == null) {
       return _localSearchSample(trimmed, limit: limit, offset: offset);
     }
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.searchNotes(vaultId, trimmed, limit: limit, offset: offset);
   }
 
@@ -942,7 +944,7 @@ class WorkspaceController extends ChangeNotifier {
       entries.sort((a, b) => a.title.compareTo(b.title));
       return entries.take(20).toList(growable: false);
     }
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.quickSwitch(
       vaultId,
       query,
@@ -956,7 +958,7 @@ class WorkspaceController extends ChangeNotifier {
   ) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return const <note_bridge.BacklinkEntry>[];
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.backlinks(vaultId, relativePath);
   }
 
@@ -965,7 +967,7 @@ class WorkspaceController extends ChangeNotifier {
   ) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return const <note_bridge.OutgoingLinkEntry>[];
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.outgoingLinks(vaultId, relativePath);
   }
 
@@ -974,14 +976,14 @@ class WorkspaceController extends ChangeNotifier {
   ) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return const <note_bridge.UnlinkedMentionEntry>[];
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.unlinkedMentions(vaultId, relativePath);
   }
 
   Future<List<note_bridge.OutlineEntry>> outlineFor(String relativePath) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return const <note_bridge.OutlineEntry>[];
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.noteOutline(vaultId, relativePath);
   }
 
@@ -999,21 +1001,21 @@ class WorkspaceController extends ChangeNotifier {
           .map((tag) => note_bridge.TagCount(tag: tag, count: counts[tag]!))
           .toList(growable: false);
     }
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.tagsWithCounts(vaultId);
   }
 
   Future<List<plugin_bridge.PluginInfo>> listPlugins() async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return const <plugin_bridge.PluginInfo>[];
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.listPlugins(vaultId);
   }
 
   Future<List<plugin_bridge.PluginInfo>> reloadPlugins() async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return const <plugin_bridge.PluginInfo>[];
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.reloadPlugins(vaultId);
   }
 
@@ -1024,7 +1026,7 @@ class WorkspaceController extends ChangeNotifier {
   }) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return null;
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.setPluginEnabled(
       vaultId,
       pluginId,
@@ -1036,7 +1038,7 @@ class WorkspaceController extends ChangeNotifier {
   Future<String> invokePluginCommand(String pluginId, String commandId) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return '{}';
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.invokePluginCommand(vaultId, pluginId, commandId);
   }
 
@@ -1047,28 +1049,28 @@ class WorkspaceController extends ChangeNotifier {
   ) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return;
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     await core.pluginUiEvent(vaultId, pluginId, viewId, eventJson);
   }
 
   Future<String> pluginGetData(String pluginId) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return '{}';
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.pluginGetData(vaultId, pluginId);
   }
 
   Future<void> pluginSaveData(String pluginId, String dataJson) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return;
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     await core.pluginSaveData(vaultId, pluginId, dataJson);
   }
 
   Future<List<plugin_bridge.PluginEvent>> pluginDrainEvents() async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return const <plugin_bridge.PluginEvent>[];
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.pluginDrainEvents(vaultId);
   }
 
@@ -1092,7 +1094,7 @@ class WorkspaceController extends ChangeNotifier {
   ) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return;
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     await core.pluginDispatchEvent(vaultId, eventName, jsonEncode(payload));
   }
 
@@ -1103,7 +1105,7 @@ class WorkspaceController extends ChangeNotifier {
   }) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return null;
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.pluginRenderCodeBlock(
       vaultId,
       language,
@@ -1120,7 +1122,7 @@ class WorkspaceController extends ChangeNotifier {
   }) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return;
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     await core.pluginSetEditorState(
       vaultId,
       path,
@@ -1135,7 +1137,7 @@ class WorkspaceController extends ChangeNotifier {
   ) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return null;
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.pluginInstallFromDir(vaultId, sourceDir);
   }
 
@@ -1144,7 +1146,7 @@ class WorkspaceController extends ChangeNotifier {
   ) async {
     final vaultId = await _vaultIdForQueries();
     if (vaultId == null) return const <plugin_bridge.PluginInfo>[];
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     return core.pluginUninstall(vaultId, pluginId);
   }
 
@@ -1241,17 +1243,17 @@ class WorkspaceController extends ChangeNotifier {
     await preferences.saveLocaleCode(locale?.languageCode);
   }
 
-  /// Resolves the active [GraphinkPalette] for the given [platformBrightness].
-  GraphinkPalette resolvePalette(Brightness platformBrightness) {
-    if (_themeId == GraphinkPalette.systemThemeId) {
+  /// Resolves the active [LocusPalette] for the given [platformBrightness].
+  LocusPalette resolvePalette(Brightness platformBrightness) {
+    if (_themeId == LocusPalette.systemThemeId) {
       return platformBrightness == Brightness.light
-          ? GraphinkPalette.paperLight
-          : GraphinkPalette.defaultDark;
+          ? LocusPalette.paperLight
+          : LocusPalette.defaultDark;
     }
     for (final palette in availableThemes) {
       if (palette.id == _themeId) return palette;
     }
-    return GraphinkPalette.defaultDark;
+    return LocusPalette.defaultDark;
   }
 
   /// Activates a theme by [themeId] (built-in, custom, or `system`) and
@@ -1265,11 +1267,11 @@ class WorkspaceController extends ChangeNotifier {
     await preferences.saveThemeId(_themeId);
   }
 
-  /// Reloads custom `.json` themes from `<vault>/.graphink/themes/`.
+  /// Reloads custom `.json` themes from `<vault>/.locus/themes/`.
   Future<void> reloadCustomThemes() async {
     if (_snapshot.isSample || _snapshot.rootPath.isEmpty) {
       if (_customThemes.isNotEmpty) {
-        _customThemes = const <GraphinkPalette>[];
+        _customThemes = const <LocusPalette>[];
         notifyListeners();
       }
       return;
@@ -1279,7 +1281,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   /// Imports a custom `.json` theme file into the open vault and activates it.
-  Future<GraphinkPalette?> importThemeFile(String sourcePath) async {
+  Future<LocusPalette?> importThemeFile(String sourcePath) async {
     if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return null;
     final imported = await themeStore.importThemeFile(
       _snapshot.rootPath,
@@ -1304,8 +1306,8 @@ class WorkspaceController extends ChangeNotifier {
     if (!deleted) return false;
     _customThemes = await themeStore.listCustomThemes(_snapshot.rootPath);
     if (_themeId == themeId) {
-      _themeId = GraphinkPalette.defaultDark.id;
-      AppTokens.setPalette(GraphinkPalette.defaultDark);
+      _themeId = LocusPalette.defaultDark.id;
+      AppTokens.setPalette(LocusPalette.defaultDark);
       await preferences.saveThemeId(_themeId);
     }
     notifyListeners();
@@ -1482,7 +1484,7 @@ class WorkspaceController extends ChangeNotifier {
     _overlay = WorkspaceOverlay.none;
     _isSidebarOpen = false;
     _vaultFolders = const <String>[];
-    _customThemes = const <GraphinkPalette>[];
+    _customThemes = const <LocusPalette>[];
     _workspaceLayout.root = WorkspaceLayout.empty().root;
     _applySnapshot(SampleVault.build());
     notifyListeners();

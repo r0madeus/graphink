@@ -4,7 +4,7 @@ import 'dart:ui';
 
 import 'package:path/path.dart' as p;
 
-/// Persists user-arranged spatial node coordinates to `<vault>/.graphink/layout.json`.
+/// Persists user-arranged spatial node coordinates to `<vault>/.locus/layout.json`.
 ///
 /// Storing coordinates in a hidden sidecar directory keeps Markdown files 100%
 /// clean for Obsidian and avoids noisy git diffs while preserving spatial
@@ -12,7 +12,7 @@ import 'package:path/path.dart' as p;
 class VaultLayoutStore {
   const VaultLayoutStore();
 
-  static const String dirName = '.graphink';
+  static const String dirName = '.locus';
   static const String fileName = 'layout.json';
 
   static File layoutFileFor(String vaultRoot) {
@@ -51,7 +51,7 @@ class VaultLayoutStore {
     }
   }
 
-  /// Saves pinned node coordinates to `<vault>/.graphink/layout.json`.
+  /// Saves pinned node coordinates to `<vault>/.locus/layout.json`.
   Future<void> savePinnedPositions(
     String vaultRoot,
     Map<String, Offset> positions,

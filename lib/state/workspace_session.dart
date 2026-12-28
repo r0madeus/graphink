@@ -10,7 +10,7 @@ import '../core/workspace_layout.dart'
 import '../core/workspace_v2.dart';
 
 /// Owns the v2 workspace layout and persists it per vault in
-/// `.graphink/workspace-v2.json`.
+/// `.locus/workspace-v2.json`.
 class WorkspaceSession extends ChangeNotifier {
   WorkspaceSession({this.stateStore = const VaultStateStore()});
 

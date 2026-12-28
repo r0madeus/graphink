@@ -11,20 +11,20 @@
 #endif
 
 #ifndef MyOutputBaseFilename
-  #define MyOutputBaseFilename "Graphink-" + MyAppVersion + "-windows-x64-setup"
+  #define MyOutputBaseFilename "Locus-" + MyAppVersion + "-windows-x64-setup"
 #endif
 
 [Setup]
 AppId={{B8F4E7A2-6D1C-4A9E-9F3B-2C8E5A7D1B4F}
-AppName=Graphink
+AppName=Locus
 AppVersion={#MyAppVersion}
-AppVerName=Graphink {#MyAppVersion}
+AppVerName=Locus {#MyAppVersion}
 AppPublisher=r0madeus
-AppPublisherURL=https://github.com/r0madeus/graphink
-AppSupportURL=https://github.com/r0madeus/graphink/issues
-AppUpdatesURL=https://github.com/r0madeus/graphink/releases
-DefaultDirName={autopf}\Graphink
-DefaultGroupName=Graphink
+AppPublisherURL=https://github.com/r0madeus/locus
+AppSupportURL=https://github.com/r0madeus/locus/issues
+AppUpdatesURL=https://github.com/r0madeus/locus/releases
+DefaultDirName={autopf}\Locus
+DefaultGroupName=Locus
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -33,7 +33,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#MyOutputDir}
 OutputBaseFilename={#MyOutputBaseFilename}
 SetupIconFile=..\runner\resources\app_icon.ico
-UninstallDisplayIcon={app}\graphink.exe
+UninstallDisplayIcon={app}\locus.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -50,8 +50,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#MySourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Graphink"; Filename: "{app}\graphink.exe"
-Name: "{autodesktop}\Graphink"; Filename: "{app}\graphink.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Locus"; Filename: "{app}\locus.exe"
+Name: "{autodesktop}\Locus"; Filename: "{app}\locus.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\graphink.exe"; Description: "{cm:LaunchProgram,Graphink}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\locus.exe"; Description: "{cm:LaunchProgram,Locus}"; Flags: nowait postinstall skipifsilent

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/ui/note_drawer.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/app.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/ui/note_drawer.dart';
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   Future<void> pumpDesktopApp(
@@ -21,7 +21,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      GraphinkApp(
+      LocusApp(
         controller: controller,
         locale: locale,
         enableAmbientMotion: false,
@@ -40,7 +40,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('GraphinkApp widget tests', () {
+  group('LocusApp widget tests', () {
     testWidgets('opens calm full-bleed canvas with floating pills, vault menu, and language switcher', (
       WidgetTester tester,
     ) async {
@@ -53,11 +53,11 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        GraphinkApp(controller: controller, enableAmbientMotion: false),
+        LocusApp(controller: controller, enableAmbientMotion: false),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Graphink'), findsOneWidget);
+      expect(find.text('Locus'), findsOneWidget);
       expect(find.byTooltip('New note (Ctrl+N)'), findsOneWidget);
       expect(find.byTooltip('View & filters'), findsOneWidget);
       expect(find.byTooltip('Show note'), findsOneWidget);
@@ -67,8 +67,8 @@ void main() {
       expect(find.byType(NoteDrawer), findsNothing);
       expect(find.text('View & filters'), findsNothing);
 
-      // Vault menu opens on tapping Graphink pill and switches live to Turkish.
-      await tester.tap(find.text('Graphink'));
+      // Vault menu opens on tapping Locus pill and switches live to Turkish.
+      await tester.tap(find.text('Locus'));
       await tester.pumpAndSettle();
       expect(find.text('Demo Vault · Constitutional Concepts'), findsOneWidget);
       expect(find.text('Open folder…'), findsOneWidget);
@@ -284,7 +284,7 @@ void main() {
       });
 
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,
@@ -294,7 +294,7 @@ void main() {
 
       expect(controller.isDrawerOpen, isFalse);
       expect(find.byType(NoteDrawer), findsNothing);
-      expect(find.text('Graphink'), findsOneWidget);
+      expect(find.text('Locus'), findsOneWidget);
 
       // Open View & filters popover on phone and switch to Focus.
       await openViewPopover(tester);
@@ -317,7 +317,7 @@ void main() {
       expect(controller.overlay, WorkspaceOverlay.globalSearch);
       controller.closeOverlay();
       await tester.pumpAndSettle();
-      expect(find.text('Graphink'), findsOneWidget);
+      expect(find.text('Locus'), findsOneWidget);
     });
 
     testWidgets('renders tablet layout (768x1024) with floating pills and overlay drawer without overflow', (
@@ -334,7 +334,7 @@ void main() {
       });
 
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,
@@ -342,7 +342,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Graphink'), findsOneWidget);
+      expect(find.text('Locus'), findsOneWidget);
       expect(find.byType(NoteDrawer), findsNothing);
 
       await openNotePanel(tester);

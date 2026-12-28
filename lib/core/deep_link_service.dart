@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-/// Handles `graphink://` deep links from command-line arguments and native
+/// Handles `locus://` deep links from command-line arguments and native
 /// platform channels (Linux single-instance forwarding, Android intents).
 abstract final class DeepLinkService {
   static const MethodChannel _channel = MethodChannel(
-    'com.r0madeus.graphink/deep_link',
+    'com.r0madeus.locus/deep_link',
   );
   static final StreamController<Uri> _controller =
       StreamController<Uri>.broadcast();
@@ -16,13 +16,22 @@ abstract final class DeepLinkService {
   /// Platform events (new URI received while the app is running).
   static Stream<Uri> get stream => _controller.stream;
 
-  /// Parses a raw `graphink://...` string. Returns null for non-links.
+  static bool isSupportedScheme(String scheme) {
+    final lower = scheme.toLowerCase();
+    return lower == 'locus' || lower == 'graphink';
+  }
+
+  /// Parses a raw `locus://...` (or legacy `graphink://...`) string.
+  /// Returns null for non-links.
   static Uri? parse(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return null;
-    if (!trimmed.toLowerCase().startsWith('graphink://')) return null;
+    final lower = trimmed.toLowerCase();
+    if (!lower.startsWith('locus://') && !lower.startsWith('graphink://')) {
+      return null;
+    }
     final uri = Uri.tryParse(trimmed);
-    if (uri == null || uri.scheme.toLowerCase() != 'graphink') return null;
+    if (uri == null || !isSupportedScheme(uri.scheme)) return null;
     if (uri.host.isEmpty) return null;
     return uri;
   }

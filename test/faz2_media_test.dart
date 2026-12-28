@@ -3,17 +3,17 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/file_viewer_registry.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/core/media_service.dart';
-import 'package:graphink/core/module.dart';
-import 'package:graphink/l10n/app_localizations.dart';
-import 'package:graphink/modules/builtin_modules.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/ui/media_player_view.dart';
-import 'package:graphink/ui/note_drawer.dart';
-import 'package:graphink/ui/pdf_viewer_view.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/core/file_viewer_registry.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/core/media_service.dart';
+import 'package:locus/core/module.dart';
+import 'package:locus/l10n/app_localizations.dart';
+import 'package:locus/modules/builtin_modules.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/ui/media_player_view.dart';
+import 'package:locus/ui/note_drawer.dart';
+import 'package:locus/ui/pdf_viewer_view.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 class _FakeMediaBackend implements MediaBackend {
@@ -78,7 +78,7 @@ void main() {
   late _FakeMediaBackend fakeBackend;
 
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
     registerBuiltInFileViewers();
   });
 
@@ -106,7 +106,7 @@ void main() {
     expect(FileViewerRegistry.instance.canOpen('media/track.mp3#t=30'), isTrue);
     expect(FileViewerRegistry.instance.canOpen('videos/demo.mp4'), isTrue);
 
-    final dir = Directory.systemTemp.createTempSync('graphink_media_');
+    final dir = Directory.systemTemp.createTempSync('locus_media_');
     addTearDown(() => dir.deleteSync(recursive: true));
 
     final started = await MediaService.instance.startVoiceRecording(dir.path);
@@ -122,7 +122,7 @@ void main() {
   testWidgets(
     'NoteDrawer renders InlineMediaPlayerCard and clickable [02:05] timestamp seeks MediaService',
     (tester) async {
-      final dir = Directory.systemTemp.createTempSync('graphink_media_ui_');
+      final dir = Directory.systemTemp.createTempSync('locus_media_ui_');
       addTearDown(() => dir.deleteSync(recursive: true));
       Directory(p.join(dir.path, 'attachments')).createSync(recursive: true);
       File(p.join(dir.path, 'attachments', 'lecture.m4a'))
@@ -173,12 +173,12 @@ void main() {
   test(
     'QuickJS API v2.1: plugin with media & capture permissions emits media_action and capture_action events',
     () async {
-      final dir = Directory.systemTemp.createTempSync('graphink_plugin_media_');
+      final dir = Directory.systemTemp.createTempSync('locus_plugin_media_');
       addTearDown(() => dir.deleteSync(recursive: true));
       final pluginDir = Directory(
-        p.join(dir.path, '.graphink', 'plugins', 'focus-audio'),
+        p.join(dir.path, '.locus', 'plugins', 'focus-audio'),
       )..createSync(recursive: true);
-      File(p.join(pluginDir.path, 'graphink-plugin.json')).writeAsStringSync(
+      File(p.join(pluginDir.path, 'locus-plugin.json')).writeAsStringSync(
         jsonEncode(<String, dynamic>{
           'id': 'focus-audio',
           'name': 'Focus Audio',
@@ -189,9 +189,9 @@ void main() {
         }),
       );
       File(p.join(pluginDir.path, 'main.js')).writeAsStringSync('''
-        graphink.media.play("attachments/ambient.mp3");
-        graphink.media.seek(42);
-        graphink.capture.audio();
+        locus.media.play("attachments/ambient.mp3");
+        locus.media.seek(42);
+        locus.capture.audio();
       ''');
 
       final controller = WorkspaceController(

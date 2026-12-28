@@ -2,17 +2,17 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/ui/file_explorer.dart';
-import 'package:graphink/ui/vault_manager.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/ui/file_explorer.dart';
+import 'package:locus/ui/vault_manager.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   testWidgets('note view shows inline properties and edits them', (
@@ -26,7 +26,7 @@ void main() {
     final controller = WorkspaceController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      GraphinkApp(
+      LocusApp(
         controller: controller,
         locale: const Locale('en'),
         enableAmbientMotion: false,
@@ -58,7 +58,7 @@ void main() {
     final controller = WorkspaceController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      GraphinkApp(
+      LocusApp(
         controller: controller,
         locale: const Locale('en'),
         enableAmbientMotion: false,
@@ -85,7 +85,7 @@ void main() {
   test(
     'vault manager operations create, rename, move and remove vaults',
     () async {
-      final base = await Directory.systemTemp.createTemp('graphink_vaults_');
+      final base = await Directory.systemTemp.createTemp('locus_vaults_');
       addTearDown(() => base.delete(recursive: true));
       final prefs = VaultPreferences(
         fileOverride: File(p.join(base.path, 'prefs.json')),

@@ -94,7 +94,7 @@ bool FlutterWindow::OnCreate() {
   chrome_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(),
-          "com.r0madeus.graphink/window_chrome",
+          "com.r0madeus.locus/window_chrome",
           &flutter::StandardMethodCodec::GetInstance());
   chrome_channel_->SetMethodCallHandler(
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,

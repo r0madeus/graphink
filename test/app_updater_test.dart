@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/update/app_updater.dart';
+import 'package:locus/update/app_updater.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -24,44 +24,44 @@ void main() {
       final hashA = 'a' * 64;
       final hashB = 'B' * 64;
       final content = '''
-# Graphink release checksums
-$hashA  Graphink-0.2.0-windows-x64.zip
-$hashB *Graphink-0.2.0-android-arm64.apk
+# Locus release checksums
+$hashA  Locus-0.2.0-windows-x64.zip
+$hashB *Locus-0.2.0-android-arm64.apk
 ''';
       final parsed = AppUpdater.parseSha256Sums(content);
-      expect(parsed['Graphink-0.2.0-windows-x64.zip'], hashA);
-      expect(parsed['Graphink-0.2.0-android-arm64.apk'], 'b' * 64);
+      expect(parsed['Locus-0.2.0-windows-x64.zip'], hashA);
+      expect(parsed['Locus-0.2.0-android-arm64.apk'], 'b' * 64);
     });
 
     test('selectPlatformAsset picks the right asset per platform', () {
       const assets = <Object?>[
-        {'name': 'Graphink-0.2.0-windows-x64.zip'},
-        {'name': 'Graphink-0.2.0-linux-x64.tar.gz'},
-        {'name': 'Graphink-0.2.0-android-arm64.apk'},
+        {'name': 'Locus-0.2.0-windows-x64.zip'},
+        {'name': 'Locus-0.2.0-linux-x64.tar.gz'},
+        {'name': 'Locus-0.2.0-android-arm64.apk'},
         {'name': 'SHA256SUMS.txt'},
       ];
 
       expect(
         AppUpdater.selectPlatformAsset(assets, 'android')?['name'],
-        'Graphink-0.2.0-android-arm64.apk',
+        'Locus-0.2.0-android-arm64.apk',
       );
       expect(
         AppUpdater.selectPlatformAsset(assets, 'windows')?['name'],
-        'Graphink-0.2.0-windows-x64.zip',
+        'Locus-0.2.0-windows-x64.zip',
       );
       expect(
         AppUpdater.selectPlatformAsset(
           const <Object?>[
-            {'name': 'Graphink-0.2.1-windows-x64.zip'},
-            {'name': 'Graphink-0.2.1-windows-x64-setup.exe'},
+            {'name': 'Locus-0.2.1-windows-x64.zip'},
+            {'name': 'Locus-0.2.1-windows-x64-setup.exe'},
           ],
           'windows',
         )?['name'],
-        'Graphink-0.2.1-windows-x64-setup.exe',
+        'Locus-0.2.1-windows-x64-setup.exe',
       );
       expect(
         AppUpdater.selectPlatformAsset(assets, 'linux')?['name'],
-        'Graphink-0.2.0-linux-x64.tar.gz',
+        'Locus-0.2.0-linux-x64.tar.gz',
       );
     });
   });
@@ -71,18 +71,18 @@ $hashB *Graphink-0.2.0-android-arm64.apk
       final mockClient = MockClient((request) async {
         expect(
           request.url.toString(),
-          'https://api.github.com/repos/r0madeus/graphink/releases/latest',
+          'https://api.github.com/repos/r0madeus/locus/releases/latest',
         );
         return http.Response(
           jsonEncode({
             'tag_name': 'v0.2.0',
             'body': 'Added 2-hop Context Lens.',
-            'html_url': 'https://github.com/r0madeus/graphink/releases/tag/v0.2.0',
+            'html_url': 'https://github.com/r0madeus/locus/releases/tag/v0.2.0',
             'assets': [
               {
-                'name': 'Graphink-0.2.0-android-arm64.apk',
+                'name': 'Locus-0.2.0-android-arm64.apk',
                 'browser_download_url':
-                    'https://example.com/Graphink-0.2.0-android-arm64.apk',
+                    'https://example.com/Locus-0.2.0-android-arm64.apk',
               },
               {
                 'name': 'SHA256SUMS.txt',
@@ -103,17 +103,17 @@ $hashB *Graphink-0.2.0-android-arm64.apk
       final result = await updater.checkForUpdates();
       expect(result.hasUpdate, isTrue);
       expect(result.release?.tagName, 'v0.2.0');
-      expect(result.release?.assetName, 'Graphink-0.2.0-android-arm64.apk');
+      expect(result.release?.assetName, 'Locus-0.2.0-android-arm64.apk');
       expect(result.release?.checksumsUrl, 'https://example.com/SHA256SUMS.txt');
     });
 
     test('downloadAndVerify verifies matching SHA-256 and rejects mismatch', () async {
-      final tempDir = await Directory.systemTemp.createTemp('graphink_upd_');
+      final tempDir = await Directory.systemTemp.createTemp('locus_upd_');
       addTearDown(() async {
         if (await tempDir.exists()) await tempDir.delete(recursive: true);
       });
 
-      final payload = utf8.encode('graphink-binary-payload-v0.2.0');
+      final payload = utf8.encode('locus-binary-payload-v0.2.0');
       final goodHash = sha256.convert(payload).toString();
       final badHash = '0' * 64;
 
@@ -121,7 +121,7 @@ $hashB *Graphink-0.2.0-android-arm64.apk
       final mockClient = MockClient.streaming((request, _) async {
         if (request.url.path.endsWith('SHA256SUMS.txt')) {
           final body =
-              '${serveBadChecksum ? badHash : goodHash}  Graphink-0.2.0-linux-x64.tar.gz\n';
+              '${serveBadChecksum ? badHash : goodHash}  Locus-0.2.0-linux-x64.tar.gz\n';
           final bytes = utf8.encode(body);
           return http.StreamedResponse(Stream.value(bytes), 200);
         }
@@ -143,8 +143,8 @@ $hashB *Graphink-0.2.0-android-arm64.apk
         version: '0.2.0',
         releaseNotes: '',
         htmlUrl: '',
-        assetName: 'Graphink-0.2.0-linux-x64.tar.gz',
-        assetDownloadUrl: 'https://example.com/Graphink-0.2.0-linux-x64.tar.gz',
+        assetName: 'Locus-0.2.0-linux-x64.tar.gz',
+        assetDownloadUrl: 'https://example.com/Locus-0.2.0-linux-x64.tar.gz',
         checksumsUrl: 'https://example.com/SHA256SUMS.txt',
       );
 

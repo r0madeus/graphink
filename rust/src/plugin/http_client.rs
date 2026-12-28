@@ -196,7 +196,7 @@ pub fn execute_fetch(
 
     let body_bytes = opts.body.as_deref().unwrap_or("").as_bytes();
     let mut req = format!(
-        "{} {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: Graphink-Plugin/2\r\nConnection: close\r\n",
+        "{} {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: Locus-Plugin/2\r\nConnection: close\r\n",
         opts.method, parsed.path_and_query, parsed.host_header
     );
     let mut has_content_length = false;

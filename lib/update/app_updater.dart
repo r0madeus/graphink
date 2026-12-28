@@ -59,7 +59,7 @@ class UpdateDownloadResult {
 /// (`SHA256SUMS.txt`) and platform-native install handoff.
 class AppUpdater {
   AppUpdater({
-    this.repository = 'r0madeus/graphink',
+    this.repository = 'r0madeus/locus',
     http.Client? httpClient,
     this._versionProvider,
     this._cacheDirProvider,
@@ -75,7 +75,7 @@ class AppUpdater {
   final String? _platformOverride;
 
   static const MethodChannel _channel =
-      MethodChannel('com.r0madeus.graphink/storage');
+      MethodChannel('com.r0madeus.locus/storage');
 
   String get _platformKey {
     if (_platformOverride != null) return _platformOverride;
@@ -192,7 +192,7 @@ class AppUpdater {
       uri,
       headers: <String, String>{
         'Accept': 'application/vnd.github+json',
-        'User-Agent': 'Graphink/$currentVersion',
+        'User-Agent': 'Locus/$currentVersion',
       },
     );
 
@@ -293,7 +293,7 @@ class AppUpdater {
     final baseDir = _cacheDirProvider != null
         ? await _cacheDirProvider()
         : await getTemporaryDirectory();
-    final updateDir = Directory(p.join(baseDir.path, 'graphink_updates'));
+    final updateDir = Directory(p.join(baseDir.path, 'locus_updates'));
     if (!await updateDir.exists()) {
       await updateDir.create(recursive: true);
     }

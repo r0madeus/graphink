@@ -1,14 +1,14 @@
 use std::fs;
 use std::path::Path;
 
-use rust_lib_graphink::api::note_api::RelationOrigin;
-use rust_lib_graphink::doc::parser::{parse_content, utf16_to_byte};
-use rust_lib_graphink::index::search::{
+use rust_lib_locus::api::note_api::RelationOrigin;
+use rust_lib_locus::doc::parser::{parse_content, utf16_to_byte};
+use rust_lib_locus::index::search::{
     all_properties, backlinks, note_outline, outgoing_links, quick_switch, search_notes,
     tags_with_counts, unlinked_mentions,
 };
-use rust_lib_graphink::index::sync::sync_vault_notes;
-use rust_lib_graphink::vault::open_vault;
+use rust_lib_locus::index::sync::sync_vault_notes;
+use rust_lib_locus::vault::open_vault;
 use tempfile::tempdir;
 
 fn write_file(root: &Path, rel: &str, content: &str) {

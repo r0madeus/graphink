@@ -3,9 +3,9 @@
   "name": "Akıllı Kod Bloğu Kartları",
   "version": "1.0.0",
   "apiVersion": 2,
-  "minGraphinkVersion": "0.8.0",
+  "minLocusVersion": "0.8.0",
   "description": "Not içindeki ```olay, ```dava ve ```ozet kod bloklarını okuma modunda düzenli tablo ve kart şemasına dönüştürür.",
-  "author": "Graphink",
+  "author": "Locus",
   "main": "main.js",
   "permissions": [
     "codeblocks",

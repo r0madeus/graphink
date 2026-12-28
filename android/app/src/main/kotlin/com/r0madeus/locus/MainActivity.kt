@@ -1,4 +1,4 @@
-package com.r0madeus.graphink
+package com.r0madeus.locus
 
 import android.Manifest
 import android.app.Activity
@@ -28,10 +28,10 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     companion object {
-        private const val STORAGE_CHANNEL = "com.r0madeus.graphink/storage"
-        private const val DEEP_LINK_CHANNEL = "com.r0madeus.graphink/deep_link"
-        private const val PDF_CHANNEL = "com.r0madeus.graphink/pdf_renderer"
-        private const val MEDIA_CHANNEL = "com.r0madeus.graphink/media"
+        private const val STORAGE_CHANNEL = "com.r0madeus.locus/storage"
+        private const val DEEP_LINK_CHANNEL = "com.r0madeus.locus/deep_link"
+        private const val PDF_CHANNEL = "com.r0madeus.locus/pdf_renderer"
+        private const val MEDIA_CHANNEL = "com.r0madeus.locus/media"
         private const val REQUEST_MANAGE_STORAGE_CODE = 4201
         private const val REQUEST_LEGACY_STORAGE_CODE = 4202
         private const val REQUEST_AUDIO_PERMISSION_CODE = 4203
@@ -290,7 +290,7 @@ class MainActivity : FlutterActivity() {
             val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim()
             if (!sharedText.isNullOrEmpty() || !subject.isNullOrEmpty()) {
                 val builder = Uri.Builder()
-                    .scheme("graphink")
+                    .scheme("locus")
                     .authority("capture")
                 if (!subject.isNullOrEmpty()) {
                     builder.appendQueryParameter("title", subject)
@@ -302,7 +302,7 @@ class MainActivity : FlutterActivity() {
             }
         }
         val data = intent.data ?: return null
-        return if (data.scheme == "graphink") data.toString() else null
+        return if (data.scheme == "locus" || data.scheme == "graphink") data.toString() else null
     }
 
     private fun handleInitialDeepLink(intent: Intent?) {

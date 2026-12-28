@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Lightweight JSON preferences store for Graphink.
+import '../core/legacy_migration.dart';
+
+/// Lightweight JSON preferences store for Locus.
 ///
 /// Persists user settings (such as the last opened vault path) to the
 /// platform-standard configuration directory. Uses `path_provider` on
@@ -13,7 +15,7 @@ import 'package:path_provider/path_provider.dart';
 class VaultPreferences {
   const VaultPreferences({this.fileOverride});
 
-  static const String _appDirName = 'graphink';
+  static const String _appDirName = 'locus';
   static const String _prefsFileName = 'prefs.json';
   static const String _lastVaultPathKey = 'lastVaultPath';
   static const String _recentVaultPathsKey = 'recentVaultPaths';
@@ -33,6 +35,10 @@ class VaultPreferences {
 
     final env = environment ?? Platform.environment;
     final os = operatingSystem ?? Platform.operatingSystem;
+    LegacyMigration.migrateDesktopAppDirs(
+      environment: env,
+      operatingSystem: os,
+    );
 
     if (os == 'windows') {
       final appData = env['APPDATA'];

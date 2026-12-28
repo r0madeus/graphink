@@ -52,7 +52,7 @@ part 'workspace_shell_widgets.dart';
 part 'workspace_shell_mobile.dart';
 part 'workspace_shell_graph_chrome.dart';
 
-/// Responsive form-factor tier for Graphink's workspace shell.
+/// Responsive form-factor tier for Locus's workspace shell.
 enum _LayoutTier { phone, tablet, desktop }
 
 enum _VaultMenuAction {

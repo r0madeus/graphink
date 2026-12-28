@@ -36,7 +36,7 @@ class ModuleShellActions {
   final Future<void> Function(String markdownQuote)? insertRssQuote;
 }
 
-class _GraphModule extends GraphinkModule {
+class _GraphModule extends LocusModule {
   const _GraphModule(this.controller);
   final WorkspaceController controller;
 
@@ -102,7 +102,7 @@ class _GraphModule extends GraphinkModule {
   }
 }
 
-class _CommandPaletteModule extends GraphinkModule {
+class _CommandPaletteModule extends LocusModule {
   const _CommandPaletteModule(this.controller);
   final WorkspaceController controller;
 
@@ -132,7 +132,7 @@ class _CommandPaletteModule extends GraphinkModule {
   }
 }
 
-class _SearchModule extends GraphinkModule {
+class _SearchModule extends LocusModule {
   const _SearchModule(this.controller);
   final WorkspaceController controller;
 
@@ -172,7 +172,7 @@ class _SearchModule extends GraphinkModule {
   }
 }
 
-class _FilesModule extends GraphinkModule {
+class _FilesModule extends LocusModule {
   const _FilesModule(this.controller, this.actions);
   final WorkspaceController controller;
   final ModuleShellActions actions;
@@ -234,7 +234,7 @@ class _FilesModule extends GraphinkModule {
   }
 }
 
-class _EditorModule extends GraphinkModule {
+class _EditorModule extends LocusModule {
   const _EditorModule(this.controller);
   final WorkspaceController controller;
 
@@ -263,7 +263,7 @@ class _EditorModule extends GraphinkModule {
   }
 }
 
-class _PanelsModule extends GraphinkModule {
+class _PanelsModule extends LocusModule {
   const _PanelsModule(this.controller);
   final WorkspaceController controller;
 
@@ -298,7 +298,7 @@ class _PanelsModule extends GraphinkModule {
   }
 }
 
-class _DailyNotesModule extends GraphinkModule {
+class _DailyNotesModule extends LocusModule {
   const _DailyNotesModule(this.controller);
   final WorkspaceController controller;
 
@@ -367,7 +367,7 @@ class _DailyNotesModule extends GraphinkModule {
   }
 }
 
-class _TemplatesModule extends GraphinkModule {
+class _TemplatesModule extends LocusModule {
   const _TemplatesModule(this.controller);
   final WorkspaceController controller;
 
@@ -409,7 +409,7 @@ class _TemplatesModule extends GraphinkModule {
   }
 }
 
-class _BookmarksModule extends GraphinkModule {
+class _BookmarksModule extends LocusModule {
   const _BookmarksModule(this.controller);
   final WorkspaceController controller;
 
@@ -439,7 +439,7 @@ class _BookmarksModule extends GraphinkModule {
   }
 }
 
-class _WorkspaceModule extends GraphinkModule {
+class _WorkspaceModule extends LocusModule {
   const _WorkspaceModule(this.controller);
   final WorkspaceController controller;
 
@@ -481,7 +481,7 @@ class _WorkspaceModule extends GraphinkModule {
   }
 }
 
-class _UpdatesModule extends GraphinkModule {
+class _UpdatesModule extends LocusModule {
   const _UpdatesModule(this.actions);
   final ModuleShellActions actions;
 
@@ -505,7 +505,7 @@ class _UpdatesModule extends GraphinkModule {
   }
 }
 
-class _QuickNotesModule extends GraphinkModule {
+class _QuickNotesModule extends LocusModule {
   const _QuickNotesModule(this.actions);
   final ModuleShellActions actions;
 
@@ -542,7 +542,7 @@ class _QuickNotesModule extends GraphinkModule {
   }
 }
 
-class _PdfViewerModule extends GraphinkModule {
+class _PdfViewerModule extends LocusModule {
   const _PdfViewerModule();
 
   @override
@@ -574,7 +574,7 @@ class _PdfViewerModule extends GraphinkModule {
   }
 }
 
-class _MediaModule extends GraphinkModule {
+class _MediaModule extends LocusModule {
   const _MediaModule(this.controller);
   final WorkspaceController controller;
 
@@ -656,7 +656,7 @@ class _MediaModule extends GraphinkModule {
   }
 }
 
-class _CameraModule extends GraphinkModule {
+class _CameraModule extends LocusModule {
   const _CameraModule(this.controller);
   final WorkspaceController controller;
 
@@ -703,11 +703,11 @@ class _CameraModule extends GraphinkModule {
 }
 
 /// Built-in core modules. All features stay toggleable "lego" pieces.
-List<GraphinkModule> buildBuiltInModules(
+List<LocusModule> buildBuiltInModules(
   WorkspaceController controller,
   ModuleShellActions actions,
 ) {
-  return <GraphinkModule>[
+  return <LocusModule>[
     _GraphModule(controller),
     _FilesModule(controller, actions),
     _SearchModule(controller),

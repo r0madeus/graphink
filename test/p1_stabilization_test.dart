@@ -3,18 +3,18 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/commands.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/core/module.dart';
-import 'package:graphink/core/workspace_v2.dart';
-import 'package:graphink/l10n/app_localizations.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/state/workspace_session.dart';
-import 'package:graphink/ui/note_drawer.dart';
-import 'package:graphink/ui/palette_overlay.dart';
-import 'package:graphink/ui/settings_screen.dart';
-import 'package:graphink/ui/workspace/workspace_sidebars.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/core/commands.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/core/module.dart';
+import 'package:locus/core/workspace_v2.dart';
+import 'package:locus/l10n/app_localizations.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/state/workspace_session.dart';
+import 'package:locus/ui/note_drawer.dart';
+import 'package:locus/ui/palette_overlay.dart';
+import 'package:locus/ui/settings_screen.dart';
+import 'package:locus/ui/workspace/workspace_sidebars.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
@@ -22,7 +22,7 @@ Future<({Directory dir, WorkspaceController controller})> _openTempDiskVault(
   WidgetTester tester,
   Map<String, String> files,
 ) async {
-  final dir = Directory.systemTemp.createTempSync('graphink_p1_');
+  final dir = Directory.systemTemp.createTempSync('locus_p1_');
   addTearDown(() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
@@ -54,7 +54,7 @@ Widget _wrapWithApp(Widget child) {
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   testWidgets(

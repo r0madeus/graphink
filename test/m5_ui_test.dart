@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/ui/local_graph.dart';
-import 'package:graphink/ui/relation_query.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/ui/local_graph.dart';
+import 'package:locus/ui/relation_query.dart';
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   testWidgets('note view shows local mini graph and relation query works', (
@@ -22,7 +22,7 @@ void main() {
     final controller = WorkspaceController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      GraphinkApp(
+      LocusApp(
         controller: controller,
         locale: const Locale('en'),
         enableAmbientMotion: false,

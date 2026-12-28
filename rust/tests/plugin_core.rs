@@ -2,11 +2,11 @@ use std::fs;
 use std::path::Path;
 use std::time::Instant;
 
-use rust_lib_graphink::plugin::manager::{
+use rust_lib_locus::plugin::manager::{
     drain_events, invoke_plugin_command, list_plugins, plugin_get_data, plugin_save_data,
     plugin_ui_event, reload_plugins, set_plugin_enabled,
 };
-use rust_lib_graphink::vault::open_vault;
+use rust_lib_locus::vault::open_vault;
 use tempfile::tempdir;
 
 fn write_file(root: &Path, rel: &str, content: &str) {
@@ -20,10 +20,10 @@ fn write_file(root: &Path, rel: &str, content: &str) {
 fn install_plugin(root: &Path, id: &str, manifest: &str, main_js: &str) {
     write_file(
         root,
-        &format!(".graphink/plugins/{id}/graphink-plugin.json"),
+        &format!(".locus/plugins/{id}/locus-plugin.json"),
         manifest,
     );
-    write_file(root, &format!(".graphink/plugins/{id}/main.js"), main_js);
+    write_file(root, &format!(".locus/plugins/{id}/main.js"), main_js);
 }
 
 const DEMO_MANIFEST: &str = r#"{
@@ -37,27 +37,27 @@ const DEMO_MANIFEST: &str = r#"{
 }"#;
 
 const DEMO_JS: &str = r#"
-graphink.log('loaded api ' + graphink.apiVersion);
-graphink.commands.register('hello', 'Say hello', () => {
-  const notes = graphink.vault.list();
-  graphink.notify('notes:' + notes.length);
-  graphink.vault.create('Plugin Note.md', '# From plugin\n\n' + notes.length);
-  graphink.data.save({ runs: 1 });
+locus.log('loaded api ' + locus.apiVersion);
+locus.commands.register('hello', 'Say hello', () => {
+  const notes = locus.vault.list();
+  locus.notify('notes:' + notes.length);
+  locus.vault.create('Plugin Note.md', '# From plugin\n\n' + notes.length);
+  locus.data.save({ runs: 1 });
   return { count: notes.length, hasRequire: typeof require, hasProcess: typeof process };
 });
-graphink.views.register('panel', 'Demo panel', {
+locus.views.register('panel', 'Demo panel', {
   type: 'column',
   children: [
     { type: 'heading', text: 'Demo' },
     { type: 'text', text: 'Hello from plugin' }
   ]
 });
-graphink.onUiEvent((viewId, event) => {
+locus.onUiEvent((viewId, event) => {
   if (event.type === 'clicked') {
-    graphink.views.update('panel', { type: 'text', text: 'clicked:' + viewId });
+    locus.views.update('panel', { type: 'text', text: 'clicked:' + viewId });
   }
 });
-graphink.onUnload(() => graphink.log('unloaded'));
+locus.onUnload(() => locus.log('unloaded'));
 "#;
 
 #[test]
@@ -65,11 +65,7 @@ fn plugin_lifecycle_commands_views_data_and_events_work() {
     let dir = tempdir().unwrap();
     let root = dir.path();
     write_file(root, "Notes/A.md", "# A\n");
-    write_file(
-        root,
-        ".graphink/plugins/broken/graphink-plugin.json",
-        "{not json",
-    );
+    write_file(root, ".locus/plugins/broken/locus-plugin.json", "{not json");
     install_plugin(root, "demo-plugin", DEMO_MANIFEST, DEMO_JS);
     let info = open_vault(root.to_str().unwrap()).unwrap();
     let vault_id = info.vault_id;
@@ -110,7 +106,7 @@ fn plugin_lifecycle_commands_views_data_and_events_work() {
     assert!(result.contains("\"hasRequire\":\"undefined\""));
     assert!(result.contains("\"hasProcess\":\"undefined\""));
     assert!(root.join("Plugin Note.md").exists());
-    let data = fs::read_to_string(root.join(".graphink/plugins/demo-plugin/data.json")).unwrap();
+    let data = fs::read_to_string(root.join(".locus/plugins/demo-plugin/data.json")).unwrap();
     assert!(data.contains("\"runs\":1"));
     let events = drain_events(&vault_id).unwrap();
     assert!(events
@@ -133,11 +129,9 @@ fn plugin_lifecycle_commands_views_data_and_events_work() {
     // Reload does not duplicate commands.
     let reloaded = reload_plugins(&vault_id).unwrap();
     assert_eq!(reloaded[0].commands.len(), 1);
-    assert!(
-        fs::read_to_string(root.join(".graphink/plugins/state.json"))
-            .unwrap()
-            .contains("demo-plugin")
-    );
+    assert!(fs::read_to_string(root.join(".locus/plugins/state.json"))
+        .unwrap()
+        .contains("demo-plugin"));
 }
 
 #[test]
@@ -155,23 +149,23 @@ fn plugin_security_capabilities_limits_and_sandbox() {
           "permissions": ["commands", "vault.read"]
         }"#,
         r#"
-graphink.commands.register('tryWrite', 'Try write', () => {
-  graphink.vault.write('Outside.md', '# Hacked');
+locus.commands.register('tryWrite', 'Try write', () => {
+  locus.vault.write('Outside.md', '# Hacked');
   return 'written';
 });
-graphink.commands.register('traverse', 'Traverse', () => {
-  return graphink.vault.read('../Outside.md');
+locus.commands.register('traverse', 'Traverse', () => {
+  return locus.vault.read('../Outside.md');
 });
-graphink.commands.register('loop', 'Infinite loop', () => {
+locus.commands.register('loop', 'Infinite loop', () => {
   while (true) {}
 });
-graphink.commands.register('data', 'Data api', () => {
-  graphink.data.save({ ok: true });
-  graphink.statusBar.set('Sneaky ready');
-  return graphink.data.load();
+locus.commands.register('data', 'Data api', () => {
+  locus.data.save({ ok: true });
+  locus.statusBar.set('Sneaky ready');
+  return locus.data.load();
 });
-graphink.commands.register('hidden', 'Read hidden', () => {
-  return graphink.vault.read('.obsidian/app.json');
+locus.commands.register('hidden', 'Read hidden', () => {
+  return locus.vault.read('.obsidian/app.json');
 });
 "#,
     );
@@ -236,4 +230,54 @@ graphink.commands.register('hidden', 'Read hidden', () => {
     );
     assert!(plugin_get_data(&vault_id, "missing-plugin").is_err());
     assert!(plugin_save_data(&vault_id, "missing-plugin", "{}").is_err());
+}
+
+#[test]
+fn legacy_graphink_manifest_api_alias_and_state_dir_migrate() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    // Old vault sidecar dir, old manifest filename, old JS namespace.
+    write_file(
+        root,
+        ".graphink/plugins/legacy-demo/graphink-plugin.json",
+        r#"{
+          "id": "legacy-demo",
+          "name": "Legacy Demo",
+          "version": "1.0.0",
+          "apiVersion": 1,
+          "minGraphinkVersion": "0.1.0",
+          "permissions": ["commands"]
+        }"#,
+    );
+    write_file(
+        root,
+        ".graphink/plugins/legacy-demo/main.js",
+        r#"
+graphink.commands.register('legacy', 'Legacy', () => {
+  return 'legacy-ok:' + (graphink === locus) + ':api' + graphink.apiVersion;
+});
+"#,
+    );
+    let info = open_vault(root.to_str().unwrap()).unwrap();
+    let vault_id = info.vault_id;
+
+    let plugins = list_plugins(&vault_id).unwrap();
+    assert_eq!(plugins.len(), 1);
+    assert_eq!(plugins[0].id, "legacy-demo");
+    // Sidecar dir migrated from .graphink to .locus.
+    assert!(!root.join(".graphink").exists());
+    assert!(root
+        .join(".locus/plugins/legacy-demo/graphink-plugin.json")
+        .is_file());
+
+    let enabled = set_plugin_enabled(
+        &vault_id,
+        "legacy-demo",
+        true,
+        Some(vec!["commands".into()]),
+    )
+    .unwrap();
+    assert!(enabled.loaded, "error: {:?}", enabled.error);
+    let result = invoke_plugin_command(&vault_id, "legacy-demo", "legacy").unwrap();
+    assert!(result.contains("legacy-ok:true:api1"), "{result}");
 }

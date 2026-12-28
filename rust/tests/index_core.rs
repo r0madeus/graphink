@@ -3,9 +3,9 @@ use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
-use rust_lib_graphink::api::vault_api::WriteStatus;
-use rust_lib_graphink::index::sync::{list_notes, refresh_note, sync_vault, sync_vault_notes};
-use rust_lib_graphink::vault::{
+use rust_lib_locus::api::vault_api::WriteStatus;
+use rust_lib_locus::index::sync::{list_notes, refresh_note, sync_vault, sync_vault_notes};
+use rust_lib_locus::vault::{
     move_to_trash, open_vault, rename_entry, restore_from_trash, write_note,
 };
 use tempfile::tempdir;
@@ -113,7 +113,7 @@ fn vault_ops_keep_index_in_sync() {
     sync_vault_notes(&vault_id).unwrap();
 
     // Write through ops updates the index.
-    let read = rust_lib_graphink::vault::read_text(&vault_id, "Hedef.md").unwrap();
+    let read = rust_lib_locus::vault::read_text(&vault_id, "Hedef.md").unwrap();
     let write = write_note(
         &vault_id,
         "Hedef.md",
@@ -152,9 +152,9 @@ fn vault_ops_keep_index_in_sync() {
 
 #[test]
 fn corrupt_index_database_is_recreated_automatically() {
-    use rust_lib_graphink::index::IndexStore;
+    use rust_lib_locus::index::IndexStore;
     let id = format!("corrupt-test-{}", std::process::id());
-    let cache_root = std::env::temp_dir().join("graphink_core_cache");
+    let cache_root = std::env::temp_dir().join("locus_core_cache");
     let db_dir = cache_root.join("vaults").join(&id);
     fs::create_dir_all(&db_dir).unwrap();
     fs::write(db_dir.join("index.sqlite"), b"not a sqlite database").unwrap();

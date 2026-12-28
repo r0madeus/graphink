@@ -1,24 +1,40 @@
 use anyhow::{bail, Context, Result};
 use regex::Regex;
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-/// On-disk manifest (`graphink-plugin.json`) for a local plugin.
+/// On-disk manifest (`locus-plugin.json`) for a local plugin. Legacy
+/// `graphink-plugin.json` manifests are still accepted during migration.
 #[derive(Clone, Debug)]
 pub struct PluginManifest {
     pub id: String,
     pub name: String,
     pub version: String,
     pub api_version: i32,
-    pub min_graphink_version: Option<String>,
+    pub min_locus_version: Option<String>,
     pub description: String,
     pub author: String,
     pub main: String,
     pub permissions: Vec<String>,
 }
 
-pub const MANIFEST_FILE: &str = "graphink-plugin.json";
+pub const MANIFEST_FILE: &str = "locus-plugin.json";
+pub const LEGACY_MANIFEST_FILE: &str = "graphink-plugin.json";
+
+/// Returns the plugin manifest path inside [dir], preferring the current
+/// filename and falling back to the legacy Graphink filename.
+pub fn manifest_path(dir: &Path) -> Option<PathBuf> {
+    let current = dir.join(MANIFEST_FILE);
+    if current.is_file() {
+        return Some(current);
+    }
+    let legacy = dir.join(LEGACY_MANIFEST_FILE);
+    if legacy.is_file() {
+        return Some(legacy);
+    }
+    None
+}
 
 fn id_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
@@ -26,7 +42,7 @@ fn id_regex() -> &'static Regex {
 }
 
 pub fn load_manifest(dir: &Path) -> Result<PluginManifest> {
-    let path = dir.join(MANIFEST_FILE);
+    let path = manifest_path(dir).unwrap_or_else(|| dir.join(MANIFEST_FILE));
     let raw = std::fs::read_to_string(&path)
         .with_context(|| format!("Missing or unreadable manifest: {}", path.display()))?;
     let value: serde_json::Value = serde_json::from_str(&raw)
@@ -123,8 +139,9 @@ pub fn parse_manifest(value: &serde_json::Value, folder_name: &str) -> Result<Pl
         name,
         version,
         api_version,
-        min_graphink_version: obj
-            .get("minGraphinkVersion")
+        min_locus_version: obj
+            .get("minLocusVersion")
+            .or_else(|| obj.get("minGraphinkVersion"))
             .and_then(|v| v.as_str())
             .map(|s| s.to_string()),
         description: obj
@@ -148,6 +165,21 @@ pub fn parse_manifest(value: &serde_json::Value, folder_name: &str) -> Result<Pl
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn legacy_manifest_file_and_version_key_are_supported() {
+        let dir = tempfile::tempdir().unwrap();
+        let plugin_dir = dir.path().join("legacy");
+        std::fs::create_dir_all(&plugin_dir).unwrap();
+        std::fs::write(
+            plugin_dir.join(LEGACY_MANIFEST_FILE),
+            r#"{"id":"legacy","name":"Legacy","version":"1.0.0","minGraphinkVersion":"0.1.0"}"#,
+        )
+        .unwrap();
+        let manifest = load_manifest(&plugin_dir).unwrap();
+        assert_eq!(manifest.id, "legacy");
+        assert_eq!(manifest.min_locus_version.as_deref(), Some("0.1.0"));
+    }
 
     #[test]
     fn validates_manifest_and_permissions() {

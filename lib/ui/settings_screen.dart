@@ -12,7 +12,7 @@ import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
-import '../theme/graphink_palette.dart';
+import '../theme/locus_palette.dart';
 
 enum _SettingsCategory {
   general,
@@ -281,7 +281,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         buffer
           ..write(' ')
           ..write(l10n.settingsAboutText)
-          ..write(' Graphink ')
+          ..write(' Locus ')
           ..write(_appVersion);
         break;
     }
@@ -854,14 +854,14 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                     _themeOptionCard(
                       label: l10n.settingsThemeSystem,
                       swatches: <Color>[
-                        GraphinkPalette.defaultDark.canvas,
-                        GraphinkPalette.paperLight.canvas,
-                        GraphinkPalette.defaultDark.accentPrimary,
+                        LocusPalette.defaultDark.canvas,
+                        LocusPalette.paperLight.canvas,
+                        LocusPalette.defaultDark.accentPrimary,
                       ],
                       selected:
-                          controller.themeId == GraphinkPalette.systemThemeId,
+                          controller.themeId == LocusPalette.systemThemeId,
                       onTap: () =>
-                          controller.setThemeId(GraphinkPalette.systemThemeId),
+                          controller.setThemeId(LocusPalette.systemThemeId),
                     ),
                     for (final palette in controller.availableThemes)
                       _themeOptionCard(
@@ -1028,7 +1028,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           ),
           _row(
             child: Text(
-              _appVersion.isEmpty ? 'Graphink' : 'Graphink $_appVersion',
+              _appVersion.isEmpty ? 'Locus' : 'Locus $_appVersion',
               style: AppTheme.mono(
                 size: AppTokens.textMeta,
                 color: AppTokens.inkMuted,
@@ -1275,7 +1275,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   Widget _moduleRow(
     BuildContext context,
     ModuleRegistry registry,
-    GraphinkModule module,
+    LocusModule module,
     AppLocalizations l10n,
   ) {
     final enabled = registry.isEnabled(module.id);

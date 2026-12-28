@@ -4,14 +4,14 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/core/plugin_installer.dart';
-import 'package:graphink/l10n/app_localizations.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/ui/note_drawer.dart';
-import 'package:graphink/ui/plugin_manager.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/core/plugin_installer.dart';
+import 'package:locus/l10n/app_localizations.dart';
+import 'package:locus/app.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/ui/note_drawer.dart';
+import 'package:locus/ui/plugin_manager.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 /// Builds a minimal valid STORED (uncompressed) ZIP archive in memory.
@@ -66,19 +66,19 @@ Uint8List _buildStoredZip(Map<String, String> files) {
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   test('Phase D: PluginInstaller extracts valid ZIP and rejects zip-slip', () async {
-    final target = await Directory.systemTemp.createTemp('graphink-zip-test-');
+    final target = await Directory.systemTemp.createTemp('locus-zip-test-');
     try {
       final goodZip = _buildStoredZip(<String, String>{
-        'mini-srs/graphink-plugin.json': '{"id":"mini-srs","name":"Mini SRS","version":"1.0.0"}',
-        'mini-srs/main.js': 'graphink.log("hi");',
+        'mini-srs/locus-plugin.json': '{"id":"mini-srs","name":"Mini SRS","version":"1.0.0"}',
+        'mini-srs/main.js': 'locus.log("hi");',
       });
       await PluginInstaller.extractZipBytes(goodZip, target);
       expect(
-        File(p.join(target.path, 'mini-srs', 'graphink-plugin.json')).existsSync(),
+        File(p.join(target.path, 'mini-srs', 'locus-plugin.json')).existsSync(),
         isTrue,
       );
 
@@ -97,7 +97,7 @@ void main() {
   testWidgets(
     'Phase D: SRS v2 plugin installs from ZIP, renders status bar, tab/sidebar views, code block and uninstalls',
     (tester) async {
-      final vaultDir = Directory.systemTemp.createTempSync('graphink-p3-srs-');
+      final vaultDir = Directory.systemTemp.createTempSync('locus-p3-srs-');
       final zipFile = File(p.join(vaultDir.path, 'srs-pkg.zip'));
       addTearDown(() {
         if (vaultDir.existsSync()) {
@@ -108,7 +108,7 @@ void main() {
         '# Study\n\n```srs\nQ: What is FTS5?\nA: SQLite full-text search\n```\n',
       );
       final zipBytes = _buildStoredZip(<String, String>{
-        'srs-mini/graphink-plugin.json': jsonEncode(<String, dynamic>{
+        'srs-mini/locus-plugin.json': jsonEncode(<String, dynamic>{
           'id': 'srs-mini',
           'name': 'Mini SRS',
           'version': '2.0.0',
@@ -124,16 +124,16 @@ void main() {
           ],
         }),
         'srs-mini/main.js': '''
-            graphink.statusBar.set("SRS: 2 due");
-            graphink.views.register("srs-deck", "SRS Deck", {
+            locus.statusBar.set("SRS: 2 due");
+            locus.views.register("srs-deck", "SRS Deck", {
               type: "column",
               children: [{ type: "heading", text: "Daily SRS Deck" }]
             }, { location: "tab" });
-            graphink.views.register("srs-queue", "SRS Queue", {
+            locus.views.register("srs-queue", "SRS Queue", {
               type: "text",
               text: "Next card ready"
             }, { location: "right" });
-            graphink.registerCodeBlock("srs", (source, ctx) => ({
+            locus.registerCodeBlock("srs", (source, ctx) => ({
               type: "column",
               children: [
                 { type: "heading", text: "SRS Flashcard" },
@@ -174,7 +174,7 @@ void main() {
 
       await tester.runAsync(() async {
         await tester.pumpWidget(
-          GraphinkApp(
+          LocusApp(
             controller: controller,
             locale: const Locale('en'),
             enableAmbientMotion: false,

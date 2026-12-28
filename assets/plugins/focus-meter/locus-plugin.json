@@ -3,9 +3,9 @@
   "name": "Odak & Kelime Ölçer",
   "version": "1.0.0",
   "apiVersion": 2,
-  "minGraphinkVersion": "0.8.0",
+  "minLocusVersion": "0.8.0",
   "description": "Aktif notun kelime sayısını, tahmini okuma süresini ve bugün dokunulan notları durum çubuğunda gösterir.",
-  "author": "Graphink",
+  "author": "Locus",
   "main": "main.js",
   "permissions": [
     "commands",

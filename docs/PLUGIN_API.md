@@ -1,11 +1,13 @@
-# Graphink Plugin API v2
+# Locus Plugin API v2
 
-Plugins live in `<vault>/.graphink/plugins/<id>/`:
+Plugins live in `<vault>/.locus/plugins/<id>/`:
+
+> **Legacy compatibility:** vaults migrating from Graphink are moved from `.graphink/` to `.locus/` automatically. Existing `graphink-plugin.json` manifests, `minGraphinkVersion` and the `graphink.*` JS namespace alias remain accepted; new plugins should use `locus-plugin.json`, `minLocusVersion` and `locus.*`.
 
 ```
-graphink-plugin.json   manifest (id must equal folder name)
+locus-plugin.json   manifest (id must equal folder name)
 main.js                entry script (QuickJS sandbox)
-data.json              plugin data (created by graphink.data.save)
+data.json              plugin data (created by locus.data.save)
 ```
 
 Official bundled plugins (`assets/plugins/<id>/`) can be installed into any open vault with one click from **Plugin Manager → Official Bundled Plugins (API v2)**:
@@ -25,9 +27,9 @@ Official bundled plugins (`assets/plugins/<id>/`) can be installed into any open
   "name": "Kanun & İçtihat Bağlayıcı",
   "version": "1.0.0",
   "apiVersion": 2,
-  "minGraphinkVersion": "0.8.0",
+  "minLocusVersion": "0.8.0",
   "description": "Detects statute and precedent citations.",
-  "author": "Graphink",
+  "author": "Locus",
   "main": "main.js",
   "permissions": ["commands", "views", "editor.read", "editor.write", "events", "keybindings", "vault.read", "notifications"]
 }
@@ -39,44 +41,44 @@ Supported permissions:
 - `commands`, `keybindings`, `views`, `codeblocks`, `events`, `settings`, `notifications`
 - `network`, `network:<host>` (supports both `http://` and pure-Rust TLS `https://` via `rustls` + `rustls-rustcrypto` + `webpki-roots`)
 
-A plugin is never loaded until the user approves its permissions. Approval is stored per vault in `.graphink/plugins/state.json`. If a plugin update requests new permissions, loading is blocked until approved.
+A plugin is never loaded until the user approves its permissions. Approval is stored per vault in `.locus/plugins/state.json`. If a plugin update requests new permissions, loading is blocked until approved.
 
 ## Runtime & security
 
 - Each plugin runs in its own QuickJS runtime on a dedicated worker thread.
-- No `require`, `process`, `fs`, DOM or Node APIs exist; only the `graphink` object.
+- No `require`, `process`, `fs`, DOM or Node APIs exist; only the `locus` object.
 - Execution deadline: 3 seconds per load and per command/UI event (interrupt handler).
 - Memory limit: 32 MB; stack limit: 512 KB. A failing or runaway plugin never crashes the app.
 - All vault access goes through the Rust core with capability checks and path validation.
-- `graphink.http.fetch(url, options)` enforces `network` / `network:<host>` permissions, 100ms–15s timeout, 2 MB response limit, chunked transfer decoding, and pure-Rust TLS for `https://`.
+- `locus.http.fetch(url, options)` enforces `network` / `network:<host>` permissions, 100ms–15s timeout, 2 MB response limit, chunked transfer decoding, and pure-Rust TLS for `https://`.
 
-## Global `graphink` API (v1 + v2)
+## Global `locus` API (v1 + v2)
 
 ```js
-graphink.apiVersion                                        // 1 or 2
-graphink.commands.register(id, title, fn)
-graphink.keybindings.register(commandId, shortcut)         // v2
-graphink.views.register(id, title, schema, { location })   // location: 'tab' | 'left' | 'right' | 'panel'
-graphink.views.update(id, schema)
-graphink.registerCodeBlock(lang, (source) => schema)       // v2 (requires 'codeblocks')
-graphink.events.onNoteOpen(fn)                             // v2 (requires 'events')
-graphink.events.onNoteSave(fn)                             // v2 (requires 'events')
-graphink.events.onVaultChange(fn)                          // v2 (requires 'events')
-graphink.editor.getActiveNote()                            // v2 (requires 'editor.read')
-graphink.editor.getSelection()                             // v2 (requires 'editor.read')
-graphink.editor.replaceSelection(text)                     // v2 (requires 'editor.write')
-graphink.editor.insertAtCursor(text)                       // v2 (requires 'editor.write')
-graphink.settings.register(schema)
-graphink.onUiEvent((viewId, event) => {})
-graphink.onUnload(() => {})
-graphink.log(message)
-graphink.notify(message)                                   // requires 'notifications'
-graphink.statusBar.set(text)
-graphink.data.load() / .save(object)
-graphink.vault.list() / .read(path) / .write(path, content)
-graphink.vault.create(path, content) / .trash(path)
-graphink.vault.search(query) / .backlinks(path)
-graphink.http.fetch(url, { method, headers, body, timeoutMs, maxBytes })
+locus.apiVersion                                        // 1 or 2
+locus.commands.register(id, title, fn)
+locus.keybindings.register(commandId, shortcut)         // v2
+locus.views.register(id, title, schema, { location })   // location: 'tab' | 'left' | 'right' | 'panel'
+locus.views.update(id, schema)
+locus.registerCodeBlock(lang, (source) => schema)       // v2 (requires 'codeblocks')
+locus.events.onNoteOpen(fn)                             // v2 (requires 'events')
+locus.events.onNoteSave(fn)                             // v2 (requires 'events')
+locus.events.onVaultChange(fn)                          // v2 (requires 'events')
+locus.editor.getActiveNote()                            // v2 (requires 'editor.read')
+locus.editor.getSelection()                             // v2 (requires 'editor.read')
+locus.editor.replaceSelection(text)                     // v2 (requires 'editor.write')
+locus.editor.insertAtCursor(text)                       // v2 (requires 'editor.write')
+locus.settings.register(schema)
+locus.onUiEvent((viewId, event) => {})
+locus.onUnload(() => {})
+locus.log(message)
+locus.notify(message)                                   // requires 'notifications'
+locus.statusBar.set(text)
+locus.data.load() / .save(object)
+locus.vault.list() / .read(path) / .write(path, content)
+locus.vault.create(path, content) / .trash(path)
+locus.vault.search(query) / .backlinks(path)
+locus.http.fetch(url, { method, headers, body, timeoutMs, maxBytes })
 ```
 
 ## Declarative UI schema

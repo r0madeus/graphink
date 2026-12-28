@@ -10,6 +10,7 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     _notify();
 
     try {
+      await VaultStateStore.migrateLegacyDir(rootPath);
       final scanned = await scanner.scan(rootPath);
       _vaultFolders = await scanner.listFolders(rootPath);
       final savedExcluded = await preferences.loadExcludedFolders(rootPath);

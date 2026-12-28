@@ -2,30 +2,30 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/base_model.dart';
-import 'package:graphink/core/canvas_model.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/theme/app_tokens.dart';
-import 'package:graphink/theme/graphink_palette.dart';
-import 'package:graphink/ui/base_view.dart';
-import 'package:graphink/ui/canvas_board.dart';
-import 'package:graphink/ui/mobile_markdown_gamepad.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/base_model.dart';
+import 'package:locus/core/canvas_model.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/theme/app_tokens.dart';
+import 'package:locus/theme/locus_palette.dart';
+import 'package:locus/ui/base_view.dart';
+import 'package:locus/ui/canvas_board.dart';
+import 'package:locus/ui/mobile_markdown_gamepad.dart';
+import 'package:locus/vault/vault_preferences.dart';
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   tearDown(() {
-    AppTokens.setPalette(GraphinkPalette.neomodernDark);
+    AppTokens.setPalette(LocusPalette.neomodernDark);
   });
 
   group('CanvasDocument JSON Canvas 1.0', () {
     test('round-trips nodes and edges to .canvas file', () {
-      final dir = Directory.systemTemp.createTempSync('graphink_canvas_');
+      final dir = Directory.systemTemp.createTempSync('locus_canvas_');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}/Board.canvas');
 
@@ -50,7 +50,7 @@ void main() {
 
   group('BaseConfig (.base)', () {
     test('filters notes by folder/tag and round-trips JSON', () {
-      final dir = Directory.systemTemp.createTempSync('graphink_base_');
+      final dir = Directory.systemTemp.createTempSync('locus_base_');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}/Vault.base');
 
@@ -74,7 +74,7 @@ void main() {
     testWidgets('Quick Capture deep link creates note and renders math/footnotes', (
       tester,
     ) async {
-      final dir = Directory.systemTemp.createTempSync('graphink_adv_');
+      final dir = Directory.systemTemp.createTempSync('locus_adv_');
       addTearDown(() => dir.deleteSync(recursive: true));
       File('${dir.path}/Formula.md').writeAsStringSync(
         '---\nstatus: active\n---\n# Formula\n\nMetin[^1]\n\n\$\$\n\\alpha + \\beta = \\sum x\n\$\$\n\n[^1]: Dipnot aciklamasi\n',
@@ -89,7 +89,7 @@ void main() {
       // Quick Capture deep link creates a new note.
       await tester.runAsync(
         () => controller.handleDeepLink(
-          Uri.parse('graphink://capture?title=CapturedNote&text=Hello+world'),
+          Uri.parse('locus://capture?title=CapturedNote&text=Hello+world'),
         ),
       );
       expect(
@@ -107,7 +107,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,

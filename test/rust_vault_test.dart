@@ -2,16 +2,16 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/vault/vault_scanner.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/vault/vault_scanner.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
-  group('Rust vault core via GraphinkCore', () {
+  group('Rust vault core via LocusCore', () {
     test(
       'scans, saves atomically and creates notes through the native core',
       () async {
-        final tempDir = await Directory.systemTemp.createTemp('graphink_rust_');
+        final tempDir = await Directory.systemTemp.createTemp('locus_rust_');
         addTearDown(() => tempDir.delete(recursive: true));
 
         final noteFile = File(p.join(tempDir.path, 'Not.md'));
@@ -60,7 +60,7 @@ void main() {
     );
 
     test('watcher emits debounced batches for external file changes', () async {
-      final tempDir = await Directory.systemTemp.createTemp('graphink_watch_');
+      final tempDir = await Directory.systemTemp.createTemp('locus_watch_');
       addTearDown(() => tempDir.delete(recursive: true));
       await File(p.join(tempDir.path, 'Var.md')).writeAsString('# Var\n');
 
@@ -89,7 +89,7 @@ void main() {
     });
 
     test('native rename operation rewrites links and moves to trash', () async {
-      final tempDir = await Directory.systemTemp.createTemp('graphink_ops_');
+      final tempDir = await Directory.systemTemp.createTemp('locus_ops_');
       addTearDown(() => tempDir.delete(recursive: true));
       await File(p.join(tempDir.path, 'Kaynak.md'))
           .writeAsString('Bak: [[Hedef|Hedef Notu]]\n');
@@ -97,7 +97,7 @@ void main() {
 
       const scanner = VaultScanner();
       await scanner.scan(tempDir.path);
-      final core = await GraphinkCore.ensureInitialized();
+      final core = await LocusCore.ensureInitialized();
       final vaultId = await core.ensureVaultId(tempDir.path);
 
       final renamed = await core.renameEntry(

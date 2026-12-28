@@ -1,4 +1,4 @@
-# Graphink Benchmarks
+# Locus Benchmarks
 
 All targets are measured on the development machine (Fedora Linux 45, AMD Ryzen 7
 7730U, 16 GB RAM, release builds) and are *goals*, not guarantees. Re-measure every

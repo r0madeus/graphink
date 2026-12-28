@@ -28,9 +28,9 @@ function renderCaseCard(title, source) {
   };
 }
 
-graphink.registerCodeBlock('olay', (source) => renderCaseCard('Olay Analiz Kartı', source));
-graphink.registerCodeBlock('dava', (source) => renderCaseCard('Dava / Karar Kartı', source));
-graphink.registerCodeBlock('ozet', (source) => {
+locus.registerCodeBlock('olay', (source) => renderCaseCard('Olay Analiz Kartı', source));
+locus.registerCodeBlock('dava', (source) => renderCaseCard('Dava / Karar Kartı', source));
+locus.registerCodeBlock('ozet', (source) => {
   const items = String(source || '')
     .split(/\r?\n/)
     .map((l) => l.replace(/^[-*•]\s*/, '').trim())

@@ -3,33 +3,33 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/theme/app_tokens.dart';
-import 'package:graphink/theme/graphink_palette.dart';
-import 'package:graphink/theme/theme_store.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/app.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/theme/app_tokens.dart';
+import 'package:locus/theme/locus_palette.dart';
+import 'package:locus/theme/theme_store.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   tearDown(() {
-    AppTokens.setPalette(GraphinkPalette.defaultDark);
+    AppTokens.setPalette(LocusPalette.defaultDark);
   });
 
-  group('GraphinkPalette', () {
+  group('LocusPalette', () {
     test('parses hex colors and round-trips JSON', () {
-      expect(GraphinkPalette.parseHexColor('#0B0C0E'), const Color(0xFF0B0C0E));
+      expect(LocusPalette.parseHexColor('#0B0C0E'), const Color(0xFF0B0C0E));
       expect(
-        GraphinkPalette.parseHexColor('80FF0000'),
+        LocusPalette.parseHexColor('80FF0000'),
         const Color(0x80FF0000),
       );
-      expect(GraphinkPalette.parseHexColor('not-a-color'), isNull);
-      expect(GraphinkPalette.toHexColor(const Color(0xFFE10600)), '#E10600');
+      expect(LocusPalette.parseHexColor('not-a-color'), isNull);
+      expect(LocusPalette.toHexColor(const Color(0xFFE10600)), '#E10600');
 
       final raw = <String, dynamic>{
         'id': 'solar-paper',
@@ -41,7 +41,7 @@ void main() {
           'signalRec': '#DC322F',
         },
       };
-      final parsed = GraphinkPalette.fromJson(raw);
+      final parsed = LocusPalette.fromJson(raw);
       expect(parsed.id, 'solar-paper');
       expect(parsed.name, 'Solar Paper');
       expect(parsed.brightness, Brightness.light);
@@ -50,37 +50,37 @@ void main() {
       expect(parsed.surface, const Color(0xFFEEE8D5));
       expect(parsed.signalRec, const Color(0xFFDC322F));
       // Unspecified colors fall back to paperLight for light themes.
-      expect(parsed.inkPrimary, GraphinkPalette.paperLight.inkPrimary);
+      expect(parsed.inkPrimary, LocusPalette.paperLight.inkPrimary);
 
-      final reparsed = GraphinkPalette.fromJson(parsed.toJson());
+      final reparsed = LocusPalette.fromJson(parsed.toJson());
       expect(reparsed.id, parsed.id);
       expect(reparsed.canvas, parsed.canvas);
       expect(reparsed.inkPrimary, parsed.inkPrimary);
     });
 
     test('falls back to dark palette when brightness is omitted or dark', () {
-      final parsed = GraphinkPalette.fromJson(<String, dynamic>{
+      final parsed = LocusPalette.fromJson(<String, dynamic>{
         'id': 'obsidian-plus',
         'name': 'Obsidian Plus',
         'colors': <String, dynamic>{'canvas': '#050507'},
       });
       expect(parsed.brightness, Brightness.dark);
       expect(parsed.canvas, const Color(0xFF050507));
-      expect(parsed.surface, GraphinkPalette.calmPaperDark.surface);
+      expect(parsed.surface, LocusPalette.calmPaperDark.surface);
       expect(
-        GraphinkPalette.builtIns.map((p) => p.id),
+        LocusPalette.builtIns.map((p) => p.id),
         containsAll(<String>[
-          GraphinkPalette.calmPaperDark.id,
-          GraphinkPalette.paperLight.id,
-          GraphinkPalette.neomodernDark.id,
-          GraphinkPalette.midnightInk.id,
+          LocusPalette.calmPaperDark.id,
+          LocusPalette.paperLight.id,
+          LocusPalette.neomodernDark.id,
+          LocusPalette.midnightInk.id,
         ]),
       );
     });
 
     test('rejects invalid theme ids', () {
       expect(
-        () => GraphinkPalette.fromJson(<String, dynamic>{
+        () => LocusPalette.fromJson(<String, dynamic>{
           'id': '../evil',
           'name': 'Bad',
         }),
@@ -93,10 +93,10 @@ void main() {
     test('imports, lists, ignores corrupt files, and deletes custom themes',
         () async {
       final vaultDir = Directory.systemTemp.createTempSync(
-        'graphink_theme_store_',
+        'locus_theme_store_',
       );
       final sourceDir = Directory.systemTemp.createTempSync(
-        'graphink_theme_src_',
+        'locus_theme_src_',
       );
       addTearDown(() {
         vaultDir.deleteSync(recursive: true);
@@ -124,14 +124,14 @@ void main() {
       expect(imported.id, 'forest-night');
       expect(
         File(
-          p.join(vaultDir.path, '.graphink', 'themes', 'forest-night.json'),
+          p.join(vaultDir.path, '.locus', 'themes', 'forest-night.json'),
         ).existsSync(),
         isTrue,
       );
 
       // Corrupt JSON file in themes dir should be silently skipped.
       File(
-        p.join(vaultDir.path, '.graphink', 'themes', 'broken.json'),
+        p.join(vaultDir.path, '.locus', 'themes', 'broken.json'),
       ).writeAsStringSync('{not valid json');
 
       final listed = await store.listCustomThemes(vaultDir.path);
@@ -141,7 +141,7 @@ void main() {
       final conflictFile = File(p.join(sourceDir.path, 'conflict.json'));
       conflictFile.writeAsStringSync(
         jsonEncode(<String, dynamic>{
-          'id': GraphinkPalette.paperLight.id,
+          'id': LocusPalette.paperLight.id,
           'name': 'Fake Paper',
         }),
       );
@@ -154,7 +154,7 @@ void main() {
       expect(
         await store.deleteCustomTheme(
           vaultDir.path,
-          GraphinkPalette.neomodernDark.id,
+          LocusPalette.neomodernDark.id,
         ),
         isFalse,
       );
@@ -167,7 +167,7 @@ void main() {
     test('resolves system/built-in/custom themes and persists preference',
         () async {
       final tmpDir = Directory.systemTemp.createTempSync(
-        'graphink_theme_ctrl_',
+        'locus_theme_ctrl_',
       );
       final vaultDir = Directory(p.join(tmpDir.path, 'vault'))..createSync();
       File(p.join(vaultDir.path, 'Welcome.md')).writeAsStringSync('# Welcome');
@@ -181,27 +181,27 @@ void main() {
       await controller.openVaultDirectory(vaultDir.path);
 
       // System mode resolves dynamically with platform brightness.
-      await controller.setThemeId(GraphinkPalette.systemThemeId);
+      await controller.setThemeId(LocusPalette.systemThemeId);
       expect(
         controller.resolvePalette(Brightness.light).id,
-        GraphinkPalette.paperLight.id,
+        LocusPalette.paperLight.id,
       );
       expect(
         controller.resolvePalette(Brightness.dark).id,
-        GraphinkPalette.calmPaperDark.id,
+        LocusPalette.calmPaperDark.id,
       );
 
       // Built-in preset persists across fresh controller restore.
-      await controller.setThemeId(GraphinkPalette.midnightInk.id);
+      await controller.setThemeId(LocusPalette.midnightInk.id);
       expect(
         controller.resolvePalette(Brightness.light).id,
-        GraphinkPalette.midnightInk.id,
+        LocusPalette.midnightInk.id,
       );
 
       final restored = WorkspaceController(preferences: prefs);
       addTearDown(restored.dispose);
       await restored.restoreLastVault();
-      expect(restored.themeId, GraphinkPalette.midnightInk.id);
+      expect(restored.themeId, LocusPalette.midnightInk.id);
 
       // Import custom theme -> activates it; delete -> falls back to dark.
       final customSrc = File(p.join(tmpDir.path, 'nord.json'));
@@ -220,8 +220,8 @@ void main() {
 
       final deleted = await restored.deleteCustomTheme('nord-frost');
       expect(deleted, isTrue);
-      expect(restored.themeId, GraphinkPalette.calmPaperDark.id);
-      expect(AppTokens.canvas, GraphinkPalette.calmPaperDark.canvas);
+      expect(restored.themeId, LocusPalette.calmPaperDark.id);
+      expect(AppTokens.canvas, LocusPalette.calmPaperDark.canvas);
     });
   });
 
@@ -233,7 +233,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final tmpDir = Directory.systemTemp.createTempSync(
-      'graphink_theme_widget_',
+      'locus_theme_widget_',
     );
     addTearDown(() => tmpDir.deleteSync(recursive: true));
 
@@ -244,7 +244,7 @@ void main() {
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(
-      GraphinkApp(
+      LocusApp(
         controller: controller,
         locale: const Locale('en'),
         enableAmbientMotion: false,
@@ -252,7 +252,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(AppTokens.canvas, GraphinkPalette.calmPaperDark.canvas);
+    expect(AppTokens.canvas, LocusPalette.calmPaperDark.canvas);
 
     controller.openOverlay(WorkspaceOverlay.settings);
     await tester.pumpAndSettle();
@@ -267,8 +267,8 @@ void main() {
     await tester.tap(find.text('Paper Light'));
     await tester.pumpAndSettle();
 
-    expect(controller.themeId, GraphinkPalette.paperLight.id);
-    expect(AppTokens.canvas, GraphinkPalette.paperLight.canvas);
+    expect(controller.themeId, LocusPalette.paperLight.id);
+    expect(AppTokens.canvas, LocusPalette.paperLight.canvas);
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme?.brightness, Brightness.light);
   });

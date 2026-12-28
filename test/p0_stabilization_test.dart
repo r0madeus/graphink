@@ -4,17 +4,17 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/core/workspace_v2.dart';
-import 'package:graphink/l10n/app_localizations.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/state/workspace_session.dart';
-import 'package:graphink/ui/note_drawer.dart';
-import 'package:graphink/ui/palette_overlay.dart';
-import 'package:graphink/ui/workspace/note_hover_preview.dart';
-import 'package:graphink/ui/workspace/workspace_sidebars.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/core/workspace_v2.dart';
+import 'package:locus/l10n/app_localizations.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/state/workspace_session.dart';
+import 'package:locus/ui/note_drawer.dart';
+import 'package:locus/ui/palette_overlay.dart';
+import 'package:locus/ui/workspace/note_hover_preview.dart';
+import 'package:locus/ui/workspace/workspace_sidebars.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:livemd_flutter/livemd_flutter.dart';
 import 'package:path/path.dart' as p;
 
@@ -22,7 +22,7 @@ Future<({Directory dir, WorkspaceController controller})> _openTempDiskVault(
   WidgetTester tester,
   Map<String, String> files,
 ) async {
-  final dir = Directory.systemTemp.createTempSync('graphink_p0_');
+  final dir = Directory.systemTemp.createTempSync('locus_p0_');
   addTearDown(() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
@@ -54,7 +54,7 @@ Widget _wrapWithApp(Widget child) {
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   testWidgets('P0-1: Live Preview <-> Source toggle preserves unsaved edits', (
@@ -329,7 +329,7 @@ Bu not kendi icinde KendiTakmaAdim kelimesini gecirir.
   test(
     'P0-7: Permanent delete routes through Rust ops with recovery and containment',
     () async {
-      final dir = await Directory.systemTemp.createTemp('graphink_perm_');
+      final dir = await Directory.systemTemp.createTemp('locus_perm_');
       addTearDown(() async {
         if (dir.existsSync()) await dir.delete(recursive: true);
       });
@@ -383,7 +383,7 @@ Bu not kendi icinde KendiTakmaAdim kelimesini gecirir.
       });
       final controller = vault.controller;
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,

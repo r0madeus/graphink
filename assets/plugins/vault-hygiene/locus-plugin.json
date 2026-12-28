@@ -3,9 +3,9 @@
   "name": "Kasa Sağlığı & Kırık Link Avcısı",
   "version": "1.0.0",
   "apiVersion": 2,
-  "minGraphinkVersion": "0.8.0",
+  "minLocusVersion": "0.8.0",
   "description": "Kırık [[wikilink]] bağlantılarını ve bağlantısız (yetim) notları bulur, durum çubuğunda ve sağ panelde raporlar.",
-  "author": "Graphink",
+  "author": "Locus",
   "main": "main.js",
   "permissions": [
     "commands",

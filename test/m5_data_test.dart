@@ -1,34 +1,34 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/deep_link_service.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/core/deep_link_service.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
-  test('DeepLinkService parses graphink URIs and rejects others', () {
+  test('DeepLinkService parses locus URIs and rejects others', () {
     final open = DeepLinkService.parse(
-      'graphink://open?file=Hukuk%2FAnayasa.md',
+      'locus://open?file=Hukuk%2FAnayasa.md',
     );
     expect(open, isNotNull);
     expect(open!.host, 'open');
     expect(open.queryParameters['file'], 'Hukuk/Anayasa.md');
     expect(DeepLinkService.parse('https://example.com'), isNull);
-    expect(DeepLinkService.parse('graphink://'), isNull);
+    expect(DeepLinkService.parse('locus://'), isNull);
     expect(
-      DeepLinkService.parse('  graphink://search?query=test  ')?.host,
+      DeepLinkService.parse('  locus://search?query=test  ')?.host,
       'search',
     );
   });
 
   test('WorkspaceController handles open, search and new deep links', () async {
-    final tempDir = await Directory.systemTemp.createTemp('graphink_m5_');
+    final tempDir = await Directory.systemTemp.createTemp('locus_m5_');
     addTearDown(() => tempDir.delete(recursive: true));
     await Directory(p.join(tempDir.path, 'Hukuk')).create();
     await File(p.join(tempDir.path, 'Hukuk', 'Anayasa.md'))
@@ -41,12 +41,12 @@ void main() {
     await controller.openVaultDirectory(tempDir.path);
 
     await controller.handleDeepLink(
-      Uri.parse('graphink://open?file=Hukuk%2FAnayasa.md'),
+      Uri.parse('locus://open?file=Hukuk%2FAnayasa.md'),
     );
     expect(controller.selectedNode?.note?.relativePath, 'Hukuk/Anayasa.md');
 
     await controller.handleDeepLink(
-      Uri.parse('graphink://search?query=istisna'),
+      Uri.parse('locus://search?query=istisna'),
     );
     expect(controller.overlay, WorkspaceOverlay.globalSearch);
     expect(controller.takePendingSearchQuery(), 'istisna');
@@ -54,7 +54,7 @@ void main() {
 
     await controller.handleDeepLink(
       Uri.parse(
-        'graphink://new?title=Yeni%20Not&folder=Hukuk&content=%23%20Yeni',
+        'locus://new?title=Yeni%20Not&folder=Hukuk&content=%23%20Yeni',
       ),
     );
     expect(
@@ -67,7 +67,7 @@ void main() {
     addTearDown(controller2.dispose);
     await controller2.handleDeepLink(
       Uri.parse(
-        'graphink://open?vault=${Uri.encodeQueryComponent(tempDir.path)}&file=Hukuk%2FAnayasa.md',
+        'locus://open?vault=${Uri.encodeQueryComponent(tempDir.path)}&file=Hukuk%2FAnayasa.md',
       ),
     );
     expect(controller2.snapshot.rootPath, tempDir.path);

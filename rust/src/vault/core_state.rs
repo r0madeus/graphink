@@ -33,7 +33,7 @@ pub fn ensure_config() -> Result<CoreConfig> {
     let guard = state().lock().unwrap();
     match guard.as_ref() {
         Some(config) => Ok(config.clone()),
-        None => bail!("Graphink core is not initialized; call init_core first"),
+        None => bail!("Locus core is not initialized; call init_core first"),
     }
 }
 
@@ -46,9 +46,9 @@ pub fn cache_dir() -> Result<PathBuf> {
 }
 
 pub fn cache_dir_or_temp() -> PathBuf {
-    cache_dir().unwrap_or_else(|_| std::env::temp_dir().join("graphink_core_cache"))
+    cache_dir().unwrap_or_else(|_| std::env::temp_dir().join("locus_core_cache"))
 }
 
 pub fn app_data_dir_or_temp() -> PathBuf {
-    app_data_dir().unwrap_or_else(|_| std::env::temp_dir().join("graphink_core_data"))
+    app_data_dir().unwrap_or_else(|_| std::env::temp_dir().join("locus_core_data"))
 }

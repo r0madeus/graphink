@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.r0madeus.graphink"
+    namespace = "com.r0madeus.locus"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.r0madeus.graphink"
+        applicationId = "com.r0madeus.locus"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -36,10 +36,18 @@ android {
     if (keystorePropsFile.exists()) {
         keystorePropsFile.inputStream().use { stream -> keystoreProps.load(stream) }
     }
-    val envStoreFile = System.getenv("GRAPHINK_KEYSTORE_PATH") ?: keystoreProps.getProperty("storeFile")
-    val envStorePass = System.getenv("GRAPHINK_KEYSTORE_PASSWORD") ?: keystoreProps.getProperty("storePassword")
-    val envKeyAlias = System.getenv("GRAPHINK_KEY_ALIAS") ?: keystoreProps.getProperty("keyAlias")
-    val envKeyPass = System.getenv("GRAPHINK_KEY_PASSWORD") ?: keystoreProps.getProperty("keyPassword")
+    val envStoreFile = System.getenv("LOCUS_KEYSTORE_PATH")
+        ?: System.getenv("GRAPHINK_KEYSTORE_PATH")
+        ?: keystoreProps.getProperty("storeFile")
+    val envStorePass = System.getenv("LOCUS_KEYSTORE_PASSWORD")
+        ?: System.getenv("GRAPHINK_KEYSTORE_PASSWORD")
+        ?: keystoreProps.getProperty("storePassword")
+    val envKeyAlias = System.getenv("LOCUS_KEY_ALIAS")
+        ?: System.getenv("GRAPHINK_KEY_ALIAS")
+        ?: keystoreProps.getProperty("keyAlias")
+    val envKeyPass = System.getenv("LOCUS_KEY_PASSWORD")
+        ?: System.getenv("GRAPHINK_KEY_PASSWORD")
+        ?: keystoreProps.getProperty("keyPassword")
     val hasReleaseSigning = !envStoreFile.isNullOrBlank() &&
         !envStorePass.isNullOrBlank() &&
         !envKeyAlias.isNullOrBlank() &&

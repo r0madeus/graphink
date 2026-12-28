@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 import 'bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../state/workspace_controller.dart';
 
-/// Safe pure-Dart ZIP extractor and installer for local Graphink plugins.
+/// Safe pure-Dart ZIP extractor and installer for local Locus plugins.
 ///
 /// Supports STORED (method 0) and DEFLATE (method 8) ZIP entries using
 /// `dart:io`'s `ZLibDecoder(raw: true)`, rejecting path traversal (zip-slip)
@@ -30,7 +30,7 @@ class PluginInstaller {
       throw FileSystemException('Plugin archive not found', zipPath);
     }
     final bytes = await file.readAsBytes();
-    final tempDir = await Directory.systemTemp.createTemp('graphink-plugin-');
+    final tempDir = await Directory.systemTemp.createTemp('locus-plugin-');
     try {
       await extractZipBytes(bytes, tempDir);
       return await controller.pluginInstallFromDir(tempDir.path);

@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/platform_window_chrome.dart';
-import 'package:graphink/theme/graphink_palette.dart';
+import 'package:locus/core/platform_window_chrome.dart';
+import 'package:locus/theme/locus_palette.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -15,26 +15,26 @@ void main() {
   });
 
   test('payload reflects brightness and colors', () {
-    final dark = PlatformWindowChrome.payloadFor(GraphinkPalette.neomodernDark);
-    final light = PlatformWindowChrome.payloadFor(GraphinkPalette.paperLight);
+    final dark = PlatformWindowChrome.payloadFor(LocusPalette.neomodernDark);
+    final light = PlatformWindowChrome.payloadFor(LocusPalette.paperLight);
     expect(dark['dark'], isTrue);
     expect(light['dark'], isFalse);
     expect(
       dark['surface'],
-      GraphinkPalette.neomodernDark.surface.toARGB32() & 0xFFFFFF,
+      LocusPalette.neomodernDark.surface.toARGB32() & 0xFFFFFF,
     );
     expect(
       light['ink'],
-      GraphinkPalette.paperLight.inkPrimary.toARGB32() & 0xFFFFFF,
+      LocusPalette.paperLight.inkPrimary.toARGB32() & 0xFFFFFF,
     );
   });
 
   test('overlay style uses opposite icon brightness and transparent bars', () {
     final dark = PlatformWindowChrome.overlayStyleFor(
-      GraphinkPalette.neomodernDark,
+      LocusPalette.neomodernDark,
     );
     final light = PlatformWindowChrome.overlayStyleFor(
-      GraphinkPalette.paperLight,
+      LocusPalette.paperLight,
     );
     expect(dark.statusBarIconBrightness, Brightness.light);
     expect(light.statusBarIconBrightness, Brightness.dark);
@@ -50,9 +50,9 @@ void main() {
           calls.add(call);
           return null;
         });
-    await PlatformWindowChrome.apply(GraphinkPalette.paperLight);
-    await PlatformWindowChrome.apply(GraphinkPalette.paperLight);
-    await PlatformWindowChrome.apply(GraphinkPalette.neomodernDark);
+    await PlatformWindowChrome.apply(LocusPalette.paperLight);
+    await PlatformWindowChrome.apply(LocusPalette.paperLight);
+    await PlatformWindowChrome.apply(LocusPalette.neomodernDark);
     expect(calls.map((c) => c.method), ['setChrome', 'setChrome']);
     expect((calls.first.arguments as Map)['dark'], isFalse);
     expect((calls.last.arguments as Map)['dark'], isTrue);
@@ -60,6 +60,6 @@ void main() {
 
   test('missing native bridge does not throw', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    await PlatformWindowChrome.apply(GraphinkPalette.paperLight);
+    await PlatformWindowChrome.apply(LocusPalette.paperLight);
   });
 }

@@ -2,30 +2,30 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/theme/app_tokens.dart';
-import 'package:graphink/theme/graphink_palette.dart';
-import 'package:graphink/ui/file_explorer.dart';
-import 'package:graphink/ui/graph_canvas.dart';
-import 'package:graphink/ui/mobile_tab_switcher.dart';
-import 'package:graphink/ui/note_drawer.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/theme/app_tokens.dart';
+import 'package:locus/theme/locus_palette.dart';
+import 'package:locus/ui/file_explorer.dart';
+import 'package:locus/ui/graph_canvas.dart';
+import 'package:locus/ui/mobile_tab_switcher.dart';
+import 'package:locus/ui/note_drawer.dart';
+import 'package:locus/vault/vault_preferences.dart';
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   tearDown(() {
-    AppTokens.setPalette(GraphinkPalette.neomodernDark);
+    AppTokens.setPalette(LocusPalette.neomodernDark);
   });
 
   testWidgets(
     'dense folder with 1000 notes uses lazy ListView.builder and opens smoothly on phone',
     (tester) async {
-      final dir = Directory.systemTemp.createTempSync('graphink_dense_');
+      final dir = Directory.systemTemp.createTempSync('locus_dense_');
       addTearDown(() => dir.deleteSync(recursive: true));
       final dense = Directory('${dir.path}/Dense')..createSync(recursive: true);
       for (var i = 0; i < 1000; i++) {
@@ -44,7 +44,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,
@@ -82,7 +82,7 @@ void main() {
       addTearDown(controller.dispose);
 
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,
@@ -116,7 +116,7 @@ void main() {
       addTearDown(controller.dispose);
 
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,

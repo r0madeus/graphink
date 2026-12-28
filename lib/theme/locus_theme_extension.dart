@@ -1,34 +1,34 @@
 import 'package:flutter/material.dart';
 
 import 'app_tokens.dart';
-import 'graphink_palette.dart';
+import 'locus_palette.dart';
 
-/// Proper Flutter [ThemeExtension] carrying the active [GraphinkPalette].
+/// Proper Flutter [ThemeExtension] carrying the active [LocusPalette].
 ///
 /// Widgets should read colors via `context.palette` so theme changes flow
 /// through Flutter's inherited [Theme] and smoothly interpolate during
 /// light/dark or custom theme transitions.
 @immutable
-class GraphinkThemeExtension extends ThemeExtension<GraphinkThemeExtension> {
-  const GraphinkThemeExtension({required this.palette});
+class LocusThemeExtension extends ThemeExtension<LocusThemeExtension> {
+  const LocusThemeExtension({required this.palette});
 
-  final GraphinkPalette palette;
+  final LocusPalette palette;
 
   @override
-  GraphinkThemeExtension copyWith({GraphinkPalette? palette}) {
-    return GraphinkThemeExtension(palette: palette ?? this.palette);
+  LocusThemeExtension copyWith({LocusPalette? palette}) {
+    return LocusThemeExtension(palette: palette ?? this.palette);
   }
 
   @override
-  GraphinkThemeExtension lerp(
-    covariant ThemeExtension<GraphinkThemeExtension>? other,
+  LocusThemeExtension lerp(
+    covariant ThemeExtension<LocusThemeExtension>? other,
     double t,
   ) {
-    if (other is! GraphinkThemeExtension) return this;
+    if (other is! LocusThemeExtension) return this;
     final a = palette;
     final b = other.palette;
-    return GraphinkThemeExtension(
-      palette: GraphinkPalette(
+    return LocusThemeExtension(
+      palette: LocusPalette(
         id: t < 0.5 ? a.id : b.id,
         name: t < 0.5 ? a.name : b.name,
         brightness: t < 0.5 ? a.brightness : b.brightness,
@@ -53,9 +53,9 @@ class GraphinkThemeExtension extends ThemeExtension<GraphinkThemeExtension> {
   }
 }
 
-/// Convenience accessor for the active [GraphinkPalette] from [BuildContext].
-extension GraphinkThemeContext on BuildContext {
-  GraphinkPalette get palette =>
-      Theme.of(this).extension<GraphinkThemeExtension>()?.palette ??
+/// Convenience accessor for the active [LocusPalette] from [BuildContext].
+extension LocusThemeContext on BuildContext {
+  LocusPalette get palette =>
+      Theme.of(this).extension<LocusThemeExtension>()?.palette ??
       AppTokens.palette;
 }

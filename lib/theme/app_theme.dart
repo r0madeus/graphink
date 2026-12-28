@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'app_tokens.dart';
-import 'graphink_palette.dart';
-import 'graphink_theme_extension.dart';
+import 'locus_palette.dart';
+import 'locus_theme_extension.dart';
 
 /// Application theme implementing the Sharp-Contrast Instrument (Monochrome + REC)
 /// design language without decorative shadows, glassmorphism, or gradients.
@@ -72,9 +72,9 @@ abstract final class AppTheme {
     );
   }
 
-  static ThemeData dark() => fromPalette(GraphinkPalette.defaultDark);
+  static ThemeData dark() => fromPalette(LocusPalette.defaultDark);
 
-  static ThemeData fromPalette(GraphinkPalette palette) {
+  static ThemeData fromPalette(LocusPalette palette) {
     final isLight = palette.brightness == Brightness.light;
     final colorScheme = isLight
         ? ColorScheme.light(
@@ -128,7 +128,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       brightness: palette.brightness,
       extensions: <ThemeExtension<dynamic>>[
-        GraphinkThemeExtension(palette: palette),
+        LocusThemeExtension(palette: palette),
       ],
       colorScheme: colorScheme,
       scaffoldBackgroundColor: palette.canvas,

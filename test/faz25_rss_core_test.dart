@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/rss/rss.dart';
+import 'package:locus/core/rss/rss.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
@@ -92,12 +92,12 @@ void main() {
       const atomXml = '''
 <?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>Graphink Releases</title>
-  <link rel="alternate" href="https://github.com/r0madeus/graphink"/>
+  <title>Locus Releases</title>
+  <link rel="alternate" href="https://github.com/r0madeus/locus"/>
   <entry>
     <id>tag:github.com,2026:Release/v0.10.0</id>
     <title>v0.10.0 — Modular Backbone</title>
-    <link rel="alternate" href="https://github.com/r0madeus/graphink/releases/tag/v0.10.0"/>
+    <link rel="alternate" href="https://github.com/r0madeus/locus/releases/tag/v0.10.0"/>
     <link rel="enclosure" href="https://example.org/demo.m4a" type="audio/mp4" length="9000"/>
     <author><name>r0madeus</name></author>
     <updated>2026-12-28T07:00:00Z</updated>
@@ -109,7 +109,7 @@ void main() {
 
       final parsed = RssParser.parse(raw: atomXml, feedId: 'atom-1');
       expect(parsed.format, 'atom');
-      expect(parsed.title, 'Graphink Releases');
+      expect(parsed.title, 'Locus Releases');
       expect(parsed.items, hasLength(1));
       final item = parsed.items.first;
       expect(item.title, 'v0.10.0 — Modular Backbone');
@@ -262,7 +262,7 @@ void main() {
     late Directory tempVault;
 
     setUp(() async {
-      tempVault = await Directory.systemTemp.createTemp('graphink_rss_store_');
+      tempVault = await Directory.systemTemp.createTemp('locus_rss_store_');
     });
 
     tearDown(() async {
@@ -326,7 +326,7 @@ void main() {
     late Directory tempVault;
 
     setUp(() async {
-      tempVault = await Directory.systemTemp.createTemp('graphink_rss_svc_');
+      tempVault = await Directory.systemTemp.createTemp('locus_rss_svc_');
     });
 
     tearDown(() async {

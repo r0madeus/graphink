@@ -1,12 +1,12 @@
 // Yerel Calibre Content Server Köprüsü — QuickJS API v2
-let config = graphink.data.load() || { serverUrl: 'http://127.0.0.1:8080' };
+let config = locus.data.load() || { serverUrl: 'http://127.0.0.1:8080' };
 if (!config.serverUrl) config.serverUrl = 'http://127.0.0.1:8080';
 
 let lastQuery = '';
 let lastResults = [];
 let statusText = 'Calibre Content Server hazır (varsayılan: http://127.0.0.1:8080).';
 
-graphink.settings.register({
+locus.settings.register({
   fields: [
     { id: 'serverUrl', label: 'Calibre Sunucu URL', type: 'text', default: config.serverUrl }
   ]
@@ -30,7 +30,7 @@ function render() {
       children.push({ type: 'button', id: `cite:${i}`, text: `Künye Ekle: ${b.title}` });
     }
   }
-  graphink.views.update('calibre', { type: 'column', children });
+  locus.views.update('calibre', { type: 'column', children });
 }
 
 function searchCalibre(query) {
@@ -38,7 +38,7 @@ function searchCalibre(query) {
   const base = String(config.serverUrl || 'http://127.0.0.1:8080').replace(/\/+$/, '');
   const url = `${base}/ajax/search?num=10&query=${encodeURIComponent(lastQuery)}`;
   try {
-    const res = graphink.http.fetch(url, { timeoutMs: 4000 });
+    const res = locus.http.fetch(url, { timeoutMs: 4000 });
     if (!res || res.status < 200 || res.status >= 300) {
       statusText = `Sunucu yanıtı: ${res ? res.status : 'erişilemedi'}`;
       lastResults = [];
@@ -53,7 +53,7 @@ function searchCalibre(query) {
       render();
       return { ok: true, count: 0 };
     }
-    const metaRes = graphink.http.fetch(`${base}/ajax/books?ids=${ids.join(',')}`, { timeoutMs: 4000 });
+    const metaRes = locus.http.fetch(`${base}/ajax/books?ids=${ids.join(',')}`, { timeoutMs: 4000 });
     const meta = JSON.parse((metaRes && metaRes.body) || '{}');
     lastResults = ids.map((id) => {
       const item = meta[String(id)] || {};
@@ -74,9 +74,9 @@ function searchCalibre(query) {
   }
 }
 
-graphink.views.register('calibre', 'Calibre', { type: 'column', children: [] }, { location: 'right' });
-graphink.commands.register('search', 'Calibre kütüphanesinde ara', () => searchCalibre(lastQuery));
-graphink.onUiEvent((viewId, ev) => {
+locus.views.register('calibre', 'Calibre', { type: 'column', children: [] }, { location: 'right' });
+locus.commands.register('search', 'Calibre kütüphanesinde ara', () => searchCalibre(lastQuery));
+locus.onUiEvent((viewId, ev) => {
   if (viewId !== 'calibre' || !ev) return;
   if (ev.id === 'search') {
     const q = ev.values && ev.values.query !== undefined ? ev.values.query : lastQuery;
@@ -86,8 +86,8 @@ graphink.onUiEvent((viewId, ev) => {
     const book = lastResults[idx];
     if (book) {
       const citation = `> **${book.title}** — *${book.authors}* (Calibre #${book.id})\n`;
-      graphink.editor.insertAtCursor(citation);
-      graphink.notify(`Künye eklendi: ${book.title}`);
+      locus.editor.insertAtCursor(citation);
+      locus.notify(`Künye eklendi: ${book.title}`);
     }
   }
 });

@@ -23,7 +23,8 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
 }
 
 static void queue_or_forward_uri(MyApplication* self, const gchar* uri) {
-  if (uri == nullptr || !g_str_has_prefix(uri, "graphink://")) {
+  if (uri == nullptr || (!g_str_has_prefix(uri, "locus://") &&
+                         !g_str_has_prefix(uri, "graphink://"))) {
     return;
   }
   if (self->deep_link_channel != nullptr) {
@@ -104,10 +105,10 @@ static void chrome_method_call_cb(FlMethodChannel* channel,
 
   if (self->css_provider != nullptr) {
     g_autofree gchar* css = g_strdup_printf(
-        "headerbar.graphink-chrome, headerbar.graphink-chrome:backdrop {"
+        "headerbar.locus-chrome, headerbar.locus-chrome:backdrop {"
         " background: #%06x; color: #%06x; border-bottom: 1px solid #%06x;"
         " box-shadow: none; }"
-        "headerbar.graphink-chrome label, headerbar.graphink-chrome button {"
+        "headerbar.locus-chrome label, headerbar.locus-chrome button {"
         " color: #%06x; }",
         (guint)surface, (guint)ink, (guint)border, (guint)ink);
     gtk_css_provider_load_from_data(self->css_provider, css, -1, nullptr);
@@ -130,14 +131,14 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
   gtk_window_set_default_size(window, 1280, 720);
-  gtk_window_set_title(window, "Graphink");
+  gtk_window_set_title(window, "Locus");
 
   // Client-side header bar: native GNOME look that follows the app theme.
   GtkWidget* header_bar = gtk_header_bar_new();
   gtk_header_bar_set_show_close_button(GTK_HEADER_BAR(header_bar), TRUE);
-  gtk_header_bar_set_title(GTK_HEADER_BAR(header_bar), "Graphink");
+  gtk_header_bar_set_title(GTK_HEADER_BAR(header_bar), "Locus");
   gtk_style_context_add_class(gtk_widget_get_style_context(header_bar),
-                              "graphink-chrome");
+                              "locus-chrome");
   gtk_widget_show(header_bar);
   gtk_window_set_titlebar(window, header_bar);
   self->header_bar = header_bar;
@@ -150,7 +151,7 @@ static void my_application_activate(GApplication* application) {
   self->css_provider = gtk_css_provider_new();
   gtk_css_provider_load_from_data(
       self->css_provider,
-      "headerbar.graphink-chrome { background: #09090B; color: #FAFAFA;"
+      "headerbar.locus-chrome { background: #09090B; color: #FAFAFA;"
       " box-shadow: none; }",
       -1, nullptr);
   GdkScreen* screen = gdk_screen_get_default();
@@ -184,13 +185,13 @@ static void my_application_activate(GApplication* application) {
       fl_engine_get_binary_messenger(fl_view_get_engine(view));
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   self->deep_link_channel = fl_method_channel_new(
-      messenger, "com.r0madeus.graphink/deep_link", FL_METHOD_CODEC(codec));
+      messenger, "com.r0madeus.locus/deep_link", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->deep_link_channel,
                                             deep_link_method_call_cb, self,
                                             nullptr);
 
   self->chrome_channel = fl_method_channel_new(
-      messenger, "com.r0madeus.graphink/window_chrome", FL_METHOD_CODEC(codec));
+      messenger, "com.r0madeus.locus/window_chrome", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->chrome_channel,
                                             chrome_method_call_cb, self,
                                             nullptr);
@@ -198,7 +199,7 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
-// Implements GApplication::open (files and graphink:// URIs from command line
+// Implements GApplication::open (files and locus:// URIs from command line
 // or from a second instance forwarded through GApplication's single-instance
 // mechanism).
 static void my_application_open(GApplication* application, GFile** files,

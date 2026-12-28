@@ -12,20 +12,20 @@ const TEMPLATES = {
 
 function insertTemplate(key, label) {
   const text = TEMPLATES[key]();
-  graphink.editor.insertAtCursor(text);
-  graphink.notify(`Şablon eklendi: ${label}`);
+  locus.editor.insertAtCursor(text);
+  locus.notify(`Şablon eklendi: ${label}`);
   return { inserted: key };
 }
 
-graphink.commands.register('insert-lecture', 'Şablon: Hukuk Ders Notu', () => insertTemplate('lecture', 'Hukuk Ders Notu'));
-graphink.commands.register('insert-case', 'Şablon: Olay / Pratik Kartı', () => insertTemplate('caseCard', 'Olay Kartı'));
-graphink.commands.register('insert-log', 'Şablon: Tarihli Hızlı Kayıt', () => insertTemplate('quickLog', 'Hızlı Kayıt'));
+locus.commands.register('insert-lecture', 'Şablon: Hukuk Ders Notu', () => insertTemplate('lecture', 'Hukuk Ders Notu'));
+locus.commands.register('insert-case', 'Şablon: Olay / Pratik Kartı', () => insertTemplate('caseCard', 'Olay Kartı'));
+locus.commands.register('insert-log', 'Şablon: Tarihli Hızlı Kayıt', () => insertTemplate('quickLog', 'Hızlı Kayıt'));
 
-graphink.keybindings.register('insert-lecture', 'Ctrl+Alt+1');
-graphink.keybindings.register('insert-case', 'Ctrl+Alt+2');
-graphink.keybindings.register('insert-log', 'Ctrl+Alt+3');
+locus.keybindings.register('insert-lecture', 'Ctrl+Alt+1');
+locus.keybindings.register('insert-case', 'Ctrl+Alt+2');
+locus.keybindings.register('insert-log', 'Ctrl+Alt+3');
 
-graphink.views.register('templates', 'Hızlı Şablonlar', {
+locus.views.register('templates', 'Hızlı Şablonlar', {
   type: 'column',
   children: [
     { type: 'heading', text: 'Hızlı Şablonlar' },
@@ -35,7 +35,7 @@ graphink.views.register('templates', 'Hızlı Şablonlar', {
   ]
 }, { location: 'right' });
 
-graphink.onUiEvent((viewId, ev) => {
+locus.onUiEvent((viewId, ev) => {
   if (viewId !== 'templates' || !ev) return;
   if (ev.id === 'lecture') insertTemplate('lecture', 'Hukuk Ders Notu');
   else if (ev.id === 'caseCard') insertTemplate('caseCard', 'Olay Kartı');

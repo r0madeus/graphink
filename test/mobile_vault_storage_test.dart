@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/vault/mobile_vault_storage.dart';
+import 'package:locus/vault/mobile_vault_storage.dart';
 
 void main() {
   group('MobileVaultStorage.parseAndroidTreeUri', () {

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -9,7 +9,7 @@ void main() {
     late Directory tempDir;
 
     setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('graphink_prefs_test_');
+      tempDir = await Directory.systemTemp.createTemp('locus_prefs_test_');
     });
 
     tearDown(() async {
@@ -85,7 +85,7 @@ void main() {
       );
       expect(
         linuxXdg?.path,
-        p.join('/home/alice/.xdg', 'graphink', 'prefs.json'),
+        p.join('/home/alice/.xdg', 'locus', 'prefs.json'),
       );
 
       final linuxHome = prefs.resolveFile(
@@ -94,7 +94,7 @@ void main() {
       );
       expect(
         linuxHome?.path,
-        p.join('/home/alice', '.config', 'graphink', 'prefs.json'),
+        p.join('/home/alice', '.config', 'locus', 'prefs.json'),
       );
 
       final macos = prefs.resolveFile(
@@ -107,7 +107,7 @@ void main() {
           '/Users/alice',
           'Library',
           'Application Support',
-          'graphink',
+          'locus',
           'prefs.json',
         ),
       );
@@ -120,7 +120,7 @@ void main() {
       );
       expect(
         windows?.path,
-        p.join(r'C:\Users\alice\AppData\Roaming', 'graphink', 'prefs.json'),
+        p.join(r'C:\Users\alice\AppData\Roaming', 'locus', 'prefs.json'),
       );
     });
   });

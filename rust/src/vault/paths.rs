@@ -108,7 +108,7 @@ pub fn is_markdown_path(rel: &str) -> bool {
 }
 
 /// Normalizes a name or link target for case-insensitive comparison,
-/// matching Obsidian/Graphink's Turkish-aware lowercasing.
+/// matching Obsidian/Locus's Turkish-aware lowercasing.
 pub fn normalize_key(raw: &str) -> String {
     let trimmed = raw.trim();
     if trimmed.is_empty() {

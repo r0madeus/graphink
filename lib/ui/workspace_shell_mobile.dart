@@ -52,7 +52,7 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
     final canForward =
         _historyIndex >= 0 && _historyIndex < _historyPaths.length - 1;
     final activeNote = controller.isDrawerOpen ? controller.selectedNode : null;
-    final headerTitle = activeNote?.label ?? 'Graphink';
+    final headerTitle = activeNote?.label ?? 'Locus';
     final headerFolder = activeNote?.note?.folder ?? '';
     final tabCount = state.allTabs.length.clamp(1, 99);
 

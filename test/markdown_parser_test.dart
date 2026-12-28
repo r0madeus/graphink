@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/vault/markdown_parser.dart';
-import 'package:graphink/vault/models.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/vault/markdown_parser.dart';
+import 'package:locus/vault/models.dart';
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   const parser = MarkdownNoteParser();

@@ -8,7 +8,7 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 
-/// "Graphink Bases"-style query view over typed relations in the graph.
+/// "Locus Bases"-style query view over typed relations in the graph.
 class RelationQueryOverlay extends StatefulWidget {
   const RelationQueryOverlay({
     required this.controller,

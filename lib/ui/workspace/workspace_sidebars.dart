@@ -242,7 +242,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
 
   Widget _buildMobileUtilityFooter(AppLocalizations l10n, Color subtleBorder) {
     final vaultLabel = widget.controller.snapshot.isSample
-        ? 'Graphink'
+        ? 'Locus'
         : p.basename(widget.controller.snapshot.rootPath);
     return Container(
       height: 46,

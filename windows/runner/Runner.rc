@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.r0madeus" "\0"
-            VALUE "FileDescription", "graphink" "\0"
+            VALUE "FileDescription", "locus" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "graphink" "\0"
+            VALUE "InternalName", "locus" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.r0madeus. All rights reserved." "\0"
-            VALUE "OriginalFilename", "graphink.exe" "\0"
-            VALUE "ProductName", "graphink" "\0"
+            VALUE "OriginalFilename", "locus.exe" "\0"
+            VALUE "ProductName", "locus" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

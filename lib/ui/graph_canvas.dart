@@ -53,7 +53,7 @@ class _CanvasRenderState extends ChangeNotifier {
 ///
 /// Supports:
 /// - Smooth damped cursor-centered wheel zoom and simultaneous pinch-zoom + pan
-/// - Persistent spatial pinning (`.graphink/layout.json`) + one-shot auto-arrange
+/// - Persistent spatial pinning (`.locus/layout.json`) + one-shot auto-arrange
 /// - Semantic Zoom: dot overview when zoomed out, Monochrome + REC concept cards
 ///   with core summary when zoomed in (`>= 82%`) or in Focus mode
 /// - Canvas-first creation: double-click empty space to drop a card, or drag

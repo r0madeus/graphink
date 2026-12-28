@@ -43,43 +43,43 @@ function buildSchema(notePath, rows) {
 }
 
 function refreshActiveNote() {
-  const active = graphink.editor.getActiveNote();
+  const active = locus.editor.getActiveNote();
   const path = active && active.path ? active.path : '';
   let content = active && typeof active.content === 'string' ? active.content : '';
   if (!content && path) {
-    try { content = graphink.vault.read(path); } catch (_) {}
+    try { content = locus.vault.read(path); } catch (_) {}
   }
   const rows = extractCitations(content);
-  graphink.views.update('citations', buildSchema(path, rows));
+  locus.views.update('citations', buildSchema(path, rows));
   return rows.length;
 }
 
-graphink.views.register('citations', 'Kanun & İçtihat', buildSchema('', []), { location: 'right' });
+locus.views.register('citations', 'Kanun & İçtihat', buildSchema('', []), { location: 'right' });
 
-graphink.commands.register('link-selection', 'Seçili kanun/madde atfını [[link]] yap', () => {
-  const sel = graphink.editor.getSelection();
+locus.commands.register('link-selection', 'Seçili kanun/madde atfını [[link]] yap', () => {
+  const sel = locus.editor.getSelection();
   const text = sel && sel.text ? sel.text.trim() : '';
   if (!text) {
-    graphink.notify('Önce bir kanun maddesi veya karar metni seçin.');
+    locus.notify('Önce bir kanun maddesi veya karar metni seçin.');
     return { linked: false };
   }
   const isCourt = /^(Yargıtay|HGK|CGK|Danıştay|AYM)/i.test(text);
   const folder = isCourt ? 'Ictihat' : 'Kanun';
   const target = `[[${folder}/${text}|${text}]]`;
-  graphink.editor.replaceSelection(target);
-  graphink.notify(`Bağlandı: ${target}`);
+  locus.editor.replaceSelection(target);
+  locus.notify(`Bağlandı: ${target}`);
   return { linked: true, target };
 });
 
-graphink.commands.register('scan-note', 'Aktif nottaki kanun atıflarını tara', () => {
+locus.commands.register('scan-note', 'Aktif nottaki kanun atıflarını tara', () => {
   const count = refreshActiveNote();
-  graphink.notify(`${count} hukuki atıf bulundu.`);
+  locus.notify(`${count} hukuki atıf bulundu.`);
   return { count };
 });
 
-graphink.keybindings.register('link-selection', 'Ctrl+Shift+L');
-graphink.events.onNoteOpen(() => refreshActiveNote());
-graphink.events.onNoteSave(() => refreshActiveNote());
-graphink.onUiEvent((viewId, ev) => {
+locus.keybindings.register('link-selection', 'Ctrl+Shift+L');
+locus.events.onNoteOpen(() => refreshActiveNote());
+locus.events.onNoteSave(() => refreshActiveNote());
+locus.onUiEvent((viewId, ev) => {
   if (viewId === 'citations' && ev && ev.id === 'refresh') refreshActiveNote();
 });

@@ -3,9 +3,9 @@
   "name": "Hızlı Şablonlar",
   "version": "1.0.0",
   "apiVersion": 2,
-  "minGraphinkVersion": "0.8.0",
+  "minLocusVersion": "0.8.0",
   "description": "Tek kısayolla Hukuk Ders Notu, Olay/Pratik Kartı (```olay) veya Tarihli Hızlı Kayıt şablonunu imlece ekler.",
-  "author": "Graphink",
+  "author": "Locus",
   "main": "main.js",
   "permissions": [
     "commands",

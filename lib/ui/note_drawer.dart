@@ -433,7 +433,7 @@ class NoteDrawerState extends State<NoteDrawer> {
     if (widget.controller.snapshot.isSample) return false;
     final tmpPath = p.join(
       Directory.systemTemp.path,
-      'graphink_paste_${DateTime.now().millisecondsSinceEpoch}.png',
+      'locus_paste_${DateTime.now().millisecondsSinceEpoch}.png',
     );
     try {
       if (Platform.isLinux) {
@@ -1257,7 +1257,7 @@ class NoteDrawerState extends State<NoteDrawer> {
       final encoded = Uri.encodeComponent(
         fullTarget.contains('#') ? fullTarget : baseTarget,
       );
-      return '[$display](graphink://note/$encoded)';
+      return '[$display](locus://note/$encoded)';
     });
 
     // Convert standalone [mm:ss] or [hh:mm:ss] tokens into clickable media
@@ -1268,7 +1268,7 @@ class NoteDrawerState extends State<NoteDrawer> {
         final raw = match.group(1)!;
         final sec = MediaService.parseTimestampSeconds(raw);
         if (sec == null) return match.group(0)!;
-        return '[$raw](graphink://timestamp/$sec)';
+        return '[$raw](locus://timestamp/$sec)';
       },
     );
 

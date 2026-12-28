@@ -4,7 +4,7 @@ import 'package:crypto/crypto.dart';
 
 /// How newly fetched or triaged items from a feed are persisted to the vault.
 enum RssAutoSaveMode {
-  /// Items stay in `.graphink/rss/` until manually saved to the vault.
+  /// Items stay in `.locus/rss/` until manually saved to the vault.
   manual,
 
   /// Starring an item immediately exports it as a Markdown note in the vault.
@@ -120,7 +120,7 @@ class RssFingerprint {
   }
 }
 
-/// Subscription metadata stored in `.graphink/rss/feeds.json`.
+/// Subscription metadata stored in `.locus/rss/feeds.json`.
 class RssFeed {
   const RssFeed({
     required this.id,
@@ -286,7 +286,7 @@ class RssEnclosure {
 }
 
 /// A single entry fetched from an RSS, RDF, Atom, or JSON Feed.
-/// Stored inside `.graphink/rss/items/<feedId>.json`.
+/// Stored inside `.locus/rss/items/<feedId>.json`.
 class RssItem {
   const RssItem({
     required this.id,
@@ -412,7 +412,7 @@ class RssItem {
   }
 }
 
-/// Automation rule stored in `.graphink/rss/rules.json`.
+/// Automation rule stored in `.locus/rss/rules.json`.
 class RssRule {
   const RssRule({
     required this.id,
@@ -484,7 +484,7 @@ class RssRule {
   }
 }
 
-/// Append-only state event written to `.graphink/rss/state/<deviceId>.jsonl`.
+/// Append-only state event written to `.locus/rss/state/<deviceId>.jsonl`.
 /// Merging all device logs by last-write-wins timestamp avoids Syncthing/Git
 /// merge conflicts when reading on both desktop and Android.
 class RssStateEvent {

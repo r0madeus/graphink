@@ -1,5 +1,5 @@
-# Keep Graphink MainActivity and Flutter embedding entry points.
--keep class com.r0madeus.graphink.** { *; }
+# Keep Locus MainActivity and Flutter embedding entry points.
+-keep class com.r0madeus.locus.** { *; }
 -keep class io.flutter.app.** { *; }
 -keep class io.flutter.plugin.** { *; }
 -keep class io.flutter.util.** { *; }

@@ -3,12 +3,28 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-/// Reads/writes Graphink's own `.graphink/*.json` sidecar files inside a
+/// Reads/writes Locus's own `.locus/*.json` sidecar files inside a
 /// vault. These are app state (layout, tabs, module settings), never notes.
 class VaultStateStore {
   const VaultStateStore();
 
-  static const String dirName = '.graphink';
+  static const String dirName = '.locus';
+  static const String legacyDirName = '.graphink';
+
+  /// One-time best-effort migration from the legacy `.graphink` sidecar
+  /// directory to `.locus`. Existing `.locus` data is never overwritten.
+  static Future<void> migrateLegacyDir(String vaultRoot) async {
+    if (vaultRoot.trim().isEmpty) return;
+    try {
+      final legacy = Directory(p.join(vaultRoot, legacyDirName));
+      final current = Directory(p.join(vaultRoot, dirName));
+      if (await legacy.exists() && !await current.exists()) {
+        await legacy.rename(current.path);
+      }
+    } catch (_) {
+      // Keep legacy data untouched if the directory cannot be moved.
+    }
+  }
 
   File fileFor(String vaultRoot, String fileName) =>
       File(p.join(vaultRoot, dirName, fileName));

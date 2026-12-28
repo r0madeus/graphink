@@ -2,10 +2,10 @@ use std::fs;
 use std::path::Path;
 use std::time::Instant;
 
-use rust_lib_graphink::api::vault_api::WriteStatus;
-use rust_lib_graphink::index::search::search_notes;
-use rust_lib_graphink::index::sync::sync_vault_notes;
-use rust_lib_graphink::vault::{
+use rust_lib_locus::api::vault_api::WriteStatus;
+use rust_lib_locus::index::search::search_notes;
+use rust_lib_locus::index::sync::sync_vault_notes;
+use rust_lib_locus::vault::{
     create_note, list_recovery, open_vault, read_text, restore_recovery, write_note,
 };
 use tempfile::tempdir;
@@ -31,7 +31,7 @@ fn large_five_megabyte_note_is_parsed_indexed_and_recovered() {
     }
     let started = Instant::now();
     create_note(&vault_id, "Büyük Not.md", &content).unwrap();
-    let summary = rust_lib_graphink::index::sync::sync_vault(&vault_id).unwrap();
+    let summary = rust_lib_locus::index::sync::sync_vault(&vault_id).unwrap();
     assert_eq!(summary.total, 1);
     assert!(summary.indexed <= 1);
     let notes = sync_vault_notes(&vault_id).unwrap();
@@ -97,7 +97,7 @@ fn permission_denied_writes_fail_cleanly_without_losing_content() {
         .unwrap()
         .flatten()
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .filter(|name| name.contains("graphink-tmp"))
+        .filter(|name| name.contains("locus-tmp"))
         .collect();
     assert!(leftovers.is_empty(), "temp files leaked: {:?}", leftovers);
 }
@@ -110,8 +110,8 @@ fn deleting_a_vault_with_broken_index_does_not_block_reading() {
     let info = open_vault(root.to_str().unwrap()).unwrap();
     let vault_id = info.vault_id;
     // Simulate a stale/corrupt sidecar without touching the notes.
-    write_file(root, ".graphink/settings.json", "{not json");
-    write_file(root, ".graphink/workspace.json", "not json");
+    write_file(root, ".locus/settings.json", "{not json");
+    write_file(root, ".locus/workspace.json", "not json");
     let snapshot = sync_vault_notes(&vault_id).unwrap();
     assert_eq!(snapshot.len(), 1);
     let read = read_text(&vault_id, "A.md").unwrap();

@@ -7,7 +7,7 @@ function normalizeName(path) {
 }
 
 function auditVault() {
-  const files = graphink.vault.list().filter((p) => p.endsWith('.md'));
+  const files = locus.vault.list().filter((p) => p.endsWith('.md'));
   const known = {};
   for (const f of files) {
     known[normalizeName(f)] = f;
@@ -22,7 +22,7 @@ function auditVault() {
   }
   for (const f of files) {
     let text = '';
-    try { text = graphink.vault.read(f); } catch (_) { continue; }
+    try { text = locus.vault.read(f); } catch (_) { continue; }
     WIKILINK_RE.lastIndex = 0;
     let m;
     while ((m = WIKILINK_RE.exec(text)) !== null) {
@@ -38,8 +38,8 @@ function auditVault() {
     }
   }
   const orphans = files.filter((f) => (incoming[f] || 0) === 0 && (outgoing[f] || 0) === 0);
-  graphink.statusBar.set(`Sağlık: ${broken.length} kırık · ${orphans.length} yetim`);
-  graphink.views.update('hygiene', {
+  locus.statusBar.set(`Sağlık: ${broken.length} kırık · ${orphans.length} yetim`);
+  locus.views.update('hygiene', {
     type: 'column',
     children: [
       { type: 'heading', text: 'Kasa Sağlığı Raporu' },
@@ -56,14 +56,14 @@ function auditVault() {
   return { files: files.length, broken: broken.length, orphans: orphans.length };
 }
 
-graphink.views.register('hygiene', 'Kasa Sağlığı', { type: 'column', children: [] }, { location: 'right' });
-graphink.commands.register('audit', 'Kasa sağlığını denetle', () => {
+locus.views.register('hygiene', 'Kasa Sağlığı', { type: 'column', children: [] }, { location: 'right' });
+locus.commands.register('audit', 'Kasa sağlığını denetle', () => {
   const r = auditVault();
-  graphink.notify(`${r.broken} kırık bağlantı, ${r.orphans} yetim not.`);
+  locus.notify(`${r.broken} kırık bağlantı, ${r.orphans} yetim not.`);
   return r;
 });
-graphink.events.onVaultChange(() => auditVault());
-graphink.onUiEvent((viewId, ev) => {
+locus.events.onVaultChange(() => auditVault());
+locus.onUiEvent((viewId, ev) => {
   if (viewId === 'hygiene' && ev && ev.id === 'refresh') auditVault();
 });
 auditVault();

@@ -1,16 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/graph/force_layout.dart';
-import 'package:graphink/graph/graph_builder.dart';
-import 'package:graphink/graph/graph_models.dart';
-import 'package:graphink/graph/lens_layout.dart';
-import 'package:graphink/vault/markdown_parser.dart';
-import 'package:graphink/vault/models.dart';
-import 'package:graphink/vault/sample_vault.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/graph/force_layout.dart';
+import 'package:locus/graph/graph_builder.dart';
+import 'package:locus/graph/graph_models.dart';
+import 'package:locus/graph/lens_layout.dart';
+import 'package:locus/vault/markdown_parser.dart';
+import 'package:locus/vault/models.dart';
+import 'package:locus/vault/sample_vault.dart';
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   group('ForceLayoutEngine', () {

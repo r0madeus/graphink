@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -101,7 +98,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Graphink'**
+  /// **'Locus'**
   String get appTitle;
 
   /// No description provided for @menuTooltip.
@@ -635,7 +632,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateVersionAvailable.
   ///
   /// In en, this message translates to:
-  /// **'Graphink {tag} is available'**
+  /// **'Locus {tag} is available'**
   String updateVersionAvailable(String tag);
 
   /// No description provided for @downloadingProgress.
@@ -1691,7 +1688,7 @@ abstract class AppLocalizations {
   /// No description provided for @pluginNoPlugins.
   ///
   /// In en, this message translates to:
-  /// **'No plugins found in .graphink/plugins'**
+  /// **'No plugins found in .locus/plugins'**
   String get pluginNoPlugins;
 
   /// No description provided for @pluginOpenView.
@@ -1721,7 +1718,7 @@ abstract class AppLocalizations {
   /// No description provided for @pluginDataFolderHint.
   ///
   /// In en, this message translates to:
-  /// **'Plugin data is stored in .graphink/plugins/{id}/data.json'**
+  /// **'Plugin data is stored in .locus/plugins/{id}/data.json'**
   String pluginDataFolderHint(String id);
 
   /// No description provided for @pluginRunCommand.
@@ -2090,11 +2087,11 @@ abstract class AppLocalizations {
   /// **'Copy path'**
   String get copyPathCommand;
 
-  /// No description provided for @copyGraphinkUrlCommand.
+  /// No description provided for @copyLocusUrlCommand.
   ///
   /// In en, this message translates to:
-  /// **'Copy Graphink URL'**
-  String get copyGraphinkUrlCommand;
+  /// **'Copy Locus URL'**
+  String get copyLocusUrlCommand;
 
   /// No description provided for @copyPathDone.
   ///
@@ -2723,7 +2720,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAboutText.
   ///
   /// In en, this message translates to:
-  /// **'Graphink — local-first Markdown knowledge graph with typed relations.'**
+  /// **'Locus — local-first Markdown knowledge graph with typed relations.'**
   String get settingsAboutText;
 
   /// No description provided for @settingsPluginCenterHint.

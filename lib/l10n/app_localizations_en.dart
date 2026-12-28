@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Graphink';
+  String get appTitle => 'Locus';
 
   @override
   String get menuTooltip => 'Vault & settings';
@@ -288,7 +288,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String updateVersionAvailable(String tag) {
-    return 'Graphink $tag is available';
+    return 'Locus $tag is available';
   }
 
   @override
@@ -851,7 +851,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pluginEnabled => 'Enabled';
 
   @override
-  String get pluginNoPlugins => 'No plugins found in .graphink/plugins';
+  String get pluginNoPlugins => 'No plugins found in .locus/plugins';
 
   @override
   String get pluginOpenView => 'Open view';
@@ -867,7 +867,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String pluginDataFolderHint(String id) {
-    return 'Plugin data is stored in .graphink/plugins/$id/data.json';
+    return 'Plugin data is stored in .locus/plugins/$id/data.json';
   }
 
   @override
@@ -1058,7 +1058,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copyPathCommand => 'Copy path';
 
   @override
-  String get copyGraphinkUrlCommand => 'Copy Graphink URL';
+  String get copyLocusUrlCommand => 'Copy Locus URL';
 
   @override
   String get copyPathDone => 'Copied to clipboard';
@@ -1383,7 +1383,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAboutText =>
-      'Graphink — local-first Markdown knowledge graph with typed relations.';
+      'Locus — local-first Markdown knowledge graph with typed relations.';
 
   @override
   String get settingsPluginCenterHint =>

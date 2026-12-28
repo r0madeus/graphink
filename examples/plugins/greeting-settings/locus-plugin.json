@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "apiVersion": 1,
   "description": "Creates a greeting note and exposes a declarative settings schema.",
-  "author": "Graphink",
+  "author": "Locus",
   "main": "main.js",
   "permissions": ["commands", "settings", "notifications", "vault.create"]
 }

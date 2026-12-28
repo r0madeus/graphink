@@ -2,7 +2,7 @@ import 'rss_models.dart';
 import 'rss_parser.dart';
 
 /// OPML 2.0 import and export for vendor-lock-in-free RSS subscription
-/// portability across Graphink and external readers.
+/// portability across Locus and external readers.
 class RssOpml {
   const RssOpml._();
 
@@ -64,7 +64,7 @@ class RssOpml {
   /// Exports [feeds] as a valid OPML 2.0 XML document grouped by folder.
   static String export(
     List<RssFeed> feeds, {
-    String title = 'Graphink RSS Subscriptions',
+    String title = 'Locus RSS Subscriptions',
   }) {
     final rootFeeds = <RssFeed>[];
     final byFolder = <String, List<RssFeed>>{};

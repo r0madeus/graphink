@@ -3,25 +3,25 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import 'graphink_palette.dart';
+import 'locus_palette.dart';
 
 /// Discovers, imports, and deletes custom JSON themes stored inside
-/// `<vault>/.graphink/themes/*.json`.
+/// `<vault>/.locus/themes/*.json`.
 class ThemeStore {
   const ThemeStore();
 
   Directory _themesDir(String vaultRoot) =>
-      Directory(p.join(vaultRoot, '.graphink', 'themes'));
+      Directory(p.join(vaultRoot, '.locus', 'themes'));
 
   /// Lists all valid custom JSON themes in [vaultRoot]. Malformed files are
   /// skipped so a broken theme never prevents startup.
-  Future<List<GraphinkPalette>> listCustomThemes(String vaultRoot) async {
-    if (vaultRoot.trim().isEmpty) return const <GraphinkPalette>[];
+  Future<List<LocusPalette>> listCustomThemes(String vaultRoot) async {
+    if (vaultRoot.trim().isEmpty) return const <LocusPalette>[];
     final dir = _themesDir(vaultRoot);
-    if (!await dir.exists()) return const <GraphinkPalette>[];
-    final out = <GraphinkPalette>[];
+    if (!await dir.exists()) return const <LocusPalette>[];
+    final out = <LocusPalette>[];
     final seen = <String>{
-      for (final builtIn in GraphinkPalette.builtIns) builtIn.id,
+      for (final builtIn in LocusPalette.builtIns) builtIn.id,
     };
     await for (final entity in dir.list(followLinks: false)) {
       if (entity is! File) continue;
@@ -34,7 +34,7 @@ class ThemeStore {
             .basenameWithoutExtension(entity.path)
             .toLowerCase()
             .replaceAll(RegExp(r'[^a-z0-9_-]'), '-');
-        final palette = GraphinkPalette.fromJson(
+        final palette = LocusPalette.fromJson(
           Map<String, dynamic>.from(decoded),
           fallbackId: fallbackId,
         );
@@ -50,8 +50,8 @@ class ThemeStore {
   }
 
   /// Validates a `.json` theme file at [sourcePath] and installs it into
-  /// `<vault>/.graphink/themes/<id>.json`.
-  Future<GraphinkPalette> importThemeFile(
+  /// `<vault>/.locus/themes/<id>.json`.
+  Future<LocusPalette> importThemeFile(
     String vaultRoot,
     String sourcePath,
   ) async {
@@ -71,11 +71,11 @@ class ThemeStore {
         .basenameWithoutExtension(sourcePath)
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9_-]'), '-');
-    final palette = GraphinkPalette.fromJson(
+    final palette = LocusPalette.fromJson(
       Map<String, dynamic>.from(decoded),
       fallbackId: fallbackId,
     );
-    if (GraphinkPalette.builtIns.any((b) => b.id == palette.id)) {
+    if (LocusPalette.builtIns.any((b) => b.id == palette.id)) {
       throw FormatException(
         'Theme id "${palette.id}" conflicts with a built-in theme',
       );
@@ -92,7 +92,7 @@ class ThemeStore {
   Future<bool> deleteCustomTheme(String vaultRoot, String themeId) async {
     if (vaultRoot.trim().isEmpty) return false;
     if (!RegExp(r'^[a-z0-9][a-z0-9_-]*$').hasMatch(themeId)) return false;
-    if (GraphinkPalette.builtIns.any((b) => b.id == themeId)) return false;
+    if (LocusPalette.builtIns.any((b) => b.id == themeId)) return false;
     final file = File(p.join(_themesDir(vaultRoot).path, '$themeId.json'));
     if (!await file.exists()) return false;
     await file.delete();

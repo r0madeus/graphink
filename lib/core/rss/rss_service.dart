@@ -99,7 +99,7 @@ class RssService {
   final DateTime Function() _clock;
 
   static const String _userAgent =
-      'Graphink-RSS/0.11 (+https://github.com/r0madeus/graphink)';
+      'Locus-RSS/0.11 (+https://github.com/r0madeus/locus)';
 
   static DateTime _defaultUtcNow() => DateTime.now().toUtc();
 

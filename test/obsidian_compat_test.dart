@@ -1,18 +1,18 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/graph/graph_models.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/vault/markdown_parser.dart';
-import 'package:graphink/vault/models.dart';
-import 'package:graphink/vault/note_editor_ops.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/graph/graph_models.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/vault/markdown_parser.dart';
+import 'package:locus/vault/models.dart';
+import 'package:locus/vault/note_editor_ops.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   const parser = MarkdownNoteParser();
@@ -203,7 +203,7 @@ exception:
   group('VaultScanner & WorkspaceController v0.2.0 features', () {
     test('respects .obsidian/app.json userIgnoreFilters and supports incremental updates',
         () async {
-      final tempDir = await Directory.systemTemp.createTemp('graphink_v020_');
+      final tempDir = await Directory.systemTemp.createTemp('locus_v020_');
       addTearDown(() => tempDir.delete(recursive: true));
 
       await Directory(p.join(tempDir.path, '.obsidian')).create();

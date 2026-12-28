@@ -256,8 +256,8 @@ class ModuleContext {
 }
 
 /// Lifecycle contract for every built-in module (and later, host modules).
-abstract class GraphinkModule {
-  const GraphinkModule();
+abstract class LocusModule {
+  const LocusModule();
 
   String get id;
   ModuleLabelBuilder get nameBuilder;
@@ -273,7 +273,7 @@ abstract class GraphinkModule {
 
 class _ModuleEntry {
   _ModuleEntry(this.module);
-  final GraphinkModule module;
+  final LocusModule module;
   ModuleContext? context;
   bool initialized = false;
   bool enabled = false;
@@ -311,7 +311,7 @@ class ModuleRegistry extends ChangeNotifier {
   bool _layoutReady = false;
   bool _batching = false;
 
-  Iterable<GraphinkModule> get modules =>
+  Iterable<LocusModule> get modules =>
       _entries.values.map((entry) => entry.module);
 
   Map<String, SettingsSchema> get settingsSchemas =>
@@ -399,7 +399,7 @@ class ModuleRegistry extends ChangeNotifier {
   /// Loads modules in dependency order. [enabledOverrides] restores prior
   /// on/off choices; unknown modules keep their defaults.
   Future<void> load(
-    Iterable<GraphinkModule> modules, {
+    Iterable<LocusModule> modules, {
     Map<String, bool>? enabledOverrides,
   }) async {
     _batching = true;

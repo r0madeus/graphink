@@ -1,13 +1,13 @@
-# Graphink — Obsidian UX Parity Progress
+# Locus — Obsidian UX Parity Progress
 
 Reference plan: [`docs/UX-PARITY-PLAN.md`](UX-PARITY-PLAN.md) (also stored in the vault as
-`projects/baglamsal-graf/Graphink-Obsidian-UX-Parity-Plan.md`).
+`projects/baglamsal-graf/Locus-Obsidian-UX-Parity-Plan.md`).
 
 Decisions in force (K8, 2026-12-26):
-- Experience parity with Obsidian is the target; visual skin stays Graphink/Neomodern
+- Experience parity with Obsidian is the target; visual skin stays Locus/Neomodern
   (Monokrom + REC tokens).
 - Obsidian `.obsidian/plugins` JS/DOM plugins and CSS snippets/themes are not executed;
-  Graphink keeps its own QuickJS sandbox + plugin API.
+  Locus keeps its own QuickJS sandbox + plugin API.
 - Canvas/Bases and Formatting Keyboard/Markdown Gamepad are later work (Formatting
   Keyboard v1 = U9).
 - Editor engine decision (2026-12-26): **`livemd_flutter` 0.6.1 (MIT)** is the primary
@@ -19,7 +19,7 @@ Decisions in force (K8, 2026-12-26):
 - `lib/core/workspace_v2.dart` + `lib/state/workspace_session.dart`: pane/tab tree
   (`WorkspacePaneLeafV2` / `WorkspacePaneSplitV2`), view kinds, stacked panes, sidebar/
   ribbon state, pinned sidebar note, JSON codec, corrupt-state fallback.
-- Unified persistence in `.graphink/workspace.json` (version 2): legacy v1 pane trees are
+- Unified persistence in `.locus/workspace.json` (version 2): legacy v1 pane trees are
   migrated into v2 note tabs on load; the legacy `WorkspaceLayout` model remains in memory
   for old APIs/tests only.
 - Desktop shell: ribbon, collapsible/resizable left sidebar (Files / Search / Bookmarks),
@@ -66,7 +66,7 @@ Decisions in force (K8, 2026-12-26):
   injected-controller test/automation keeps the sample vault.
 - File explorer: sort menu (name A–Z/Z–A, modified new/old), expand/collapse all,
   auto-reveal active file, multi-select (Alt/Ctrl toggle, Shift range) with bulk bar
-  (bookmark/move/trash), duplicate note, copy vault-relative path, copy `graphink://open`
+  (bookmark/move/trash), duplicate note, copy vault-relative path, copy `locus://open`
   URL, open in new tab, open to the right, reveal in file system, open in default app,
   search in folder, drag note onto folder to move; configurable delete confirmation and
   trash behavior (vault `.trash` or permanent) in Settings → Files.
@@ -100,7 +100,7 @@ Decisions in force (K8, 2026-12-26):
   outline; tag counts; file properties backed by the inline properties editor; note
   bookmarks include saved searches.
 - **Page preview:** hover cards on explorer rows and search results.
-- **Named workspaces:** save/load/delete layouts in `.graphink/workspaces.json`.
+- **Named workspaces:** save/load/delete layouts in `.locus/workspaces.json`.
 - Existing Daily notes, Templates, File recovery/version history, Word count, Slash
   commands and Graph/Lens/Relation views are exposed through the new shell and palette.
 

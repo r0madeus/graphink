@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../state/workspace_controller.dart';
 
-/// Metadata for an official QuickJS API v2 plugin bundled with Graphink.
+/// Metadata for an official QuickJS API v2 plugin bundled with Locus.
 class BundledPluginMeta {
   const BundledPluginMeta({
     required this.id,
@@ -82,16 +82,16 @@ abstract final class BundledPlugins {
     WorkspaceController controller,
   ) async {
     final manifest = await rootBundle.loadString(
-      'assets/plugins/$pluginId/graphink-plugin.json',
+      'assets/plugins/$pluginId/locus-plugin.json',
     );
     final script = await rootBundle.loadString(
       'assets/plugins/$pluginId/main.js',
     );
-    final stage = Directory.systemTemp.createTempSync('graphink_bundled_');
+    final stage = Directory.systemTemp.createTempSync('locus_bundled_');
     try {
       final pluginDir = Directory(p.join(stage.path, pluginId))
         ..createSync(recursive: true);
-      File(p.join(pluginDir.path, 'graphink-plugin.json'))
+      File(p.join(pluginDir.path, 'locus-plugin.json'))
           .writeAsStringSync(manifest);
       File(p.join(pluginDir.path, 'main.js')).writeAsStringSync(script);
       return await controller.pluginInstallFromDir(pluginDir.path);

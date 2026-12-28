@@ -1,16 +1,16 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/vault/note_editor_ops.dart';
-import 'package:graphink/vault/vault_preferences.dart';
-import 'package:graphink/vault/vault_scanner.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/vault/note_editor_ops.dart';
+import 'package:locus/vault/vault_preferences.dart';
+import 'package:locus/vault/vault_scanner.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   test('frontmatter property set/remove preserves body and other keys', () {
@@ -48,7 +48,7 @@ void main() {
   });
 
   test('WorkspaceController file operations, tabs, bookmarks, history and conflict', () async {
-    final tempDir = await Directory.systemTemp.createTemp('graphink_m3_');
+    final tempDir = await Directory.systemTemp.createTemp('locus_m3_');
     addTearDown(() => tempDir.delete(recursive: true));
     final prefs = VaultPreferences(
       fileOverride: File(p.join(tempDir.path, 'prefs.json')),
@@ -72,7 +72,7 @@ tags: [hukuk]
     await controller.openVaultDirectory(tempDir.path);
     expect(controller.snapshot.notes.length, 2);
 
-    // Selecting opens a workspace tab; bookmark persists in .graphink.
+    // Selecting opens a workspace tab; bookmark persists in .locus.
     final id = controller.graph.findNodeByQuery('Anayasa')!;
     controller.selectNode(id);
     expect(
@@ -82,7 +82,7 @@ tags: [hukuk]
     await controller.toggleBookmark('Hukuk/Anayasa.md');
     expect(controller.isBookmarked('Hukuk/Anayasa.md'), isTrue);
     expect(
-      await File(p.join(tempDir.path, '.graphink', 'bookmarks.json')).exists(),
+      await File(p.join(tempDir.path, '.locus', 'bookmarks.json')).exists(),
       isTrue,
     );
 
@@ -175,7 +175,7 @@ tags: [hukuk]
     );
     expect(currentNote.relativePath, 'Hukuk/Temel Kanun.md');
 
-    // UI preferences persist in .graphink/settings.json.
+    // UI preferences persist in .locus/settings.json.
     await controller.setFontScale(1.15);
     await controller.setReducedMotion(true);
     await controller.setDailyFolder('Günlük/2026');

@@ -9,23 +9,25 @@ import 'bridge/generated/api/note_api.dart' as note_bridge;
 import 'bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import 'bridge/generated/api/vault_api.dart' as rust;
 import 'bridge/generated/frb_generated.dart';
+import 'legacy_migration.dart';
+import 'vault_state_store.dart';
 
 /// Thin Dart facade over the native Rust core (flutter_rust_bridge).
 ///
 /// The Rust side owns vault storage, watching, atomic writes, operations and
 /// (in later milestones) parsing and indexing. Callers must await
 /// [ensureInitialized] before using any bridge call.
-class GraphinkCore {
-  GraphinkCore._();
+class LocusCore {
+  LocusCore._();
 
-  static final GraphinkCore instance = GraphinkCore._();
-  static Future<GraphinkCore>? _initFuture;
+  static final LocusCore instance = LocusCore._();
+  static Future<LocusCore>? _initFuture;
 
   bool _initialized = false;
   final Map<String, Future<String>> _vaultIdByRoot = <String, Future<String>>{};
   final Map<String, String> _rootByVaultId = <String, String>{};
 
-  static Future<GraphinkCore> ensureInitialized() {
+  static Future<LocusCore> ensureInitialized() {
     final existing = _initFuture;
     if (existing != null) return existing;
     final future = instance._initialize().then((_) => instance);
@@ -35,6 +37,7 @@ class GraphinkCore {
 
   Future<void> _initialize() async {
     if (_initialized) return;
+    LegacyMigration.migrateDesktopAppDirs();
     await RustLib.init();
     final dirs = await _resolveDirs();
     await core_api.initCore(
@@ -55,15 +58,15 @@ class GraphinkCore {
         final support = await getApplicationSupportDirectory();
         final cache = await getApplicationCacheDirectory();
         return _CoreDirs(
-          appDataDir: p.join(support.path, 'graphink'),
-          cacheDir: p.join(cache.path, 'graphink'),
+          appDataDir: p.join(support.path, 'locus'),
+          cacheDir: p.join(cache.path, 'locus'),
         );
       } catch (_) {
         // Fall through to environment-based paths (e.g. headless tests).
       }
     }
     if (isFlutterTest) {
-      final base = p.join(Directory.systemTemp.path, 'graphink_core_test');
+      final base = p.join(Directory.systemTemp.path, 'locus_core_test');
       return _CoreDirs(
         appDataDir: p.join(base, 'data'),
         cacheDir: p.join(base, 'cache'),
@@ -83,15 +86,15 @@ class GraphinkCore {
               ? Directory.systemTemp.path
               : p.join(home, 'AppData', 'Local'));
       return _CoreDirs(
-        appDataDir: p.join(appData, 'graphink'),
-        cacheDir: p.join(local, 'graphink', 'cache'),
+        appDataDir: p.join(appData, 'locus'),
+        cacheDir: p.join(local, 'locus', 'cache'),
       );
     }
     if (Platform.isMacOS) {
       final base = home ?? Directory.systemTemp.path;
       return _CoreDirs(
-        appDataDir: p.join(base, 'Library', 'Application Support', 'graphink'),
-        cacheDir: p.join(base, 'Library', 'Caches', 'graphink'),
+        appDataDir: p.join(base, 'Library', 'Application Support', 'locus'),
+        cacheDir: p.join(base, 'Library', 'Caches', 'locus'),
       );
     }
     final base = home ?? Directory.systemTemp.path;
@@ -100,9 +103,9 @@ class GraphinkCore {
     return _CoreDirs(
       appDataDir: p.join(
         xdgData ?? p.join(base, '.local', 'share'),
-        'graphink',
+        'locus',
       ),
-      cacheDir: p.join(xdgCache ?? p.join(base, '.cache'), 'graphink'),
+      cacheDir: p.join(xdgCache ?? p.join(base, '.cache'), 'locus'),
     );
   }
 
@@ -110,6 +113,7 @@ class GraphinkCore {
   Future<rust.VaultInfo> openVault(String rootPath) async {
     await ensureInitialized();
     final normalized = p.normalize(rootPath);
+    await VaultStateStore.migrateLegacyDir(normalized);
     final info = await rust.openVault(root: normalized);
     final canonical = p.normalize(info.root);
     _vaultIdByRoot[normalized] = Future<String>.value(info.vaultId);
@@ -124,6 +128,7 @@ class GraphinkCore {
     final normalized = p.normalize(rootPath);
     final existing = _vaultIdByRoot[normalized];
     if (existing != null) return existing;
+    await VaultStateStore.migrateLegacyDir(normalized);
     final future = rust.openVault(root: normalized).then((info) {
       final canonical = p.normalize(info.root);
       _vaultIdByRoot[canonical] = Future<String>.value(info.vaultId);

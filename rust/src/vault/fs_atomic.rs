@@ -43,7 +43,7 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let tmp = parent.join(format!(
-        ".{file_name}.graphink-tmp-{}-{nonce}",
+        ".{file_name}.locus-tmp-{}-{nonce}",
         std::process::id()
     ));
     let result = (|| -> Result<()> {

@@ -3,17 +3,17 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/state/workspace_session.dart';
-import 'package:graphink/ui/note_drawer.dart';
-import 'package:graphink/ui/workspace/workspace_layouts_overlay.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/state/workspace_session.dart';
+import 'package:locus/ui/note_drawer.dart';
+import 'package:locus/ui/workspace/workspace_layouts_overlay.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 Future<WorkspaceController> _pumpDiskVault(WidgetTester tester) async {
-  final tempDir = Directory.systemTemp.createTempSync('graphink_u4_');
+  final tempDir = Directory.systemTemp.createTempSync('locus_u4_');
   addTearDown(() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
@@ -52,11 +52,11 @@ Burada Anayasa hukuku ve happycat var.
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   test('Rust search operators work through the Dart controller', () async {
-    final base = await Directory.systemTemp.createTemp('graphink_ops_');
+    final base = await Directory.systemTemp.createTemp('locus_ops_');
     addTearDown(() => base.delete(recursive: true));
     await File(p.join(base.path, 'A.md')).writeAsString('''---
 status: Draft
@@ -109,7 +109,7 @@ happycat.
     addTearDown(tester.view.resetDevicePixelRatio);
     final controller = await _pumpDiskVault(tester);
     await tester.pumpWidget(
-      GraphinkApp(
+      LocusApp(
         controller: controller,
         locale: const Locale('en'),
         enableAmbientMotion: false,
@@ -146,7 +146,7 @@ happycat.
       final controller = WorkspaceController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,
@@ -189,7 +189,7 @@ happycat.
     final controller = WorkspaceController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      GraphinkApp(
+      LocusApp(
         controller: controller,
         locale: const Locale('en'),
         enableAmbientMotion: false,
@@ -223,7 +223,7 @@ happycat.
       final controller = WorkspaceController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,
@@ -258,7 +258,7 @@ happycat.
     addTearDown(tester.view.resetDevicePixelRatio);
     final controller = await _pumpDiskVault(tester);
     await tester.pumpWidget(
-      GraphinkApp(
+      LocusApp(
         controller: controller,
         locale: const Locale('en'),
         enableAmbientMotion: false,
@@ -279,7 +279,7 @@ happycat.
   });
 
   test('named layout persists in workspaces.json', () async {
-    final dir = await Directory.systemTemp.createTemp('graphink_layouts_');
+    final dir = await Directory.systemTemp.createTemp('locus_layouts_');
     addTearDown(() => dir.delete(recursive: true));
     final session = WorkspaceSession();
     addTearDown(session.dispose);

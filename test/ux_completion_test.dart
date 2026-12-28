@@ -3,19 +3,19 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/core/workspace_layout.dart' show WorkspaceLayout;
-import 'package:graphink/core/workspace_v2.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/state/workspace_session.dart';
-import 'package:graphink/ui/file_explorer.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/core/workspace_layout.dart' show WorkspaceLayout;
+import 'package:locus/core/workspace_v2.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/state/workspace_session.dart';
+import 'package:locus/ui/file_explorer.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:livemd_flutter/livemd_flutter.dart';
 import 'package:path/path.dart' as p;
 
 Future<WorkspaceController> _pumpDiskVault(WidgetTester tester) async {
-  final tempDir = Directory.systemTemp.createTempSync('graphink_ux_');
+  final tempDir = Directory.systemTemp.createTempSync('locus_ux_');
   addTearDown(() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
@@ -56,18 +56,18 @@ Embedded body.
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   test('legacy workspace v1 migrates to v2 workspace.json', () async {
-    final dir = await Directory.systemTemp.createTemp('graphink_mig_');
+    final dir = await Directory.systemTemp.createTemp('locus_mig_');
     addTearDown(() => dir.delete(recursive: true));
-    final graphink = Directory(p.join(dir.path, '.graphink'))
+    final locus = Directory(p.join(dir.path, '.locus'))
       ..createSync(recursive: true);
     final legacy = WorkspaceLayout.empty()
       ..openNote('Hukuk/Anayasa.md')
       ..openNote('Hukuk/Kanun.md');
-    File(p.join(graphink.path, 'workspace.json'))
+    File(p.join(locus.path, 'workspace.json'))
         .writeAsStringSync(legacy.encode());
     final session = WorkspaceSession();
     addTearDown(session.dispose);
@@ -84,7 +84,7 @@ void main() {
       isTrue,
     );
     await session.flush();
-    final migrated = File(p.join(graphink.path, 'workspace.json'))
+    final migrated = File(p.join(locus.path, 'workspace.json'))
         .readAsStringSync();
     expect(migrated, contains('"version": 2'));
   });
@@ -92,7 +92,7 @@ void main() {
   test(
     'session supports new tab, right split, stacked tabs and pinned note',
     () async {
-      final dir = await Directory.systemTemp.createTemp('graphink_ws2_extra_');
+      final dir = await Directory.systemTemp.createTemp('locus_ws2_extra_');
       addTearDown(() => dir.delete(recursive: true));
       final session = WorkspaceSession();
       addTearDown(session.dispose);
@@ -123,7 +123,7 @@ void main() {
   );
 
   test('permanent delete behavior removes entries without trash', () async {
-    final base = await Directory.systemTemp.createTemp('graphink_del_');
+    final base = await Directory.systemTemp.createTemp('locus_del_');
     addTearDown(() => base.delete(recursive: true));
     final prefs = VaultPreferences(
       fileOverride: File(p.join(base.path, 'prefs.json')),
@@ -156,7 +156,7 @@ void main() {
       final controller = WorkspaceController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,
@@ -201,7 +201,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final controller = await _pumpDiskVault(tester);
       await tester.pumpWidget(
-        GraphinkApp(
+        LocusApp(
           controller: controller,
           locale: const Locale('en'),
           enableAmbientMotion: false,
@@ -240,7 +240,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final controller = await _pumpDiskVault(tester);
     await tester.pumpWidget(
-      GraphinkApp(
+      LocusApp(
         controller: controller,
         locale: const Locale('en'),
         enableAmbientMotion: false,

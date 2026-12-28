@@ -1,17 +1,17 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/graph/graph_builder.dart';
-import 'package:graphink/graph/graph_models.dart';
-import 'package:graphink/vault/markdown_parser.dart';
-import 'package:graphink/vault/models.dart';
-import 'package:graphink/vault/vault_scanner.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/graph/graph_builder.dart';
+import 'package:locus/graph/graph_models.dart';
+import 'package:locus/vault/markdown_parser.dart';
+import 'package:locus/vault/models.dart';
+import 'package:locus/vault/vault_scanner.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   const parser = MarkdownNoteParser();
@@ -199,7 +199,7 @@ Also mentions [[Missing Emergency Law]].
 
   group('VaultScanner.scan', () {
     test('scans nested markdown files and skips .obsidian directory', () async {
-      final tempDir = Directory.systemTemp.createTempSync('graphink_vault_');
+      final tempDir = Directory.systemTemp.createTempSync('locus_vault_');
       addTearDown(() {
         if (tempDir.existsSync()) {
           tempDir.deleteSync(recursive: true);

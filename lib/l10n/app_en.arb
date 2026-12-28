@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "Graphink",
+  "appTitle": "Locus",
   "menuTooltip": "Vault & settings",
   "openFolder": "Open folder…",
   "reloadFolder": "Reload",
@@ -120,7 +120,7 @@
   "quickRelationButton": "type:: [[ ]]",
   "updatesTitle": "Updates",
   "checkingUpdates": "Checking for updates…",
-  "updateVersionAvailable": "Graphink {tag} is available",
+  "updateVersionAvailable": "Locus {tag} is available",
   "@updateVersionAvailable": {
     "placeholders": {
       "tag": {
@@ -404,12 +404,12 @@
   },
   "pluginApprove": "Allow",
   "pluginEnabled": "Enabled",
-  "pluginNoPlugins": "No plugins found in .graphink/plugins",
+  "pluginNoPlugins": "No plugins found in .locus/plugins",
   "pluginOpenView": "Open view",
   "pluginLoaded": "Loaded",
   "pluginNotLoaded": "Not loaded",
   "pluginApproved": "Approved",
-  "pluginDataFolderHint": "Plugin data is stored in .graphink/plugins/{id}/data.json",
+  "pluginDataFolderHint": "Plugin data is stored in .locus/plugins/{id}/data.json",
   "@pluginDataFolderHint": {
     "placeholders": {
       "id": {
@@ -485,7 +485,7 @@
   "explorerAutoReveal": "Auto-reveal active file",
   "duplicateCommand": "Duplicate",
   "copyPathCommand": "Copy path",
-  "copyGraphinkUrlCommand": "Copy Graphink URL",
+  "copyLocusUrlCommand": "Copy Locus URL",
   "copyPathDone": "Copied to clipboard",
   "vaultCreateTitle": "Create new vault",
   "vaultOpenFolder": "Open folder as vault",
@@ -621,7 +621,7 @@
   "settingsEditorLiveDefault": "Default editing mode",
   "settingsEditorLivePreview": "Live Preview",
   "settingsEditorSource": "Source",
-  "settingsAboutText": "Graphink — local-first Markdown knowledge graph with typed relations.",
+  "settingsAboutText": "Locus — local-first Markdown knowledge graph with typed relations.",
   "settingsPluginCenterHint": "Enable, disable and configure sandboxed plugins from the plugin manager.",
   "settingsOpenPluginManager": "Open plugin manager",
   "settingsInterface": "Interface",

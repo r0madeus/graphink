@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 
 import 'rss_models.dart';
 
-/// Local, Syncthing/Git-friendly persistence layer under `<vault>/.graphink/rss/`.
+/// Local, Syncthing/Git-friendly persistence layer under `<vault>/.locus/rss/`.
 ///
 /// Layout:
 /// - `feeds.json` — subscriptions, folders, ETag/Last-Modified metadata
@@ -24,7 +24,7 @@ class RssStore {
   final String vaultPath;
   final String deviceId;
 
-  String get rootDir => p.join(vaultPath, '.graphink', 'rss');
+  String get rootDir => p.join(vaultPath, '.locus', 'rss');
   String get feedsFilePath => p.join(rootDir, 'feeds.json');
   String get rulesFilePath => p.join(rootDir, 'rules.json');
   String get itemsDirPath => p.join(rootDir, 'items');

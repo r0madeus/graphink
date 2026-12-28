@@ -61,7 +61,7 @@ class RssReadability {
   }
 
   /// Converts an HTML fragment (from an RSS feed or [extractMainContentHtml])
-  /// into clean, Obsidian/Graphink-compatible Markdown.
+  /// into clean, Obsidian/Locus-compatible Markdown.
   static String htmlToMarkdown(String html, {String? baseUrl}) {
     if (html.trim().isEmpty) return '';
     final baseUri = baseUrl != null ? Uri.tryParse(baseUrl.trim()) : null;
@@ -83,7 +83,7 @@ class RssReadability {
         ).trimRight();
         final idx = codeBlocks.length;
         codeBlocks.add('\n\n```$lang\n$rawCode\n```\n\n');
-        return '\n\n@@GRAPHINK_CODE_BLOCK_$idx@@\n\n';
+        return '\n\n@@LOCUS_CODE_BLOCK_$idx@@\n\n';
       },
     );
 
@@ -165,7 +165,7 @@ class RssReadability {
 
     // 9. Restore protected code blocks.
     for (var i = 0; i < codeBlocks.length; i++) {
-      text = text.replaceAll('@@GRAPHINK_CODE_BLOCK_$i@@', codeBlocks[i]);
+      text = text.replaceAll('@@LOCUS_CODE_BLOCK_$i@@', codeBlocks[i]);
     }
 
     // 10. Clean whitespace.

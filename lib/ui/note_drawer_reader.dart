@@ -932,17 +932,32 @@ extension _NoteDrawerReader on NoteDrawerState {
       selectable: true,
       onTapLink: (text, href, title) {
         if (href == null || href.isEmpty) return;
-        if (href.startsWith('graphink://timestamp/')) {
-          final sec = int.tryParse(
-            href.substring('graphink://timestamp/'.length),
-          );
+        String? timestampText;
+        for (final prefix in const [
+          'locus://timestamp/',
+          'graphink://timestamp/',
+        ]) {
+          if (href.startsWith(prefix)) {
+            timestampText = href.substring(prefix.length);
+            break;
+          }
+        }
+        String? noteTarget;
+        if (timestampText == null) {
+          for (final prefix in const ['locus://note/', 'graphink://note/']) {
+            if (href.startsWith(prefix)) {
+              noteTarget = Uri.decodeComponent(href.substring(prefix.length));
+              break;
+            }
+          }
+        }
+        if (timestampText != null) {
+          final sec = int.tryParse(timestampText);
           if (sec != null) {
             unawaited(MediaService.instance.seek(Duration(seconds: sec)));
           }
-        } else if (href.startsWith('graphink://note/')) {
-          final rawTarget = Uri.decodeComponent(
-            href.substring('graphink://note/'.length),
-          );
+        } else if (noteTarget != null) {
+          final rawTarget = noteTarget;
           final baseTarget = rawTarget.split('#').first.trim();
           if (FileViewerRegistry.instance.canOpen(baseTarget) ||
               rawTarget.contains('#')) {

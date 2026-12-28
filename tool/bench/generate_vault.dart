@@ -1,11 +1,11 @@
 // Generates a deterministic Markdown vault for performance measurements.
-// Usage: dart run tool/bench/generate_vault.dart [--count 1000] [--out /tmp/graphink_bench]
+// Usage: dart run tool/bench/generate_vault.dart [--count 1000] [--out /tmp/locus_bench]
 import 'dart:io';
 import 'dart:math';
 
 void main(List<String> args) {
   var count = 1000;
-  var outPath = '${Directory.systemTemp.path}/graphink_bench_vault';
+  var outPath = '${Directory.systemTemp.path}/locus_bench_vault';
   for (var i = 0; i < args.length; i++) {
     if (args[i] == '--count' && i + 1 < args.length) {
       count = int.parse(args[i + 1]);

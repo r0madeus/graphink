@@ -2,19 +2,19 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/core/workspace_layout.dart' show SplitAxis;
-import 'package:graphink/core/workspace_v2.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/state/workspace_session.dart';
-import 'package:graphink/ui/note_drawer.dart';
-import 'package:graphink/ui/workspace/workspace_components.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/core/workspace_layout.dart' show SplitAxis;
+import 'package:locus/core/workspace_v2.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/state/workspace_session.dart';
+import 'package:locus/ui/note_drawer.dart';
+import 'package:locus/ui/workspace/workspace_components.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   group('WorkspaceV2State', () {
@@ -85,7 +85,7 @@ void main() {
 
   group('WorkspaceSession', () {
     test('persists layout in the vault sidecar and reloads it', () async {
-      final dir = await Directory.systemTemp.createTemp('graphink_ws2_');
+      final dir = await Directory.systemTemp.createTemp('locus_ws2_');
       addTearDown(() => dir.delete(recursive: true));
       final session = WorkspaceSession();
       addTearDown(session.dispose);
@@ -97,7 +97,7 @@ void main() {
       session.setRightPanel(WorkspaceRightPanel.outline);
       await session.flush();
 
-      final file = File(p.join(dir.path, '.graphink', 'workspace.json'));
+      final file = File(p.join(dir.path, '.locus', 'workspace.json'));
       expect(file.existsSync(), isTrue);
 
       final restored = WorkspaceSession();
@@ -119,11 +119,11 @@ void main() {
     test(
       'corrupt persisted workspace falls back without losing notes',
       () async {
-        final dir = await Directory.systemTemp.createTemp('graphink_ws2_bad_');
+        final dir = await Directory.systemTemp.createTemp('locus_ws2_bad_');
         addTearDown(() => dir.delete(recursive: true));
-        final graphink = Directory(p.join(dir.path, '.graphink'))
+        final locus = Directory(p.join(dir.path, '.locus'))
           ..createSync(recursive: true);
-        File(p.join(graphink.path, 'workspace-v2.json'))
+        File(p.join(locus.path, 'workspace-v2.json'))
             .writeAsStringSync('{bad');
         final session = WorkspaceSession();
         addTearDown(session.dispose);
@@ -144,7 +144,7 @@ void main() {
     final controller = WorkspaceController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      GraphinkApp(
+      LocusApp(
         controller: controller,
         locale: const Locale('en'),
         enableAmbientMotion: false,

@@ -64,7 +64,7 @@ class PdfViewerView extends StatefulWidget {
 
 class _PdfViewerViewState extends State<PdfViewerView> {
   static const MethodChannel _androidPdfChannel = MethodChannel(
-    'com.r0madeus.graphink/pdf_renderer',
+    'com.r0madeus.locus/pdf_renderer',
   );
 
   int _pageCount = 1;
@@ -178,7 +178,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
       try {
         final tmpPrefix = p.join(
           Directory.systemTemp.path,
-          'graphink_pdf_${DateTime.now().microsecondsSinceEpoch}',
+          'locus_pdf_${DateTime.now().microsecondsSinceEpoch}',
         );
         final dpi = (140 * _zoom).round().clamp(96, 280);
         final res = await Process.run('pdftoppm', <String>[

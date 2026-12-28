@@ -3,9 +3,9 @@
   "name": "Kanun & İçtihat Bağlayıcı",
   "version": "1.0.0",
   "apiVersion": 2,
-  "minGraphinkVersion": "0.8.0",
+  "minLocusVersion": "0.8.0",
   "description": "Not içindeki TBK, TMK, TCK, HMK, Yargıtay, Danıştay ve AYM atıflarını tespit eder; sağ panelde listeler ve seçili atfı tek kısayolla [[wikilink]] yapar.",
-  "author": "Graphink",
+  "author": "Locus",
   "main": "main.js",
   "permissions": [
     "commands",

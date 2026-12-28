@@ -1079,7 +1079,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         PopupMenuItem<String>(
           value: 'copyUrl',
           height: 32,
-          child: Text(l10n.copyGraphinkUrlCommand),
+          child: Text(l10n.copyLocusUrlCommand),
         ),
         PopupMenuItem<String>(
           value: 'bookmark',
@@ -1124,7 +1124,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         await _copyText(note.relativePath);
       case 'copyUrl':
         await _copyText(
-          'graphink://open?vault=${Uri.encodeQueryComponent(controller.snapshot.rootPath)}&file=${Uri.encodeQueryComponent(note.relativePath)}',
+          'locus://open?vault=${Uri.encodeQueryComponent(controller.snapshot.rootPath)}&file=${Uri.encodeQueryComponent(note.relativePath)}',
         );
       case 'bookmark':
         await controller.toggleBookmark(note.relativePath);

@@ -1,13 +1,13 @@
-graphink.settings.register({
+locus.settings.register({
   fields: [
     { key: 'greeting', label: 'Greeting text', type: 'text', defaultValue: 'Merhaba' }
   ]
 });
 
-graphink.commands.register('create-greeting', 'Create greeting note', () => {
-  const data = graphink.data.load() || {};
+locus.commands.register('create-greeting', 'Create greeting note', () => {
+  const data = locus.data.load() || {};
   const greeting = data.greeting || 'Merhaba';
-  const path = graphink.vault.create('Plugin Greeting.md', `# ${greeting}\n\nThis note was created by a plugin.\n`);
-  graphink.notify('Created ' + path);
+  const path = locus.vault.create('Plugin Greeting.md', `# ${greeting}\n\nThis note was created by a plugin.\n`);
+  locus.notify('Created ' + path);
   return { path };
 });

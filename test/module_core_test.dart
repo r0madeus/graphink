@@ -1,12 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/commands.dart';
-import 'package:graphink/core/module.dart';
-import 'package:graphink/core/settings.dart';
-import 'package:graphink/core/workspace_layout.dart';
-import 'package:graphink/l10n/app_localizations_en.dart';
+import 'package:locus/core/commands.dart';
+import 'package:locus/core/module.dart';
+import 'package:locus/core/settings.dart';
+import 'package:locus/core/workspace_layout.dart';
+import 'package:locus/l10n/app_localizations_en.dart';
 
-class _TestModule extends GraphinkModule {
+class _TestModule extends LocusModule {
   _TestModule(
     this.id, {
     this.requires = const <String>[],
@@ -155,7 +155,7 @@ void main() {
       base.onLayoutReadyRegister = () => layoutReadyFired++;
 
       await registry.load(
-        <GraphinkModule>[base, feature, stored],
+        <LocusModule>[base, feature, stored],
         enabledOverrides: <String, bool>{'stored': true},
       );
       expect(registry.isEnabled('base'), isTrue);

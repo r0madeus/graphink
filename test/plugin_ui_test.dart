@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/ui/plugin_manager.dart';
+import 'package:locus/ui/plugin_manager.dart';
 
 void main() {
   testWidgets('declarative plugin view renders schema and emits UI events', (tester) async {

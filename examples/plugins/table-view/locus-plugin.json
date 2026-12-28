@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "apiVersion": 1,
   "description": "Declarative table view of Markdown files in the vault.",
-  "author": "Graphink",
+  "author": "Locus",
   "main": "main.js",
   "permissions": ["views", "vault.read"]
 }

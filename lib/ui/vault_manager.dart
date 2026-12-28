@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
-import '../core/graphink_core.dart';
+import '../core/locus_core.dart';
 import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
@@ -182,7 +182,7 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
 
   Future<void> _copyVaultId(String path) async {
     try {
-      final core = await GraphinkCore.ensureInitialized();
+      final core = await LocusCore.ensureInitialized();
       final id = await core.ensureVaultId(p.normalize(path));
       await _copyText(id);
     } catch (err) {

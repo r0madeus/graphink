@@ -2,22 +2,22 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/app.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/ui/context_panel.dart';
-import 'package:graphink/ui/file_explorer.dart';
-import 'package:graphink/ui/palette_overlay.dart';
-import 'package:graphink/ui/search_overlay.dart';
-import 'package:graphink/ui/settings_screen.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/app.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/ui/context_panel.dart';
+import 'package:locus/ui/file_explorer.dart';
+import 'package:locus/ui/palette_overlay.dart';
+import 'package:locus/ui/search_overlay.dart';
+import 'package:locus/ui/settings_screen.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 Future<WorkspaceController> _pumpSample(WidgetTester tester) async {
   final controller = WorkspaceController();
   addTearDown(controller.dispose);
   await tester.pumpWidget(
-    GraphinkApp(
+    LocusApp(
       controller: controller,
       locale: const Locale('en'),
       enableAmbientMotion: false,
@@ -28,7 +28,7 @@ Future<WorkspaceController> _pumpSample(WidgetTester tester) async {
 }
 
 Future<WorkspaceController> _pumpDiskVault(WidgetTester tester) async {
-  final tempDir = Directory.systemTemp.createTempSync('graphink_ui_');
+  final tempDir = Directory.systemTemp.createTempSync('locus_ui_');
   addTearDown(() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
@@ -62,7 +62,7 @@ tags: [hukuk]
     await controller.openVaultDirectory(tempDir.path);
   });
   await tester.pumpWidget(
-    GraphinkApp(
+    LocusApp(
       controller: controller,
       locale: const Locale('en'),
       enableAmbientMotion: false,
@@ -73,7 +73,7 @@ tags: [hukuk]
 }
 
 Future<void> _openMenuItem(WidgetTester tester, String label) async {
-  await tester.tap(find.text('Graphink'));
+  await tester.tap(find.text('Locus'));
   await tester.pumpAndSettle();
   await tester.tap(find.text(label).last);
   await tester.pump();
@@ -90,7 +90,7 @@ void _setDesktopSize(WidgetTester tester) {
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   testWidgets('file explorer browses a disk vault and opens notes', (

@@ -2,8 +2,8 @@ use std::fs;
 use std::path::Path;
 use std::time::Duration;
 
-use rust_lib_graphink::api::vault_api::{CoreConfig, FileKind, WriteStatus};
-use rust_lib_graphink::vault::{
+use rust_lib_locus::api::vault_api::{CoreConfig, FileKind, WriteStatus};
+use rust_lib_locus::vault::{
     core_state, create_folder, create_note, delete_permanently, list_recovery, list_tree,
     move_to_trash, open_vault, read_text, rename_entry, restore_from_trash, restore_recovery,
     write_note,
@@ -33,7 +33,7 @@ fn open_vault_scans_and_skips_hidden_and_ignored() {
         r#"{"userIgnoreFilters": ["Templates/", "/^Archive\\/.*2025/"]}"#,
     );
     write_file(root, ".obsidian/workspace.md", "# hidden config note");
-    write_file(root, ".graphink/layout.json", "{}");
+    write_file(root, ".locus/layout.json", "{}");
     write_file(root, "node_modules/pkg/readme.md", "not a note");
     write_file(root, "Templates/Tpl.md", "# Template");
     write_file(root, "Archive/old 2025.md", "old");
@@ -48,7 +48,7 @@ fn open_vault_scans_and_skips_hidden_and_ignored() {
     assert!(paths.contains(&"Hukuk/Anayasa.md"));
     assert!(paths.contains(&"Hukuk/diagram.png"));
     assert!(!paths.iter().any(|p| p.starts_with(".obsidian")));
-    assert!(!paths.iter().any(|p| p.starts_with(".graphink")));
+    assert!(!paths.iter().any(|p| p.starts_with(".locus")));
     assert!(!paths.iter().any(|p| p.starts_with("node_modules")));
     assert!(!paths.iter().any(|p| p.starts_with("Templates")));
     assert!(!paths.iter().any(|p| p == &"Archive/old 2025.md"));
@@ -126,7 +126,7 @@ fn create_and_write_are_atomic_and_conflict_aware() {
     let leftovers: Vec<_> = fs::read_dir(root.join("Hukuk"))
         .unwrap()
         .flatten()
-        .filter(|e| e.file_name().to_string_lossy().contains("graphink-tmp"))
+        .filter(|e| e.file_name().to_string_lossy().contains("locus-tmp"))
         .collect();
     assert!(leftovers.is_empty());
 }
@@ -289,5 +289,5 @@ fn permanent_delete_saves_recovery_and_enforces_containment() {
     assert_eq!(nested_snaps.len(), 1);
 
     assert!(delete_permanently(&vault_id, "../outside.md").is_err());
-    assert!(delete_permanently(&vault_id, ".graphink/settings.json").is_err());
+    assert!(delete_permanently(&vault_id, ".locus/settings.json").is_err());
 }

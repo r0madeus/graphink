@@ -3,9 +3,9 @@
   "name": "Yerel Calibre Köprüsü",
   "version": "1.0.0",
   "apiVersion": 2,
-  "minGraphinkVersion": "0.8.0",
+  "minLocusVersion": "0.8.0",
   "description": "Yerel Calibre Content Server (http://127.0.0.1:8080) üzerinde kitap arar ve seçilen kitabın künyesini imlece ekler.",
-  "author": "Graphink",
+  "author": "Locus",
   "main": "main.js",
   "permissions": [
     "commands",

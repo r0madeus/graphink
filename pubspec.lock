@@ -525,7 +525,7 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
-  rust_lib_graphink:
+  rust_lib_locus:
     dependency: "direct main"
     description:
       path: rust_builder

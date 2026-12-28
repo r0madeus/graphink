@@ -14,7 +14,7 @@ import '../ui/rss_reader_view.dart';
 import 'builtin_modules.dart';
 
 /// Runtime controller for [RssReaderModule]:
-/// - Lazily binds an [RssService] to the active vault's `.graphink/rss/` store
+/// - Lazily binds an [RssService] to the active vault's `.locus/rss/` store
 /// - Tracks unread count for the status bar
 /// - Schedules periodic refreshes on desktop and foreground stale-checks on mobile
 /// - Cleans up all timers, observers, and HTTP clients on module disable (LIFO)
@@ -217,8 +217,8 @@ class RssModuleRuntime extends ChangeNotifier with WidgetsBindingObserver {
   }
 }
 
-/// Toggleable built-in `rss-reader` [GraphinkModule] with full LIFO cleanup.
-class RssReaderModule extends GraphinkModule {
+/// Toggleable built-in `rss-reader` [LocusModule] with full LIFO cleanup.
+class RssReaderModule extends LocusModule {
   const RssReaderModule(this.controller, this.actions);
 
   final WorkspaceController controller;

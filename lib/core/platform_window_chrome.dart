@@ -1,21 +1,21 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/graphink_palette.dart';
+import '../theme/locus_palette.dart';
 
 /// Syncs native window chrome (title bar, status/navigation bars) with the
-/// active Graphink theme on Linux (GTK header bar), Windows (DWM) and Android.
+/// active Locus theme on Linux (GTK header bar), Windows (DWM) and Android.
 class PlatformWindowChrome {
   PlatformWindowChrome._();
 
   static const MethodChannel channel = MethodChannel(
-    'com.r0madeus.graphink/window_chrome',
+    'com.r0madeus.locus/window_chrome',
   );
 
   static String? _lastKey;
 
   /// Payload sent to the desktop runners. Colors are 0xRRGGBB integers.
-  static Map<String, Object> payloadFor(GraphinkPalette palette) => {
+  static Map<String, Object> payloadFor(LocusPalette palette) => {
     'dark': palette.brightness == Brightness.dark,
     'surface': _rgb(palette.surface),
     'ink': _rgb(palette.inkPrimary),
@@ -23,7 +23,7 @@ class PlatformWindowChrome {
   };
 
   /// Android system bar style (transparent, edge-to-edge, readable icons).
-  static SystemUiOverlayStyle overlayStyleFor(GraphinkPalette palette) {
+  static SystemUiOverlayStyle overlayStyleFor(LocusPalette palette) {
     final dark = palette.brightness == Brightness.dark;
     final icons = dark ? Brightness.light : Brightness.dark;
     return SystemUiOverlayStyle(
@@ -39,7 +39,7 @@ class PlatformWindowChrome {
   }
 
   /// Applies [palette] to the native chrome; cheap when nothing changed.
-  static Future<void> apply(GraphinkPalette palette) async {
+  static Future<void> apply(LocusPalette palette) async {
     if (kIsWeb) return;
     final payload = payloadFor(palette);
     final key = payload.toString();

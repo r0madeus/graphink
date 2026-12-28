@@ -100,7 +100,7 @@ class PaneSplit extends PaneNode {
   }
 }
 
-/// Persisted workspace tab/split layout stored in `.graphink/workspace.json`.
+/// Persisted workspace tab/split layout stored in `.locus/workspace.json`.
 class WorkspaceLayout {
   WorkspaceLayout({required this.root});
 

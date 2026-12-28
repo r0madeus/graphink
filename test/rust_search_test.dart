@@ -1,19 +1,19 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/vault/vault_scanner.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/vault/vault_scanner.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   test(
     'Rust index powers search, quick switch, backlinks and metadata queries',
     () async {
-      final tempDir = await Directory.systemTemp.createTemp('graphink_search_');
+      final tempDir = await Directory.systemTemp.createTemp('locus_search_');
       addTearDown(() => tempDir.delete(recursive: true));
       await Directory(p.join(tempDir.path, 'Hukuk')).create();
       await Directory(p.join(tempDir.path, 'Notlar')).create();
@@ -50,7 +50,7 @@ Burada Anayasa hukuku anılıyor ama bağlantı yok.
 
       const scanner = VaultScanner();
       await scanner.scan(tempDir.path);
-      final core = await GraphinkCore.ensureInitialized();
+      final core = await LocusCore.ensureInitialized();
       final vaultId = await core.ensureVaultId(tempDir.path);
 
       // Turkish case/diacritic folded full-text search with UTF-16 hit spans.

@@ -18,7 +18,7 @@ use crate::vault::store::{full_path, get_vault, Vault};
 pub fn watch_vault(vault_id: &str, sink: StreamSink<VaultEvent>) -> Result<()> {
     let vault = get_vault(vault_id)?;
     std::thread::Builder::new()
-        .name("graphink-vault-watch".to_string())
+        .name("locus-vault-watch".to_string())
         .spawn(move || {
             let _ = watch_loop(vault, sink);
         })

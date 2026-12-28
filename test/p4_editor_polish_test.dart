@@ -2,22 +2,22 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/l10n/app_localizations.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/ui/note_drawer.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/l10n/app_localizations.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/ui/note_drawer.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   testWidgets(
     'P4: foldable callouts, syntax-highlighted code blocks, inline backlinks, heading jump and image attachment insert',
     (tester) async {
-      final dir = Directory.systemTemp.createTempSync('graphink_p4_');
+      final dir = Directory.systemTemp.createTempSync('locus_p4_');
       addTearDown(() {
         if (dir.existsSync()) dir.deleteSync(recursive: true);
       });

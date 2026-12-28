@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
-import 'package:graphink/core/rss/rss.dart';
-import 'package:graphink/l10n/app_localizations.dart';
-import 'package:graphink/theme/app_theme.dart';
-import 'package:graphink/ui/rss_reader_view.dart';
+import 'package:locus/core/rss/rss.dart';
+import 'package:locus/l10n/app_localizations.dart';
+import 'package:locus/theme/app_theme.dart';
+import 'package:locus/ui/rss_reader_view.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -30,7 +30,7 @@ void main() {
   late Directory tempVault;
 
   setUp(() async {
-    tempVault = await Directory.systemTemp.createTemp('graphink_rss_ui_');
+    tempVault = await Directory.systemTemp.createTemp('locus_rss_ui_');
   });
 
   tearDown(() async {

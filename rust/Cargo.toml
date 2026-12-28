@@ -1,8 +1,8 @@
 [package]
-name = "rust_lib_graphink"
-version = "0.11.1"
+name = "rust_lib_locus"
+version = "0.12.0"
 edition = "2021"
-description = "Graphink native core: vault adapter, watcher, parser, index and ops behind flutter_rust_bridge"
+description = "Locus native core: vault adapter, watcher, parser, index and ops behind flutter_rust_bridge"
 publish = false
 
 [lib]

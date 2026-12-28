@@ -1,7 +1,7 @@
 import 'markdown_parser.dart';
 import 'models.dart';
 
-/// Built-in sample concept vault so Graphink opens with an immediately
+/// Built-in sample concept vault so Locus opens with an immediately
 /// explorable typed concept graph before the user selects a local folder.
 abstract final class SampleVault {
   static VaultSnapshot build() {

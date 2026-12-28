@@ -1,4 +1,4 @@
-package com.r0madeus.graphink
+package com.r0madeus.locus
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -10,27 +10,27 @@ import android.widget.RemoteViews
 
 /**
  * Native Android home-screen widget providing 1-tap access to Daily Note,
- * Quick Capture, and Global Search via Graphink deep links.
+ * Quick Capture, and Global Search via Locus deep links.
  */
-class GraphinkWidgetProvider : AppWidgetProvider() {
+class LocusWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
         for (widgetId in appWidgetIds) {
-            val views = RemoteViews(context.packageName, R.layout.graphink_widget)
+            val views = RemoteViews(context.packageName, R.layout.locus_widget)
             views.setOnClickPendingIntent(
                 R.id.widget_btn_daily,
-                deepLinkIntent(context, "graphink://daily", 101),
+                deepLinkIntent(context, "locus://daily", 101),
             )
             views.setOnClickPendingIntent(
                 R.id.widget_btn_capture,
-                deepLinkIntent(context, "graphink://capture", 102),
+                deepLinkIntent(context, "locus://capture", 102),
             )
             views.setOnClickPendingIntent(
                 R.id.widget_btn_search,
-                deepLinkIntent(context, "graphink://search", 103),
+                deepLinkIntent(context, "locus://search", 103),
             )
             appWidgetManager.updateAppWidget(widgetId, views)
         }

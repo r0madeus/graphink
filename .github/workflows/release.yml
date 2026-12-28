@@ -117,14 +117,14 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $releaseDir = (Resolve-Path 'build\windows\x64\runner\Release').Path
-          if (-not (Test-Path (Join-Path $releaseDir 'graphink.exe'))) {
-            throw "graphink.exe not found in $releaseDir"
+          if (-not (Test-Path (Join-Path $releaseDir 'locus.exe'))) {
+            throw "locus.exe not found in $releaseDir"
           }
           $outDir = Join-Path $env:RUNNER_TEMP 'windows-dist'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
           # 1. Portable ZIP
-          $zipName = "Graphink-$env:VERSION-windows-x64.zip"
+          $zipName = "Locus-$env:VERSION-windows-x64.zip"
           $zipPath = Join-Path $outDir $zipName
           Compress-Archive -Path "$releaseDir\*" -DestinationPath $zipPath -Force
           $zipHash = (Get-FileHash -Algorithm SHA256 -Path $zipPath).Hash.ToLowerInvariant()
@@ -146,7 +146,7 @@ jobs:
             throw "Inno Setup compiler (ISCC.exe) not found"
           }
 
-          $exeBaseName = "Graphink-$env:VERSION-windows-x64-setup"
+          $exeBaseName = "Locus-$env:VERSION-windows-x64-setup"
           $exeName = "$exeBaseName.exe"
           $exePath = Join-Path $outDir $exeName
           & $iscc `
@@ -154,7 +154,7 @@ jobs:
             "/DMySourceDir=$releaseDir" `
             "/DMyOutputDir=$outDir" `
             "/DMyOutputBaseFilename=$exeBaseName" `
-            "windows\installer\graphink.iss"
+            "windows\installer\locus.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path $exePath)) {
             throw "Installer exe not found at $exePath"
@@ -214,7 +214,7 @@ jobs:
           set -euo pipefail
           out_dir="$RUNNER_TEMP/linux-dist"
           mkdir -p "$out_dir"
-          tar_name="Graphink-${VERSION}-linux-x64.tar.gz"
+          tar_name="Locus-${VERSION}-linux-x64.tar.gz"
           tar -C build/linux/x64/release/bundle -czf "$out_dir/$tar_name" .
           (cd "$out_dir" && sha256sum "$tar_name" > SHA256SUMS-linux.txt)
 
@@ -285,9 +285,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "${KEYSTORE_B64:-}" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/graphink-release.jks"
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/locus-release.jks"
             cat > android/key.properties <<EOF
-          storeFile=$RUNNER_TEMP/graphink-release.jks
+          storeFile=$RUNNER_TEMP/locus-release.jks
           storePassword=$KEYSTORE_PASSWORD
           keyAlias=$KEY_ALIAS
           keyPassword=$KEY_PASSWORD
@@ -314,7 +314,7 @@ jobs:
           set -euo pipefail
           out_dir="$RUNNER_TEMP/android-dist"
           mkdir -p "$out_dir"
-          apk_name="Graphink-${VERSION}-android-arm64.apk"
+          apk_name="Locus-${VERSION}-android-arm64.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$out_dir/$apk_name"
           (cd "$out_dir" && sha256sum "$apk_name" > SHA256SUMS-android.txt)
 
@@ -363,7 +363,7 @@ jobs:
             args=(
               release create "$TAG"
               "$assets_dir"/*
-              --title "Graphink $TAG"
+              --title "Locus $TAG"
               --generate-notes
             )
             if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then

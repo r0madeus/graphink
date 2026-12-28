@@ -5,7 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/bridge/generated/api/vault_api.dart' as rust;
-import '../core/graphink_core.dart';
+import '../core/locus_core.dart';
 import 'markdown_parser.dart';
 import 'models.dart';
 import 'note_mapper.dart';
@@ -21,7 +21,7 @@ class VaultScanner {
   /// Scans [rootPath] via the native core, synchronizes the persistent index
   /// and returns the parsed [VaultSnapshot].
   Future<VaultSnapshot> scan(String rootPath) async {
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final normalizedRoot = p.normalize(rootPath);
     final info = await core.openVault(normalizedRoot);
     final parsedNotes = await core.syncVaultNotes(info.vaultId);
@@ -60,7 +60,7 @@ class VaultScanner {
     final posixRel = relative.replaceAll('\\', '/');
     if (posixRel.startsWith('..')) return null;
 
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     try {
       final vaultId = await core.ensureVaultId(normalizedRoot);
       final parsed = await core.refreshNote(vaultId, posixRel);
@@ -88,7 +88,7 @@ class VaultScanner {
     }
 
     final rootPath = _rootForNote(note);
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(rootPath);
     final posixRel = note.relativePath.replaceAll('\\', '/');
     final expectedSha = sha256.convert(utf8.encode(note.rawContent)).toString();
@@ -121,7 +121,7 @@ class VaultScanner {
     required String relativePath,
     required String content,
   }) async {
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(p.normalize(rootPath));
     try {
       await core.createNote(
@@ -138,7 +138,7 @@ class VaultScanner {
 
   /// Lists all folders in the vault tree (including empty folders).
   Future<List<String>> listFolders(String rootPath) async {
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(p.normalize(rootPath));
     final entries = await core.listTree(vaultId);
     return entries
@@ -153,7 +153,7 @@ class VaultScanner {
     required String newRelativePath,
     bool updateLinks = true,
   }) async {
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(p.normalize(rootPath));
     await core.renameEntry(
       vaultId,
@@ -164,14 +164,14 @@ class VaultScanner {
   }
 
   Future<String> moveToTrash(String rootPath, String relativePath) async {
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(p.normalize(rootPath));
     final result = await core.moveToTrash(vaultId, relativePath);
     return result.trashPath;
   }
 
   Future<void> deletePermanently(String rootPath, String relativePath) async {
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(p.normalize(rootPath));
     await core.deletePermanently(vaultId, relativePath);
   }
@@ -181,19 +181,19 @@ class VaultScanner {
     String trashPath, {
     String? targetPath,
   }) async {
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(p.normalize(rootPath));
     await core.restoreFromTrash(vaultId, trashPath, targetPath: targetPath);
   }
 
   Future<void> createFolder(String rootPath, String relativePath) async {
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(p.normalize(rootPath));
     await core.createFolder(vaultId, relativePath);
   }
 
   Future<List<String>> listTrash(String rootPath) async {
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(p.normalize(rootPath));
     return core.listTrash(vaultId);
   }
@@ -202,7 +202,7 @@ class VaultScanner {
     String rootPath,
     String relativePath,
   ) async {
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(p.normalize(rootPath));
     return core.listRecovery(vaultId, relativePath.replaceAll('\\', '/'));
   }
@@ -212,7 +212,7 @@ class VaultScanner {
     String relativePath,
     String snapshotId,
   ) async {
-    final core = await GraphinkCore.ensureInitialized();
+    final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(p.normalize(rootPath));
     await core.restoreRecovery(
       vaultId,
@@ -256,7 +256,7 @@ class VaultScanner {
 
     Future<void> start() async {
       try {
-        final core = await GraphinkCore.ensureInitialized();
+        final core = await LocusCore.ensureInitialized();
         final vaultId = await core.ensureVaultId(normalizedRoot);
         if (controller.isClosed) return;
         subscription = core.watchVault(vaultId).listen((event) {

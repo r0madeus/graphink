@@ -1,7 +1,13 @@
 # Changelog
 
-All notable changes to Graphink are documented here. Versions follow
+All notable changes to Locus are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`.
+
+## 0.12.0+17 — Locus Rebrand (Graphink → Locus) (2026-12-28)
+- **Renamed to Locus:** application name, UI/l10n strings (EN/TR), Dart package (`locus`) and imports, public classes/files (`LocusCore`, `LocusPalette`, `LocusModule`, …), Rust crate (`rust_lib_locus`), icon asset, installers (`locus.iss`), release assets (`Locus-*`), updater repository (`r0madeus/locus`), CI workflows and documentation.
+- **New native identities:** Android namespace/applicationId, Linux/Windows application ID and native MethodChannels are now `com.r0madeus.locus`; URL scheme is `locus://`.
+- **Backward-compatible migration:** vault sidecar state moves automatically from `.graphink/` to `.locus/`; legacy `graphink://` links, `graphink-plugin.json` plugin manifests, `graphink.*` QuickJS plugin API alias and `minGraphinkVersion` are still accepted; desktop app data/cache/preferences migrate from legacy `graphink` directories on first launch.
+- **Tests:** added compatibility tests for sidecar directory migration, desktop preferences/data migration, legacy manifest/API alias and legacy deep links.
 
 ## 0.11.1+16 — Calm Paper / Obsidian Minimal UI/UX Overhaul & Chrome Mobile Tab Grid (2026-12-28)
 - **Calm Paper Design Language:** Introduced low-strain **Calm Paper Dark** (`#1B1B1D` / `#141416`, soft off-white text, quiet borders) as the default dark theme, refined **Paper Light**, and preserved **Neomodern Dark** as a selectable theme under Settings → Appearance.
@@ -10,16 +16,16 @@ All notable changes to Graphink are documented here. Versions follow
 - **Clean Mobile & Desktop Navigation:** Folders in File Explorer now start **collapsed by default**; replaced the mobile tab switcher with a **Chrome Mobile-style full-screen 2-column grid** (`MobileTabSwitcherScreen`); added a module switcher (`Quick notes`, `RSS Reader`, `Graph`, `Canvas`, `Bases`) and Vault/Plugins/Settings footer to the mobile Left Drawer; made the mobile top header borderless (`48px`) and scoped its `⋮` menu strictly to active-note actions; aligned desktop `NoteDrawer` headers to `24px` paper margins.
 
 ## 0.11.0+15 — Modular Local-First RSS Reader, Rich HTML Mode & Automation Engine (2026-12-28)
-- **Local-First, Syncthing/Git-Friendly RSS Engine (`lib/core/rss/`):** Two-layer separation keeps triage data in `.graphink/rss/` (`feeds.json`, `rules.json`, per-feed `items/<id>.json`, and conflict-free append-only `state/<device>.jsonl` with LWW merge) so raw feeds never pollute the Markdown vault. Supports RSS 2.0, RSS 1.0 (RDF), Atom 1.0 (GitHub/YouTube), JSON Feed 1.1, HTML/YouTube feed discovery, OPML 2.0 import/export, `ETag`/`If-Modified-Since` (`304`) conditional parallel refresh, Readability full-text extraction + HTML-to-Markdown conversion, and optional offline image archiving (`attachments/rss/`).
+- **Local-First, Syncthing/Git-Friendly RSS Engine (`lib/core/rss/`):** Two-layer separation keeps triage data in `.locus/rss/` (`feeds.json`, `rules.json`, per-feed `items/<id>.json`, and conflict-free append-only `state/<device>.jsonl` with LWW merge) so raw feeds never pollute the Markdown vault. Supports RSS 2.0, RSS 1.0 (RDF), Atom 1.0 (GitHub/YouTube), JSON Feed 1.1, HTML/YouTube feed discovery, OPML 2.0 import/export, `ETag`/`If-Modified-Since` (`304`) conditional parallel refresh, Readability full-text extraction + HTML-to-Markdown conversion, and optional offline image archiving (`attachments/rss/`).
 - **4-Mode Vault Archiving & Rule Engine:** Manual read-only, Star-to-Vault, Regex/Keyword rule-based auto-save (custom target folder & tags), and idempotent Daily Digest (`YYYY-MM-DD-RSS.md`).
 - **Responsive RSS Reader (`RssReaderView`) with 3 Reading Modes:** 3-column desktop / 2-column tablet / 2-level mobile UI with **Rich HTML** (default, pure-Flutter theme-aware & script-safe `flutter_widget_from_html_core`), **Markdown** vault preview, and **Open in browser**, plus 1-click *Fetch full text*, *Save to vault* / *Open note*, *Quote to note*, Podcast `<enclosure>` playback, and feed/rules/OPML dialogs.
-- **Full Modularity (`rss-reader`, `quick-notes`, `pdf-viewer`, `media`, `camera`):** Added toggleable `RssReaderModule` (`GraphinkModule`) with Ribbon action, Command Palette commands, live Status Bar unread counter, Settings schema, desktop periodic timer / mobile foreground stale-check, and LIFO cleanup; also completed modularity cleanup (`FileViewerRegistry.inlineBuilder`, `EditorToolbarContribution`).
+- **Full Modularity (`rss-reader`, `quick-notes`, `pdf-viewer`, `media`, `camera`):** Added toggleable `RssReaderModule` (`LocusModule`) with Ribbon action, Command Palette commands, live Status Bar unread counter, Settings schema, desktop periodic timer / mobile foreground stale-check, and LIFO cleanup; also completed modularity cleanup (`FileViewerRegistry.inlineBuilder`, `EditorToolbarContribution`).
 
 ## 0.10.0+14 — Modular FileViewerRegistry, Quick Notes (Keep Mode), PDF Viewer & Media/Camera Suite (2026-12-28)
 - **Settings & Android Signing (Faz 0):** Added *Default view for notes* (`Editing (Live Preview)` / `Reading view`) toggle in Settings → Editor, wired optional `ANDROID_KEYSTORE_BASE64` permanent signing in Release CI, and added `docs/ANDROID_SIGNING.md`.
 - **Modular `FileViewerRegistry` & Google Keep Mode (Faz 1):** Added extension-based tab viewer registry (`FileViewerRegistry`) and `QuickNotesBoardView` (1–4 column Masonry card grid over plain `.md` files with colors, pinning, inline checklist toggling, and bottom quick capture bar).
 - **In-Vault PDF Viewer & Citations (Faz 1):** Added `PdfViewerView` with native Android `PdfRenderer`, Linux `pdftoppm`/`pdftotext`, pure-Dart fallback, `[[file.pdf#page=N]]` wikilink jumping, and 1-click page citations.
-- **Voice Recording, Media Player, Camera & QuickJS API v2.1 (Faz 2):** Added `MediaService` (native Android `MediaRecorder`/`MediaPlayer`/`ACTION_IMAGE_CAPTURE` + Linux subprocess support), `MediaPlayerView`, inline `![[audio/video]]` player cards in notes, clickable `[mm:ss]` timestamp seek links, and QuickJS `graphink.media` & `graphink.capture` plugin APIs (`media`, `capture` permissions).
+- **Voice Recording, Media Player, Camera & QuickJS API v2.1 (Faz 2):** Added `MediaService` (native Android `MediaRecorder`/`MediaPlayer`/`ACTION_IMAGE_CAPTURE` + Linux subprocess support), `MediaPlayerView`, inline `![[audio/video]]` player cards in notes, clickable `[mm:ss]` timestamp seek links, and QuickJS `locus.media` & `locus.capture` plugin APIs (`media`, `capture` permissions).
 
 ## 0.9.1+13 — Mobile Obsidian UX, dense-folder virtualization & click-to-write flow (2026-12-27)
 - **Dense-folder performance:** Replaced eager `ListView` and `O(F²)` scans in `FileExplorerSidebar` with `O(F)` indexing + lazy `ListView.builder` (`itemExtent` virtualization), skipping desktop hover/drag overhead on touch devices.
@@ -31,23 +37,23 @@ All notable changes to Graphink are documented here. Versions follow
 - **Obsidian-parity File Explorer & Workspace:** fixed duplicate nested folder rendering, added 1px vertical tree indent guides, compact 28px rows, right-click + hover context menus, centered icon toolbar, bottom vault switcher, full keyboard navigation (Arrows/Enter/F2/Delete), drag-to-edge split panes, Back/Forward tab history arrows, Obsidian empty tab screen, and editor-first startup on fresh real vaults.
 - **Reader & Markdown Upgrades:** collapsible headings (`#`–`######`), LaTeX display math blocks (`$$...$$`), Markdown footnotes (`[^id]` / `[^id]: ...`), and OS System Trash (Freedesktop Trash on Linux).
 - **7 Official Bundled QuickJS API v2 Plugins + Pure-Rust HTTPS/TLS:** added `rustls` + `rustls-rustcrypto` + `webpki-roots` for `https://` plugin fetch, 1-click bundled plugin catalog in Plugin Manager, and 7 ready-to-install plugins (`law-linker`, `smart-cards`, `flashcards-srs`, `calibre-bridge`, `vault-hygiene`, `focus-meter`, `quick-templates`).
-- **Canvas, Bases, Pop-Out & Mobile:** Obsidian JSON Canvas 1.0 infinite whiteboard (`.canvas`), Bases Table & Kanban board (`.base`), draggable/resizable in-app floating pop-out note window, Mobile Formatting Keyboard & Markdown Gamepad, Android Share Sheet Quick Capture (`graphink://capture`, `graphink://daily`), Android home-screen widget, and `key.properties`/env-var Android release signing support.
-- **Architecture & Cleanup:** added `GraphinkThemeExtension` (`ThemeExtension` + `lerp`), split `workspace_shell.dart`, `note_drawer.dart`, `workspace_controller.dart`, and `graph_canvas.dart` into modular `part` files, and removed unused `cupertino_icons`, `material_ui`, `ios/`, and duplicated docs.
+- **Canvas, Bases, Pop-Out & Mobile:** Obsidian JSON Canvas 1.0 infinite whiteboard (`.canvas`), Bases Table & Kanban board (`.base`), draggable/resizable in-app floating pop-out note window, Mobile Formatting Keyboard & Markdown Gamepad, Android Share Sheet Quick Capture (`locus://capture`, `locus://daily`), Android home-screen widget, and `key.properties`/env-var Android release signing support.
+- **Architecture & Cleanup:** added `LocusThemeExtension` (`ThemeExtension` + `lerp`), split `workspace_shell.dart`, `note_drawer.dart`, `workspace_controller.dart`, and `graph_canvas.dart` into modular `part` files, and removed unused `cupertino_icons`, `material_ui`, `ios/`, and duplicated docs.
 
 ## 0.8.1+11 — Native window chrome & OS standards (2026-12-27)
 
-- Linux (GNOME/GTK): client-side `GtkHeaderBar`, dark-theme preference and live header/background colors following the active Graphink theme (no more white title bar).
+- Linux (GNOME/GTK): client-side `GtkHeaderBar`, dark-theme preference and live header/background colors following the active Locus theme (no more white title bar).
 - Windows 10/11: DWM dark mode, caption, text and border colors now follow the active theme (light themes no longer get a dark title bar).
 - Android 14/15+: transparent edge-to-edge system bars with icon contrast driven by the in-app theme.
-- New `PlatformWindowChrome` bridge (`com.r0madeus.graphink/window_chrome`) with tests.
+- New `PlatformWindowChrome` bridge (`com.r0madeus.locus/window_chrome`) with tests.
 
 ## 0.8.0+10 — Dynamic Theme System & Obsidian-Parity UI/UX Motion Polish (2026-12-27)
 
-- **Dynamic Theme System:** Runtime `GraphinkPalette` + dynamic `AppTokens` +
+- **Dynamic Theme System:** Runtime `LocusPalette` + dynamic `AppTokens` +
   `AppTheme.fromPalette` supporting both dark and light modes across widgets and
   `GraphCanvas`; 3 built-in presets (`Neomodern Dark`, `Paper Light`,
   `Midnight Ink`) + `System (auto)` platform brightness tracking; custom `.json`
-  themes stored in `<vault>/.graphink/themes/*.json` via `ThemeStore` with
+  themes stored in `<vault>/.locus/themes/*.json` via `ThemeStore` with
   import/delete UI and swatch previews in Settings → Appearance (EN/TR 462/462).
 - **Obsidian-Parity Desktop & Mobile Layout:** Removed redundant 46px global
   desktop top bar in favor of a single unified 38px tab strip; centered desktop
@@ -120,7 +126,7 @@ All notable changes to Graphink are documented here. Versions follow
   save-conflict detection, word count.
 - Sandboxed QuickJS plugin host v1: manifest/trust, capability permissions,
   execution/memory limits, declarative views, plugin manager, local samples.
-- `graphink://` deep links with Linux single-instance forwarding and Android
+- `locus://` deep links with Linux single-instance forwarding and Android
   intent filter; mobile back handling, edge-to-edge, reduced motion.
 - Hardening: corrupt index/sidecar recovery, 5 MB note pipeline, permission
   errors, atomic sidecar writes, EN/TR l10n key CI check, benchmarks.

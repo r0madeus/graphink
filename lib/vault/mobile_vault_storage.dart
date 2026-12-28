@@ -10,11 +10,11 @@ class MobileVaultStorage {
   const MobileVaultStorage._();
 
   static const MethodChannel _channel = MethodChannel(
-    'com.r0madeus.graphink/storage',
+    'com.r0madeus.locus/storage',
   );
 
   static const String _primaryStorageRoot = '/storage/emulated/0';
-  static const String _appVaultFolderName = 'GraphinkVault';
+  static const String _appVaultFolderName = 'LocusVault';
 
   /// Ensures the app has storage access to read/write local vault folders.
   ///
@@ -148,7 +148,7 @@ class MobileVaultStorage {
     return relativePath.isEmpty ? basePath : '$basePath/$relativePath';
   }
 
-  /// Returns the app-private `GraphinkVault` directory inside the platform
+  /// Returns the app-private `LocusVault` directory inside the platform
   /// application documents directory, creating it if needed.
   static Future<String?> getOrCreateAppVaultDirectory() async {
     try {

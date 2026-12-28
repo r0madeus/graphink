@@ -1,19 +1,19 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphink/core/graphink_core.dart';
-import 'package:graphink/graph/force_layout.dart';
-import 'package:graphink/graph/graph_builder.dart';
-import 'package:graphink/state/workspace_controller.dart';
-import 'package:graphink/vault/layout_store.dart';
-import 'package:graphink/vault/markdown_parser.dart';
-import 'package:graphink/vault/models.dart';
-import 'package:graphink/vault/vault_preferences.dart';
+import 'package:locus/core/locus_core.dart';
+import 'package:locus/graph/force_layout.dart';
+import 'package:locus/graph/graph_builder.dart';
+import 'package:locus/state/workspace_controller.dart';
+import 'package:locus/vault/layout_store.dart';
+import 'package:locus/vault/markdown_parser.dart';
+import 'package:locus/vault/models.dart';
+import 'package:locus/vault/vault_preferences.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   setUpAll(() async {
-    await GraphinkCore.ensureInitialized();
+    await LocusCore.ensureInitialized();
   });
 
   const parser = MarkdownNoteParser();
@@ -68,9 +68,9 @@ Second paragraph ignored.
   });
 
   group('VaultLayoutStore & ForceLayoutEngine spatial locking', () {
-    test('persists and reloads pinned positions in .graphink/layout.json',
+    test('persists and reloads pinned positions in .locus/layout.json',
         () async {
-      final tempDir = await Directory.systemTemp.createTemp('graphink_layout_');
+      final tempDir = await Directory.systemTemp.createTemp('locus_layout_');
       addTearDown(() => tempDir.delete(recursive: true));
 
       const store = VaultLayoutStore();
@@ -129,7 +129,7 @@ Second paragraph ignored.
 
     test('WorkspaceController pins quick-created card at drop coordinates and restores on reopen',
         () async {
-      final tempDir = await Directory.systemTemp.createTemp('graphink_board_');
+      final tempDir = await Directory.systemTemp.createTemp('locus_board_');
       addTearDown(() => tempDir.delete(recursive: true));
 
       final prefsFile = File(p.join(tempDir.path, 'prefs.json'));
@@ -153,7 +153,7 @@ Second paragraph ignored.
         'Yasama, yürütme ve yargının farklı organlara dağıtılması.',
       );
 
-      // Reopen in a fresh controller: spatial position is restored from `.graphink/layout.json`.
+      // Reopen in a fresh controller: spatial position is restored from `.locus/layout.json`.
       final controller2 = WorkspaceController(
         preferences: VaultPreferences(fileOverride: prefsFile),
       );

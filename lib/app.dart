@@ -8,9 +8,9 @@ import 'theme/app_theme.dart';
 import 'theme/app_tokens.dart';
 import 'ui/workspace_shell.dart';
 
-/// Root Graphink Flutter application widget.
-class GraphinkApp extends StatefulWidget {
-  const GraphinkApp({
+/// Root Locus Flutter application widget.
+class LocusApp extends StatefulWidget {
+  const LocusApp({
     this.controller,
     this.locale,
     this.enableAmbientMotion = true,
@@ -26,10 +26,10 @@ class GraphinkApp extends StatefulWidget {
   final bool enableAmbientMotion;
 
   @override
-  State<GraphinkApp> createState() => _GraphinkAppState();
+  State<LocusApp> createState() => _LocusAppState();
 }
 
-class _GraphinkAppState extends State<GraphinkApp> {
+class _LocusAppState extends State<LocusApp> {
   late final WorkspaceController _controller;
   late final bool _ownsController;
 
@@ -61,7 +61,7 @@ class _GraphinkAppState extends State<GraphinkApp> {
         AppTokens.setPalette(palette);
         PlatformWindowChrome.apply(palette);
         return MaterialApp(
-          title: 'Graphink',
+          title: 'Locus',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.fromPalette(palette),
           locale: widget.locale ?? _controller.locale,

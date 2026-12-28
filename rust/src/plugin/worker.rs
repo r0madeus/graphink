@@ -692,7 +692,7 @@ const JS_WRAPPER: &str = r#"
     call('__host_registerCodeBlock', key);
     codeBlocks[key] = fn;
   };
-  G.graphink = {
+  G.locus = {
     apiVersion: typeof G.__host_apiVersion === 'number' ? G.__host_apiVersion : 2,
     commands: {
       register(id, title, fn) {
@@ -785,13 +785,15 @@ const JS_WRAPPER: &str = r#"
       },
     },
   };
-  G.__graphink_callCommand = function (id) {
+  // Legacy alias kept for plugins written against the pre-rename Graphink API.
+  G.graphink = G.locus;
+  G.__locus_callCommand = function (id) {
     const fn = commands[String(id)];
     if (typeof fn !== 'function') throw new Error('Command not found: ' + id);
     const result = fn();
     return JSON.stringify({ ok: true, value: result === undefined ? null : result });
   };
-  G.__graphink_uiEvent = function (viewId, eventJson) {
+  G.__locus_uiEvent = function (viewId, eventJson) {
     const event = JSON.parse(eventJson);
     for (const handler of uiHandlers) {
       try {
@@ -802,7 +804,7 @@ const JS_WRAPPER: &str = r#"
     }
     return JSON.stringify({ ok: true, value: null });
   };
-  G.__graphink_dispatchEvent = function (eventName, payloadJson) {
+  G.__locus_dispatchEvent = function (eventName, payloadJson) {
     const list = eventHandlers[String(eventName)] || [];
     const payload = payloadJson ? JSON.parse(payloadJson) : {};
     for (const handler of list) {
@@ -814,7 +816,7 @@ const JS_WRAPPER: &str = r#"
     }
     return JSON.stringify({ ok: true, value: null });
   };
-  G.__graphink_renderCodeBlock = function (lang, source, contextJson) {
+  G.__locus_renderCodeBlock = function (lang, source, contextJson) {
     const key = String(lang).trim().toLowerCase();
     const fn = codeBlocks[key];
     if (typeof fn !== 'function') {
@@ -827,7 +829,7 @@ const JS_WRAPPER: &str = r#"
     }
     return JSON.stringify(schema);
   };
-  G.__graphink_unload = function () {
+  G.__locus_unload = function () {
     while (unloadHandlers.length) {
       const handler = unloadHandlers.pop();
       try { handler(); } catch (err) {}
@@ -1068,7 +1070,7 @@ pub fn spawn_worker(
     let (tx, rx) = mpsc::channel::<WorkerMsg>();
     let (load_tx, load_rx) = mpsc::channel::<std::result::Result<(), String>>();
     std::thread::Builder::new()
-        .name(format!("graphink-plugin-{}", host.plugin_id))
+        .name(format!("locus-plugin-{}", host.plugin_id))
         .spawn(move || {
             if let Err(err) = run_worker(host, main_source, rx, load_tx) {
                 let _ = err;
@@ -1127,7 +1129,7 @@ fn run_worker(
                 if let Ok(mut guard) = deadline.lock() {
                     *guard = Instant::now() + EXECUTION_TIMEOUT;
                 }
-                let script = format!("__graphink_callCommand({})", js_string_literal(&id));
+                let script = format!("__locus_callCommand({})", js_string_literal(&id));
                 let result = context.with(|ctx| match ctx.eval::<String, _>(script) {
                     Ok(value) => Ok(value),
                     Err(err) => Err(format!(
@@ -1146,7 +1148,7 @@ fn run_worker(
                     *guard = Instant::now() + EXECUTION_TIMEOUT;
                 }
                 let script = format!(
-                    "__graphink_uiEvent({}, {})",
+                    "__locus_uiEvent({}, {})",
                     js_string_literal(&view_id),
                     js_string_literal(&event_json)
                 );
@@ -1168,7 +1170,7 @@ fn run_worker(
                     *guard = Instant::now() + EXECUTION_TIMEOUT;
                 }
                 let script = format!(
-                    "__graphink_dispatchEvent({}, {})",
+                    "__locus_dispatchEvent({}, {})",
                     js_string_literal(&event_name),
                     js_string_literal(&payload_json)
                 );
@@ -1188,7 +1190,7 @@ fn run_worker(
                     *guard = Instant::now() + EXECUTION_TIMEOUT;
                 }
                 let script = format!(
-                    "__graphink_renderCodeBlock({}, {}, {})",
+                    "__locus_renderCodeBlock({}, {}, {})",
                     js_string_literal(&language),
                     js_string_literal(&source),
                     js_string_literal(&context_json)
@@ -1206,8 +1208,7 @@ fn run_worker(
                 if let Ok(mut guard) = deadline.lock() {
                     *guard = Instant::now() + EXECUTION_TIMEOUT;
                 }
-                let _: rquickjs::Result<String> =
-                    context.with(|ctx| ctx.eval("__graphink_unload()"));
+                let _: rquickjs::Result<String> = context.with(|ctx| ctx.eval("__locus_unload()"));
                 let _ = respond.send(());
                 break;
             }

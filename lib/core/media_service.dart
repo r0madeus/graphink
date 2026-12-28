@@ -36,12 +36,12 @@ abstract class MediaBackend {
 
 /// Default cross-platform media backend:
 /// - Android: built-in `MediaRecorder`, `MediaPlayer`, and `ACTION_IMAGE_CAPTURE`
-///   via `com.r0madeus.graphink/media` MethodChannel (zero native pub bloat).
+///   via `com.r0madeus.locus/media` MethodChannel (zero native pub bloat).
 /// - Linux/Desktop: `pw-record`/`arecord`/`ffmpeg` for recording,
 ///   `ffplay`/`mpv`/`pw-play` for audio playback, and `file_selector` for photo.
 class PlatformMediaBackend implements MediaBackend {
   static const MethodChannel _channel = MethodChannel(
-    'com.r0madeus.graphink/media',
+    'com.r0madeus.locus/media',
   );
 
   Process? _recordProcess;
@@ -272,7 +272,7 @@ class PlatformMediaBackend implements MediaBackend {
 }
 
 /// Shared media playback, voice recording, camera capture, and timestamp
-/// service for Graphink modules and QuickJS plugins (`graphink.media`).
+/// service for Locus modules and QuickJS plugins (`locus.media`).
 class MediaService extends ChangeNotifier {
   MediaService({MediaBackend? backend})
     : _backend = backend ?? PlatformMediaBackend();

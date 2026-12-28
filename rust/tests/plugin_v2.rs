@@ -2,8 +2,8 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::thread;
 
-use rust_lib_graphink::plugin::manager;
-use rust_lib_graphink::vault::open_vault;
+use rust_lib_locus::plugin::manager;
+use rust_lib_locus::vault::open_vault;
 use tempfile::tempdir;
 
 #[test]
@@ -17,7 +17,7 @@ fn plugin_api_v2_views_events_codeblocks_editor_keybindings_and_install() {
     let plugin_src = src_dir.path().join("srs-helper-pkg");
     std::fs::create_dir_all(&plugin_src).unwrap();
     std::fs::write(
-        plugin_src.join("graphink-plugin.json"),
+        plugin_src.join("locus-plugin.json"),
         r#"{
             "id": "srs-helper",
             "name": "SRS Helper",
@@ -41,27 +41,27 @@ fn plugin_api_v2_views_events_codeblocks_editor_keybindings_and_install() {
     std::fs::write(
         plugin_src.join("main.js"),
         r#"
-        graphink.log("api=" + graphink.apiVersion);
-        graphink.statusBar.set("SRS: 3 due");
-        graphink.views.register("srs-deck", "SRS Deck", {
+        locus.log("api=" + locus.apiVersion);
+        locus.statusBar.set("SRS: 3 due");
+        locus.views.register("srs-deck", "SRS Deck", {
             type: "column",
             children: [{ type: "heading", text: "Review Queue" }]
         }, { location: "tab" });
-        graphink.views.register("srs-side", "SRS Queue", {
+        locus.views.register("srs-side", "SRS Queue", {
             type: "text",
             text: "Due today: 3"
         }, { location: "right" });
 
-        graphink.commands.register("insert-card", "Insert SRS Card", () => {
-            const active = graphink.editor.getActiveNote();
-            const sel = graphink.editor.getSelection();
-            graphink.editor.replaceSelection("[" + sel.text.toUpperCase() + "]");
-            graphink.editor.insertAtCursor("!");
+        locus.commands.register("insert-card", "Insert SRS Card", () => {
+            const active = locus.editor.getActiveNote();
+            const sel = locus.editor.getSelection();
+            locus.editor.replaceSelection("[" + sel.text.toUpperCase() + "]");
+            locus.editor.insertAtCursor("!");
             return active ? active.path : "none";
         });
-        graphink.keybindings.register("insert-card", "Ctrl+Shift+R");
+        locus.keybindings.register("insert-card", "Ctrl+Shift+R");
 
-        graphink.registerCodeBlock("srs", (source, ctx) => ({
+        locus.registerCodeBlock("srs", (source, ctx) => ({
             type: "column",
             children: [
                 { type: "heading", text: "SRS Card (" + (ctx.notePath || "") + ")" },
@@ -69,11 +69,11 @@ fn plugin_api_v2_views_events_codeblocks_editor_keybindings_and_install() {
             ]
         }));
 
-        graphink.events.onNoteOpen((payload) => {
-            graphink.statusBar.set("SRS: opened " + payload.path);
+        locus.events.onNoteOpen((payload) => {
+            locus.statusBar.set("SRS: opened " + payload.path);
         });
-        graphink.events.onNoteSave((payload) => {
-            graphink.notify("Saved " + payload.path);
+        locus.events.onNoteSave((payload) => {
+            locus.notify("Saved " + payload.path);
         });
         "#,
     )
@@ -159,10 +159,7 @@ fn plugin_api_v2_views_events_codeblocks_editor_keybindings_and_install() {
     // Uninstall removes plugin cleanly.
     let remaining = manager::uninstall_plugin(&opened.vault_id, "srs-helper").unwrap();
     assert!(remaining.is_empty());
-    assert!(!vault_dir
-        .path()
-        .join(".graphink/plugins/srs-helper")
-        .exists());
+    assert!(!vault_dir.path().join(".locus/plugins/srs-helper").exists());
 }
 
 #[test]
@@ -186,12 +183,12 @@ fn plugin_http_fetch_enforces_allow_list_and_fetches_local_http() {
     let vault_dir = tempdir().unwrap();
     let plugin_dir = vault_dir
         .path()
-        .join(".graphink")
+        .join(".locus")
         .join("plugins")
         .join("calibre-sync");
     std::fs::create_dir_all(&plugin_dir).unwrap();
     std::fs::write(
-        plugin_dir.join("graphink-plugin.json"),
+        plugin_dir.join("locus-plugin.json"),
         format!(
             r#"{{
                 "id": "calibre-sync",
@@ -209,12 +206,12 @@ fn plugin_http_fetch_enforces_allow_list_and_fetches_local_http() {
         plugin_dir.join("main.js"),
         format!(
             r#"
-            graphink.commands.register("fetch-ok", "Fetch Allowed", () => {{
-                const res = graphink.http.fetch("http://127.0.0.1:{}/books", {{ timeoutMs: 2000 }});
+            locus.commands.register("fetch-ok", "Fetch Allowed", () => {{
+                const res = locus.http.fetch("http://127.0.0.1:{}/books", {{ timeoutMs: 2000 }});
                 return res.status + ":" + res.body;
             }});
-            graphink.commands.register("fetch-denied", "Fetch Denied", () => {{
-                return graphink.http.fetch("http://example.com/secret");
+            locus.commands.register("fetch-denied", "Fetch Denied", () => {{
+                return locus.http.fetch("http://example.com/secret");
             }});
             "#,
             addr.port()

@@ -8,7 +8,9 @@ use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Value};
 
 use crate::api::plugin_api::{PluginCodeBlockResult, PluginEvent, PluginInfo};
-use crate::plugin::manifest::{load_manifest, parse_manifest, PluginManifest, MANIFEST_FILE};
+use crate::plugin::manifest::{
+    load_manifest, manifest_path, parse_manifest, PluginManifest, MANIFEST_FILE,
+};
 use crate::plugin::worker::{
     spawn_worker, EditorSnapshot, HostContext, PluginLiveState, WorkerHandle, WorkerMsg,
 };
@@ -269,7 +271,13 @@ fn manager_for(vault_id: &str) -> Result<Arc<VaultPlugins>> {
         return Ok(existing.clone());
     }
     let vault = get_vault(vault_id)?;
-    let plugins_dir = vault.root.join(".graphink").join("plugins");
+    let state_root = vault.root.join(".locus");
+    let legacy_state_root = vault.root.join(".graphink");
+    if !state_root.exists() && legacy_state_root.exists() {
+        // One-time migration of pre-rename vault sidecar state.
+        let _ = std::fs::rename(&legacy_state_root, &state_root);
+    }
+    let plugins_dir = state_root.join("plugins");
     std::fs::create_dir_all(&plugins_dir)?;
     let manager = Arc::new(VaultPlugins {
         vault_id: vault_id.to_string(),
@@ -636,13 +644,14 @@ pub fn install_plugin_from_dir(vault_id: &str, source_dir: &str) -> Result<Plugi
         bail!("Source plugin path is not a directory: {source_dir}");
     }
     // Support both direct plugin folder and a single nested wrapper folder (common in .zip files).
-    let effective_src = if src_root.join(MANIFEST_FILE).is_file() {
+    // Legacy `graphink-plugin.json` source manifests are accepted as well.
+    let effective_src = if manifest_path(&src_root).is_some() {
         src_root
     } else {
         let mut subdirs = Vec::new();
         for item in std::fs::read_dir(&src_root)?.flatten() {
             if item.file_type().map(|t| t.is_dir()).unwrap_or(false)
-                && item.path().join(MANIFEST_FILE).is_file()
+                && manifest_path(&item.path()).is_some()
             {
                 subdirs.push(item.path());
             }
@@ -654,8 +663,10 @@ pub fn install_plugin_from_dir(vault_id: &str, source_dir: &str) -> Result<Plugi
         }
     };
 
-    let raw_manifest = std::fs::read_to_string(effective_src.join(MANIFEST_FILE))
-        .with_context(|| format!("Unable to read {MANIFEST_FILE}"))?;
+    let manifest_file = manifest_path(&effective_src)
+        .ok_or_else(|| anyhow!("Missing {MANIFEST_FILE} in {source_dir}"))?;
+    let raw_manifest = std::fs::read_to_string(&manifest_file)
+        .with_context(|| format!("Unable to read {}", manifest_file.display()))?;
     let parsed_json: Value = serde_json::from_str(&raw_manifest)
         .with_context(|| format!("Invalid JSON in {MANIFEST_FILE}"))?;
     let manifest = parse_manifest(&parsed_json, "")?;
@@ -680,6 +691,12 @@ pub fn install_plugin_from_dir(vault_id: &str, source_dir: &str) -> Result<Plugi
         std::fs::remove_dir_all(&dest_dir)?;
     }
     copy_dir_safe(&effective_src, &dest_dir, 0)?;
+    // Normalize legacy manifests to the new filename on install.
+    let installed_manifest = dest_dir.join(MANIFEST_FILE);
+    let installed_legacy = dest_dir.join(crate::plugin::manifest::LEGACY_MANIFEST_FILE);
+    if !installed_manifest.exists() && installed_legacy.is_file() {
+        let _ = std::fs::rename(&installed_legacy, &installed_manifest);
+    }
 
     manager.unload_all_workers();
     manager.discover()?;
