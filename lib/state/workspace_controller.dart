@@ -123,7 +123,7 @@ class WorkspaceController extends ChangeNotifier {
   int _lensDepth = 1;
   bool _isLinkMode = false;
   Locale? _locale;
-  String _themeId = GraphinkPalette.neomodernDark.id;
+  String _themeId = GraphinkPalette.defaultDark.id;
   List<GraphinkPalette> _customThemes = const <GraphinkPalette>[];
 
   VaultSnapshot get snapshot => _snapshot;
@@ -1246,12 +1246,12 @@ class WorkspaceController extends ChangeNotifier {
     if (_themeId == GraphinkPalette.systemThemeId) {
       return platformBrightness == Brightness.light
           ? GraphinkPalette.paperLight
-          : GraphinkPalette.neomodernDark;
+          : GraphinkPalette.defaultDark;
     }
     for (final palette in availableThemes) {
       if (palette.id == _themeId) return palette;
     }
-    return GraphinkPalette.neomodernDark;
+    return GraphinkPalette.defaultDark;
   }
 
   /// Activates a theme by [themeId] (built-in, custom, or `system`) and
@@ -1293,7 +1293,7 @@ class WorkspaceController extends ChangeNotifier {
     return imported;
   }
 
-  /// Deletes a custom theme from the open vault, falling back to Neo-Modern
+  /// Deletes a custom theme from the open vault, falling back to Calm Paper
   /// Dark if it was active.
   Future<bool> deleteCustomTheme(String themeId) async {
     if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return false;
@@ -1304,8 +1304,8 @@ class WorkspaceController extends ChangeNotifier {
     if (!deleted) return false;
     _customThemes = await themeStore.listCustomThemes(_snapshot.rootPath);
     if (_themeId == themeId) {
-      _themeId = GraphinkPalette.neomodernDark.id;
-      AppTokens.setPalette(GraphinkPalette.neomodernDark);
+      _themeId = GraphinkPalette.defaultDark.id;
+      AppTokens.setPalette(GraphinkPalette.defaultDark);
       await preferences.saveThemeId(_themeId);
     }
     notifyListeners();

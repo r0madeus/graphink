@@ -1662,4 +1662,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rssSendQuote => 'Alıntıyı ekle';
+
+  @override
+  String get tabMenuCloseAll => 'Tüm sekmeleri kapat';
 }

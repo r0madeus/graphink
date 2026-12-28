@@ -4,13 +4,17 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 
-/// Mobile Formatting Keyboard & Markdown Gamepad strip for one-thumb / two-thumb
-/// Markdown editing on phones and tablets.
+/// Obsidian Mobile-style unboxed 44px keyboard accessory bar for clean
+/// Markdown formatting, cursor navigation, media insertion, and keyboard dismiss.
 class MobileMarkdownGamepad extends StatefulWidget {
   const MobileMarkdownGamepad({
     required this.onInsertSnippet,
     required this.onMoveCursor,
     required this.onIndent,
+    this.onOpenInsertSheet,
+    this.onUndo,
+    this.onRedo,
+    this.onDismissKeyboard,
     super.key,
   });
 
@@ -22,6 +26,18 @@ class MobileMarkdownGamepad extends StatefulWidget {
 
   /// Indents (+1) or outdents (-1) the current line.
   final ValueChanged<int> onIndent;
+
+  /// Opens the unified Insert bottom sheet (voice, camera, image, relations, table).
+  final VoidCallback? onOpenInsertSheet;
+
+  /// Triggers undo in the active editor.
+  final VoidCallback? onUndo;
+
+  /// Triggers redo in the active editor.
+  final VoidCallback? onRedo;
+
+  /// Dismisses the on-screen keyboard.
+  final VoidCallback? onDismissKeyboard;
 
   @override
   State<MobileMarkdownGamepad> createState() => _MobileMarkdownGamepadState();
@@ -36,34 +52,30 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
       height: 44,
       decoration: BoxDecoration(
         color: AppTokens.surface,
-        border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
+        border: Border(
+          top: BorderSide(
+            color: AppTokens.border.withValues(alpha: 0.5),
+            width: 0.75,
+          ),
+        ),
       ),
       child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: InkWell(
-              onTap: () => setState(() => _gamepadMode = !_gamepadMode),
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: _gamepadMode ? AppTokens.elevated : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                  border: Border.all(color: AppTokens.border),
-                ),
-                child: Icon(
-                  _gamepadMode ? LucideIcons.type : LucideIcons.gamepad2,
-                  size: 14,
-                  color: AppTokens.inkPrimary,
-                ),
-              ),
-            ),
+          _iconButton(
+            icon: _gamepadMode ? LucideIcons.type : LucideIcons.gamepad2,
+            active: _gamepadMode,
+            tooltip: _gamepadMode ? 'Formatting' : 'Cursor & indent',
+            onTap: () => setState(() => _gamepadMode = !_gamepadMode),
           ),
-          VerticalDivider(width: 1, color: AppTokens.border),
           Expanded(
             child: _gamepadMode ? _buildGamepadStrip() : _buildFormatStrip(),
           ),
+          if (widget.onDismissKeyboard != null)
+            _iconButton(
+              icon: LucideIcons.chevronDown,
+              tooltip: 'Hide keyboard',
+              onTap: widget.onDismissKeyboard!,
+            ),
         ],
       ),
     );
@@ -72,27 +84,64 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
   Widget _buildFormatStrip() {
     return ListView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       children: [
-        _key('H1', () => widget.onInsertSnippet('# ', 0)),
-        _key('H2', () => widget.onInsertSnippet('## ', 0)),
-        _key('B', () => widget.onInsertSnippet('****', 2)),
-        _key('I', () => widget.onInsertSnippet('**', 1)),
-        _key('~~', () => widget.onInsertSnippet('~~~~', 2)),
-        _key('==', () => widget.onInsertSnippet('====', 2)),
-        _key('` `', () => widget.onInsertSnippet('``', 1)),
-        _key('[ ]', () => widget.onInsertSnippet('- [ ] ', 0)),
-        _key('[[ ]]', () => widget.onInsertSnippet('[[]]', 2)),
-        _key('>', () => widget.onInsertSnippet('> ', 0)),
-        _key(r'$$', () => widget.onInsertSnippet('\$\$\n\n\$\$', 3)),
-        _key('[^1]', () => widget.onInsertSnippet('[^1]', 0)),
-        _key(
-          'Table',
-          () => widget.onInsertSnippet(
-            '| Col 1 | Col 2 |\n| --- | --- |\n|  |  |\n',
-            0,
+        if (widget.onOpenInsertSheet != null)
+          _iconButton(
+            icon: LucideIcons.plus,
+            tooltip: 'Insert',
+            onTap: widget.onOpenInsertSheet!,
           ),
+        _textButton('H1', () => widget.onInsertSnippet('# ', 0)),
+        _textButton('H2', () => widget.onInsertSnippet('## ', 0)),
+        _iconButton(
+          icon: LucideIcons.bold,
+          tooltip: 'Bold',
+          onTap: () => widget.onInsertSnippet('****', 2),
         ),
+        _iconButton(
+          icon: LucideIcons.italic,
+          tooltip: 'Italic',
+          onTap: () => widget.onInsertSnippet('**', 1),
+        ),
+        _iconButton(
+          icon: LucideIcons.squareCheck,
+          tooltip: 'Checklist',
+          onTap: () => widget.onInsertSnippet('- [ ] ', 0),
+        ),
+        _textButton('[[', () => widget.onInsertSnippet('[[]]', 2)),
+        _iconButton(
+          icon: LucideIcons.quote,
+          tooltip: 'Quote',
+          onTap: () => widget.onInsertSnippet('> ', 0),
+        ),
+        _iconButton(
+          icon: LucideIcons.code,
+          tooltip: 'Inline code',
+          onTap: () => widget.onInsertSnippet('``', 1),
+        ),
+        _iconButton(
+          icon: LucideIcons.strikethrough,
+          tooltip: 'Strikethrough',
+          onTap: () => widget.onInsertSnippet('~~~~', 2),
+        ),
+        _iconButton(
+          icon: LucideIcons.highlighter,
+          tooltip: 'Highlight',
+          onTap: () => widget.onInsertSnippet('====', 2),
+        ),
+        if (widget.onUndo != null)
+          _iconButton(
+            icon: LucideIcons.undo2,
+            tooltip: 'Undo',
+            onTap: widget.onUndo!,
+          ),
+        if (widget.onRedo != null)
+          _iconButton(
+            icon: LucideIcons.redo2,
+            tooltip: 'Redo',
+            onTap: widget.onRedo!,
+          ),
       ],
     );
   }
@@ -100,37 +149,58 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
   Widget _buildGamepadStrip() {
     return ListView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       children: [
-        _iconKey(LucideIcons.arrowLeft, () => widget.onMoveCursor(charDelta: -1)),
-        _iconKey(LucideIcons.arrowRight, () => widget.onMoveCursor(charDelta: 1)),
-        _iconKey(LucideIcons.arrowUp, () => widget.onMoveCursor(lineDelta: -1)),
-        _iconKey(LucideIcons.arrowDown, () => widget.onMoveCursor(lineDelta: 1)),
-        _iconKey(LucideIcons.indentDecrease, () => widget.onIndent(-1)),
-        _iconKey(LucideIcons.indentIncrease, () => widget.onIndent(1)),
+        _iconButton(
+          icon: LucideIcons.arrowLeft,
+          tooltip: 'Move left',
+          onTap: () => widget.onMoveCursor(charDelta: -1),
+        ),
+        _iconButton(
+          icon: LucideIcons.arrowRight,
+          tooltip: 'Move right',
+          onTap: () => widget.onMoveCursor(charDelta: 1),
+        ),
+        _iconButton(
+          icon: LucideIcons.arrowUp,
+          tooltip: 'Move up',
+          onTap: () => widget.onMoveCursor(lineDelta: -1),
+        ),
+        _iconButton(
+          icon: LucideIcons.arrowDown,
+          tooltip: 'Move down',
+          onTap: () => widget.onMoveCursor(lineDelta: 1),
+        ),
+        _iconButton(
+          icon: LucideIcons.indentDecrease,
+          tooltip: 'Outdent',
+          onTap: () => widget.onIndent(-1),
+        ),
+        _iconButton(
+          icon: LucideIcons.indentIncrease,
+          tooltip: 'Indent',
+          onTap: () => widget.onIndent(1),
+        ),
       ],
     );
   }
 
-  Widget _key(String label, VoidCallback onTap) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+  Widget _textButton(String label, VoidCallback onTap) {
+    return Center(
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppTokens.elevated,
-            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          ),
-          child: Text(
-            label,
-            style: AppTheme.mono(
-              size: AppTokens.textKicker,
-              color: AppTokens.inkPrimary,
-              weight: FontWeight.w600,
+        child: SizedBox(
+          width: 38,
+          height: 36,
+          child: Center(
+            child: Text(
+              label,
+              style: AppTheme.mono(
+                size: 12,
+                color: AppTokens.inkSecondary,
+                weight: FontWeight.w600,
+              ),
             ),
           ),
         ),
@@ -138,22 +208,35 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
     );
   }
 
-  Widget _iconKey(IconData icon, VoidCallback onTap) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+  Widget _iconButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    String? tooltip,
+    bool active = false,
+  }) {
+    final child = Center(
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         child: Container(
-          width: 36,
+          width: 38,
+          height: 36,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppTokens.elevated,
-            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          decoration: active
+              ? BoxDecoration(
+                  color: AppTokens.elevated,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                )
+              : null,
+          child: Icon(
+            icon,
+            size: 17,
+            color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
           ),
-          child: Icon(icon, size: 15, color: AppTokens.inkPrimary),
         ),
       ),
     );
+    if (tooltip == null) return child;
+    return Tooltip(message: tooltip, child: child);
   }
 }

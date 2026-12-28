@@ -9,7 +9,7 @@ import 'graphink_palette.dart';
 /// Spacing, radii, typography scale, and motion durations remain compile-time
 /// constants.
 abstract final class AppTokens {
-  static GraphinkPalette _palette = GraphinkPalette.neomodernDark;
+  static GraphinkPalette _palette = GraphinkPalette.defaultDark;
 
   static GraphinkPalette get palette => _palette;
 
@@ -41,6 +41,7 @@ abstract final class AppTokens {
   static const double space2 = 8;
   static const double space3 = 12;
   static const double space4 = 16;
+  static const double space5 = 20;
   static const double space6 = 24;
   static const double space8 = 32;
 
@@ -56,8 +57,12 @@ abstract final class AppTokens {
   static const double textMeta = 12;
   static const double textBody = 13.5;
   static const double textSection = 15;
+  static const double textEditorDesktop = 15.5;
+  static const double textEditorMobile = 16;
+  static const double editorLineHeight = 1.65;
   static const double textPageTitle = 20;
   static const double textHero = 26;
+  static const double textDocumentTitle = 28;
 
   // Motion durations & curves
   static const Duration motionMicro = Duration(milliseconds: 140);

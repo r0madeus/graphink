@@ -605,5 +605,6 @@
   "rssPodcastPlay": "Bölümü oynat",
   "rssQuoteDialogTitle": "Nota alıntı gönder",
   "rssQuoteHint": "Alıntı metnini düzenleyin...",
-  "rssSendQuote": "Alıntıyı ekle"
+  "rssSendQuote": "Alıntıyı ekle",
+  "tabMenuCloseAll": "Tüm sekmeleri kapat"
 }

@@ -48,7 +48,51 @@ class GraphinkPalette {
 
   static const String systemThemeId = 'system';
 
-  /// Default Neomodern (Monochrome + REC) dark palette.
+  /// Default Calm Paper (Obsidian Minimal-inspired) low-strain dark palette.
+  static const GraphinkPalette calmPaperDark = GraphinkPalette(
+    id: 'calm-paper-dark',
+    name: 'Calm Paper Dark',
+    brightness: Brightness.dark,
+    canvas: Color(0xFF1B1B1D),
+    surface: Color(0xFF141416),
+    elevated: Color(0xFF232327),
+    overlay: Color(0xFF1E1E22),
+    border: Color(0xFF28282D),
+    borderStrong: Color(0xFF3A3A42),
+    inkPrimary: Color(0xFFE8E8EC),
+    inkSecondary: Color(0xFF9E9EA8),
+    inkMuted: Color(0xFF6B6B76),
+    accentPrimary: Color(0xFF9A7BFF),
+    accentOnPrimary: Color(0xFF141416),
+    signalRec: Color(0xFFE55353),
+    statusOk: Color(0xFF4ADE80),
+    statusWarn: Color(0xFFF59E0B),
+    isBuiltIn: true,
+  );
+
+  /// Clean, borderless light paper palette.
+  static const GraphinkPalette paperLight = GraphinkPalette(
+    id: 'paper-light',
+    name: 'Paper Light',
+    brightness: Brightness.light,
+    canvas: Color(0xFFFFFFFF),
+    surface: Color(0xFFF6F6F5),
+    elevated: Color(0xFFECECE9),
+    overlay: Color(0xFFFFFFFF),
+    border: Color(0xFFE6E6E2),
+    borderStrong: Color(0xFFCCCBC4),
+    inkPrimary: Color(0xFF1C1C1E),
+    inkSecondary: Color(0xFF5A5A64),
+    inkMuted: Color(0xFF8A8A94),
+    accentPrimary: Color(0xFF7056D6),
+    accentOnPrimary: Color(0xFFFFFFFF),
+    signalRec: Color(0xFFD9383E),
+    statusOk: Color(0xFF16A34A),
+    statusWarn: Color(0xFFD97706),
+    isBuiltIn: true,
+  );
+
+  /// High-contrast Neomodern (Monochrome + REC) dark palette.
   static const GraphinkPalette neomodernDark = GraphinkPalette(
     id: 'neomodern-dark',
     name: 'Neomodern Dark',
@@ -67,28 +111,6 @@ class GraphinkPalette {
     signalRec: Color(0xFFE5484D),
     statusOk: Color(0xFF4ADE80),
     statusWarn: Color(0xFFF59E0B),
-    isBuiltIn: true,
-  );
-
-  /// Warm editorial light monochrome + REC palette.
-  static const GraphinkPalette paperLight = GraphinkPalette(
-    id: 'paper-light',
-    name: 'Paper Light',
-    brightness: Brightness.light,
-    canvas: Color(0xFFF7F6F2),
-    surface: Color(0xFFEFECE6),
-    elevated: Color(0xFFE5E1D8),
-    overlay: Color(0xFFFFFFFF),
-    border: Color(0xFFD6D1C6),
-    borderStrong: Color(0xFFB8B1A2),
-    inkPrimary: Color(0xFF161618),
-    inkSecondary: Color(0xFF4F4F58),
-    inkMuted: Color(0xFF7A7A84),
-    accentPrimary: Color(0xFF161618),
-    accentOnPrimary: Color(0xFFF7F6F2),
-    signalRec: Color(0xFFD9383E),
-    statusOk: Color(0xFF16A34A),
-    statusWarn: Color(0xFFD97706),
     isBuiltIn: true,
   );
 
@@ -114,9 +136,12 @@ class GraphinkPalette {
     isBuiltIn: true,
   );
 
+  static const GraphinkPalette defaultDark = calmPaperDark;
+
   static const List<GraphinkPalette> builtIns = <GraphinkPalette>[
-    neomodernDark,
+    calmPaperDark,
     paperLight,
+    neomodernDark,
     midnightInk,
   ];
 
@@ -142,7 +167,7 @@ class GraphinkPalette {
   }
 
   /// Parses a JSON theme file into a [GraphinkPalette], falling back to
-  /// [paperLight] or [neomodernDark] for any omitted color keys.
+  /// [paperLight] or [defaultDark] for any omitted color keys.
   factory GraphinkPalette.fromJson(
     Map<String, dynamic> json, {
     String? fallbackId,
@@ -160,7 +185,7 @@ class GraphinkPalette {
     final brightness = rawBrightness == 'light'
         ? Brightness.light
         : Brightness.dark;
-    final base = brightness == Brightness.light ? paperLight : neomodernDark;
+    final base = brightness == Brightness.light ? paperLight : defaultDark;
 
     final rawColors = json['colors'];
     final colors = rawColors is Map

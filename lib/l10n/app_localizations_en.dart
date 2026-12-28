@@ -1658,4 +1658,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rssSendQuote => 'Insert quote';
+
+  @override
+  String get tabMenuCloseAll => 'Close all tabs';
 }

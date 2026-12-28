@@ -18,7 +18,7 @@ void main() {
   });
 
   tearDown(() {
-    AppTokens.setPalette(GraphinkPalette.neomodernDark);
+    AppTokens.setPalette(GraphinkPalette.defaultDark);
   });
 
   group('GraphinkPalette', () {
@@ -66,7 +66,16 @@ void main() {
       });
       expect(parsed.brightness, Brightness.dark);
       expect(parsed.canvas, const Color(0xFF050507));
-      expect(parsed.surface, GraphinkPalette.neomodernDark.surface);
+      expect(parsed.surface, GraphinkPalette.calmPaperDark.surface);
+      expect(
+        GraphinkPalette.builtIns.map((p) => p.id),
+        containsAll(<String>[
+          GraphinkPalette.calmPaperDark.id,
+          GraphinkPalette.paperLight.id,
+          GraphinkPalette.neomodernDark.id,
+          GraphinkPalette.midnightInk.id,
+        ]),
+      );
     });
 
     test('rejects invalid theme ids', () {
@@ -179,7 +188,7 @@ void main() {
       );
       expect(
         controller.resolvePalette(Brightness.dark).id,
-        GraphinkPalette.neomodernDark.id,
+        GraphinkPalette.calmPaperDark.id,
       );
 
       // Built-in preset persists across fresh controller restore.
@@ -211,8 +220,8 @@ void main() {
 
       final deleted = await restored.deleteCustomTheme('nord-frost');
       expect(deleted, isTrue);
-      expect(restored.themeId, GraphinkPalette.neomodernDark.id);
-      expect(AppTokens.canvas, GraphinkPalette.neomodernDark.canvas);
+      expect(restored.themeId, GraphinkPalette.calmPaperDark.id);
+      expect(AppTokens.canvas, GraphinkPalette.calmPaperDark.canvas);
     });
   });
 
@@ -243,7 +252,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(AppTokens.canvas, GraphinkPalette.neomodernDark.canvas);
+    expect(AppTokens.canvas, GraphinkPalette.calmPaperDark.canvas);
 
     controller.openOverlay(WorkspaceOverlay.settings);
     await tester.pumpAndSettle();

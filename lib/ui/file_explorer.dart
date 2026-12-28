@@ -40,10 +40,12 @@ class FileExplorerSidebar extends StatefulWidget {
 }
 
 class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
-  final Set<String> _collapsed = <String>{};
+  final Set<String> _expanded = <String>{};
   final Set<String> _selectedPaths = <String>{};
   String? _selectionAnchor;
   String? _focusedKey;
+  String? _lastAutoRevealedPath;
+  bool _initializedReveal = false;
   List<
     ({String key, bool isFolder, int depth, NoteDocument? note, String? folder})
   >
@@ -73,23 +75,23 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     if (idx < 0 || idx >= _visibleItems.length) return KeyEventResult.ignored;
     final current = _visibleItems[idx];
     if (key == LogicalKeyboardKey.arrowRight && current.isFolder) {
-      if (_collapsed.contains(current.folder)) {
-        setState(() => _collapsed.remove(current.folder));
+      if (!_expanded.contains(current.folder)) {
+        setState(() => _expanded.add(current.folder!));
         return KeyEventResult.handled;
       }
     } else if (key == LogicalKeyboardKey.arrowLeft && current.isFolder) {
-      if (!_collapsed.contains(current.folder)) {
-        setState(() => _collapsed.add(current.folder!));
+      if (_expanded.contains(current.folder)) {
+        setState(() => _expanded.remove(current.folder));
         return KeyEventResult.handled;
       }
     } else if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
       if (current.isFolder) {
         setState(() {
-          if (_collapsed.contains(current.folder)) {
-            _collapsed.remove(current.folder);
+          if (_expanded.contains(current.folder)) {
+            _expanded.remove(current.folder);
           } else {
-            _collapsed.add(current.folder!);
+            _expanded.add(current.folder!);
           }
         });
       } else if (current.note != null) {
@@ -503,7 +505,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     var acc = '';
     for (var i = 0; i < parts.length - 1; i++) {
       acc = acc.isEmpty ? parts[i] : '$acc/${parts[i]}';
-      _collapsed.remove(acc);
+      _expanded.add(acc);
     }
   }
 
@@ -580,7 +582,14 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     collect('');
     _orderedNotes = ordered;
     final selectedPath = controller.selectedNode?.note?.relativePath;
-    if (_autoReveal && selectedPath != null && selectedPath.isNotEmpty) {
+    if (!_initializedReveal) {
+      _initializedReveal = true;
+      _lastAutoRevealedPath = selectedPath;
+    } else if (_autoReveal &&
+        selectedPath != null &&
+        selectedPath.isNotEmpty &&
+        selectedPath != _lastAutoRevealedPath) {
+      _lastAutoRevealedPath = selectedPath;
       _expandAncestors(selectedPath);
     }
 
@@ -588,7 +597,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         .where((folder) => !folder.contains('/'))
         .toList(growable: false);
     final allCollapsed =
-        folders.isNotEmpty && folders.every(_collapsed.contains);
+        folders.isNotEmpty && folders.every((f) => !_expanded.contains(f));
     final vaultLabel = controller.snapshot.isSample
         ? l10n.filesTitle
         : p.basename(controller.snapshot.rootPath);
@@ -686,11 +695,11 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                       : LucideIcons.chevronsDownUp,
                   onTap: () => setState(() {
                     if (allCollapsed) {
-                      _collapsed.clear();
-                    } else {
-                      _collapsed
+                      _expanded
                         ..clear()
                         ..addAll(folders);
+                    } else {
+                      _expanded.clear();
                     }
                   }),
                 ),
@@ -854,7 +863,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                             note: null,
                             folder: folder,
                           ));
-                          if (_collapsed.contains(folder)) return;
+                          if (!_expanded.contains(folder)) return;
                           for (final child
                               in childFoldersByParent[folder] ??
                                   const <String>[]) {
@@ -1130,7 +1139,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     AppLocalizations l10n, {
     required bool isTouch,
   }) {
-    final collapsed = _collapsed.contains(folder);
+    final collapsed = !_expanded.contains(folder);
     final folderKey = 'f:$folder';
     final row = _ObsidianTreeRow(
       depth: depth,
@@ -1154,9 +1163,9 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       onTap: () => setState(() {
         _focusedKey = folderKey;
         if (collapsed) {
-          _collapsed.remove(folder);
+          _expanded.add(folder);
         } else {
-          _collapsed.add(folder);
+          _expanded.remove(folder);
         }
       }),
       onContextMenu: (pos) => _showFolderMenu(context, pos, folder, l10n),

@@ -854,9 +854,9 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                     _themeOptionCard(
                       label: l10n.settingsThemeSystem,
                       swatches: <Color>[
-                        GraphinkPalette.neomodernDark.canvas,
+                        GraphinkPalette.defaultDark.canvas,
                         GraphinkPalette.paperLight.canvas,
-                        GraphinkPalette.neomodernDark.signalRec,
+                        GraphinkPalette.defaultDark.accentPrimary,
                       ],
                       selected:
                           controller.themeId == GraphinkPalette.systemThemeId,

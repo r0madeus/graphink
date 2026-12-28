@@ -41,6 +41,7 @@ import '../core/workspace_layout.dart' show SplitAxis;
 import '../core/workspace_v2.dart';
 import '../state/note_tab_state.dart';
 import '../state/workspace_session.dart';
+import 'mobile_tab_switcher.dart';
 import 'motion_primitives.dart';
 import 'note_drawer.dart';
 import 'update_dialog.dart';

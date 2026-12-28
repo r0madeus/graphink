@@ -791,7 +791,21 @@ class NoteDrawerState extends State<NoteDrawer> {
     }
   }
 
+  bool get isLiveMode => _liveMode;
+  bool get isRawFrontmatterShown => _showRawFrontmatter;
+  bool get isFindOpen => _isFindOpen;
+
   void toolbarOpenFind() => setState(() => _isFindOpen = true);
+
+  void toggleFind() => setState(() => _isFindOpen = !_isFindOpen);
+
+  Future<void> openHistory() => _openHistory();
+
+  void toggleRawFrontmatter() => _toggleRawFrontmatter();
+
+  Future<void> pickAndInsertImage() => _pickAndInsertImage();
+
+  void dismissKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
 
   void toolbarUndo() {
     if (_liveMode) {
@@ -815,6 +829,154 @@ class NoteDrawerState extends State<NoteDrawer> {
 
   void toolbarInsertSnippet(String snippet, int cursorOffsetFromEnd) =>
       _insertSnippet(snippet, cursorOffsetFromEnd: cursorOffsetFromEnd);
+
+  /// Opens a calm, unified Insert bottom sheet (module media contributions,
+  /// image attach, wikilink, typed relations, table, math, callout).
+  Future<void> showInsertSheet(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final isRealVault = !widget.controller.snapshot.isSample;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTokens.overlay,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTokens.radiusLg),
+        ),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppTokens.space4,
+              0,
+              AppTokens.space4,
+              AppTokens.space4,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (isRealVault && widget.editorToolbarItems.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppTokens.space2),
+                    child: Wrap(
+                      spacing: AppTokens.space2,
+                      runSpacing: AppTokens.space2,
+                      children: [
+                        for (final item in widget.editorToolbarItems)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppTokens.space2,
+                              vertical: AppTokens.space1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTokens.surface,
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusSm,
+                              ),
+                            ),
+                            child: item.builder(
+                              sheetCtx,
+                              l10n,
+                              (snippet) async {
+                                Navigator.of(sheetCtx).pop();
+                                _insertSnippetAndSave(snippet);
+                              },
+                              (path) async {
+                                Navigator.of(sheetCtx).pop();
+                                return insertImageFromPath(path);
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (isRealVault)
+                  _insertSheetTile(
+                    icon: LucideIcons.imagePlus,
+                    label: 'Attach image',
+                    onTap: () {
+                      Navigator.of(sheetCtx).pop();
+                      unawaited(_pickAndInsertImage());
+                    },
+                  ),
+                _insertSheetTile(
+                  icon: LucideIcons.link2,
+                  label: l10n.quickLinkButton,
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    _insertSnippet('[[');
+                  },
+                ),
+                _insertSheetTile(
+                  icon: LucideIcons.gitBranch,
+                  label: '${l10n.relBasis} (basis:: [[]])',
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    _insertSnippet('basis:: [[');
+                  },
+                ),
+                _insertSheetTile(
+                  icon: LucideIcons.alertTriangle,
+                  label: '${l10n.relException} (exception:: [[]])',
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    _insertSnippet('exception:: [[');
+                  },
+                ),
+                _insertSheetTile(
+                  icon: LucideIcons.table,
+                  label: l10n.slashTable,
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    _insertSnippet(
+                      '| Col 1 | Col 2 |\n| --- | --- |\n|  |  |\n',
+                    );
+                  },
+                ),
+                _insertSheetTile(
+                  icon: LucideIcons.sigma,
+                  label: 'Math block (\$\$)',
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    _insertSnippet('\$\$\n\n\$\$', cursorOffsetFromEnd: 3);
+                  },
+                ),
+                _insertSheetTile(
+                  icon: LucideIcons.messageSquareText,
+                  label: l10n.slashCallout,
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    _insertSnippet('> [!note] ');
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _insertSheetTile({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      ),
+      leading: Icon(icon, size: 17, color: AppTokens.inkSecondary),
+      title: Text(label, style: AppTheme.ui(size: AppTokens.textBody)),
+      onTap: onTap,
+    );
+  }
 
   void toolbarMoveCursor({int charDelta = 0, int lineDelta = 0}) {
     final text = _activeText;
@@ -950,13 +1112,6 @@ class NoteDrawerState extends State<NoteDrawer> {
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
-  }
-
-  int get _wordCount {
-    final note = widget.controller.selectedNode?.note;
-    if (note == null) return 0;
-    final text = widget.controller.isEditing ? _activeText : note.body;
-    return text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
   }
 
   void _findNext() {
@@ -1248,12 +1403,12 @@ class NoteDrawerState extends State<NoteDrawer> {
     final hidden = controller.isNodeLabelHidden(node.id);
     final canRename =
         !hidden && node.note != null && !node.isGhost && !controller.snapshot.isSample;
-    final titleStyle = AppTheme.heading(size: 26);
+    final titleStyle = AppTheme.heading(size: AppTokens.textDocumentTitle);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
+        AppTokens.space5,
         AppTokens.space4,
-        AppTokens.space3,
-        AppTokens.space4,
+        AppTokens.space5,
         AppTokens.space1,
       ),
       child: canRename
@@ -1333,11 +1488,12 @@ class NoteDrawerState extends State<NoteDrawer> {
         !node.isGhost &&
         !controller.snapshot.isSample;
 
+    final horizontalPad = isFullTab ? AppTokens.space6 : AppTokens.space4;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        AppTokens.space4,
+        horizontalPad,
+        isFullTab ? AppTokens.space5 : AppTokens.space3,
         isFullTab ? AppTokens.space4 : AppTokens.space3,
-        AppTokens.space3,
         isFullTab ? AppTokens.space2 : AppTokens.space3,
       ),
       child: Column(
@@ -1357,7 +1513,9 @@ class NoteDrawerState extends State<NoteDrawer> {
                           controller: _inlineTitleController,
                           focusNode: _inlineTitleFocusNode,
                           style: AppTheme.heading(
-                            size: isFullTab ? 26 : AppTokens.textPageTitle,
+                            size: isFullTab
+                                ? AppTokens.textDocumentTitle
+                                : AppTokens.textPageTitle,
                           ),
                           maxLines: 2,
                           minLines: 1,
@@ -1378,7 +1536,9 @@ class NoteDrawerState extends State<NoteDrawer> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.heading(
-                          size: isFullTab ? 26 : AppTokens.textPageTitle,
+                          size: isFullTab
+                              ? AppTokens.textDocumentTitle
+                              : AppTokens.textPageTitle,
                         ),
                       ),
               ),
@@ -1386,81 +1546,98 @@ class NoteDrawerState extends State<NoteDrawer> {
               Tooltip(
                 message: l10n.focusNoteTooltip,
                 child: InkWell(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                   onTap: () => controller.focusNodeInLens(node.id),
                   child: Padding(
-                    padding: EdgeInsets.all(AppTokens.space1),
+                    padding: const EdgeInsets.all(6),
                     child: Icon(
                       LucideIcons.focus,
                       size: 15,
-                      color: AppTokens.inkSecondary,
+                      color: AppTokens.inkMuted,
                     ),
                   ),
                 ),
               ),
-              if (widget.onToggleExpand != null) ...[
-                const SizedBox(width: AppTokens.space1),
+              if (widget.onToggleExpand != null)
                 Tooltip(
                   message: widget.isExpanded
                       ? l10n.restorePanelTooltip
                       : l10n.expandPanelTooltip,
                   child: InkWell(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                     onTap: widget.onToggleExpand,
                     child: Padding(
-                      padding: const EdgeInsets.all(AppTokens.space1),
+                      padding: const EdgeInsets.all(6),
                       child: Icon(
                         widget.isExpanded
                             ? LucideIcons.minimize2
                             : LucideIcons.maximize2,
                         size: 14,
-                        color: AppTokens.inkSecondary,
+                        color: AppTokens.inkMuted,
                       ),
                     ),
                   ),
                 ),
-              ],
               if (node.note != null) ...[
-                const SizedBox(width: AppTokens.space1),
                 Tooltip(
                   message: l10n.toggleBookmarkCommand,
                   child: InkWell(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                     onTap: () => controller.toggleBookmark(),
                     child: Padding(
-                      padding: const EdgeInsets.all(AppTokens.space1),
+                      padding: const EdgeInsets.all(6),
                       child: Icon(
                         controller.isBookmarked(node.note!.relativePath)
                             ? LucideIcons.bookmarkCheck
                             : LucideIcons.bookmark,
                         size: 14,
                         color: controller.isBookmarked(node.note!.relativePath)
-                            ? AppTokens.inkPrimary
+                            ? AppTokens.accentPrimary
                             : AppTokens.inkMuted,
-                      ),
-                    ),
-                  ),
-                ),
-                Tooltip(
-                  message: l10n.editorHistoryTooltip,
-                  child: InkWell(
-                    onTap: _openHistory,
-                    child: Padding(
-                      padding: EdgeInsets.all(AppTokens.space1),
-                      child: Icon(
-                        LucideIcons.history,
-                        size: 14,
-                        color: AppTokens.inkSecondary,
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(width: AppTokens.space1),
                 if (controller.isEditing)
-                  FilledButton.icon(
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      backgroundColor: AppTokens.accentPrimary,
+                      foregroundColor: AppTokens.accentOnPrimary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      minimumSize: const Size(0, 30),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      ),
+                    ),
                     onPressed: _isSaving ? null : () => _saveEdit(),
                     icon: const Icon(LucideIcons.check, size: 13),
-                    label: Text(_isSaving ? l10n.savingLabel : l10n.save),
+                    label: Text(
+                      _isSaving ? l10n.savingLabel : l10n.save,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        weight: FontWeight.w600,
+                        color: AppTokens.accentOnPrimary,
+                      ),
+                    ),
                   )
                 else
-                  OutlinedButton.icon(
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      backgroundColor: AppTokens.elevated,
+                      foregroundColor: AppTokens.inkPrimary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      minimumSize: const Size(0, 30),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      ),
+                    ),
                     onPressed: () {
                       final (fm, body) = MarkdownNoteParser.splitFrontmatter(
                         node.note!.rawContent,
@@ -1473,20 +1650,81 @@ class NoteDrawerState extends State<NoteDrawer> {
                       controller.setEditing(true);
                     },
                     icon: const Icon(LucideIcons.pencil, size: 13),
-                    label: Text(l10n.edit),
+                    label: Text(
+                      l10n.edit,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        weight: FontWeight.w500,
+                      ),
+                    ),
                   ),
+                PopupMenuButton<String>(
+                  tooltip: l10n.mobileMore,
+                  iconSize: 15,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'mode':
+                        _setLiveMode(!_liveMode);
+                      case 'find':
+                        setState(() => _isFindOpen = !_isFindOpen);
+                      case 'insert':
+                        unawaited(showInsertSheet(context));
+                      case 'yaml':
+                        _toggleRawFrontmatter();
+                      case 'history':
+                        unawaited(_openHistory());
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    if (controller.isEditing) ...[
+                      PopupMenuItem<String>(
+                        value: 'mode',
+                        child: Text(
+                          _liveMode ? l10n.editorModeSource : l10n.editorModeLive,
+                        ),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'find',
+                        child: Text(l10n.editorFindHint),
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'insert',
+                        child: Text('Insert...'),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'yaml',
+                        child: Text(l10n.advancedFrontmatterTooltip),
+                      ),
+                      const PopupMenuDivider(height: 1),
+                    ],
+                    PopupMenuItem<String>(
+                      value: 'history',
+                      child: Text(l10n.editorHistoryTooltip),
+                    ),
+                  ],
+                  icon: Icon(
+                    LucideIcons.ellipsisVertical,
+                    size: 15,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
               ],
-              const SizedBox(width: AppTokens.space1),
               Tooltip(
                 message: l10n.close,
                 child: InkWell(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                   onTap: controller.toggleDrawer,
                   child: Padding(
-                    padding: EdgeInsets.all(AppTokens.space1),
+                    padding: const EdgeInsets.all(6),
                     child: Icon(
                       LucideIcons.x,
                       size: 15,
-                      color: AppTokens.inkSecondary,
+                      color: AppTokens.inkMuted,
                     ),
                   ),
                 ),
@@ -1502,19 +1740,20 @@ class NoteDrawerState extends State<NoteDrawer> {
                   .map(
                     (tag) => Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
+                        horizontal: 8,
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTokens.canvas,
-                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                        border: Border.all(color: AppTokens.border, width: 1),
+                        color: AppTokens.elevated,
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusFull,
+                        ),
                       ),
                       child: Text(
                         '#$tag',
                         style: AppTheme.ui(
                           size: AppTokens.textKicker,
-                          color: AppTokens.inkMuted,
+                          color: AppTokens.inkSecondary,
                         ),
                       ),
                     ),
@@ -1558,16 +1797,21 @@ class NoteDrawerState extends State<NoteDrawer> {
         ? 0
         : _activeSlashIndex.clamp(0, slashCommands.length - 1);
 
-    final statusLabel = _isSaving
-        ? l10n.savingLabel
-        : (_hasUnsavedChanges ? l10n.unsavedLabel : l10n.savedLabel);
-    final statusColor = _hasUnsavedChanges
-        ? AppTokens.statusWarn
-        : AppTokens.statusOk;
-
     final clampedIndex = suggestions.isEmpty
         ? 0
         : _activeSuggestionIndex.clamp(0, suggestions.length - 1);
+
+    final isMobilePaper = widget.hideChromeHeader;
+    final editorFontSize = isMobilePaper
+        ? AppTokens.textEditorMobile
+        : AppTokens.textEditorDesktop;
+    final horizontalPad = isMobilePaper ? AppTokens.space5 : AppTokens.space6;
+    final editorPadding = EdgeInsets.fromLTRB(
+      horizontalPad,
+      AppTokens.space2,
+      horizontalPad,
+      96,
+    );
 
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
@@ -1575,6 +1819,10 @@ class NoteDrawerState extends State<NoteDrawer> {
             _saveEdit(exitEditMode: false),
         const SingleActivator(LogicalKeyboardKey.keyS, meta: true): () =>
             _saveEdit(exitEditMode: false),
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
+            setState(() => _isFindOpen = !_isFindOpen),
+        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () =>
+            setState(() => _isFindOpen = !_isFindOpen),
         const SingleActivator(
           LogicalKeyboardKey.keyV,
           control: true,
@@ -1622,135 +1870,10 @@ class NoteDrawerState extends State<NoteDrawer> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Calm, minimal editor status strip
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space4,
-              vertical: 2,
-            ),
-            color: AppTokens.canvas,
-            child: Row(
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: statusColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space2),
-                Expanded(
-                  child: Text(
-                    statusLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      color: statusColor,
-                    ),
-                  ),
-                ),
-                Text(
-                  l10n.wordCountOnly(_wordCount),
-                  style: AppTheme.mono(
-                    size: AppTokens.textKicker,
-                    color: AppTokens.inkMuted,
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space2),
-                if (!widget.controller.snapshot.isSample) ...[
-                  for (final item in widget.editorToolbarItems)
-                    item.builder(
-                      context,
-                      l10n,
-                      _insertSnippetAndSave,
-                      insertImageFromPath,
-                    ),
-                  Tooltip(
-                    message: 'Attach image (Ctrl+Shift+V)',
-                    child: InkWell(
-                      onTap: () => unawaited(_pickAndInsertImage()),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(
-                          LucideIcons.imagePlus,
-                          size: 13,
-                          color: AppTokens.inkMuted,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                Tooltip(
-                  message: l10n.editorFindHint,
-                  child: InkWell(
-                    onTap: () => setState(() => _isFindOpen = !_isFindOpen),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        LucideIcons.search,
-                        size: 13,
-                        color: _isFindOpen
-                            ? AppTokens.inkPrimary
-                            : AppTokens.inkMuted,
-                      ),
-                    ),
-                  ),
-                ),
-                Tooltip(
-                  message: l10n.editorHistoryTooltip,
-                  child: InkWell(
-                    onTap: _openHistory,
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        LucideIcons.history,
-                        size: 13,
-                        color: AppTokens.inkMuted,
-                      ),
-                    ),
-                  ),
-                ),
-                Tooltip(
-                  message: l10n.advancedFrontmatterTooltip,
-                  child: InkWell(
-                    onTap: _toggleRawFrontmatter,
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        LucideIcons.code2,
-                        size: 13,
-                        color: _showRawFrontmatter
-                            ? AppTokens.inkPrimary
-                            : AppTokens.inkMuted,
-                      ),
-                    ),
-                  ),
-                ),
-                if (!widget.hideChromeHeader) ...[
-                  const SizedBox(width: AppTokens.space1),
-                  TextButton(
-                    onPressed: () {
-                      _autoSaveTimer?.cancel();
-                      widget.controller.setEditing(false);
-                    },
-                    child: Text(
-                      l10n.cancel,
-                      style: AppTheme.ui(
-                        size: AppTokens.textMeta,
-                        color: AppTokens.inkSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
           if (_saveError != null)
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTokens.space4,
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPad,
                 vertical: AppTokens.space1,
               ),
               color: AppTokens.signalRec.withValues(alpha: 0.12),
@@ -1762,15 +1885,23 @@ class NoteDrawerState extends State<NoteDrawer> {
                 ),
               ),
             ),
-          if (_isFindOpen) ...[
+          if (_isFindOpen)
             Container(
-              padding: const EdgeInsets.fromLTRB(
-                AppTokens.space3,
+              padding: EdgeInsets.fromLTRB(
+                horizontalPad,
                 AppTokens.space2,
-                AppTokens.space3,
-                AppTokens.space1,
+                horizontalPad,
+                AppTokens.space2,
               ),
-              color: AppTokens.canvas,
+              decoration: BoxDecoration(
+                color: AppTokens.surface,
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppTokens.border.withValues(alpha: 0.5),
+                    width: 0.75,
+                  ),
+                ),
+              ),
               child: Column(
                 children: [
                   Row(
@@ -1788,10 +1919,17 @@ class NoteDrawerState extends State<NoteDrawer> {
                       ),
                       IconButton(
                         tooltip: l10n.editorFindNext,
-                        iconSize: 14,
+                        iconSize: 15,
                         visualDensity: VisualDensity.compact,
                         onPressed: _findNext,
                         icon: const Icon(Icons.keyboard_arrow_down),
+                      ),
+                      IconButton(
+                        tooltip: l10n.close,
+                        iconSize: 15,
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => setState(() => _isFindOpen = false),
+                        icon: const Icon(LucideIcons.x),
                       ),
                     ],
                   ),
@@ -1827,61 +1965,13 @@ class NoteDrawerState extends State<NoteDrawer> {
                 ],
               ),
             ),
-            const Divider(),
-          ],
 
-          // Quick-insert formatting & link toolbar
-          Container(
-            height: 36,
-            color: AppTokens.surface,
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                _EditorToolChip(
-                  label: l10n.editorModeLive,
-                  isSignal: _liveMode,
-                  onTap: () => _setLiveMode(true),
-                ),
-                _EditorToolChip(
-                  label: l10n.editorModeSource,
-                  isSignal: !_liveMode,
-                  onTap: () => _setLiveMode(false),
-                ),
-                const SizedBox(width: AppTokens.space1),
-                _EditorToolChip(
-                  label: l10n.quickLinkButton,
-                  onTap: () => _insertSnippet('[['),
-                ),
-                _EditorToolChip(
-                  label: l10n.relBasis,
-                  onTap: () => _insertSnippet('basis:: [['),
-                ),
-                _EditorToolChip(
-                  label: l10n.relException,
-                  isSignal: true,
-                  onTap: () => _insertSnippet('exception:: [['),
-                ),
-                _EditorToolChip(
-                  label: 'H2',
-                  onTap: () => _insertSnippet('## '),
-                ),
-                _EditorToolChip(label: '•', onTap: () => _insertSnippet('- ')),
-                _EditorToolChip(
-                  label: 'B',
-                  onTap: () => _insertSnippet('****', cursorOffsetFromEnd: 2),
-                ),
-              ],
-            ),
-          ),
-
-          // Live `[[` wikilink autocomplete strip
-          if (suggestions.isNotEmpty) ...[
-            const Divider(),
+          // Live `[[` wikilink autocomplete strip (on-demand only)
+          if (suggestions.isNotEmpty)
             Container(
               height: 38,
-              color: AppTokens.elevated,
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+              color: AppTokens.surface,
+              padding: EdgeInsets.symmetric(horizontal: horizontalPad),
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 children: [
@@ -1891,7 +1981,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                       style: AppTheme.ui(
                         size: AppTokens.textKicker,
                         weight: FontWeight.w600,
-                        color: AppTokens.signalRec,
+                        color: AppTokens.accentPrimary,
                       ),
                     ),
                   ),
@@ -1901,6 +1991,9 @@ class NoteDrawerState extends State<NoteDrawer> {
                       padding: const EdgeInsets.only(right: AppTokens.space2),
                       child: Center(
                         child: InkWell(
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusSm,
+                          ),
                           onTap: () => _applyWikilinkSuggestion(suggestions[i]),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -1910,15 +2003,9 @@ class NoteDrawerState extends State<NoteDrawer> {
                             decoration: BoxDecoration(
                               color: i == clampedIndex
                                   ? AppTokens.accentPrimary
-                                  : AppTokens.canvas,
+                                  : AppTokens.elevated,
                               borderRadius: BorderRadius.circular(
-                                AppTokens.radiusXs,
-                              ),
-                              border: Border.all(
-                                color: i == clampedIndex
-                                    ? AppTokens.accentPrimary
-                                    : AppTokens.borderStrong,
-                                width: 1,
+                                AppTokens.radiusSm,
                               ),
                             ),
                             child: Text(
@@ -1938,14 +2025,13 @@ class NoteDrawerState extends State<NoteDrawer> {
                 ],
               ),
             ),
-          ],
 
-          if (slashCommands.isNotEmpty) ...[
-            const Divider(),
+          // On-demand `/` slash command strip
+          if (slashCommands.isNotEmpty)
             Container(
               height: 38,
-              color: AppTokens.elevated,
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+              color: AppTokens.surface,
+              padding: EdgeInsets.symmetric(horizontal: horizontalPad),
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 children: [
@@ -1954,7 +2040,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                       '/',
                       style: AppTheme.mono(
                         size: AppTokens.textMeta,
-                        color: AppTokens.signalRec,
+                        color: AppTokens.accentPrimary,
                       ),
                     ),
                   ),
@@ -1964,6 +2050,9 @@ class NoteDrawerState extends State<NoteDrawer> {
                       padding: const EdgeInsets.only(right: AppTokens.space2),
                       child: Center(
                         child: InkWell(
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusSm,
+                          ),
                           onTap: () =>
                               _applySlashCommand(slashCommands[i].snippet),
                           child: Container(
@@ -1974,15 +2063,9 @@ class NoteDrawerState extends State<NoteDrawer> {
                             decoration: BoxDecoration(
                               color: i == clampedSlash
                                   ? AppTokens.accentPrimary
-                                  : AppTokens.canvas,
+                                  : AppTokens.elevated,
                               borderRadius: BorderRadius.circular(
-                                AppTokens.radiusXs,
-                              ),
-                              border: Border.all(
-                                color: i == clampedSlash
-                                    ? AppTokens.accentPrimary
-                                    : AppTokens.borderStrong,
-                                width: 1,
+                                AppTokens.radiusSm,
                               ),
                             ),
                             child: Text(
@@ -2002,9 +2085,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                 ],
               ),
             ),
-          ],
 
-          const Divider(),
           Expanded(
             child: DragTarget<NoteDocument>(
               onWillAcceptWithDetails: (_) => true,
@@ -2017,7 +2098,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                   child: _liveMode
                       ? LiveMarkdownEditor(
                           controller: _liveController,
-                          padding: const EdgeInsets.all(AppTokens.space3),
+                          padding: editorPadding,
                           autofocus: false,
                           onWikiLinkTap: (target, alias) {
                             widget.controller.navigateToWikilink(target);
@@ -2042,72 +2123,63 @@ class NoteDrawerState extends State<NoteDrawer> {
                           },
                           theme: LiveMarkdownThemeData(
                             bodyStyle: AppTheme.ui(
-                              size: 15,
+                              size: editorFontSize,
                               color: AppTokens.inkPrimary,
-                              height: 1.6,
+                              height: AppTokens.editorLineHeight,
                             ),
                             linkStyle:
                                 AppTheme.ui(
-                                  size: 15,
-                                  color: AppTokens.inkPrimary,
-                                  height: 1.6,
+                                  size: editorFontSize,
+                                  color: AppTokens.accentPrimary,
+                                  height: AppTokens.editorLineHeight,
                                 ).copyWith(
                                   decoration: TextDecoration.underline,
-                                  decorationColor: AppTokens.borderStrong,
+                                  decorationColor: AppTokens.accentPrimary
+                                      .withValues(alpha: 0.45),
                                 ),
                             codeStyle: AppTheme.mono(
-                              size: AppTokens.textMeta,
+                              size: AppTokens.textMeta + 1,
                               color: AppTokens.inkPrimary,
                             ),
                             codeBlockDecoration: BoxDecoration(
-                              color: AppTokens.canvas,
+                              color: AppTokens.surface,
                               borderRadius: BorderRadius.circular(
-                                AppTokens.radiusXs,
-                              ),
-                              border: Border.all(
-                                color: AppTokens.border,
-                                width: 1,
+                                AppTokens.radiusSm,
                               ),
                             ),
                             appearance: LiveMarkdownAppearance(
                               syntaxColor: AppTokens.inkMuted,
-                              highlightColor: AppTokens.signalRec.withValues(
-                                alpha: 0.2,
-                              ),
+                              highlightColor: AppTokens.accentPrimary
+                                  .withValues(alpha: 0.22),
                               quoteColor: AppTokens.borderStrong,
-                              taskColor: AppTokens.inkPrimary,
-                              calloutAccentColor: AppTokens.signalRec,
+                              taskColor: AppTokens.accentPrimary,
+                              calloutAccentColor: AppTokens.accentPrimary,
                               calloutBackgroundColor: AppTokens.surface,
                               calloutBorderRadius: BorderRadius.all(
-                                Radius.circular(AppTokens.radiusXs),
+                                Radius.circular(AppTokens.radiusSm),
                               ),
                             ),
                           ),
                         )
-                      : Padding(
-                          padding: const EdgeInsets.all(AppTokens.space3),
-                          child: TextField(
-                            controller: _editorController,
-                            undoController: _sourceUndoController,
-                            maxLines: null,
-                            expands: true,
-                            textAlignVertical: TextAlignVertical.top,
-                            style: AppTheme.ui(
-                              size: AppTokens.textBody,
-                              color: AppTokens.inkPrimary,
-                              height: 1.6,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: l10n.emptyNoteBody,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              fillColor: AppTokens.canvas,
-                              filled: true,
-                              contentPadding: const EdgeInsets.all(
-                                AppTokens.space3,
-                              ),
-                            ),
+                      : TextField(
+                          controller: _editorController,
+                          undoController: _sourceUndoController,
+                          maxLines: null,
+                          expands: true,
+                          textAlignVertical: TextAlignVertical.top,
+                          style: AppTheme.ui(
+                            size: editorFontSize,
+                            color: AppTokens.inkPrimary,
+                            height: AppTokens.editorLineHeight,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: l10n.emptyNoteBody,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            fillColor: Colors.transparent,
+                            filled: false,
+                            contentPadding: editorPadding,
                           ),
                         ),
                 );

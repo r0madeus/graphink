@@ -28,6 +28,9 @@ class WorkspaceLeftSidebar extends StatefulWidget {
     this.onOpenToRight,
     this.isModuleEnabled,
     this.extraPanels = const <SidebarPanelContribution>[],
+    this.showMobileNavigation = false,
+    this.onOpenView,
+    this.onOpenOverlay,
     super.key,
   });
 
@@ -39,6 +42,9 @@ class WorkspaceLeftSidebar extends StatefulWidget {
   final ValueChanged<String>? onOpenToRight;
   final bool Function(String moduleId)? isModuleEnabled;
   final List<SidebarPanelContribution> extraPanels;
+  final bool showMobileNavigation;
+  final ValueChanged<WorkspaceViewKind>? onOpenView;
+  final ValueChanged<WorkspaceOverlay>? onOpenOverlay;
 
   @override
   State<WorkspaceLeftSidebar> createState() => _WorkspaceLeftSidebarState();
@@ -59,19 +65,20 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         : widget.extraPanels
               .where((panel) => panel.id == _activeExtraPanelId)
               .firstOrNull;
+    final subtleBorder = AppTokens.border.withValues(alpha: 0.55);
     return Container(
       decoration: BoxDecoration(
         color: AppTokens.surface,
-        border: Border(right: BorderSide(color: AppTokens.border, width: 1)),
+        border: Border(right: BorderSide(color: subtleBorder, width: 0.75)),
       ),
       child: Column(
         children: [
           Container(
-            height: 38,
+            height: 40,
             padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
             decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: AppTokens.border, width: 1),
+                bottom: BorderSide(color: subtleBorder, width: 0.75),
               ),
             ),
             child: SingleChildScrollView(
@@ -132,10 +139,167 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
               ),
             ),
           ),
+          if (widget.showMobileNavigation && widget.onOpenView != null)
+            _buildMobileModuleStrip(l10n, subtleBorder),
           Expanded(
             child: activeExtra != null
                 ? activeExtra.builder(context, l10n)
                 : _buildContent(context, section),
+          ),
+          if (widget.showMobileNavigation && widget.onOpenOverlay != null)
+            _buildMobileUtilityFooter(l10n, subtleBorder),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileModuleStrip(AppLocalizations l10n, Color subtleBorder) {
+    final activeKind = widget.session.state.activeLeaf.activeTab?.kind;
+    final items = <({WorkspaceViewKind kind, IconData icon, String label})>[
+      if (_enabled('quick-notes'))
+        (
+          kind: WorkspaceViewKind.quickNotes,
+          icon: LucideIcons.stickyNote,
+          label: l10n.quickNotesTitle,
+        ),
+      if (_enabled('rss-reader'))
+        (
+          kind: WorkspaceViewKind.rss,
+          icon: LucideIcons.rss,
+          label: l10n.rssTitle,
+        ),
+      (
+        kind: WorkspaceViewKind.graph,
+        icon: LucideIcons.gitFork,
+        label: l10n.ribbonGraph,
+      ),
+      (
+        kind: WorkspaceViewKind.canvas,
+        icon: LucideIcons.layoutDashboard,
+        label: 'Canvas',
+      ),
+      (
+        kind: WorkspaceViewKind.base,
+        icon: LucideIcons.table2,
+        label: 'Bases',
+      ),
+    ];
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: subtleBorder, width: 0.75)),
+      ),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space2,
+          vertical: 6,
+        ),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 4),
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final selected =
+              !widget.controller.isDrawerOpen && activeKind == item.kind;
+          return InkWell(
+            onTap: () => widget.onOpenView?.call(item.kind),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9),
+              decoration: BoxDecoration(
+                color: selected ? AppTokens.elevated : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    item.icon,
+                    size: 13.5,
+                    color: selected
+                        ? AppTokens.inkPrimary
+                        : AppTokens.inkSecondary,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    item.label,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker + 0.5,
+                      weight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: selected
+                          ? AppTokens.inkPrimary
+                          : AppTokens.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildMobileUtilityFooter(AppLocalizations l10n, Color subtleBorder) {
+    final vaultLabel = widget.controller.snapshot.isSample
+        ? 'Graphink'
+        : p.basename(widget.controller.snapshot.rootPath);
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: subtleBorder, width: 0.75)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              onTap: () => widget.onOpenOverlay?.call(
+                WorkspaceOverlay.vaultManager,
+              ),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.folderGit2,
+                      size: 15,
+                      color: AppTokens.inkSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        vaultLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.ui(
+                          size: AppTokens.textMeta,
+                          weight: FontWeight.w500,
+                          color: AppTokens.inkPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.pluginsTitle,
+            iconSize: 17,
+            visualDensity: VisualDensity.compact,
+            onPressed: () =>
+                widget.onOpenOverlay?.call(WorkspaceOverlay.plugins),
+            icon: Icon(LucideIcons.puzzle, color: AppTokens.inkSecondary),
+          ),
+          IconButton(
+            tooltip: l10n.settingsTitle,
+            iconSize: 17,
+            visualDensity: VisualDensity.compact,
+            onPressed: () =>
+                widget.onOpenOverlay?.call(WorkspaceOverlay.settings),
+            icon: Icon(LucideIcons.settings, color: AppTokens.inkSecondary),
           ),
         ],
       ),

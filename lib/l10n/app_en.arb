@@ -737,5 +737,6 @@
   "rssPodcastPlay": "Play episode",
   "rssQuoteDialogTitle": "Send quote to note",
   "rssQuoteHint": "Edit or trim quote text...",
-  "rssSendQuote": "Insert quote"
+  "rssSendQuote": "Insert quote",
+  "tabMenuCloseAll": "Close all tabs"
 }

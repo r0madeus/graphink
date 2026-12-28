@@ -245,7 +245,9 @@ happycat.
       await tester.tap(find.byTooltip('Toggle Live Preview / Source'));
       await tester.pumpAndSettle();
       expect(find.text('H1'), findsOneWidget);
-      expect(find.text('B'), findsOneWidget);
+      expect(find.byTooltip('Bold'), findsOneWidget);
+      expect(find.byTooltip('Insert'), findsOneWidget);
+      expect(find.byTooltip('Hide keyboard'), findsOneWidget);
     },
   );
 

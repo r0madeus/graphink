@@ -3253,6 +3253,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Insert quote'**
   String get rssSendQuote;
+
+  /// No description provided for @tabMenuCloseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Close all tabs'**
+  String get tabMenuCloseAll;
 }
 
 class _AppLocalizationsDelegate

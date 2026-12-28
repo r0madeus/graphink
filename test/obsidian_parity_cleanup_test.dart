@@ -105,11 +105,24 @@ void main() {
 
       final explorer = find.byType(FileExplorerSidebar);
       expect(explorer, findsOneWidget);
+      // Folders start collapsed by default; nested "Borclar" is hidden until expanded.
+      expect(
+        find.descendant(of: explorer, matching: find.text('Borclar')),
+        findsNothing,
+      );
+      await tester.tap(
+        find.descendant(of: explorer, matching: find.text('Hukuk')),
+      );
+      await tester.pumpAndSettle();
       // Nested folder "Borclar" must appear exactly once, not duplicated at root.
       expect(
         find.descendant(of: explorer, matching: find.text('Borclar')),
         findsOneWidget,
       );
+      await tester.tap(
+        find.descendant(of: explorer, matching: find.text('Borclar')),
+      );
+      await tester.pumpAndSettle();
       expect(
         find.descendant(of: explorer, matching: find.text('Sozlesme')),
         findsOneWidget,

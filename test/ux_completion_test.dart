@@ -169,6 +169,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LiveMarkdownEditor), findsOneWidget);
 
+      await tester.tap(find.byTooltip('More options').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Source').first);
       await tester.pumpAndSettle();
       expect(find.byType(LiveMarkdownEditor), findsNothing);
@@ -182,6 +184,8 @@ void main() {
       final widget = tester.widget<TextField>(field);
       expect(widget.controller!.text, startsWith('# '));
 
+      await tester.tap(find.byTooltip('More options').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Live Preview').first);
       await tester.pumpAndSettle();
       expect(find.byType(LiveMarkdownEditor), findsOneWidget);
@@ -245,6 +249,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(FileExplorerSidebar), findsOneWidget);
     final explorer = find.byType(FileExplorerSidebar);
+    await tester.tap(
+      find.descendant(of: explorer, matching: find.byTooltip('Expand all')),
+    );
+    await tester.pumpAndSettle();
     final anayasa = find.descendant(
       of: explorer,
       matching: find.text('Anayasa'),

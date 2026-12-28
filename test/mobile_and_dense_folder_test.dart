@@ -9,6 +9,7 @@ import 'package:graphink/theme/app_tokens.dart';
 import 'package:graphink/theme/graphink_palette.dart';
 import 'package:graphink/ui/file_explorer.dart';
 import 'package:graphink/ui/graph_canvas.dart';
+import 'package:graphink/ui/mobile_tab_switcher.dart';
 import 'package:graphink/ui/note_drawer.dart';
 import 'package:graphink/vault/vault_preferences.dart';
 
@@ -67,6 +68,82 @@ void main() {
       // Verify lazy virtualization: Note_0999 is far off-screen and NOT built.
       expect(find.text('Note_0999'), findsNothing);
       expect(find.text('Note_0000'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'mobile tab button opens full-screen Chrome-style 2-column grid tab switcher',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final controller = WorkspaceController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        GraphinkApp(
+          controller: controller,
+          locale: const Locale('en'),
+          enableAmbientMotion: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open full-screen Chrome-style tab switcher from bottom nav bar.
+      await tester.tap(find.byTooltip('Tabs'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MobileTabSwitcherScreen), findsOneWidget);
+      expect(find.byType(GridView), findsOneWidget);
+      expect(find.text('Open tabs'), findsOneWidget);
+
+      // Tapping "+" creates a new tab and closes the switcher.
+      await tester.tap(find.byTooltip('New tab'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MobileTabSwitcherScreen), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'mobile Left Drawer holds module switcher & settings while note overflow menu stays note-scoped',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final controller = WorkspaceController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        GraphinkApp(
+          controller: controller,
+          locale: const Locale('en'),
+          enableAmbientMotion: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open a note and verify top-right overflow menu is scoped to note actions.
+      controller.selectNode('constitution');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('More options'));
+      await tester.pumpAndSettle();
+      expect(find.text('Version history'), findsOneWidget);
+      expect(find.text('Bookmark / remove bookmark'), findsOneWidget);
+      expect(find.text('Settings'), findsNothing);
+      expect(find.text('Plugins'), findsNothing);
+
+      // Dismiss menu and open Left Drawer to verify module switcher + utility footer.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Toggle left sidebar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Quick notes'), findsOneWidget);
+      expect(find.text('RSS Reader'), findsOneWidget);
+      expect(find.byTooltip('Plugins'), findsOneWidget);
+      expect(find.byTooltip('Settings'), findsOneWidget);
     },
   );
 }

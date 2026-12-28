@@ -194,10 +194,9 @@ void main() {
 
       expect(controller.isEditing, isTrue);
       expect(find.text('Save'), findsOneWidget);
-      expect(find.text('Cancel'), findsOneWidget);
 
       // Exit edit mode.
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
       expect(controller.isEditing, isFalse);
@@ -377,7 +376,11 @@ void main() {
           tester.widget<TextField>(editorField).controller!.text;
       expect(initialText.startsWith('---'), isFalse);
 
-      // Quick-insert `[[` triggers live concept autocomplete strip.
+      // Quick-insert `[[` via Insert sheet triggers live concept autocomplete strip.
+      await tester.tap(find.byTooltip('More options').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Insert...'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('[[Link]]'));
       await tester.pumpAndSettle();
       expect(find.text('Link →'), findsOneWidget);
@@ -388,9 +391,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(controller.isEditing, isTrue);
-      expect(find.text('Saved'), findsOneWidget);
       expect(
         controller.selectedNode!.note!.rawContent.startsWith('---'),
+        isTrue,
+      );
+      expect(
+        controller.selectedNode!.note!.rawContent.contains('[['),
         isTrue,
       );
     });

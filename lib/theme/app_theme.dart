@@ -72,7 +72,7 @@ abstract final class AppTheme {
     );
   }
 
-  static ThemeData dark() => fromPalette(GraphinkPalette.neomodernDark);
+  static ThemeData dark() => fromPalette(GraphinkPalette.defaultDark);
 
   static ThemeData fromPalette(GraphinkPalette palette) {
     final isLight = palette.brightness == Brightness.light;
@@ -134,12 +134,12 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: palette.canvas,
       canvasColor: palette.canvas,
       cardColor: palette.surface,
-      dividerColor: palette.border,
+      dividerColor: palette.border.withValues(alpha: 0.7),
       fontFamily: uiFontFamily,
       fontFamilyFallback: uiFontFallback,
       splashFactory: InkSparkle.splashFactory,
-      highlightColor: palette.elevated.withValues(alpha: 0.65),
-      hoverColor: palette.elevated.withValues(alpha: 0.8),
+      highlightColor: palette.elevated.withValues(alpha: 0.55),
+      hoverColor: palette.elevated.withValues(alpha: 0.7),
       focusColor: palette.borderStrong,
       textTheme: TextTheme(
         headlineMedium: heading(size: AppTokens.textHero, color: palette.inkPrimary),
@@ -154,8 +154,8 @@ abstract final class AppTheme {
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: palette.border,
-        thickness: 1,
+        color: palette.border.withValues(alpha: 0.65),
+        thickness: 0.75,
         space: 1,
       ),
       iconTheme: IconThemeData(color: palette.inkSecondary, size: 16),

@@ -2,140 +2,20 @@ part of 'workspace_shell.dart';
 
 extension _WorkspaceShellMobile on _WorkspaceShellState {
   Future<void> _openTabSwitcherSheet(AppLocalizations l10n) async {
-    await showModalBottomSheet<void>(
+    await MobileTabSwitcherScreen.show(
       context: context,
-      backgroundColor: AppTokens.overlay,
-      isScrollControlled: true,
-      builder: (context) {
-        return SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.72,
-            ),
-            child: ListenableBuilder(
-              listenable: Listenable.merge([widget.controller, _session]),
-              builder: (context, _) {
-                final leaves = _session.state.leaves.toList();
-                final tabs = <({WorkspacePaneLeafV2 leaf, WorkspaceTabV2 tab})>[
-                  for (final leaf in leaves)
-                    for (final tab in leaf.tabs) (leaf: leaf, tab: tab),
-                ];
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppTokens.space4,
-                        AppTokens.space3,
-                        AppTokens.space2,
-                        AppTokens.space2,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.tabsTitle,
-                              style: AppTheme.ui(
-                                size: AppTokens.textSection,
-                                weight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: l10n.newTab,
-                            iconSize: 16,
-                            onPressed: () {
-                              Navigator.of(context).pop();
-                              _openNoteTab();
-                            },
-                            icon: const Icon(LucideIcons.plus),
-                          ),
-                          IconButton(
-                            tooltip: l10n.close,
-                            iconSize: 16,
-                            onPressed: () => Navigator.of(context).pop(),
-                            icon: const Icon(LucideIcons.x),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    Flexible(
-                      child: ListView(
-                        shrinkWrap: true,
-                        children: [
-                          for (final item in tabs)
-                            ListTile(
-                              dense: true,
-                              leading: Icon(
-                                workspaceViewIcon(item.tab),
-                                size: 16,
-                                color: AppTokens.inkSecondary,
-                              ),
-                              title: Text(
-                                workspaceViewTitle(l10n, item.tab),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.ui(size: AppTokens.textMeta),
-                              ),
-                              selected: item.tab.id == item.leaf.activeTabId,
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: item.tab.pinned
-                                        ? l10n.tabMenuUnpin
-                                        : l10n.tabMenuPin,
-                                    iconSize: 14,
-                                    onPressed: () {
-                                      _session.togglePin(
-                                        item.leaf.id,
-                                        item.tab.id,
-                                      );
-                                    },
-                                    icon: Icon(
-                                      item.tab.pinned
-                                          ? LucideIcons.bookmarkCheck
-                                          : LucideIcons.bookmark,
-                                      size: 14,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: l10n.closeTab,
-                                    iconSize: 14,
-                                    onPressed: () {
-                                      unawaited(
-                                        _closeWorkspaceTab(item.leaf, item.tab),
-                                      );
-                                    },
-                                    icon: const Icon(LucideIcons.x, size: 14),
-                                  ),
-                                ],
-                              ),
-                              onTap: () async {
-                                Navigator.of(context).pop();
-                                await _activateWorkspaceTab(
-                                  item.leaf,
-                                  item.tab,
-                                );
-                                if (item.tab.kind == WorkspaceViewKind.note) {
-                                  widget.controller.setDrawerOpen(true);
-                                } else if (item.tab.kind ==
-                                    WorkspaceViewKind.graph) {
-                                  widget.controller.setDrawerOpen(false);
-                                }
-                              },
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        );
+      controller: widget.controller,
+      session: _session,
+      onSelectTab: (leaf, tab) async {
+        await _activateWorkspaceTab(leaf, tab);
+        if (tab.kind == WorkspaceViewKind.note) {
+          widget.controller.setDrawerOpen(true);
+        } else {
+          widget.controller.setDrawerOpen(false);
+        }
       },
+      onCloseTab: (leaf, tab) => _closeWorkspaceTab(leaf, tab),
+      onNewTab: _openNoteTab,
     );
   }
 
@@ -143,7 +23,7 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
     WorkspaceController controller,
     AppLocalizations l10n,
   ) {
-    // Single compact 44px bar above the mobile keyboard (no 88px double-stack).
+    // Single borderless 44px bar above the mobile keyboard.
     return MobileMarkdownGamepad(
       onInsertSnippet: (snippet, offset) =>
           _noteDrawerKey.currentState?.toolbarInsertSnippet(snippet, offset),
@@ -154,6 +34,11 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
           ),
       onIndent: (delta) =>
           _noteDrawerKey.currentState?.toolbarIndentLine(delta),
+      onOpenInsertSheet: () =>
+          _noteDrawerKey.currentState?.showInsertSheet(context),
+      onUndo: () => _noteDrawerKey.currentState?.toolbarUndo(),
+      onRedo: () => _noteDrawerKey.currentState?.toolbarRedo(),
+      onDismissKeyboard: () => _noteDrawerKey.currentState?.dismissKeyboard(),
     );
   }
 
@@ -173,201 +58,193 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
 
     final body = Column(
       children: [
-        // Obsidian Mobile Top Header with proper Android/iOS top SafeArea.
+        // Calm Paper borderless 48px mobile top header.
         ColoredBox(
-          color: AppTokens.surface,
+          color: AppTokens.canvas,
           child: SafeArea(
             bottom: false,
-            child: Container(
-              height: 50,
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space1),
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: AppTokens.border, width: 1),
+            child: SizedBox(
+              height: 48,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space1,
                 ),
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: l10n.toggleLeftSidebar,
-                    iconSize: 20,
-                    constraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: l10n.toggleLeftSidebar,
+                      iconSize: 20,
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      onPressed: () {
+                        final next = !state.leftSidebarVisible;
+                        _session.toggleLeftSidebar(visible: next);
+                        _lastControllerSidebarOpen = next;
+                        controller.setSidebarOpen(next);
+                      },
+                      icon: const Icon(LucideIcons.panelLeft),
                     ),
-                    onPressed: () {
-                      final next = !state.leftSidebarVisible;
-                      _session.toggleLeftSidebar(visible: next);
-                      _lastControllerSidebarOpen = next;
-                      controller.setSidebarOpen(next);
-                    },
-                    icon: const Icon(LucideIcons.panelLeft),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (headerFolder.isNotEmpty)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (headerFolder.isNotEmpty)
+                              Text(
+                                headerFolder,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.ui(
+                                  size: 10.5,
+                                  color: AppTokens.inkMuted,
+                                ),
+                              ),
                             Text(
-                              headerFolder,
+                              headerTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                               style: AppTheme.ui(
-                                size: 10.5,
-                                color: AppTokens.inkMuted,
+                                size: AppTokens.textBody,
+                                weight: FontWeight.w600,
                               ),
                             ),
-                          Text(
-                            headerTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: AppTheme.ui(
-                              size: AppTokens.textBody,
-                              weight: FontWeight.w600,
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (activeNote != null && !activeNote.isGhost)
+                      IconButton(
+                        tooltip: l10n.mobileToggleMode,
+                        iconSize: 19,
+                        constraints: const BoxConstraints(
+                          minWidth: 42,
+                          minHeight: 42,
+                        ),
+                        onPressed: () =>
+                            controller.setEditing(!controller.isEditing),
+                        icon: Icon(
+                          controller.isEditing
+                              ? LucideIcons.bookOpen
+                              : LucideIcons.pencil,
+                        ),
+                      )
+                    else
+                      IconButton(
+                        tooltip: l10n.searchTooltip,
+                        iconSize: 19,
+                        constraints: const BoxConstraints(
+                          minWidth: 42,
+                          minHeight: 42,
+                        ),
+                        onPressed: () => controller.openOverlay(
+                          WorkspaceOverlay.globalSearch,
+                        ),
+                        icon: const Icon(LucideIcons.search),
+                      ),
+                    PopupMenuButton<String>(
+                      tooltip: l10n.mobileMore,
+                      padding: EdgeInsets.zero,
+                      iconSize: 20,
+                      onSelected: (action) {
+                        switch (action) {
+                          case 'editorMode':
+                            _noteDrawerKey.currentState?.toolbarToggleMode();
+                          case 'editorFind':
+                            _noteDrawerKey.currentState?.toggleFind();
+                          case 'editorHistory':
+                            unawaited(
+                              _noteDrawerKey.currentState?.openHistory(),
+                            );
+                          case 'editorYaml':
+                            _noteDrawerKey.currentState?.toggleRawFrontmatter();
+                          case 'bookmark':
+                            controller.toggleBookmark();
+                          case 'rightSidebar':
+                            _session.toggleRightSidebar();
+                          case 'quick':
+                            controller.openOverlay(
+                              WorkspaceOverlay.quickSwitcher,
+                            );
+                          case 'search':
+                            controller.openOverlay(
+                              WorkspaceOverlay.globalSearch,
+                            );
+                          case 'commands':
+                            controller.openOverlay(
+                              WorkspaceOverlay.commandPalette,
+                            );
+                        }
+                      },
+                      itemBuilder: (context) {
+                        final noteState = _noteDrawerKey.currentState;
+                        final isLive = noteState?.isLiveMode ?? true;
+                        final hasRealNote =
+                            activeNote != null && !activeNote.isGhost;
+                        if (hasRealNote) {
+                          return [
+                            if (controller.isEditing) ...[
+                              PopupMenuItem(
+                                value: 'editorMode',
+                                child: Text(
+                                  isLive
+                                      ? l10n.editorModeSource
+                                      : l10n.editorModeLive,
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'editorFind',
+                                child: Text(l10n.editorFindHint),
+                              ),
+                              PopupMenuItem(
+                                value: 'editorYaml',
+                                child: Text(l10n.advancedFrontmatterTooltip),
+                              ),
+                            ],
+                            PopupMenuItem(
+                              value: 'bookmark',
+                              child: Text(l10n.toggleBookmarkCommand),
                             ),
+                            PopupMenuItem(
+                              value: 'editorHistory',
+                              child: Text(l10n.editorHistoryTooltip),
+                            ),
+                            PopupMenuItem(
+                              value: 'rightSidebar',
+                              child: Text(l10n.toggleRightSidebar),
+                            ),
+                            const PopupMenuDivider(height: 1),
+                            PopupMenuItem(
+                              value: 'commands',
+                              child: Text(l10n.commandPaletteTitle),
+                            ),
+                          ];
+                        }
+                        return [
+                          PopupMenuItem(
+                            value: 'quick',
+                            child: Text(l10n.quickSwitcherTitle),
                           ),
-                        ],
-                      ),
+                          PopupMenuItem(
+                            value: 'search',
+                            child: Text(l10n.globalSearchTitle),
+                          ),
+                          PopupMenuItem(
+                            value: 'commands',
+                            child: Text(l10n.commandPaletteTitle),
+                          ),
+                          PopupMenuItem(
+                            value: 'rightSidebar',
+                            child: Text(l10n.toggleRightSidebar),
+                          ),
+                        ];
+                      },
                     ),
-                  ),
-                  if (activeNote != null && !activeNote.isGhost)
-                    IconButton(
-                      tooltip: l10n.mobileToggleMode,
-                      iconSize: 19,
-                      constraints: const BoxConstraints(
-                        minWidth: 42,
-                        minHeight: 42,
-                      ),
-                      onPressed: () =>
-                          controller.setEditing(!controller.isEditing),
-                      icon: Icon(
-                        controller.isEditing
-                            ? LucideIcons.bookOpen
-                            : LucideIcons.pencil,
-                      ),
-                    )
-                  else
-                    IconButton(
-                      tooltip: l10n.searchTooltip,
-                      iconSize: 19,
-                      constraints: const BoxConstraints(
-                        minWidth: 42,
-                        minHeight: 42,
-                      ),
-                      onPressed: () =>
-                          controller.openOverlay(WorkspaceOverlay.globalSearch),
-                      icon: const Icon(LucideIcons.search),
-                    ),
-                  PopupMenuButton<String>(
-                    tooltip: l10n.mobileMore,
-                    padding: EdgeInsets.zero,
-                    iconSize: 20,
-                    onSelected: (action) {
-                      switch (action) {
-                        case 'new':
-                          _showNewNoteDialog();
-                        case 'quick':
-                          controller.openOverlay(
-                            WorkspaceOverlay.quickSwitcher,
-                          );
-                        case 'search':
-                          controller.openOverlay(WorkspaceOverlay.globalSearch);
-                        case 'commands':
-                          controller.openOverlay(
-                            WorkspaceOverlay.commandPalette,
-                          );
-                        case 'graph':
-                          _session.openOrFocusView(WorkspaceViewKind.graph);
-                          controller.setDrawerOpen(false);
-                        case 'quickNotes':
-                          _session.openOrFocusView(
-                            WorkspaceViewKind.quickNotes,
-                          );
-                          controller.setDrawerOpen(false);
-                        case 'rss':
-                          _session.openOrFocusView(WorkspaceViewKind.rss);
-                          controller.setDrawerOpen(false);
-                        case 'canvas':
-                          _session.openOrFocusView(WorkspaceViewKind.canvas);
-                          controller.setDrawerOpen(false);
-                        case 'bases':
-                          _session.openOrFocusView(WorkspaceViewKind.base);
-                          controller.setDrawerOpen(false);
-                        case 'rightSidebar':
-                          _session.toggleRightSidebar();
-                        case 'plugins':
-                          controller.openOverlay(WorkspaceOverlay.plugins);
-                        case 'settings':
-                          controller.openOverlay(WorkspaceOverlay.settings);
-                        case 'vault':
-                          controller.openOverlay(WorkspaceOverlay.vaultManager);
-                        case 'layouts':
-                          controller.openOverlay(WorkspaceOverlay.workspace);
-                      }
-                    },
-                    itemBuilder: (context) => [
-                      PopupMenuItem(
-                        value: 'new',
-                        child: Text(l10n.newNoteDialogTitle),
-                      ),
-                      PopupMenuItem(
-                        value: 'quick',
-                        child: Text(l10n.quickSwitcherTitle),
-                      ),
-                      PopupMenuItem(
-                        value: 'search',
-                        child: Text(l10n.globalSearchTitle),
-                      ),
-                      PopupMenuItem(
-                        value: 'commands',
-                        child: Text(l10n.commandPaletteTitle),
-                      ),
-                      PopupMenuItem(
-                        value: 'rightSidebar',
-                        child: Text(l10n.toggleRightSidebar),
-                      ),
-                      const PopupMenuDivider(height: 1),
-                      if (_isModuleVisible('quick-notes'))
-                        PopupMenuItem(
-                          value: 'quickNotes',
-                          child: Text(l10n.quickNotesTitle),
-                        ),
-                      if (_isModuleVisible('rss-reader'))
-                        PopupMenuItem(
-                          value: 'rss',
-                          child: Text(l10n.rssTitle),
-                        ),
-                      PopupMenuItem(
-                        value: 'graph',
-                        child: Text(l10n.ribbonGraph),
-                      ),
-                      const PopupMenuItem(
-                        value: 'canvas',
-                        child: Text('Canvas'),
-                      ),
-                      const PopupMenuItem(
-                        value: 'bases',
-                        child: Text('Bases'),
-                      ),
-                      const PopupMenuDivider(height: 1),
-                      PopupMenuItem(
-                        value: 'plugins',
-                        child: Text(l10n.pluginsTitle),
-                      ),
-                      PopupMenuItem(
-                        value: 'vault',
-                        child: Text(l10n.vaultManagerTitle),
-                      ),
-                      PopupMenuItem(
-                        value: 'settings',
-                        child: Text(l10n.settingsTitle),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -394,7 +271,10 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                       height: 52,
                       decoration: BoxDecoration(
                         border: Border(
-                          top: BorderSide(color: AppTokens.border, width: 1),
+                          top: BorderSide(
+                            color: AppTokens.border.withValues(alpha: 0.45),
+                            width: 0.75,
+                          ),
                         ),
                       ),
                       child: Row(
@@ -577,6 +457,20 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                       onOpenToRight: (path) => _openNoteToRight(path),
                       isModuleEnabled: _isModuleVisible,
                       extraPanels: _modules.sidebarPanelsFor(SidebarSide.left),
+                      showMobileNavigation: true,
+                      onOpenView: (kind) {
+                        _session.toggleLeftSidebar(visible: false);
+                        _lastControllerSidebarOpen = false;
+                        controller.setSidebarOpen(false);
+                        _session.openOrFocusView(kind);
+                        controller.setDrawerOpen(false);
+                      },
+                      onOpenOverlay: (overlay) {
+                        _session.toggleLeftSidebar(visible: false);
+                        _lastControllerSidebarOpen = false;
+                        controller.setSidebarOpen(false);
+                        controller.openOverlay(overlay);
+                      },
                     ),
                   ),
                 ),

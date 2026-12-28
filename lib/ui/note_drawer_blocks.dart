@@ -712,50 +712,6 @@ class _ReadingTaskRow extends StatelessWidget {
   }
 }
 
-class _EditorToolChip extends StatelessWidget {
-  const _EditorToolChip({
-    required this.label,
-    required this.onTap,
-    this.isSignal = false,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-  final bool isSignal;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: AppTokens.space1),
-      child: Center(
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppTokens.canvas,
-              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-              border: Border.all(
-                color: isSignal
-                    ? AppTokens.signalRec.withValues(alpha: 0.6)
-                    : AppTokens.border,
-                width: 1,
-              ),
-            ),
-            child: Text(
-              label,
-              style: AppTheme.mono(
-                size: 10,
-                color: isSignal ? AppTokens.signalRec : AppTokens.inkSecondary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RelationRow extends StatelessWidget {
   const _RelationRow({
     required this.directionIcon,

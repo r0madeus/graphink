@@ -10,13 +10,17 @@ extension _NoteDrawerReader on NoteDrawerState {
     final showConnections =
         _connectionsExpanded ?? controller.snapshot.isSample;
 
+    final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
+    final horizontalPad = widget.hideChromeHeader
+        ? AppTokens.space5
+        : (isFullTab ? AppTokens.space6 : AppTokens.space4);
     return ListView(
       controller: _readerScrollController,
-      padding: const EdgeInsets.fromLTRB(
-        AppTokens.space4,
+      padding: EdgeInsets.fromLTRB(
+        horizontalPad,
         AppTokens.space2,
-        AppTokens.space4,
-        AppTokens.space4,
+        horizontalPad,
+        AppTokens.space6,
       ),
       children: [
         // Obsidian-style structured properties at the top of the note.
