@@ -2983,6 +2983,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pause'**
   String get mediaPause;
+
+  /// No description provided for @rssTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'RSS Reader'**
+  String get rssTitle;
+
+  /// No description provided for @rssAllItems.
+  ///
+  /// In en, this message translates to:
+  /// **'All items'**
+  String get rssAllItems;
+
+  /// No description provided for @rssUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get rssUnread;
+
+  /// No description provided for @rssStarred.
+  ///
+  /// In en, this message translates to:
+  /// **'Starred'**
+  String get rssStarred;
+
+  /// No description provided for @rssFeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Feeds'**
+  String get rssFeeds;
+
+  /// No description provided for @rssAddFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add feed'**
+  String get rssAddFeed;
+
+  /// No description provided for @rssRefreshAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh all'**
+  String get rssRefreshAll;
+
+  /// No description provided for @rssRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules'**
+  String get rssRules;
+
+  /// No description provided for @rssOpml.
+  ///
+  /// In en, this message translates to:
+  /// **'OPML'**
+  String get rssOpml;
+
+  /// No description provided for @rssSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search articles...'**
+  String get rssSearchHint;
+
+  /// No description provided for @rssRichHtml.
+  ///
+  /// In en, this message translates to:
+  /// **'Rich HTML'**
+  String get rssRichHtml;
+
+  /// No description provided for @rssMarkdownView.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown'**
+  String get rssMarkdownView;
+
+  /// No description provided for @rssOpenInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get rssOpenInBrowser;
+
+  /// No description provided for @rssFetchFullText.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch full text'**
+  String get rssFetchFullText;
+
+  /// No description provided for @rssSaveToVault.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to vault'**
+  String get rssSaveToVault;
+
+  /// No description provided for @rssOpenSavedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Open note'**
+  String get rssOpenSavedNote;
+
+  /// No description provided for @rssQuoteToNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote to note'**
+  String get rssQuoteToNote;
+
+  /// No description provided for @rssMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get rssMarkRead;
+
+  /// No description provided for @rssMarkUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unread'**
+  String get rssMarkUnread;
+
+  /// No description provided for @rssStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get rssStar;
+
+  /// No description provided for @rssUnstar.
+  ///
+  /// In en, this message translates to:
+  /// **'Unstar'**
+  String get rssUnstar;
+
+  /// No description provided for @rssNoFeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'No feeds yet. Add a feed or import an OPML file.'**
+  String get rssNoFeeds;
+
+  /// No description provided for @rssNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No articles match this filter.'**
+  String get rssNoItems;
+
+  /// No description provided for @rssSelectItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an article to read.'**
+  String get rssSelectItem;
+
+  /// No description provided for @rssFeedUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Website, RSS, Atom, JSON Feed, or YouTube URL'**
+  String get rssFeedUrlHint;
+
+  /// No description provided for @rssFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder (optional)'**
+  String get rssFolderHint;
+
+  /// No description provided for @rssTargetFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault target folder'**
+  String get rssTargetFolderHint;
+
+  /// No description provided for @rssAutoSaveMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-save mode'**
+  String get rssAutoSaveMode;
+
+  /// No description provided for @rssModeManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual (read only)'**
+  String get rssModeManual;
+
+  /// No description provided for @rssModeStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Star to vault'**
+  String get rssModeStar;
+
+  /// No description provided for @rssModeRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule-based auto-save'**
+  String get rssModeRules;
+
+  /// No description provided for @rssModeDigest.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily digest'**
+  String get rssModeDigest;
+
+  /// No description provided for @rssFetchFullTextOpt.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch full text on save'**
+  String get rssFetchFullTextOpt;
+
+  /// No description provided for @rssDownloadImagesOpt.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive images locally'**
+  String get rssDownloadImagesOpt;
+
+  /// No description provided for @rssAddRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rule'**
+  String get rssAddRule;
+
+  /// No description provided for @rssRuleNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule name'**
+  String get rssRuleNameHint;
+
+  /// No description provided for @rssRulePatternHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyword or regex pattern'**
+  String get rssRulePatternHint;
+
+  /// No description provided for @rssRuleRegex.
+  ///
+  /// In en, this message translates to:
+  /// **'Use regex'**
+  String get rssRuleRegex;
+
+  /// No description provided for @rssRuleTagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags (comma separated)'**
+  String get rssRuleTagsHint;
+
+  /// No description provided for @rssOpmlImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import OPML'**
+  String get rssOpmlImport;
+
+  /// No description provided for @rssOpmlExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export OPML'**
+  String get rssOpmlExport;
+
+  /// No description provided for @rssPodcastPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play episode'**
+  String get rssPodcastPlay;
+
+  /// No description provided for @rssQuoteDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send quote to note'**
+  String get rssQuoteDialogTitle;
+
+  /// No description provided for @rssQuoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit or trim quote text...'**
+  String get rssQuoteHint;
+
+  /// No description provided for @rssSendQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert quote'**
+  String get rssSendQuote;
 }
 
 class _AppLocalizationsDelegate

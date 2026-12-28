@@ -37,6 +37,8 @@ String workspaceViewTitle(AppLocalizations l10n, WorkspaceTabV2 tab) {
       return 'Bases';
     case WorkspaceViewKind.quickNotes:
       return l10n.quickNotesTitle;
+    case WorkspaceViewKind.rss:
+      return l10n.rssTitle;
     case WorkspaceViewKind.fileViewer:
       final path = tab.notePath ?? '';
       if (path.isEmpty) return 'File';
@@ -67,6 +69,8 @@ IconData workspaceViewIcon(WorkspaceTabV2 tab) {
       return LucideIcons.database;
     case WorkspaceViewKind.quickNotes:
       return LucideIcons.stickyNote;
+    case WorkspaceViewKind.rss:
+      return LucideIcons.rss;
     case WorkspaceViewKind.fileViewer:
       final reg = FileViewerRegistry.instance.viewerForPath(tab.notePath ?? '');
       return reg?.icon ?? LucideIcons.file;

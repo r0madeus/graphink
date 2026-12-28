@@ -3,6 +3,12 @@
 All notable changes to Graphink are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`.
 
+## 0.11.0+15 — Modular Local-First RSS Reader, Rich HTML Mode & Automation Engine (2026-12-28)
+- **Local-First, Syncthing/Git-Friendly RSS Engine (`lib/core/rss/`):** Two-layer separation keeps triage data in `.graphink/rss/` (`feeds.json`, `rules.json`, per-feed `items/<id>.json`, and conflict-free append-only `state/<device>.jsonl` with LWW merge) so raw feeds never pollute the Markdown vault. Supports RSS 2.0, RSS 1.0 (RDF), Atom 1.0 (GitHub/YouTube), JSON Feed 1.1, HTML/YouTube feed discovery, OPML 2.0 import/export, `ETag`/`If-Modified-Since` (`304`) conditional parallel refresh, Readability full-text extraction + HTML-to-Markdown conversion, and optional offline image archiving (`attachments/rss/`).
+- **4-Mode Vault Archiving & Rule Engine:** Manual read-only, Star-to-Vault, Regex/Keyword rule-based auto-save (custom target folder & tags), and idempotent Daily Digest (`YYYY-MM-DD-RSS.md`).
+- **Responsive RSS Reader (`RssReaderView`) with 3 Reading Modes:** 3-column desktop / 2-column tablet / 2-level mobile UI with **Rich HTML** (default, pure-Flutter theme-aware & script-safe `flutter_widget_from_html_core`), **Markdown** vault preview, and **Open in browser**, plus 1-click *Fetch full text*, *Save to vault* / *Open note*, *Quote to note*, Podcast `<enclosure>` playback, and feed/rules/OPML dialogs.
+- **Full Modularity (`rss-reader`, `quick-notes`, `pdf-viewer`, `media`, `camera`):** Added toggleable `RssReaderModule` (`GraphinkModule`) with Ribbon action, Command Palette commands, live Status Bar unread counter, Settings schema, desktop periodic timer / mobile foreground stale-check, and LIFO cleanup; also completed modularity cleanup (`FileViewerRegistry.inlineBuilder`, `EditorToolbarContribution`).
+
 ## 0.10.0+14 — Modular FileViewerRegistry, Quick Notes (Keep Mode), PDF Viewer & Media/Camera Suite (2026-12-28)
 - **Settings & Android Signing (Faz 0):** Added *Default view for notes* (`Editing (Live Preview)` / `Reading view`) toggle in Settings → Editor, wired optional `ANDROID_KEYSTORE_BASE64` permanent signing in Release CI, and added `docs/ANDROID_SIGNING.md`.
 - **Modular `FileViewerRegistry` & Google Keep Mode (Faz 1):** Added extension-based tab viewer registry (`FileViewerRegistry`) and `QuickNotesBoardView` (1–4 column Masonry card grid over plain `.md` files with colors, pinning, inline checklist toggling, and bottom quick capture bar).

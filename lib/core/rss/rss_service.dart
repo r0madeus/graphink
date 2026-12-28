@@ -269,8 +269,11 @@ class RssService {
           existingById[normalized.id] = normalized;
           newlyArrived.add(normalized);
         } else {
-          // Preserve previously fetched full text when refreshing.
+          // Preserve previously fetched full text (HTML + Markdown) when refreshing.
           existingById[normalized.id] = normalized.copyWith(
+            contentHtml: prev.fullTextFetched
+                ? prev.contentHtml
+                : normalized.contentHtml,
             contentMarkdown: prev.fullTextFetched
                 ? prev.contentMarkdown
                 : normalized.contentMarkdown,
@@ -346,7 +349,8 @@ class RssService {
   }
 
   /// Fetches the article's web page and runs [RssReadability] to populate
-  /// clean full-text Markdown, persisting it to `items/<feedId>.json`.
+  /// both clean full-text HTML (for Rich HTML reading) and Markdown (for vault
+  /// archiving), persisting them to `items/<feedId>.json`.
   Future<RssItem> fetchFullText(String feedId, String itemId) async {
     final items = List<RssItem>.from(await store.loadFeedItems(feedId));
     final idx = items.indexWhere((i) => i.id == itemId);
@@ -366,14 +370,18 @@ class RssService {
       );
     }
     final pageHtml = _decodeUtf8Body(response);
-    final extractedMd = RssReadability.extractMarkdownFromPage(
-      pageHtml,
+    final extractedHtml = RssReadability.extractMainContentHtml(pageHtml);
+    final extractedMd = RssReadability.htmlToMarkdown(
+      extractedHtml,
       baseUrl: targetUrl,
     );
-    if (extractedMd.isEmpty) return item;
+    if (extractedMd.isEmpty && extractedHtml.isEmpty) return item;
 
     final updated = item.copyWith(
-      contentMarkdown: extractedMd,
+      contentHtml: extractedHtml.isNotEmpty ? extractedHtml : item.contentHtml,
+      contentMarkdown: extractedMd.isNotEmpty
+          ? extractedMd
+          : item.contentMarkdown,
       fullTextFetched: true,
     );
     items[idx] = updated;

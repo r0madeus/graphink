@@ -1526,4 +1526,140 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get mediaPause => 'Duraklat';
+
+  @override
+  String get rssTitle => 'RSS Okuyucu';
+
+  @override
+  String get rssAllItems => 'Tümü';
+
+  @override
+  String get rssUnread => 'Okunmamış';
+
+  @override
+  String get rssStarred => 'Yıldızlı';
+
+  @override
+  String get rssFeeds => 'Akışlar';
+
+  @override
+  String get rssAddFeed => 'Akış ekle';
+
+  @override
+  String get rssRefreshAll => 'Tümünü yenile';
+
+  @override
+  String get rssRules => 'Kurallar';
+
+  @override
+  String get rssOpml => 'OPML';
+
+  @override
+  String get rssSearchHint => 'Makalelerde ara...';
+
+  @override
+  String get rssRichHtml => 'Zengin HTML';
+
+  @override
+  String get rssMarkdownView => 'Markdown';
+
+  @override
+  String get rssOpenInBrowser => 'Tarayıcıda aç';
+
+  @override
+  String get rssFetchFullText => 'Tam metni çek';
+
+  @override
+  String get rssSaveToVault => 'Kasaya kaydet';
+
+  @override
+  String get rssOpenSavedNote => 'Notu aç';
+
+  @override
+  String get rssQuoteToNote => 'Alıntıla';
+
+  @override
+  String get rssMarkRead => 'Okundu işaretle';
+
+  @override
+  String get rssMarkUnread => 'Okunmadı işaretle';
+
+  @override
+  String get rssStar => 'Yıldızla';
+
+  @override
+  String get rssUnstar => 'Yıldızı kaldır';
+
+  @override
+  String get rssNoFeeds =>
+      'Henüz akış yok. Yeni bir akış ekleyin veya OPML dosyası içe aktarın.';
+
+  @override
+  String get rssNoItems => 'Bu filtreye uyan makale yok.';
+
+  @override
+  String get rssSelectItem => 'Okumak için bir makale seçin.';
+
+  @override
+  String get rssFeedUrlHint => 'Site, RSS, Atom, JSON Feed veya YouTube adresi';
+
+  @override
+  String get rssFolderHint => 'Klasör (isteğe bağlı)';
+
+  @override
+  String get rssTargetFolderHint => 'Kasa hedef klasörü';
+
+  @override
+  String get rssAutoSaveMode => 'Otomatik kaydetme modu';
+
+  @override
+  String get rssModeManual => 'Manuel (sadece oku)';
+
+  @override
+  String get rssModeStar => 'Yıldızla → Kasaya kaydet';
+
+  @override
+  String get rssModeRules => 'Kurala göre otomatik kaydet';
+
+  @override
+  String get rssModeDigest => 'Günlük özet';
+
+  @override
+  String get rssFetchFullTextOpt => 'Kaydederken tam metni çek';
+
+  @override
+  String get rssDownloadImagesOpt => 'Görselleri yerele indir';
+
+  @override
+  String get rssAddRule => 'Kural ekle';
+
+  @override
+  String get rssRuleNameHint => 'Kural adı';
+
+  @override
+  String get rssRulePatternHint => 'Anahtar kelime veya regex deseni';
+
+  @override
+  String get rssRuleRegex => 'Regex kullan';
+
+  @override
+  String get rssRuleTagsHint => 'Etiketler (virgülle ayrılmış)';
+
+  @override
+  String get rssOpmlImport => 'OPML içe aktar';
+
+  @override
+  String get rssOpmlExport => 'OPML dışa aktar';
+
+  @override
+  String get rssPodcastPlay => 'Bölümü oynat';
+
+  @override
+  String get rssQuoteDialogTitle => 'Nota alıntı gönder';
+
+  @override
+  String get rssQuoteHint => 'Alıntı metnini düzenleyin...';
+
+  @override
+  String get rssSendQuote => 'Alıntıyı ekle';
 }

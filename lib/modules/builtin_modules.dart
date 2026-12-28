@@ -13,6 +13,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../ui/media_player_view.dart';
 import '../ui/pdf_viewer_view.dart';
+import 'rss_module.dart';
 
 /// Shell-level actions modules can invoke (dialogs/pickers that need context).
 class ModuleShellActions {
@@ -21,12 +22,18 @@ class ModuleShellActions {
     required this.pickVaultFolder,
     required this.checkForUpdates,
     this.openQuickNotes,
+    this.openRssReader,
+    this.openSavedRssNote,
+    this.insertRssQuote,
   });
 
   final Future<void> Function() newNoteDialog;
   final Future<void> Function() pickVaultFolder;
   final Future<void> Function() checkForUpdates;
   final VoidCallback? openQuickNotes;
+  final VoidCallback? openRssReader;
+  final ValueChanged<String>? openSavedRssNote;
+  final Future<void> Function(String markdownQuote)? insertRssQuote;
 }
 
 class _GraphModule extends GraphinkModule {
@@ -711,6 +718,7 @@ List<GraphinkModule> buildBuiltInModules(
     _TemplatesModule(controller),
     _BookmarksModule(controller),
     _QuickNotesModule(actions),
+    RssReaderModule(controller, actions),
     const _PdfViewerModule(),
     _MediaModule(controller),
     _CameraModule(controller),

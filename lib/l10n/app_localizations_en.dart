@@ -1523,4 +1523,139 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaPause => 'Pause';
+
+  @override
+  String get rssTitle => 'RSS Reader';
+
+  @override
+  String get rssAllItems => 'All items';
+
+  @override
+  String get rssUnread => 'Unread';
+
+  @override
+  String get rssStarred => 'Starred';
+
+  @override
+  String get rssFeeds => 'Feeds';
+
+  @override
+  String get rssAddFeed => 'Add feed';
+
+  @override
+  String get rssRefreshAll => 'Refresh all';
+
+  @override
+  String get rssRules => 'Rules';
+
+  @override
+  String get rssOpml => 'OPML';
+
+  @override
+  String get rssSearchHint => 'Search articles...';
+
+  @override
+  String get rssRichHtml => 'Rich HTML';
+
+  @override
+  String get rssMarkdownView => 'Markdown';
+
+  @override
+  String get rssOpenInBrowser => 'Open in browser';
+
+  @override
+  String get rssFetchFullText => 'Fetch full text';
+
+  @override
+  String get rssSaveToVault => 'Save to vault';
+
+  @override
+  String get rssOpenSavedNote => 'Open note';
+
+  @override
+  String get rssQuoteToNote => 'Quote to note';
+
+  @override
+  String get rssMarkRead => 'Mark as read';
+
+  @override
+  String get rssMarkUnread => 'Mark as unread';
+
+  @override
+  String get rssStar => 'Star';
+
+  @override
+  String get rssUnstar => 'Unstar';
+
+  @override
+  String get rssNoFeeds => 'No feeds yet. Add a feed or import an OPML file.';
+
+  @override
+  String get rssNoItems => 'No articles match this filter.';
+
+  @override
+  String get rssSelectItem => 'Select an article to read.';
+
+  @override
+  String get rssFeedUrlHint => 'Website, RSS, Atom, JSON Feed, or YouTube URL';
+
+  @override
+  String get rssFolderHint => 'Folder (optional)';
+
+  @override
+  String get rssTargetFolderHint => 'Vault target folder';
+
+  @override
+  String get rssAutoSaveMode => 'Auto-save mode';
+
+  @override
+  String get rssModeManual => 'Manual (read only)';
+
+  @override
+  String get rssModeStar => 'Star to vault';
+
+  @override
+  String get rssModeRules => 'Rule-based auto-save';
+
+  @override
+  String get rssModeDigest => 'Daily digest';
+
+  @override
+  String get rssFetchFullTextOpt => 'Fetch full text on save';
+
+  @override
+  String get rssDownloadImagesOpt => 'Archive images locally';
+
+  @override
+  String get rssAddRule => 'Add rule';
+
+  @override
+  String get rssRuleNameHint => 'Rule name';
+
+  @override
+  String get rssRulePatternHint => 'Keyword or regex pattern';
+
+  @override
+  String get rssRuleRegex => 'Use regex';
+
+  @override
+  String get rssRuleTagsHint => 'Tags (comma separated)';
+
+  @override
+  String get rssOpmlImport => 'Import OPML';
+
+  @override
+  String get rssOpmlExport => 'Export OPML';
+
+  @override
+  String get rssPodcastPlay => 'Play episode';
+
+  @override
+  String get rssQuoteDialogTitle => 'Send quote to note';
+
+  @override
+  String get rssQuoteHint => 'Edit or trim quote text...';
+
+  @override
+  String get rssSendQuote => 'Insert quote';
 }

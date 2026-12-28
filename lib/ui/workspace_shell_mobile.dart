@@ -287,6 +287,9 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                             WorkspaceViewKind.quickNotes,
                           );
                           controller.setDrawerOpen(false);
+                        case 'rss':
+                          _session.openOrFocusView(WorkspaceViewKind.rss);
+                          controller.setDrawerOpen(false);
                         case 'canvas':
                           _session.openOrFocusView(WorkspaceViewKind.canvas);
                           controller.setDrawerOpen(false);
@@ -331,6 +334,11 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                         PopupMenuItem(
                           value: 'quickNotes',
                           child: Text(l10n.quickNotesTitle),
+                        ),
+                      if (_isModuleVisible('rss-reader'))
+                        PopupMenuItem(
+                          value: 'rss',
+                          child: Text(l10n.rssTitle),
                         ),
                       PopupMenuItem(
                         value: 'graph',

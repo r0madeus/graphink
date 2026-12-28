@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -223,6 +224,45 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         if (controller.isDrawerOpen) {
           controller.setDrawerOpen(false);
         }
+      },
+      openRssReader: () {
+        _session.openOrFocusView(WorkspaceViewKind.rss);
+        if (controller.isDrawerOpen) {
+          controller.setDrawerOpen(false);
+        }
+      },
+      openSavedRssNote: (relPath) {
+        unawaited(() async {
+          await controller.reloadCurrentVault();
+          _openNoteInNewTab(relPath);
+        }());
+      },
+      insertRssQuote: (markdownQuote) async {
+        final root = controller.snapshot.rootPath;
+        if (root.isEmpty || controller.snapshot.isSample) return;
+        final selected = controller.selectedNode?.note;
+        if (selected != null && selected.relativePath.isNotEmpty) {
+          await controller.saveNoteById(
+            selected.id,
+            '${selected.rawContent.trimRight()}\n$markdownQuote',
+            exitEditMode: false,
+          );
+          return;
+        }
+        const fallbackRel = 'Inbox/RSS-Quotes.md';
+        final file = File(p.join(root, fallbackRel));
+        if (!await file.parent.exists()) {
+          await file.parent.create(recursive: true);
+        }
+        final existing = await file.exists()
+            ? await file.readAsString()
+            : '# RSS Quotes\n';
+        await file.writeAsString(
+          '${existing.trimRight()}\n$markdownQuote',
+          flush: true,
+        );
+        await controller.reloadCurrentVault();
+        _openNoteInNewTab(fallbackRel);
       },
     );
     await _modules.load(
@@ -1471,6 +1511,20 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           showVoiceCapture: _isModuleVisible('media'),
           showCameraCapture: _isModuleVisible('camera'),
         );
+      case WorkspaceViewKind.rss:
+        final rssView = _modules.viewType('rss');
+        if (rssView != null) {
+          return rssView.builder(context, l10n, tab.viewKey);
+        }
+        return Center(
+          child: Text(
+            l10n.panelEmpty,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              color: AppTokens.inkMuted,
+            ),
+          ),
+        );
       case WorkspaceViewKind.fileViewer:
         final path = tab.notePath ?? '';
         final reg = FileViewerRegistry.instance.viewerForPath(path);
@@ -2033,6 +2087,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         showVoiceCapture: _isModuleVisible('media'),
         showCameraCapture: _isModuleVisible('camera'),
       );
+    }
+    if (activeTab != null && activeTab.kind == WorkspaceViewKind.rss) {
+      final rssView = _modules.viewType('rss');
+      if (rssView != null) {
+        return rssView.builder(context, l10n, activeTab.viewKey);
+      }
     }
     if (activeTab != null && activeTab.kind == WorkspaceViewKind.fileViewer) {
       final path = activeTab.notePath ?? '';
