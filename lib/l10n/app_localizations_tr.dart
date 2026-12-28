@@ -1508,4 +1508,22 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pdfOpenExternal => 'Dış uygulamada aç';
+
+  @override
+  String get mediaRecordVoice => 'Ses kaydet';
+
+  @override
+  String get mediaStopRecording => 'Kaydı durdur';
+
+  @override
+  String get mediaCapturePhoto => 'Fotoğraf çek';
+
+  @override
+  String get mediaInsertTimestamp => 'Zaman damgası ekle';
+
+  @override
+  String get mediaPlay => 'Oynat';
+
+  @override
+  String get mediaPause => 'Duraklat';
 }

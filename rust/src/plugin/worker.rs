@@ -635,6 +635,32 @@ fn host_editor_insert_at_cursor(host: &HostContext, text: &str) -> String {
     json_ok(Value::Null)
 }
 
+fn host_media_action(host: &HostContext, action: &str, payload: &str) -> String {
+    if let Err(err) = host.require("media") {
+        return json_err(&err);
+    }
+    host.push_event(PluginEvent {
+        kind: "media_action".to_string(),
+        plugin_id: host.plugin_id.clone(),
+        message: action.to_string(),
+        payload_json: payload.to_string(),
+    });
+    json_ok(Value::Null)
+}
+
+fn host_capture_action(host: &HostContext, action: &str, payload: &str) -> String {
+    if let Err(err) = host.require("capture") {
+        return json_err(&err);
+    }
+    host.push_event(PluginEvent {
+        kind: "capture_action".to_string(),
+        plugin_id: host.plugin_id.clone(),
+        message: action.to_string(),
+        payload_json: payload.to_string(),
+    });
+    json_ok(Value::Null)
+}
+
 fn js_string_literal(value: &str) -> String {
     serde_json::to_string(value).unwrap_or_else(|_| "\"\"".to_string())
 }
@@ -708,6 +734,18 @@ const JS_WRAPPER: &str = r#"
       getSelection() { return call('__host_editor_getSelection'); },
       replaceSelection(text) { return call('__host_editor_replaceSelection', String(text)); },
       insertAtCursor(text) { return call('__host_editor_insertAtCursor', String(text)); },
+    },
+    media: {
+      play(path, opts) {
+        return call('__host_media_action', 'play', JSON.stringify(Object.assign({ path: String(path || '') }, opts || {})));
+      },
+      pause() { return call('__host_media_action', 'pause', '{}'); },
+      seek(seconds) { return call('__host_media_action', 'seek', JSON.stringify({ seconds: Number(seconds || 0) })); },
+      stop() { return call('__host_media_action', 'stop', '{}'); },
+    },
+    capture: {
+      audio() { return call('__host_capture_action', 'audio', '{}'); },
+      photo() { return call('__host_capture_action', 'photo', '{}'); },
     },
     settings: {
       register(schema) {
@@ -892,6 +930,26 @@ fn setup_host_functions<'js>(ctx: Ctx<'js>, host: Arc<HostContext>) -> rquickjs:
         Function::new(ctx.clone(), move |text: String| -> String {
             host_editor_insert_at_cursor(&h, &text)
         })?,
+    )?;
+    let h = host.clone();
+    globals.set(
+        "__host_media_action",
+        Function::new(
+            ctx.clone(),
+            move |action: String, payload: String| -> String {
+                host_media_action(&h, &action, &payload)
+            },
+        )?,
+    )?;
+    let h = host.clone();
+    globals.set(
+        "__host_capture_action",
+        Function::new(
+            ctx.clone(),
+            move |action: String, payload: String| -> String {
+                host_capture_action(&h, &action, &payload)
+            },
+        )?,
     )?;
     let h = host.clone();
     globals.set(

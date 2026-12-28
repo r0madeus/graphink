@@ -96,6 +96,8 @@ pub fn parse_manifest(value: &serde_json::Value, folder_name: &str) -> Result<Pl
             "events",
             "keybindings",
             "codeblocks",
+            "media",
+            "capture",
         ];
         let mut seen = HashSet::new();
         for item in list {

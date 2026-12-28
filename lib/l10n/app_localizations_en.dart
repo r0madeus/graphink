@@ -1505,4 +1505,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pdfOpenExternal => 'Open externally';
+
+  @override
+  String get mediaRecordVoice => 'Record voice';
+
+  @override
+  String get mediaStopRecording => 'Stop recording';
+
+  @override
+  String get mediaCapturePhoto => 'Take photo';
+
+  @override
+  String get mediaInsertTimestamp => 'Insert timestamp';
+
+  @override
+  String get mediaPlay => 'Play';
+
+  @override
+  String get mediaPause => 'Pause';
 }

@@ -686,5 +686,11 @@
   "quickNotesChecklist": "Checklist",
   "quickNotesPhoto": "Photo",
   "pdfCitePage": "Cite page",
-  "pdfOpenExternal": "Open externally"
+  "pdfOpenExternal": "Open externally",
+  "mediaRecordVoice": "Record voice",
+  "mediaStopRecording": "Stop recording",
+  "mediaCapturePhoto": "Take photo",
+  "mediaInsertTimestamp": "Insert timestamp",
+  "mediaPlay": "Play",
+  "mediaPause": "Pause"
 }

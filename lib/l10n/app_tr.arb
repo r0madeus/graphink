@@ -554,5 +554,11 @@
   "quickNotesChecklist": "Kontrol listesi",
   "quickNotesPhoto": "Fotoğraf",
   "pdfCitePage": "Sayfayı alıntıla",
-  "pdfOpenExternal": "Dış uygulamada aç"
+  "pdfOpenExternal": "Dış uygulamada aç",
+  "mediaRecordVoice": "Ses kaydet",
+  "mediaStopRecording": "Kaydı durdur",
+  "mediaCapturePhoto": "Fotoğraf çek",
+  "mediaInsertTimestamp": "Zaman damgası ekle",
+  "mediaPlay": "Oynat",
+  "mediaPause": "Duraklat"
 }

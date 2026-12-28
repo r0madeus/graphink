@@ -735,6 +735,9 @@ extension _NoteDrawerReader on NoteDrawerState {
             r'\.(png|jpe?g|webp|gif|bmp|svg)$',
             caseSensitive: false,
           ).hasMatch(target);
+          final ext = p.extension(target).toLowerCase();
+          final isAudio = kAudioExtensions.contains(ext);
+          final isVideo = kVideoExtensions.contains(ext);
           if (isImage) {
             widgets.add(
               _buildPreparedMarkdownBody(
@@ -745,6 +748,18 @@ extension _NoteDrawerReader on NoteDrawerState {
                   '![]($target)',
                   controller.snapshot.rootPath,
                 ),
+              ),
+            );
+          } else if (isAudio || isVideo) {
+            final abs = p.isAbsolute(target)
+                ? target
+                : p.join(controller.snapshot.rootPath, target);
+            widgets.add(
+              InlineMediaPlayerCard(
+                controller: controller,
+                relativePath: target,
+                absolutePath: abs,
+                isVideo: isVideo,
               ),
             );
           } else {
@@ -918,7 +933,14 @@ extension _NoteDrawerReader on NoteDrawerState {
       selectable: true,
       onTapLink: (text, href, title) {
         if (href == null || href.isEmpty) return;
-        if (href.startsWith('graphink://note/')) {
+        if (href.startsWith('graphink://timestamp/')) {
+          final sec = int.tryParse(
+            href.substring('graphink://timestamp/'.length),
+          );
+          if (sec != null) {
+            unawaited(MediaService.instance.seek(Duration(seconds: sec)));
+          }
+        } else if (href.startsWith('graphink://note/')) {
           final rawTarget = Uri.decodeComponent(
             href.substring('graphink://note/'.length),
           );

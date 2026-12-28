@@ -12,8 +12,10 @@ import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'media_player_view.dart';
 
-/// Registers the built-in modular PDF viewer with [FileViewerRegistry].
+/// Registers all built-in modular file viewers (PDF, audio, video) with
+/// [FileViewerRegistry].
 void registerBuiltInFileViewers([FileViewerRegistry? registry]) {
   final target = registry ?? FileViewerRegistry.instance;
   target.register(
@@ -29,6 +31,7 @@ void registerBuiltInFileViewers([FileViewerRegistry? registry]) {
       ),
     ),
   );
+  registerMediaFileViewers(target);
 }
 
 /// In-vault modular PDF viewer supporting page rendering (Android native

@@ -3,6 +3,12 @@
 All notable changes to Graphink are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`.
 
+## 0.10.0+14 — Modular FileViewerRegistry, Quick Notes (Keep Mode), PDF Viewer & Media/Camera Suite (2026-12-28)
+- **Settings & Android Signing (Faz 0):** Added *Default view for notes* (`Editing (Live Preview)` / `Reading view`) toggle in Settings → Editor, wired optional `ANDROID_KEYSTORE_BASE64` permanent signing in Release CI, and added `docs/ANDROID_SIGNING.md`.
+- **Modular `FileViewerRegistry` & Google Keep Mode (Faz 1):** Added extension-based tab viewer registry (`FileViewerRegistry`) and `QuickNotesBoardView` (1–4 column Masonry card grid over plain `.md` files with colors, pinning, inline checklist toggling, and bottom quick capture bar).
+- **In-Vault PDF Viewer & Citations (Faz 1):** Added `PdfViewerView` with native Android `PdfRenderer`, Linux `pdftoppm`/`pdftotext`, pure-Dart fallback, `[[file.pdf#page=N]]` wikilink jumping, and 1-click page citations.
+- **Voice Recording, Media Player, Camera & QuickJS API v2.1 (Faz 2):** Added `MediaService` (native Android `MediaRecorder`/`MediaPlayer`/`ACTION_IMAGE_CAPTURE` + Linux subprocess support), `MediaPlayerView`, inline `![[audio/video]]` player cards in notes, clickable `[mm:ss]` timestamp seek links, and QuickJS `graphink.media` & `graphink.capture` plugin APIs (`media`, `capture` permissions).
+
 ## 0.9.1+13 — Mobile Obsidian UX, dense-folder virtualization & click-to-write flow (2026-12-27)
 - **Dense-folder performance:** Replaced eager `ListView` and `O(F²)` scans in `FileExplorerSidebar` with `O(F)` indexing + lazy `ListView.builder` (`itemExtent` virtualization), skipping desktop hover/drag overhead on touch devices.
 - **True Obsidian Mobile UX:** Full-screen note view (no hidden `GraphCanvas` mounted behind notes), seamless edge-to-edge `SafeArea` top/bottom chrome, single 50px header (eliminated duplicate note header), 5-icon bottom nav bar with live `[N]` tab count badge, single 44px `MobileMarkdownGamepad` above keyboard, and Android Back button navigating note history first.

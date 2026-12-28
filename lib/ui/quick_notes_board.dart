@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../core/media_service.dart';
 import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
@@ -163,6 +164,28 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
     final file = await openFile(acceptedTypeGroups: const [imageGroup]);
     if (file == null || file.path.isEmpty || !mounted) return;
     final rel = await widget.controller.importAttachmentFile(file.path);
+    if (rel == null || !mounted) return;
+    await _createQuickNote(bodyOverride: '![[$rel]]');
+  }
+
+  Future<void> _toggleVoiceNote() async {
+    if (widget.controller.snapshot.isSample) return;
+    final root = widget.controller.snapshot.rootPath;
+    if (MediaService.instance.isRecording) {
+      final rel = await MediaService.instance.stopVoiceRecording(root);
+      if (rel != null && mounted) {
+        await _createQuickNote(bodyOverride: '![[$rel]]');
+      }
+    } else {
+      await MediaService.instance.startVoiceRecording(root);
+    }
+  }
+
+  Future<void> _captureCameraCard() async {
+    if (widget.controller.snapshot.isSample) return;
+    final path = await MediaService.instance.captureCameraPhoto();
+    if (path == null || path.isEmpty || !mounted) return;
+    final rel = await widget.controller.importAttachmentFile(path);
     if (rel == null || !mounted) return;
     await _createQuickNote(bodyOverride: '![[$rel]]');
   }
@@ -708,13 +731,37 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
                   onPressed: _createChecklistNote,
                   icon: const Icon(LucideIcons.listChecks),
                 ),
-                if (!widget.controller.snapshot.isSample)
+                if (!widget.controller.snapshot.isSample) ...[
+                  ListenableBuilder(
+                    listenable: MediaService.instance,
+                    builder: (context, _) {
+                      final rec = MediaService.instance.isRecording;
+                      return IconButton(
+                        tooltip: rec
+                            ? l10n.mediaStopRecording
+                            : l10n.mediaRecordVoice,
+                        iconSize: 19,
+                        onPressed: () => unawaited(_toggleVoiceNote()),
+                        icon: Icon(
+                          rec ? LucideIcons.square : LucideIcons.mic,
+                          color: rec ? AppTokens.signalRec : null,
+                        ),
+                      );
+                    },
+                  ),
+                  IconButton(
+                    tooltip: l10n.mediaCapturePhoto,
+                    iconSize: 19,
+                    onPressed: () => unawaited(_captureCameraCard()),
+                    icon: const Icon(LucideIcons.camera),
+                  ),
                   IconButton(
                     tooltip: l10n.quickNotesPhoto,
                     iconSize: 19,
                     onPressed: () => unawaited(_createPhotoNote()),
                     icon: const Icon(LucideIcons.imagePlus),
                   ),
+                ],
               ],
             ),
     );

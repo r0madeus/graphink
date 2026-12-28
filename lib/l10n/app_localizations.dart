@@ -2947,6 +2947,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open externally'**
   String get pdfOpenExternal;
+
+  /// No description provided for @mediaRecordVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Record voice'**
+  String get mediaRecordVoice;
+
+  /// No description provided for @mediaStopRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get mediaStopRecording;
+
+  /// No description provided for @mediaCapturePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get mediaCapturePhoto;
+
+  /// No description provided for @mediaInsertTimestamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert timestamp'**
+  String get mediaInsertTimestamp;
+
+  /// No description provided for @mediaPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get mediaPlay;
+
+  /// No description provided for @mediaPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get mediaPause;
 }
 
 class _AppLocalizationsDelegate

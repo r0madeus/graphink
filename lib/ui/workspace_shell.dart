@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import '../core/commands.dart';
 import '../core/deep_link_service.dart';
 import '../core/file_viewer_registry.dart';
+import '../core/media_service.dart';
 import '../core/module.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/relation_labels.dart';
@@ -267,6 +268,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           case 'editor_replace':
           case 'editor_insert':
             await _applyPluginEditorEvent(event.kind, event.payloadJson);
+          case 'media_action':
+            await _applyPluginMediaEvent(event.message, event.payloadJson);
+          case 'capture_action':
+            await _applyPluginCaptureEvent(event.message);
         }
       }
       if (needsSync && mounted) {
@@ -274,6 +279,63 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       }
     } catch (_) {
       // Event draining failures must never break the workspace.
+    }
+  }
+
+  Future<void> _applyPluginMediaEvent(String action, String payloadJson) async {
+    final root = widget.controller.snapshot.rootPath;
+    try {
+      final decoded = jsonDecode(payloadJson);
+      final map = decoded is Map<String, dynamic>
+          ? decoded
+          : const <String, dynamic>{};
+      switch (action) {
+        case 'play':
+          final rawPath = (map['path'] as String? ?? '').trim();
+          if (rawPath.isEmpty) return;
+          final abs = p.isAbsolute(rawPath) ? rawPath : p.join(root, rawPath);
+          await MediaService.instance.playFile(abs, relativePath: rawPath);
+        case 'pause':
+          await MediaService.instance.pause();
+        case 'seek':
+          final sec = (map['seconds'] as num?)?.toDouble() ?? 0;
+          await MediaService.instance.seek(
+            Duration(milliseconds: (sec * 1000).round()),
+          );
+        case 'stop':
+          await MediaService.instance.stop();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _applyPluginCaptureEvent(String action) async {
+    final root = widget.controller.snapshot.rootPath;
+    if (root.isEmpty || widget.controller.snapshot.isSample) return;
+    if (action == 'audio') {
+      if (MediaService.instance.isRecording) {
+        final rel = await MediaService.instance.stopVoiceRecording(root);
+        if (rel != null) {
+          await widget.controller.createNote(
+            title: p.basenameWithoutExtension(rel),
+            folder: 'Inbox',
+            initialBody: '![[$rel]]\n',
+          );
+        }
+      } else {
+        await MediaService.instance.startVoiceRecording(root);
+      }
+    } else if (action == 'photo') {
+      final path = await MediaService.instance.captureCameraPhoto();
+      if (path != null && path.isNotEmpty) {
+        final rel = await widget.controller.importAttachmentFile(path);
+        if (rel != null) {
+          await widget.controller.createNote(
+            title: p.basenameWithoutExtension(rel),
+            folder: 'Inbox',
+            initialBody: '![[$rel]]\n',
+          );
+        }
+      }
     }
   }
 

@@ -1,18 +1,22 @@
 package com.r0madeus.graphink
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
+import android.media.MediaPlayer
+import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
@@ -27,11 +31,22 @@ class MainActivity : FlutterActivity() {
         private const val STORAGE_CHANNEL = "com.r0madeus.graphink/storage"
         private const val DEEP_LINK_CHANNEL = "com.r0madeus.graphink/deep_link"
         private const val PDF_CHANNEL = "com.r0madeus.graphink/pdf_renderer"
+        private const val MEDIA_CHANNEL = "com.r0madeus.graphink/media"
         private const val REQUEST_MANAGE_STORAGE_CODE = 4201
         private const val REQUEST_LEGACY_STORAGE_CODE = 4202
+        private const val REQUEST_AUDIO_PERMISSION_CODE = 4203
+        private const val REQUEST_CAMERA_CAPTURE_CODE = 4204
     }
 
     private var pendingPermissionResult: MethodChannel.Result? = null
+    private var pendingAudioResult: MethodChannel.Result? = null
+    private var pendingAudioPath: String? = null
+    private var pendingCameraResult: MethodChannel.Result? = null
+    private var pendingCameraFile: File? = null
+    private var mediaRecorder: MediaRecorder? = null
+    private var activeRecordingPath: String? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private var activePlayingPath: String? = null
     private var deepLinkChannel: MethodChannel? = null
     private val pendingDeepLinks = ArrayList<String>()
 
@@ -126,6 +141,102 @@ class MainActivity : FlutterActivity() {
                     } catch (e: Exception) {
                         result.success(null)
                     }
+                }
+
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            MEDIA_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "startRecording" -> {
+                    val path = call.argument<String>("path")
+                    if (path.isNullOrBlank()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        pendingAudioResult?.success(false)
+                        pendingAudioResult = result
+                        pendingAudioPath = path
+                        requestPermissions(
+                            arrayOf(Manifest.permission.RECORD_AUDIO),
+                            REQUEST_AUDIO_PERMISSION_CODE,
+                        )
+                    } else {
+                        result.success(startNativeRecording(path))
+                    }
+                }
+
+                "stopRecording" -> {
+                    result.success(stopNativeRecording())
+                }
+
+                "capturePhoto" -> {
+                    launchCameraCapture(result)
+                }
+
+                "play" -> {
+                    val path = call.argument<String>("path")
+                    if (path.isNullOrBlank()) {
+                        result.success(false)
+                    } else {
+                        result.success(startNativePlayback(path))
+                    }
+                }
+
+                "pause" -> {
+                    try {
+                        if (mediaPlayer?.isPlaying == true) {
+                            mediaPlayer?.pause()
+                        }
+                    } catch (_: Exception) {}
+                    result.success(null)
+                }
+
+                "seek" -> {
+                    val ms = call.argument<Int>("ms") ?: 0
+                    try {
+                        mediaPlayer?.seekTo(ms.coerceAtLeast(0))
+                    } catch (_: Exception) {}
+                    result.success(null)
+                }
+
+                "stop" -> {
+                    stopNativePlayback()
+                    result.success(null)
+                }
+
+                "getState" -> {
+                    val mp = mediaPlayer
+                    val playing = try {
+                        mp?.isPlaying == true
+                    } catch (_: Exception) {
+                        false
+                    }
+                    val pos = try {
+                        mp?.currentPosition ?: 0
+                    } catch (_: Exception) {
+                        0
+                    }
+                    val dur = try {
+                        mp?.duration ?: 0
+                    } catch (_: Exception) {
+                        0
+                    }
+                    result.success(
+                        mapOf(
+                            "path" to activePlayingPath,
+                            "isPlaying" to playing,
+                            "positionMs" to pos,
+                            "durationMs" to dur,
+                        ),
+                    )
                 }
 
                 else -> result.notImplemented()
@@ -288,6 +399,17 @@ class MainActivity : FlutterActivity() {
             val pending = pendingPermissionResult
             pendingPermissionResult = null
             pending?.success(hasAllFilesPermission())
+        } else if (requestCode == REQUEST_CAMERA_CAPTURE_CODE) {
+            val pending = pendingCameraResult
+            val file = pendingCameraFile
+            pendingCameraResult = null
+            pendingCameraFile = null
+            if (resultCode == Activity.RESULT_OK && file != null && file.exists() && file.length() > 0) {
+                pending?.success(file.absolutePath)
+            } else {
+                file?.delete()
+                pending?.success(null)
+            }
         }
     }
 
@@ -301,7 +423,132 @@ class MainActivity : FlutterActivity() {
             val pending = pendingPermissionResult
             pendingPermissionResult = null
             pending?.success(hasAllFilesPermission())
+        } else if (requestCode == REQUEST_AUDIO_PERMISSION_CODE) {
+            val pending = pendingAudioResult
+            val path = pendingAudioPath
+            pendingAudioResult = null
+            pendingAudioPath = null
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            if (granted && !path.isNullOrBlank()) {
+                pending?.success(startNativeRecording(path))
+            } else {
+                pending?.success(false)
+            }
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun startNativeRecording(outputPath: String): Boolean {
+        stopNativeRecording()
+        return try {
+            val outFile = File(outputPath)
+            outFile.parentFile?.mkdirs()
+            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                MediaRecorder(this)
+            } else {
+                MediaRecorder()
+            }
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setAudioEncodingBitRate(128000)
+            recorder.setAudioSamplingRate(44100)
+            recorder.setOutputFile(outputPath)
+            recorder.prepare()
+            recorder.start()
+            mediaRecorder = recorder
+            activeRecordingPath = outputPath
+            true
+        } catch (_: Exception) {
+            mediaRecorder?.release()
+            mediaRecorder = null
+            activeRecordingPath = null
+            false
+        }
+    }
+
+    private fun stopNativeRecording(): String? {
+        val recorder = mediaRecorder
+        val path = activeRecordingPath
+        mediaRecorder = null
+        activeRecordingPath = null
+        if (recorder != null) {
+            try {
+                recorder.stop()
+            } catch (_: Exception) {}
+            try {
+                recorder.release()
+            } catch (_: Exception) {}
+        }
+        return if (path != null && File(path).exists() && File(path).length() > 0) {
+            path
+        } else {
+            null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun launchCameraCapture(result: MethodChannel.Result) {
+        pendingCameraResult?.success(null)
+        pendingCameraResult = result
+        try {
+            val photoFile = File(cacheDir, "cam_${System.currentTimeMillis()}.jpg")
+            pendingCameraFile = photoFile
+            val uri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                photoFile,
+            )
+            val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivityForResult(intent, REQUEST_CAMERA_CAPTURE_CODE)
+        } catch (_: Exception) {
+            pendingCameraResult = null
+            pendingCameraFile = null
+            result.success(null)
+        }
+    }
+
+    private fun startNativePlayback(path: String): Boolean {
+        return try {
+            if (mediaPlayer != null && activePlayingPath == path) {
+                mediaPlayer?.start()
+                return true
+            }
+            stopNativePlayback()
+            val mp = MediaPlayer().apply {
+                setDataSource(path)
+                prepare()
+                start()
+            }
+            mediaPlayer = mp
+            activePlayingPath = path
+            true
+        } catch (_: Exception) {
+            stopNativePlayback()
+            false
+        }
+    }
+
+    private fun stopNativePlayback() {
+        try {
+            mediaPlayer?.stop()
+        } catch (_: Exception) {}
+        try {
+            mediaPlayer?.release()
+        } catch (_: Exception) {}
+        mediaPlayer = null
+        activePlayingPath = null
+    }
+
+    override fun onDestroy() {
+        stopNativeRecording()
+        stopNativePlayback()
+        super.onDestroy()
     }
 
     @Suppress("DEPRECATION")
