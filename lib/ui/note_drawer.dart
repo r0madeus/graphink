@@ -28,6 +28,7 @@ import 'local_graph.dart';
 import 'plugin_manager.dart';
 import 'workspace/note_properties.dart';
 import 'markdown_editing_controller.dart';
+import 'responsive_utils.dart';
 
 part 'note_drawer_blocks.dart';
 part 'note_drawer_reader.dart';
@@ -1480,6 +1481,7 @@ class NoteDrawerState extends State<NoteDrawer> {
     bool isFullTab = false,
   }) {
     final l10n = AppLocalizations.of(context)!;
+    final touch = isTouchLayout(context);
     final hidden = controller.isNodeLabelHidden(node.id);
     final displayTitle = hidden ? '••••••' : node.label;
     final canRename = isFullTab &&
@@ -1549,7 +1551,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                   borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                   onTap: () => controller.focusNodeInLens(node.id),
                   child: Padding(
-                    padding: const EdgeInsets.all(6),
+                    padding: EdgeInsets.all(touch ? 15 : 6),
                     child: Icon(
                       LucideIcons.focus,
                       size: 15,
@@ -1585,7 +1587,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                     borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                     onTap: () => controller.toggleBookmark(),
                     child: Padding(
-                      padding: const EdgeInsets.all(6),
+                      padding: EdgeInsets.all(touch ? 15 : 6),
                       child: Icon(
                         controller.isBookmarked(node.note!.relativePath)
                             ? LucideIcons.bookmarkCheck
@@ -1608,7 +1610,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                         horizontal: 10,
                         vertical: 6,
                       ),
-                      minimumSize: const Size(0, 30),
+                      minimumSize: Size(0, touch ? 44 : 30),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                       ),
@@ -1633,7 +1635,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                         horizontal: 10,
                         vertical: 6,
                       ),
-                      minimumSize: const Size(0, 30),
+                      minimumSize: Size(0, touch ? 44 : 30),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                       ),
@@ -1660,11 +1662,11 @@ class NoteDrawerState extends State<NoteDrawer> {
                   ),
                 PopupMenuButton<String>(
                   tooltip: l10n.mobileMore,
-                  iconSize: 15,
+                  iconSize: touch ? 18 : 15,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 28,
-                    minHeight: 28,
+                  constraints: BoxConstraints(
+                    minWidth: touch ? 44 : 28,
+                    minHeight: touch ? 44 : 28,
                   ),
                   onSelected: (action) {
                     switch (action) {
@@ -1692,9 +1694,9 @@ class NoteDrawerState extends State<NoteDrawer> {
                         value: 'find',
                         child: Text(l10n.editorFindHint),
                       ),
-                      const PopupMenuItem<String>(
+                      PopupMenuItem<String>(
                         value: 'insert',
-                        child: Text('Insert...'),
+                        child: Text(l10n.mobileInsert),
                       ),
                       PopupMenuItem<String>(
                         value: 'yaml',
@@ -1720,7 +1722,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                   borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                   onTap: controller.toggleDrawer,
                   child: Padding(
-                    padding: const EdgeInsets.all(6),
+                    padding: EdgeInsets.all(touch ? 15 : 6),
                     child: Icon(
                       LucideIcons.x,
                       size: 15,
@@ -1920,14 +1922,22 @@ class NoteDrawerState extends State<NoteDrawer> {
                       IconButton(
                         tooltip: l10n.editorFindNext,
                         iconSize: 15,
-                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: isTouchLayout(context) ? 44 : 34,
+                      minHeight: isTouchLayout(context) ? 44 : 34,
+                    ),
                         onPressed: _findNext,
                         icon: const Icon(Icons.keyboard_arrow_down),
                       ),
                       IconButton(
                         tooltip: l10n.close,
                         iconSize: 15,
-                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: isTouchLayout(context) ? 44 : 34,
+                      minHeight: isTouchLayout(context) ? 44 : 34,
+                    ),
                         onPressed: () => setState(() => _isFindOpen = false),
                         icon: const Icon(LucideIcons.x),
                       ),

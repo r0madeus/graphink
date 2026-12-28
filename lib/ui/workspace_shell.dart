@@ -47,6 +47,8 @@ import 'note_drawer.dart';
 import 'update_dialog.dart';
 import 'vault_manager.dart';
 import 'workspace/workspace_layouts_overlay.dart';
+import 'app_text_scaler.dart';
+import 'responsive_utils.dart';
 
 part 'workspace_shell_widgets.dart';
 part 'workspace_shell_mobile.dart';
@@ -1647,7 +1649,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
-  _LayoutTier _tierForWidth(double width) {
+  _LayoutTier _tierForWidth(double width, [double height = double.infinity]) {
+    // Landscape phones (short height) stay in the full-screen phone layout
+    // instead of becoming a cramped tablet/desktop drawer layout.
+    if (height < 500 && width < 1000) return _LayoutTier.phone;
     if (width < 600) return _LayoutTier.phone;
     if (width < 960) return _LayoutTier.tablet;
     return _LayoutTier.desktop;
@@ -1708,6 +1713,14 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    widget.controller.syncSystemReducedMotion(
+      MediaQuery.disableAnimationsOf(context),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
@@ -1720,7 +1733,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       builder: (context, _) {
         final controller = widget.controller;
         final size = MediaQuery.sizeOf(context);
-        final tier = _tierForWidth(size.width);
+        final tier = _tierForWidth(size.width, size.height);
         final shortcuts = <ShortcutActivator, VoidCallback>{
           ..._modules.keybindings.buildBindings(_modules.commands),
           const SingleActivator(LogicalKeyboardKey.keyK, control: true): () {
@@ -1826,9 +1839,18 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           content = _buildPhoneChrome(controller, l10n, content);
         }
 
+        final parentMedia = MediaQuery.of(context);
+        final systemReducedMotion = parentMedia.disableAnimations;
+        final effectiveReducedMotion =
+            controller.reducedMotion || systemReducedMotion;
         final app = MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(controller.fontScale)),
+          data: parentMedia.copyWith(
+            textScaler: AppTextScaler(
+              system: parentMedia.textScaler,
+              userScale: controller.fontScale,
+            ),
+            disableAnimations: effectiveReducedMotion,
+          ),
           child: CallbackShortcuts(
             bindings: shortcuts,
             child: PopScope(

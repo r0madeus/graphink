@@ -10,6 +10,7 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../vault/models.dart';
+import 'responsive_utils.dart';
 
 enum _PanelTab {
   backlinks,
@@ -135,7 +136,11 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
                   IconButton(
                     tooltip: l10n.close,
                     iconSize: 15,
-                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: isTouchLayout(context) ? 44 : 34,
+                      minHeight: isTouchLayout(context) ? 44 : 34,
+                    ),
                     onPressed: widget.onClose,
                     icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),
@@ -293,7 +298,11 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
               IconButton(
                 tooltip: AppLocalizations.of(context)?.removeProperty,
                 iconSize: 14,
-                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: isTouchLayout(context) ? 44 : 34,
+                      minHeight: isTouchLayout(context) ? 44 : 34,
+                    ),
                 onPressed: onDelete,
                 icon: Icon(LucideIcons.trash2, color: AppTokens.inkMuted),
               ),

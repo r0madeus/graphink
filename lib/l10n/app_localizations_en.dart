@@ -1426,6 +1426,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileEditorBold => 'Bold';
 
   @override
+  String get mobileFormattingTooltip => 'Formatting';
+
+  @override
+  String get mobileCursorIndentTooltip => 'Cursor & indent';
+
+  @override
+  String get mobileHideKeyboard => 'Hide keyboard';
+
+  @override
+  String get mobileInsert => 'Insert';
+
+  @override
+  String get mobileItalic => 'Italic';
+
+  @override
+  String get mobileChecklist => 'Checklist';
+
+  @override
+  String get mobileQuote => 'Quote';
+
+  @override
+  String get mobileInlineCode => 'Inline code';
+
+  @override
+  String get mobileStrikethrough => 'Strikethrough';
+
+  @override
+  String get mobileHighlight => 'Highlight';
+
+  @override
+  String get mobileMoveLeft => 'Move left';
+
+  @override
+  String get mobileMoveRight => 'Move right';
+
+  @override
+  String get mobileMoveUp => 'Move up';
+
+  @override
+  String get mobileMoveDown => 'Move down';
+
+  @override
+  String get mobileOutdent => 'Outdent';
+
+  @override
+  String get mobileIndent => 'Indent';
+
+  @override
   String get mobileToggleMode => 'Toggle Live Preview / Source';
 
   @override

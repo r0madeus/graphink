@@ -82,7 +82,7 @@ class _AddFeedDialogState extends State<_AddFeedDialog> {
       ),
       title: Text(l10n.rssAddFeed, style: AppTheme.heading(size: 16)),
       content: SizedBox(
-        width: 440,
+        width: (MediaQuery.sizeOf(context).width - 96).clamp(240.0, 440.0),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -270,7 +270,7 @@ class _RulesManagerDialogState extends State<_RulesManagerDialog> {
       ),
       title: Text(l10n.rssRules, style: AppTheme.heading(size: 16)),
       content: SizedBox(
-        width: 500,
+        width: (MediaQuery.sizeOf(context).width - 96).clamp(240.0, 500.0),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -472,7 +472,7 @@ class _OpmlDialogState extends State<_OpmlDialog> {
       ),
       title: Text(l10n.rssOpml, style: AppTheme.heading(size: 16)),
       content: SizedBox(
-        width: 480,
+        width: (MediaQuery.sizeOf(context).width - 96).clamp(240.0, 480.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -570,7 +570,7 @@ class _QuoteDialogState extends State<_QuoteDialog> {
       ),
       title: Text(l10n.rssQuoteDialogTitle, style: AppTheme.heading(size: 16)),
       content: SizedBox(
-        width: 460,
+        width: (MediaQuery.sizeOf(context).width - 96).clamp(240.0, 460.0),
         child: TextField(
           controller: _ctrl,
           maxLines: 6,

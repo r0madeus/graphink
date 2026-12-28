@@ -236,8 +236,12 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
                   ),
                   IconButton(
                     tooltip: l10n.close,
-                    iconSize: 15,
-                    visualDensity: VisualDensity.compact,
+                    iconSize: 18,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
                     onPressed: widget.onClose,
                     icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),

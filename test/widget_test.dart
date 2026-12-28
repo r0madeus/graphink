@@ -379,7 +379,7 @@ void main() {
       // Quick-insert `[[` via Insert sheet triggers live concept autocomplete strip.
       await tester.tap(find.byTooltip('More options').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Insert...'));
+      await tester.tap(find.text('Insert'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('[[Link]]'));
       await tester.pumpAndSettle();

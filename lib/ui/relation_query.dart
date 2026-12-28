@@ -7,6 +7,7 @@ import '../l10n/relation_labels.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'responsive_utils.dart';
 
 /// "Locus Bases"-style query view over typed relations in the graph.
 class RelationQueryOverlay extends StatefulWidget {
@@ -113,7 +114,11 @@ class _RelationQueryOverlayState extends State<RelationQueryOverlay> {
                   IconButton(
                     tooltip: l10n.close,
                     iconSize: 15,
-                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: isTouchLayout(context) ? 44 : 34,
+                      minHeight: isTouchLayout(context) ? 44 : 34,
+                    ),
                     onPressed: widget.onClose,
                     icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),

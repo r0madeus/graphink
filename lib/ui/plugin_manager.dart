@@ -11,6 +11,7 @@ import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'responsive_utils.dart';
 
 /// Renders a plugin's declarative UI schema using native Flutter widgets.
 class PluginViewPanel extends StatefulWidget {
@@ -640,8 +641,12 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                   ),
                   IconButton(
                     tooltip: l10n.pluginInstallFolder,
-                    iconSize: 15,
-                    visualDensity: VisualDensity.compact,
+                    iconSize: 17,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
                     onPressed: _installFromFolder,
                     icon: Icon(
                       LucideIcons.folderPlus,
@@ -650,8 +655,12 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                   ),
                   IconButton(
                     tooltip: l10n.pluginInstallZip,
-                    iconSize: 15,
-                    visualDensity: VisualDensity.compact,
+                    iconSize: 17,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
                     onPressed: _installFromZip,
                     icon: Icon(
                       LucideIcons.fileArchive,
@@ -660,8 +669,12 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                   ),
                   IconButton(
                     tooltip: l10n.pluginsReload,
-                    iconSize: 15,
-                    visualDensity: VisualDensity.compact,
+                    iconSize: 17,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
                     onPressed: () async {
                       await _load(reload: true);
                       widget.onPluginsChanged?.call();
@@ -673,8 +686,12 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                   ),
                   IconButton(
                     tooltip: l10n.close,
-                    iconSize: 15,
-                    visualDensity: VisualDensity.compact,
+                    iconSize: 17,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
                     onPressed: widget.onClose,
                     icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),
@@ -1010,7 +1027,11 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
               IconButton(
                 tooltip: l10n.pluginUninstall,
                 iconSize: 15,
-                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: isTouchLayout(context) ? 44 : 34,
+                      minHeight: isTouchLayout(context) ? 44 : 34,
+                    ),
                 onPressed: () => _uninstallPlugin(plugin),
                 icon: Icon(
                   LucideIcons.trash2,

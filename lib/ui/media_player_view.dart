@@ -12,6 +12,7 @@ import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'responsive_utils.dart';
 
 const Set<String> kAudioExtensions = <String>{
   '.mp3',
@@ -371,7 +372,11 @@ class InlineMediaPlayerCard extends StatelessWidget {
               IconButton(
                 tooltip: isPlaying ? l10n.mediaPause : l10n.mediaPlay,
                 iconSize: 18,
-                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: isTouchLayout(context) ? 44 : 34,
+                      minHeight: isTouchLayout(context) ? 44 : 34,
+                    ),
                 onPressed: () => unawaited(
                   media.togglePlayPause(
                     absolutePath,
@@ -411,7 +416,11 @@ class InlineMediaPlayerCard extends StatelessWidget {
               IconButton(
                 tooltip: l10n.mediaInsertTimestamp,
                 iconSize: 14,
-                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: isTouchLayout(context) ? 44 : 34,
+                      minHeight: isTouchLayout(context) ? 44 : 34,
+                    ),
                 onPressed: () {
                   final tag = '[${MediaService.formatTimestamp(pos)}]';
                   unawaited(Clipboard.setData(ClipboardData(text: tag)));
@@ -430,7 +439,11 @@ class InlineMediaPlayerCard extends StatelessWidget {
               IconButton(
                 tooltip: name,
                 iconSize: 14,
-                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: isTouchLayout(context) ? 44 : 34,
+                      minHeight: isTouchLayout(context) ? 44 : 34,
+                    ),
                 onPressed: () => controller.requestOpenFile(relativePath),
                 icon: const Icon(LucideIcons.maximize2),
               ),

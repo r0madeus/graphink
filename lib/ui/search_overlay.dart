@@ -195,8 +195,12 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
                   ),
                   IconButton(
                     tooltip: l10n.close,
-                    iconSize: 15,
-                    visualDensity: VisualDensity.compact,
+                    iconSize: 18,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
                     onPressed: widget.onClose,
                     icon: Icon(Icons.close, color: AppTokens.inkMuted),
                   ),

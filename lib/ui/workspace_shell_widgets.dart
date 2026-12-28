@@ -22,6 +22,7 @@ class _FloatingIconAction extends StatelessWidget {
     final iconColor = isHighlighted
         ? AppTokens.signalRec
         : (isActive ? AppTokens.inkPrimary : AppTokens.inkSecondary);
+    final touch = isMobileShellLayout(context);
 
     return Tooltip(
       message: tooltip,
@@ -29,10 +30,13 @@ class _FloatingIconAction extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         onTap: onPressed,
         child: AnimatedContainer(
-          duration: AppTokens.motionMicro,
+          duration: AppTokens.duration(
+            AppTokens.motionMicro,
+            reducedMotion: MediaQuery.disableAnimationsOf(context),
+          ),
           curve: AppTokens.curveStandard,
-          width: 34,
-          height: 34,
+          width: touch ? 44 : 34,
+          height: touch ? 44 : 34,
           decoration: BoxDecoration(
             color: isActive ? AppTokens.elevated : Colors.transparent,
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
@@ -40,7 +44,7 @@ class _FloatingIconAction extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Icon(icon, size: 15, color: iconColor),
+              Icon(icon, size: touch ? 17 : 15, color: iconColor),
               if (showSignalDot)
                 Positioned(
                   right: 7,
@@ -81,7 +85,10 @@ class _ModeSegment extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       onTap: onTap,
       child: AnimatedContainer(
-        duration: AppTokens.motionMicro,
+        duration: AppTokens.duration(
+          AppTokens.motionMicro,
+          reducedMotion: MediaQuery.disableAnimationsOf(context),
+        ),
         curve: AppTokens.curveStandard,
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space2 + 2,
@@ -139,7 +146,10 @@ class _FilterChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       child: AnimatedContainer(
-        duration: AppTokens.motionMicro,
+        duration: AppTokens.duration(
+              AppTokens.motionMicro,
+              reducedMotion: MediaQuery.disableAnimationsOf(context),
+            ),
         curve: AppTokens.curveStandard,
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space2,

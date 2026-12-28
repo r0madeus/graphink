@@ -6,6 +6,7 @@ import '../../state/workspace_controller.dart';
 import '../../state/workspace_session.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_tokens.dart';
+import '../responsive_utils.dart';
 
 /// Named workspace layouts (Obsidian Workspaces plugin equivalent).
 class WorkspaceLayoutsOverlay extends StatefulWidget {
@@ -97,7 +98,11 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
                   IconButton(
                     tooltip: l10n.close,
                     iconSize: 15,
-                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: isTouchLayout(context) ? 44 : 34,
+                      minHeight: isTouchLayout(context) ? 44 : 34,
+                    ),
                     onPressed: widget.onClose,
                     icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),
@@ -198,7 +203,11 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
                                 IconButton(
                                   tooltip: l10n.deleteLayout,
                                   iconSize: 13,
-                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: isTouchLayout(context) ? 44 : 34,
+                      minHeight: isTouchLayout(context) ? 44 : 34,
+                    ),
                                   onPressed: () async {
                                     await widget.session.deleteNamedLayout(
                                       name,

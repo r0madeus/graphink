@@ -81,6 +81,7 @@ class WorkspaceController extends ChangeNotifier {
   bool _isSidebarOpen = false;
   double _fontScale = 1.0;
   bool _reducedMotion = false;
+  bool _systemReducedMotion = false;
   TrashBehavior _trashBehavior = TrashBehavior.vaultTrash;
   bool _confirmDelete = true;
   bool _defaultLivePreview = true;
@@ -294,7 +295,15 @@ class WorkspaceController extends ChangeNotifier {
   List<String> get recentNotePaths =>
       List<String>.unmodifiable(_recentNotePaths);
   double get fontScale => _fontScale;
-  bool get reducedMotion => _reducedMotion;
+  bool get reducedMotion => _reducedMotion || _systemReducedMotion;
+
+  /// Mirrors the platform/OS "disable animations" accessibility setting
+  /// without persisting it as a user preference.
+  void syncSystemReducedMotion(bool value) {
+    if (_systemReducedMotion == value) return;
+    _systemReducedMotion = value;
+    notifyListeners();
+  }
   TrashBehavior get trashBehavior => _trashBehavior;
   bool get confirmDelete => _confirmDelete;
   bool get defaultLivePreview => _defaultLivePreview;

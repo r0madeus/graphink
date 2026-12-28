@@ -336,7 +336,10 @@ class _WorkspaceTabItem extends StatelessWidget {
           builder: (context, candidates, rejected) {
             final acceptHover = candidates.isNotEmpty;
             return AnimatedContainer(
-              duration: AppTokens.motionMicro,
+              duration: AppTokens.duration(
+              AppTokens.motionMicro,
+              reducedMotion: MediaQuery.disableAnimationsOf(context),
+            ),
               curve: AppTokens.curveStandard,
               constraints: const BoxConstraints(minWidth: 84, maxWidth: 196),
               margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
@@ -683,7 +686,10 @@ class _RibbonButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           onTap: onTap,
           child: AnimatedContainer(
-            duration: AppTokens.motionMicro,
+            duration: AppTokens.duration(
+              AppTokens.motionMicro,
+              reducedMotion: MediaQuery.disableAnimationsOf(context),
+            ),
             curve: AppTokens.curveStandard,
             width: 32,
             height: 32,

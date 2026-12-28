@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../vault/models.dart';
 import 'workspace/workspace_components.dart';
+import 'responsive_utils.dart';
 
 /// Full-screen Chrome-Mobile-style 2-column grid tab switcher with live
 /// content preview cards, active tab highlight, swipe-to-dismiss, pin toggle,
@@ -307,8 +308,8 @@ class _ChromeTabCard extends StatelessWidget {
             children: [
               // Chrome-style tab card header strip.
               Container(
-                height: 36,
-                padding: const EdgeInsets.only(left: 10, right: 4),
+                height: 46,
+                padding: const EdgeInsets.only(left: 10, right: 2),
                 color: isActive
                     ? AppTokens.accentPrimary.withValues(alpha: 0.14)
                     : AppTokens.elevated,
@@ -335,32 +336,38 @@ class _ChromeTabCard extends StatelessWidget {
                       ),
                     ),
                     if (tab.pinned)
-                      InkWell(
-                        onTap: onTogglePin,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Tooltip(
-                            message: l10n.tabMenuUnpin,
-                            child: Icon(
-                              LucideIcons.pin,
-                              size: 12,
-                              color: AppTokens.accentPrimary,
+                      SizedBox(
+                        width: kMinTouchTarget,
+                        height: kMinTouchTarget,
+                        child: InkWell(
+                          onTap: onTogglePin,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Center(
+                            child: Tooltip(
+                              message: l10n.tabMenuUnpin,
+                              child: Icon(
+                                LucideIcons.pin,
+                                size: 15,
+                                color: AppTokens.accentPrimary,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    InkWell(
-                      onTap: onClose,
-                      borderRadius: BorderRadius.circular(12),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Tooltip(
-                          message: l10n.closeTab,
-                          child: Icon(
-                            LucideIcons.x,
-                            size: 14,
-                            color: AppTokens.inkMuted,
+                    SizedBox(
+                      width: kMinTouchTarget,
+                      height: kMinTouchTarget,
+                      child: InkWell(
+                        onTap: onClose,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Center(
+                          child: Tooltip(
+                            message: l10n.closeTab,
+                            child: Icon(
+                              LucideIcons.x,
+                              size: 16,
+                              color: AppTokens.inkMuted,
+                            ),
                           ),
                         ),
                       ),

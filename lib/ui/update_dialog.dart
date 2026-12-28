@@ -140,6 +140,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
     final release = check?.release;
 
     return Dialog(
+      insetPadding: const EdgeInsets.all(AppTokens.space3),
       backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
@@ -147,7 +148,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppTokens.space4),
           child: Column(
             mainAxisSize: MainAxisSize.min,

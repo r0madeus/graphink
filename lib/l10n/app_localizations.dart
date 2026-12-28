@@ -2795,6 +2795,102 @@ abstract class AppLocalizations {
   /// **'Bold'**
   String get mobileEditorBold;
 
+  /// No description provided for @mobileFormattingTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Formatting'**
+  String get mobileFormattingTooltip;
+
+  /// No description provided for @mobileCursorIndentTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor & indent'**
+  String get mobileCursorIndentTooltip;
+
+  /// No description provided for @mobileHideKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide keyboard'**
+  String get mobileHideKeyboard;
+
+  /// No description provided for @mobileInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get mobileInsert;
+
+  /// No description provided for @mobileItalic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get mobileItalic;
+
+  /// No description provided for @mobileChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist'**
+  String get mobileChecklist;
+
+  /// No description provided for @mobileQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get mobileQuote;
+
+  /// No description provided for @mobileInlineCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Inline code'**
+  String get mobileInlineCode;
+
+  /// No description provided for @mobileStrikethrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikethrough'**
+  String get mobileStrikethrough;
+
+  /// No description provided for @mobileHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get mobileHighlight;
+
+  /// No description provided for @mobileMoveLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Move left'**
+  String get mobileMoveLeft;
+
+  /// No description provided for @mobileMoveRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Move right'**
+  String get mobileMoveRight;
+
+  /// No description provided for @mobileMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get mobileMoveUp;
+
+  /// No description provided for @mobileMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get mobileMoveDown;
+
+  /// No description provided for @mobileOutdent.
+  ///
+  /// In en, this message translates to:
+  /// **'Outdent'**
+  String get mobileOutdent;
+
+  /// No description provided for @mobileIndent.
+  ///
+  /// In en, this message translates to:
+  /// **'Indent'**
+  String get mobileIndent;
+
   /// No description provided for @mobileToggleMode.
   ///
   /// In en, this message translates to:

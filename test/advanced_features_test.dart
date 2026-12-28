@@ -13,6 +13,7 @@ import 'package:locus/ui/base_view.dart';
 import 'package:locus/ui/canvas_board.dart';
 import 'package:locus/ui/mobile_markdown_gamepad.dart';
 import 'package:locus/vault/vault_preferences.dart';
+import 'package:locus/l10n/app_localizations.dart';
 
 void main() {
   setUpAll(() async {
@@ -140,6 +141,8 @@ void main() {
       int moved = 0;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: MobileMarkdownGamepad(
               onInsertSnippet: (s, _) => inserted = s,

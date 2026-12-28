@@ -13,6 +13,7 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/locus_palette.dart';
+import 'responsive_utils.dart';
 
 enum _SettingsCategory {
   general,
@@ -400,8 +401,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                   ),
                   IconButton(
                     tooltip: l10n.close,
-                    iconSize: 16,
-                    visualDensity: VisualDensity.compact,
+                    iconSize: 18,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: kMinTouchTarget,
+                      minHeight: kMinTouchTarget,
+                    ),
                     onPressed: widget.onClose,
                     icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                   ),
@@ -1043,12 +1048,15 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
       key == 'daily-notes.folder' || key == 'templates.folder';
 
   Widget _choiceChip(String label, bool selected, VoidCallback onTap) {
+    final touch = isTouchLayout(context);
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space2,
-          vertical: AppTokens.space1,
+        constraints: BoxConstraints(minHeight: touch ? kMinTouchTarget : 28),
+        alignment: Alignment.center,
+        padding: EdgeInsets.symmetric(
+          horizontal: touch ? 10 : AppTokens.space2,
+          vertical: touch ? 8 : AppTokens.space1,
         ),
         decoration: BoxDecoration(
           color: selected ? AppTokens.elevated : Colors.transparent,
@@ -1384,7 +1392,10 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       onTap: onTap,
       child: AnimatedContainer(
-        duration: AppTokens.motionMicro,
+        duration: AppTokens.duration(
+              AppTokens.motionMicro,
+              reducedMotion: MediaQuery.disableAnimationsOf(context),
+            ),
         curve: AppTokens.curveStandard,
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space2 + 2,

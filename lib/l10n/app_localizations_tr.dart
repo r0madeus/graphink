@@ -1430,6 +1430,54 @@ class AppLocalizationsTr extends AppLocalizations {
   String get mobileEditorBold => 'Kalın';
 
   @override
+  String get mobileFormattingTooltip => 'Biçimlendirme';
+
+  @override
+  String get mobileCursorIndentTooltip => 'İmleç ve girinti';
+
+  @override
+  String get mobileHideKeyboard => 'Klavyeyi kapat';
+
+  @override
+  String get mobileInsert => 'Ekle';
+
+  @override
+  String get mobileItalic => 'İtalik';
+
+  @override
+  String get mobileChecklist => 'Kontrol listesi';
+
+  @override
+  String get mobileQuote => 'Alıntı';
+
+  @override
+  String get mobileInlineCode => 'Satır içi kod';
+
+  @override
+  String get mobileStrikethrough => 'Üstü çizili';
+
+  @override
+  String get mobileHighlight => 'Vurgu';
+
+  @override
+  String get mobileMoveLeft => 'Sola taşı';
+
+  @override
+  String get mobileMoveRight => 'Sağa taşı';
+
+  @override
+  String get mobileMoveUp => 'Yukarı taşı';
+
+  @override
+  String get mobileMoveDown => 'Aşağı taşı';
+
+  @override
+  String get mobileOutdent => 'Girintiyi azalt';
+
+  @override
+  String get mobileIndent => 'Girintiyi artır';
+
+  @override
   String get mobileToggleMode => 'Canlı önizleme / Kaynak';
 
   @override

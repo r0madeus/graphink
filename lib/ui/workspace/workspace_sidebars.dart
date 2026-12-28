@@ -16,6 +16,7 @@ import '../../theme/app_tokens.dart';
 import '../file_explorer.dart';
 import 'note_hover_preview.dart';
 import 'note_properties.dart';
+import '../responsive_utils.dart';
 
 /// Left sidebar with Files / Search / Bookmarks tabs and contributed panels.
 class WorkspaceLeftSidebar extends StatefulWidget {
@@ -74,7 +75,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
       child: Column(
         children: [
           Container(
-            height: 40,
+            height: widget.showMobileNavigation ? 48 : 40,
             padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
             decoration: BoxDecoration(
               border: Border(
@@ -89,6 +90,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
                     _SidebarTab(
                       icon: LucideIcons.folderClosed,
                       label: l10n.sidebarFiles,
+                      touch: widget.showMobileNavigation,
                       selected:
                           activeExtra == null &&
                           section == WorkspaceLeftSection.files,
@@ -103,6 +105,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
                     _SidebarTab(
                       icon: LucideIcons.search,
                       label: l10n.sidebarSearch,
+                      touch: widget.showMobileNavigation,
                       selected:
                           activeExtra == null &&
                           section == WorkspaceLeftSection.search,
@@ -117,6 +120,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
                     _SidebarTab(
                       icon: LucideIcons.bookmark,
                       label: l10n.sidebarBookmarks,
+                      touch: widget.showMobileNavigation,
                       selected:
                           activeExtra == null &&
                           section == WorkspaceLeftSection.bookmarks,
@@ -131,6 +135,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
                     _SidebarTab(
                       icon: panel.icon,
                       label: panel.labelBuilder(l10n),
+                      touch: widget.showMobileNavigation,
                       selected: activeExtra?.id == panel.id,
                       onTap: () =>
                           setState(() => _activeExtraPanelId = panel.id),
@@ -185,7 +190,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
       ),
     ];
     return Container(
-      height: 40,
+      height: 48,
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: subtleBorder, width: 0.75)),
       ),
@@ -193,7 +198,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space2,
-          vertical: 6,
+          vertical: 2,
         ),
         itemCount: items.length,
         separatorBuilder: (_, _) => const SizedBox(width: 4),
@@ -205,7 +210,8 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
             onTap: () => widget.onOpenView?.call(item.kind),
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9),
+              constraints: const BoxConstraints(minHeight: kMinTouchTarget),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 color: selected ? AppTokens.elevated : Colors.transparent,
                 borderRadius: BorderRadius.circular(AppTokens.radiusSm),
@@ -245,7 +251,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         ? 'Locus'
         : p.basename(widget.controller.snapshot.rootPath);
     return Container(
-      height: 46,
+      height: 48,
       padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: subtleBorder, width: 0.75)),
@@ -287,16 +293,24 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
           ),
           IconButton(
             tooltip: l10n.pluginsTitle,
-            iconSize: 17,
-            visualDensity: VisualDensity.compact,
+            iconSize: 18,
+            constraints: const BoxConstraints(
+              minWidth: kMinTouchTarget,
+              minHeight: kMinTouchTarget,
+            ),
+            padding: EdgeInsets.zero,
             onPressed: () =>
                 widget.onOpenOverlay?.call(WorkspaceOverlay.plugins),
             icon: Icon(LucideIcons.puzzle, color: AppTokens.inkSecondary),
           ),
           IconButton(
             tooltip: l10n.settingsTitle,
-            iconSize: 17,
-            visualDensity: VisualDensity.compact,
+            iconSize: 18,
+            constraints: const BoxConstraints(
+              minWidth: kMinTouchTarget,
+              minHeight: kMinTouchTarget,
+            ),
+            padding: EdgeInsets.zero,
             onPressed: () =>
                 widget.onOpenOverlay?.call(WorkspaceOverlay.settings),
             icon: Icon(LucideIcons.settings, color: AppTokens.inkSecondary),
@@ -338,12 +352,14 @@ class _SidebarTab extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.touch = false,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool touch;
 
   @override
   Widget build(BuildContext context) {
@@ -355,10 +371,13 @@ class _SidebarTab extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           child: AnimatedContainer(
-            duration: AppTokens.motionMicro,
+            duration: AppTokens.duration(
+              AppTokens.motionMicro,
+              reducedMotion: MediaQuery.disableAnimationsOf(context),
+            ),
             curve: AppTokens.curveStandard,
-            width: 34,
-            height: 28,
+            width: touch ? kMinTouchTarget : 34,
+            height: touch ? kMinTouchTarget : 28,
             decoration: BoxDecoration(
               color: selected ? AppTokens.elevated : Colors.transparent,
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),

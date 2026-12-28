@@ -127,11 +127,12 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     required _LayoutTier tier,
   }) {
     final isPhone = tier == _LayoutTier.phone;
+    final touch = tier != _LayoutTier.desktop;
     final hasUpdate = _availableUpdate?.hasUpdate == true;
     final currentLocaleCode = controller.locale?.languageCode;
 
     return Container(
-      height: 38,
+      height: touch ? 46 : 38,
       decoration: BoxDecoration(
         color: AppTokens.surface.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
@@ -450,7 +451,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
               ),
             ),
           ),
-          Container(width: 1, height: 22, color: AppTokens.border),
+          Container(width: 1, height: touch ? 26 : 22, color: AppTokens.border),
           if (isPhone)
             _FloatingIconAction(
               icon: LucideIcons.search,
@@ -575,7 +576,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     required AppLocalizations l10n,
   }) {
     return Container(
-      height: 40,
+      height: 46,
       decoration: BoxDecoration(
         color: AppTokens.surface.withValues(alpha: 0.96),
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
@@ -622,9 +623,10 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     required AppLocalizations l10n,
   }) {
     final hasActiveFilters = _hasActiveFilterOrMode(controller);
+    final touch = isMobileShellLayout(context);
 
     return Container(
-      height: 38,
+      height: touch ? 46 : 38,
       decoration: BoxDecoration(
         color: AppTokens.surface.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
@@ -645,7 +647,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
             tooltip: l10n.newNoteTooltip,
             onPressed: controller.isLoading ? null : _showNewNoteDialog,
           ),
-          Container(width: 1, height: 22, color: AppTokens.border),
+          Container(width: 1, height: touch ? 26 : 22, color: AppTokens.border),
           _FloatingIconAction(
             icon: LucideIcons.slidersHorizontal,
             tooltip: l10n.viewAndFiltersTooltip,

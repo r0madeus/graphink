@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../vault/models.dart';
 import 'workspace/note_hover_preview.dart';
+import 'responsive_utils.dart';
 
 enum _ExplorerSort { nameAsc, nameDesc, modifiedNew, modifiedOld }
 
@@ -601,6 +602,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     final vaultLabel = controller.snapshot.isSample
         ? l10n.filesTitle
         : p.basename(controller.snapshot.rootPath);
+    final isTouch = isTouchLayout(context);
 
     return Container(
       width: widget.width,
@@ -615,19 +617,23 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         children: [
           // Obsidian-style centered compact icon action bar.
           Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+            height: isTouch ? 48 : 36,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                 _ExplorerActionIcon(
                   tooltip: l10n.newNoteDialogTitle,
                   icon: LucideIcons.squarePen,
+                  isTouch: isTouch,
                   onTap: () => _newNote(''),
                 ),
                 _ExplorerActionIcon(
                   tooltip: l10n.newFolderCommand,
                   icon: LucideIcons.folderPlus,
+                  isTouch: isTouch,
                   onTap: _newFolder,
                 ),
                 PopupMenuButton<String>(
@@ -671,11 +677,11 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     ),
                   ],
                   child: SizedBox(
-                    width: 28,
-                    height: 26,
+                    width: isTouch ? 44 : 28,
+                    height: isTouch ? 44 : 26,
                     child: Icon(
                       LucideIcons.arrowUpDown,
-                      size: 14,
+                      size: isTouch ? 17 : 14,
                       color: AppTokens.inkSecondary,
                     ),
                   ),
@@ -683,6 +689,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                 _ExplorerActionIcon(
                   tooltip: l10n.explorerAutoReveal,
                   icon: LucideIcons.crosshair,
+                  isTouch: isTouch,
                   active: _autoReveal,
                   onTap: () => setState(() => _autoReveal = !_autoReveal),
                 ),
@@ -693,6 +700,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   icon: allCollapsed
                       ? LucideIcons.chevronsUpDown
                       : LucideIcons.chevronsDownUp,
+                  isTouch: isTouch,
                   onTap: () => setState(() {
                     if (allCollapsed) {
                       _expanded
@@ -706,6 +714,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                 _ExplorerActionIcon(
                   tooltip: _showTrash ? l10n.filesTitle : l10n.trashTitle,
                   icon: _showTrash ? LucideIcons.folderClosed : LucideIcons.trash2,
+                  isTouch: isTouch,
                   active: _showTrash,
                   onTap: () {
                     setState(() => _showTrash = !_showTrash);
@@ -716,9 +725,11 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   _ExplorerActionIcon(
                     tooltip: l10n.close,
                     icon: LucideIcons.x,
+                    isTouch: isTouch,
                     onTap: widget.onClose,
                   ),
-              ],
+                ],
+              ),
             ),
           ),
           if (_selectedPaths.isNotEmpty && !_showTrash)
@@ -750,7 +761,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     child: InkWell(
                       onTap: _bookmarkSelected,
                       child: Padding(
-                        padding: const EdgeInsets.all(3),
+                        padding: EdgeInsets.all(isTouch ? 16 : 3),
                         child: Icon(
                           LucideIcons.bookmark,
                           size: 13,
@@ -765,7 +776,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     child: InkWell(
                       onTap: _moveSelected,
                       child: Padding(
-                        padding: const EdgeInsets.all(3),
+                        padding: EdgeInsets.all(isTouch ? 16 : 3),
                         child: Icon(
                           LucideIcons.folderOpen,
                           size: 13,
@@ -780,7 +791,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     child: InkWell(
                       onTap: _trashSelected,
                       child: Padding(
-                        padding: const EdgeInsets.all(3),
+                        padding: EdgeInsets.all(isTouch ? 16 : 3),
                         child: Icon(
                           LucideIcons.trash2,
                           size: 13,
@@ -834,11 +845,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     onKeyEvent: _handleExplorerKey,
                     child: Builder(
                       builder: (context) {
-                        final isTouch =
-                            MediaQuery.sizeOf(context).width < 600 ||
-                            Theme.of(context).platform ==
-                                TargetPlatform.android ||
-                            Theme.of(context).platform == TargetPlatform.iOS;
+                        final isTouch = isTouchLayout(context);
                         // O(F) parent -> direct children index (eliminates O(F^2) scans).
                         final childFoldersByParent = <String, List<String>>{};
                         for (final folder in folders) {
@@ -896,7 +903,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                           ));
                         }
                         _visibleItems = visible;
-                        final rowExtent = isTouch ? 44.0 : 30.0;
+                        final rowExtent = isTouch ? 46.0 : 30.0;
                         return ListView.builder(
                           padding: const EdgeInsets.fromLTRB(
                             0,
@@ -1349,12 +1356,14 @@ class _ExplorerActionIcon extends StatefulWidget {
     required this.tooltip,
     required this.icon,
     required this.onTap,
+    this.isTouch = false,
     this.active = false,
   });
 
   final String tooltip;
   final IconData icon;
   final VoidCallback onTap;
+  final bool isTouch;
   final bool active;
 
   @override
@@ -1375,9 +1384,12 @@ class _ExplorerActionIconState extends State<_ExplorerActionIcon> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: AnimatedContainer(
-            duration: AppTokens.motionMicro,
-            width: 28,
-            height: 26,
+            duration: AppTokens.duration(
+              AppTokens.motionMicro,
+              reducedMotion: MediaQuery.disableAnimationsOf(context),
+            ),
+            width: widget.isTouch ? 44 : 28,
+            height: widget.isTouch ? 44 : 26,
             margin: const EdgeInsets.symmetric(horizontal: 1),
             decoration: BoxDecoration(
               color: widget.active
@@ -1389,7 +1401,7 @@ class _ExplorerActionIconState extends State<_ExplorerActionIcon> {
             ),
             child: Icon(
               widget.icon,
-              size: 14,
+              size: widget.isTouch ? 17 : 14,
               color: (widget.active || _hovered)
                   ? AppTokens.inkPrimary
                   : AppTokens.inkSecondary,
@@ -1454,7 +1466,7 @@ class _ObsidianTreeRowState extends State<_ObsidianTreeRow> {
 
     final leftPad =
         _baseLeft + widget.depth * _indentStep + (widget.isFolder ? 0.0 : 16.0);
-    final rowHeight = widget.isTouch ? 42.0 : 28.0;
+    final rowHeight = widget.isTouch ? 44.0 : 28.0;
 
     final body = GestureDetector(
       behavior: HitTestBehavior.opaque,

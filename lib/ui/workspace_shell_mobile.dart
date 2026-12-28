@@ -121,8 +121,8 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                         tooltip: l10n.mobileToggleMode,
                         iconSize: 19,
                         constraints: const BoxConstraints(
-                          minWidth: 42,
-                          minHeight: 42,
+                          minWidth: 44,
+                          minHeight: 44,
                         ),
                         onPressed: () =>
                             controller.setEditing(!controller.isEditing),
@@ -137,8 +137,8 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                         tooltip: l10n.searchTooltip,
                         iconSize: 19,
                         constraints: const BoxConstraints(
-                          minWidth: 42,
-                          minHeight: 42,
+                          minWidth: 44,
+                          minHeight: 44,
                         ),
                         onPressed: () => controller.openOverlay(
                           WorkspaceOverlay.globalSearch,
@@ -309,17 +309,23 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                                 WorkspaceOverlay.quickSwitcher,
                               ),
                               borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                width: 42,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: AppTokens.accentPrimary,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Icon(
-                                  LucideIcons.plus,
-                                  size: 20,
-                                  color: AppTokens.accentOnPrimary,
+                              child: SizedBox(
+                                width: 46,
+                                height: 46,
+                                child: Center(
+                                  child: Container(
+                                    width: 42,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: AppTokens.accentPrimary,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      LucideIcons.plus,
+                                      size: 20,
+                                      color: AppTokens.accentOnPrimary,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
