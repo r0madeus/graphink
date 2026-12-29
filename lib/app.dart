@@ -6,6 +6,7 @@ import 'l10n/app_localizations.dart';
 import 'state/workspace_controller.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_tokens.dart';
+import 'theme/locus_palette.dart';
 import 'ui/workspace_shell.dart';
 
 /// Root Locus Flutter application widget.
@@ -32,12 +33,17 @@ class LocusApp extends StatefulWidget {
 class _LocusAppState extends State<LocusApp> {
   late final WorkspaceController _controller;
   late final bool _ownsController;
+  Brightness _platformBrightness = Brightness.dark;
+  String? _lastThemeKey;
+  Locale? _lastLocale;
+  ThemeData? _cachedTheme;
 
   @override
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? WorkspaceController();
+    _controller.addListener(_onControllerChanged);
     if (_ownsController) {
       _controller.restoreLastVault();
     }
@@ -45,40 +51,59 @@ class _LocusAppState extends State<LocusApp> {
 
   @override
   void dispose() {
+    _controller.removeListener(_onControllerChanged);
     if (_ownsController) {
       _controller.dispose();
     }
     super.dispose();
   }
 
+  String _paletteSignature(LocusPalette p) =>
+      '${p.id}|${p.brightness.name}|${p.canvas.toARGB32()}|${p.surface.toARGB32()}|${p.accentPrimary.toARGB32()}|${p.inkPrimary.toARGB32()}';
+
+  void _onControllerChanged() {
+    final palette = _controller.resolvePalette(_platformBrightness);
+    final key = _paletteSignature(palette);
+    final locale = widget.locale ?? _controller.locale;
+    if (key != _lastThemeKey || locale != _lastLocale) {
+      setState(() {
+        _lastThemeKey = key;
+        _lastLocale = locale;
+        _cachedTheme = null;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final platformBrightness = MediaQuery.platformBrightnessOf(context);
-    return ListenableBuilder(
-      listenable: _controller,
-      builder: (context, _) {
-        final palette = _controller.resolvePalette(platformBrightness);
-        AppTokens.setPalette(palette);
-        PlatformWindowChrome.apply(palette);
-        return MaterialApp(
-          title: 'Locus',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.fromPalette(palette),
-          locale: widget.locale ?? _controller.locale,
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: WorkspaceShell(
-            controller: _controller,
-            autoCheckUpdates: _ownsController,
-            enableAmbientMotion: widget.enableAmbientMotion,
-          ),
-        );
-      },
+    _platformBrightness = MediaQuery.platformBrightnessOf(context);
+    final palette = _controller.resolvePalette(_platformBrightness);
+    final key = _paletteSignature(palette);
+    final locale = widget.locale ?? _controller.locale;
+    if (_cachedTheme == null || _lastThemeKey != key) {
+      _lastThemeKey = key;
+      _lastLocale = locale;
+      AppTokens.setPalette(palette);
+      PlatformWindowChrome.apply(palette);
+      _cachedTheme = AppTheme.fromPalette(palette);
+    }
+    return MaterialApp(
+      title: 'Locus',
+      debugShowCheckedModeBanner: false,
+      theme: _cachedTheme,
+      locale: locale,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: WorkspaceShell(
+        controller: _controller,
+        autoCheckUpdates: _ownsController,
+        enableAmbientMotion: widget.enableAmbientMotion,
+      ),
     );
   }
 }

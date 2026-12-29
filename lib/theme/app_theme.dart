@@ -137,10 +137,102 @@ abstract final class AppTheme {
       dividerColor: palette.border.withValues(alpha: 0.7),
       fontFamily: uiFontFamily,
       fontFamilyFallback: uiFontFallback,
-      splashFactory: InkSparkle.splashFactory,
-      highlightColor: palette.elevated.withValues(alpha: 0.55),
-      hoverColor: palette.elevated.withValues(alpha: 0.7),
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: palette.elevated.withValues(alpha: 0.5),
+      hoverColor: palette.hoverBg,
       focusColor: palette.borderStrong,
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: palette.accentPrimary,
+        selectionColor: palette.accentPrimary.withValues(
+          alpha: isLight ? 0.22 : 0.28,
+        ),
+        selectionHandleColor: palette.accentPrimary,
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thickness: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.dragged)) {
+            return 7;
+          }
+          return 5;
+        }),
+        radius: const Radius.circular(AppTokens.radiusFull),
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.dragged)) {
+            return palette.inkSecondary.withValues(alpha: 0.65);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return palette.inkMuted.withValues(alpha: 0.65);
+          }
+          return palette.borderStrong.withValues(alpha: 0.55);
+        }),
+        trackVisibility: const WidgetStatePropertyAll(false),
+        crossAxisMargin: 2,
+        mainAxisMargin: 2,
+      ),
+      switchTheme: SwitchThemeData(
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        trackOutlineWidth: const WidgetStatePropertyAll(0),
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.accentOnPrimary;
+          }
+          return palette.inkSecondary;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.accentPrimary;
+          }
+          return palette.borderStrong;
+        }),
+      ),
+      sliderTheme: SliderThemeData(
+        trackHeight: 2.5,
+        activeTrackColor: palette.accentPrimary,
+        inactiveTrackColor: palette.borderStrong,
+        thumbColor: palette.accentPrimary,
+        overlayColor: palette.accentPrimary.withValues(alpha: 0.14),
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 13),
+        valueIndicatorColor: palette.overlay,
+        valueIndicatorTextStyle: mono(
+          size: AppTokens.textKicker,
+          color: palette.inkPrimary,
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+        ),
+        side: BorderSide(color: palette.borderStrong, width: 1.25),
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.accentPrimary;
+          }
+          return Colors.transparent;
+        }),
+        checkColor: WidgetStatePropertyAll(palette.accentOnPrimary),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: palette.inkPrimary,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space3,
+            vertical: AppTokens.space2,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          ),
+          textStyle: ui(
+            size: AppTokens.textMeta,
+            weight: FontWeight.w500,
+            color: palette.inkPrimary,
+          ),
+        ),
+      ),
       textTheme: TextTheme(
         headlineMedium: heading(size: AppTokens.textHero, color: palette.inkPrimary),
         headlineSmall: heading(size: AppTokens.textPageTitle, color: palette.inkPrimary),
@@ -216,7 +308,7 @@ abstract final class AppTheme {
       popupMenuTheme: PopupMenuThemeData(
         color: palette.overlay,
         elevation: 6,
-        shadowColor: Colors.black.withValues(alpha: isLight ? 0.12 : 0.4),
+        shadowColor: palette.shadowColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           side: BorderSide(color: palette.border, width: 1),
@@ -226,6 +318,7 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: palette.overlay,
         elevation: 8,
+        shadowColor: palette.shadowColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           side: BorderSide(color: palette.border, width: 1),
@@ -238,7 +331,7 @@ abstract final class AppTheme {
           border: Border.all(color: palette.border, width: 1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isLight ? 0.1 : 0.3),
+              color: palette.shadowColor,
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -249,6 +342,29 @@ abstract final class AppTheme {
           weight: FontWeight.w500,
           color: palette.inkPrimary,
         ),
+      ),
+    );
+  }
+
+  /// Consistent destructive action button style (delete/remove confirmations).
+  static ButtonStyle destructiveButtonStyle([LocusPalette? palette]) {
+    final p = palette ?? AppTokens.palette;
+    return FilledButton.styleFrom(
+      backgroundColor: p.signalRec,
+      foregroundColor: const Color(0xFFFFFFFF),
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space3 + 2,
+        vertical: AppTokens.space2 + 2,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      ),
+      textStyle: ui(
+        size: AppTokens.textMeta,
+        weight: FontWeight.w600,
+        color: const Color(0xFFFFFFFF),
       ),
     );
   }

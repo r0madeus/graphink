@@ -431,10 +431,10 @@ class _InactiveNotePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final notes = controller.snapshot.notes
-        .where((note) => note.relativePath == relativePath)
-        .toList();
-    if (notes.isEmpty) {
+    final note = controller.snapshot.notes
+        .where((n) => n.relativePath == relativePath)
+        .firstOrNull;
+    if (note == null) {
       return Center(
         child: Text(
           l10n.paneEmpty,
@@ -445,97 +445,168 @@ class _InactiveNotePreview extends StatelessWidget {
         ),
       );
     }
-    final note = notes.first;
     return Container(
       color: AppTokens.canvas,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppTokens.space6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(note.title, style: AppTheme.heading(size: AppTokens.textHero)),
-            const SizedBox(height: AppTokens.space4),
-            MarkdownBody(
-              data: note.body,
-              styleSheet: MarkdownStyleSheet(
-                p: AppTheme.ui(
-                  size: 15,
-                  color: AppTokens.inkSecondary,
-                  height: 1.6,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final horizontalPad = constraints.maxWidth > 820
+              ? (constraints.maxWidth - 740) / 2
+              : AppTokens.space6;
+          return SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPad,
+              vertical: AppTokens.space6,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  note.title,
+                  style: AppTheme.heading(size: AppTokens.textDocumentTitle),
                 ),
-                h1: AppTheme.heading(size: 22),
-                h2: AppTheme.heading(size: 18),
-                h3: AppTheme.heading(size: 16),
-                code: AppTheme.mono(size: 13, color: AppTokens.inkPrimary),
-                codeblockDecoration: BoxDecoration(
-                  color: AppTokens.surface,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                  border: Border.all(color: AppTokens.border),
-                ),
-                blockquoteDecoration: BoxDecoration(
-                  border: Border(
-                    left: BorderSide(color: AppTokens.borderStrong, width: 3),
+                const SizedBox(height: AppTokens.space4),
+                MarkdownBody(
+                  data: note.body,
+                  styleSheet: MarkdownStyleSheet(
+                    p: AppTheme.ui(
+                      size: AppTokens.textEditorDesktop,
+                      color: AppTokens.inkPrimary,
+                      height: AppTokens.editorLineHeight,
+                    ),
+                    h1: AppTheme.heading(size: 26),
+                    h2: AppTheme.heading(size: 21),
+                    h3: AppTheme.heading(size: 17.5),
+                    a: AppTheme.ui(
+                      size: AppTokens.textEditorDesktop,
+                      color: AppTokens.accentPrimary,
+                    ),
+                    code: AppTheme.mono(
+                      size: 13.5,
+                      color: AppTokens.inkPrimary,
+                    ).copyWith(backgroundColor: AppTokens.codeBg),
+                    codeblockDecoration: BoxDecoration(
+                      color: AppTokens.codeBg,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      border: Border.all(color: AppTokens.border),
+                    ),
+                    blockquoteDecoration: BoxDecoration(
+                      border: Border(
+                        left: BorderSide(
+                          color: AppTokens.borderStrong,
+                          width: 3,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 }
 
-class _StackedTabsPageView extends StatefulWidget {
+/// Obsidian-style horizontal stacked tabs: each non-active tab collapses to a
+/// clickable 36px vertical rotated title spine while the active tab expands
+/// cleanly without intercepting vertical note scrolling.
+class _StackedTabsPageView extends StatelessWidget {
   const _StackedTabsPageView({
     required this.activeIndex,
     required this.onPageChanged,
     required this.children,
+    this.titles = const <String>[],
     super.key,
   });
 
   final int activeIndex;
   final ValueChanged<int> onPageChanged;
   final List<Widget> children;
-
-  @override
-  State<_StackedTabsPageView> createState() => _StackedTabsPageViewState();
-}
-
-class _StackedTabsPageViewState extends State<_StackedTabsPageView> {
-  late final PageController _pageController;
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController = PageController(initialPage: widget.activeIndex);
-  }
-
-  @override
-  void didUpdateWidget(covariant _StackedTabsPageView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.activeIndex != widget.activeIndex &&
-        _pageController.hasClients) {
-      final currentPage = _pageController.page?.round();
-      if (currentPage != widget.activeIndex) {
-        _pageController.jumpToPage(widget.activeIndex);
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
+  final List<String> titles;
 
   @override
   Widget build(BuildContext context) {
-    return PageView(
-      scrollDirection: Axis.vertical,
-      controller: _pageController,
-      onPageChanged: widget.onPageChanged,
-      children: widget.children,
+    if (children.isEmpty) return const SizedBox.shrink();
+    final safeActive = activeIndex.clamp(0, children.length - 1);
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < children.length; i++)
+          if (i == safeActive)
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: AppTokens.duration(
+                  AppTokens.motionMicro,
+                  reducedMotion: reduced,
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey<int>(i),
+                  child: children[i],
+                ),
+              ),
+            )
+          else
+            _StackedTabSpine(
+              title: i < titles.length && titles[i].isNotEmpty
+                  ? titles[i]
+                  : '#${i + 1}',
+              onTap: () => onPageChanged(i),
+            ),
+      ],
+    );
+  }
+}
+
+class _StackedTabSpine extends StatefulWidget {
+  const _StackedTabSpine({required this.title, required this.onTap});
+
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  State<_StackedTabSpine> createState() => _StackedTabSpineState();
+}
+
+class _StackedTabSpineState extends State<_StackedTabSpine> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Container(
+          width: 36,
+          decoration: BoxDecoration(
+            color: _hovered ? AppTokens.hoverBg : AppTokens.surface,
+            border: Border(
+              left: BorderSide(color: AppTokens.border, width: 1),
+              right: BorderSide(color: AppTokens.border, width: 1),
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: AppTokens.space3),
+          alignment: Alignment.topCenter,
+          child: RotatedBox(
+            quarterTurns: 1,
+            child: Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                weight: FontWeight.w500,
+                color: _hovered ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -66,9 +66,11 @@ class NoteDrawer extends StatefulWidget {
 class NoteDrawerState extends State<NoteDrawer> {
   final MarkdownEditingController _editorController =
       MarkdownEditingController();
-  final UndoHistoryController _sourceUndoController = UndoHistoryController();
-  final LiveMarkdownController _liveController = LiveMarkdownController();
+  late UndoHistoryController _sourceUndoController;
+  late LiveMarkdownController _liveController;
   final ScrollController _readerScrollController = ScrollController();
+  final ScrollController _editorScrollController = ScrollController();
+  final FocusNode _editorFocusNode = FocusNode();
   final TextEditingController _inlineTitleController = TextEditingController();
   final FocusNode _inlineTitleFocusNode = FocusNode();
   final TextEditingController _findController = TextEditingController();
@@ -93,6 +95,8 @@ class NoteDrawerState extends State<NoteDrawer> {
   int _activeSlashIndex = 0;
   bool _isSaving = false;
   bool _hasUnsavedChanges = false;
+  int _editRevision = 0;
+  bool _isRenamingTitle = false;
   bool _isSyncingControllers = false;
   bool _isAddingRelation = false;
   bool _isFindOpen = false;
@@ -124,6 +128,15 @@ class NoteDrawerState extends State<NoteDrawer> {
 
   String? _effectiveTabKey(String? noteId) => widget.tabId ?? noteId;
 
+  void _resetDocumentControllers() {
+    _liveController.removeListener(_onLiveControllerChanged);
+    _liveController.dispose();
+    _sourceUndoController.dispose();
+    _liveController = LiveMarkdownController();
+    _sourceUndoController = UndoHistoryController();
+    _liveController.addListener(_onLiveControllerChanged);
+  }
+
   void _saveTabViewState(String? key) {
     final store = widget.tabStateStore;
     if (store == null || key == null) return;
@@ -132,7 +145,9 @@ class NoteDrawerState extends State<NoteDrawer> {
       ..liveMode = _liveMode
       ..showRawFrontmatter = _showRawFrontmatter
       ..selection = _activeSelection;
-    if (_readerScrollController.hasClients) {
+    if (_editorScrollController.hasClients) {
+      state.scrollOffset = _editorScrollController.offset;
+    } else if (_readerScrollController.hasClients) {
       state.scrollOffset = _readerScrollController.offset;
     }
   }
@@ -140,6 +155,8 @@ class NoteDrawerState extends State<NoteDrawer> {
   @override
   void initState() {
     super.initState();
+    _sourceUndoController = UndoHistoryController();
+    _liveController = LiveMarkdownController();
     _lastDefaultLivePreview = widget.controller.defaultLivePreview;
     _liveMode = _lastDefaultLivePreview;
     _editorController.addListener(_onSourceControllerChanged);
@@ -169,6 +186,8 @@ class NoteDrawerState extends State<NoteDrawer> {
     _sourceUndoController.dispose();
     _liveController.dispose();
     _readerScrollController.dispose();
+    _editorScrollController.dispose();
+    _editorFocusNode.dispose();
     _inlineTitleController.dispose();
     _inlineTitleFocusNode.dispose();
     _findController.dispose();
@@ -189,7 +208,7 @@ class NoteDrawerState extends State<NoteDrawer> {
     _autoSaveTimer?.cancel();
     _autoSaveTimer = null;
     final pendingNoteId = _loadedNoteId;
-    if (!_hasUnsavedChanges || pendingNoteId == null || _isSaving) return;
+    if (!_hasUnsavedChanges || pendingNoteId == null) return;
     final pendingContent = _composeFullDocument();
     _hasUnsavedChanges = false;
     final future = widget.controller.saveNoteById(
@@ -230,6 +249,9 @@ class NoteDrawerState extends State<NoteDrawer> {
     if (_liveMode == nextLiveMode) return;
     final currentText = _activeText;
     final currentSelection = _activeSelection;
+    final currentScroll = _editorScrollController.hasClients
+        ? _editorScrollController.offset
+        : 0.0;
     final clampedSelection = currentSelection.isValid
         ? TextSelection(
             baseOffset: currentSelection.baseOffset.clamp(
@@ -268,6 +290,18 @@ class NoteDrawerState extends State<NoteDrawer> {
     }
 
     setState(() => _liveMode = nextLiveMode);
+    if (currentScroll > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _editorScrollController.hasClients) {
+          _editorScrollController.jumpTo(
+            currentScroll.clamp(
+              0.0,
+              _editorScrollController.position.maxScrollExtent,
+            ),
+          );
+        }
+      });
+    }
   }
 
   void _syncEditorText() {
@@ -280,6 +314,7 @@ class NoteDrawerState extends State<NoteDrawer> {
       _loadedTabKey = null;
       _preservedFrontmatter = '';
       _hasUnsavedChanges = false;
+      _saveError = null;
       return;
     }
 
@@ -287,6 +322,11 @@ class NoteDrawerState extends State<NoteDrawer> {
     final noteChanged = _loadedNoteId != note.id || _loadedTabKey != nextTabKey;
     final enteringEdit = widget.controller.isEditing && !_wasEditing;
     final exitingEdit = !widget.controller.isEditing && _wasEditing;
+    final prevScrollOffset = enteringEdit && _readerScrollController.hasClients
+        ? _readerScrollController.offset
+        : exitingEdit && _editorScrollController.hasClients
+        ? _editorScrollController.offset
+        : 0.0;
     _wasEditing = widget.controller.isEditing;
     if (noteChanged || !widget.controller.isEditing || enteringEdit) {
       if (noteChanged || exitingEdit) {
@@ -295,6 +335,10 @@ class NoteDrawerState extends State<NoteDrawer> {
       } else {
         _autoSaveTimer?.cancel();
         _autoSaveTimer = null;
+      }
+      if (noteChanged) {
+        _resetDocumentControllers();
+        _saveError = null;
       }
       _loadedNoteId = note.id;
       _loadedTabKey = nextTabKey;
@@ -320,22 +364,42 @@ class NoteDrawerState extends State<NoteDrawer> {
                 nextText.length,
               ),
             )
-          : null;
+          : enteringEdit && _activeSelection.isValid
+          ? TextSelection(
+              baseOffset: _activeSelection.baseOffset.clamp(0, nextText.length),
+              extentOffset: _activeSelection.extentOffset.clamp(
+                0,
+                nextText.length,
+              ),
+            )
+          : TextSelection.collapsed(offset: 0);
       _loadBothControllers(nextText, selection: restoredSelection);
-      if (noteChanged && savedState != null && savedState.scrollOffset > 0) {
-        final targetOffset = savedState.scrollOffset;
+      final targetOffset = noteChanged
+          ? (savedState?.scrollOffset ?? 0.0)
+          : prevScrollOffset;
+      if (targetOffset > 0 || enteringEdit) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _readerScrollController.hasClients) {
-            final max = _readerScrollController.position.maxScrollExtent;
-            _readerScrollController.jumpTo(targetOffset.clamp(0.0, max));
+          if (!mounted) return;
+          if (targetOffset > 0) {
+            final ctrl = widget.controller.isEditing
+                ? _editorScrollController
+                : _readerScrollController;
+            if (ctrl.hasClients) {
+              ctrl.jumpTo(targetOffset.clamp(0.0, ctrl.position.maxScrollExtent));
+            }
+          }
+          if (enteringEdit && !_inlineTitleFocusNode.hasFocus) {
+            _editorFocusNode.requestFocus();
           }
         });
       }
       _hasUnsavedChanges = false;
       _wikilinkStartOffset = null;
       _wikilinkQuery = '';
+      _activeSuggestionIndex = 0;
       _slashStartOffset = null;
       _slashQuery = '';
+      _activeSlashIndex = 0;
     }
     _handlePendingJumpIfNeeded(note, widget.controller);
   }
@@ -515,6 +579,7 @@ class NoteDrawerState extends State<NoteDrawer> {
   }
 
   Future<void> _commitInlineTitleRename(GraphNode node) async {
+    if (_isRenamingTitle) return;
     final note = node.note;
     if (note == null ||
         node.isGhost ||
@@ -528,11 +593,25 @@ class NoteDrawerState extends State<NoteDrawer> {
       _inlineTitleController.text = note.title;
       return;
     }
-    final dir = p.posix.dirname(note.relativePath);
-    final nextRel = (dir == '.' || dir.isEmpty)
-        ? '$cleaned.md'
-        : '$dir/$cleaned.md';
-    await widget.controller.renameEntry(note.relativePath, nextRel);
+    _isRenamingTitle = true;
+    try {
+      _flushPendingChanges();
+      if (_pendingFlush != null) {
+        await _pendingFlush;
+      }
+      final dir = p.posix.dirname(note.relativePath);
+      final nextRel = (dir == '.' || dir.isEmpty)
+          ? '$cleaned.md'
+          : '$dir/$cleaned.md';
+      await widget.controller.renameEntry(note.relativePath, nextRel);
+    } catch (err) {
+      if (mounted) {
+        _inlineTitleController.text = note.title;
+        setState(() => _saveError = '$err');
+      }
+    } finally {
+      _isRenamingTitle = false;
+    }
   }
 
   String get _activeText =>
@@ -594,9 +673,11 @@ class NoteDrawerState extends State<NoteDrawer> {
         }
       }
       if (nextStart == null) {
-        final slashMatch = RegExp(r'(^|[\s])/([^\s/]*)$').firstMatch(before);
+        final slashMatch = RegExp(
+          r'(?:^|\n|\s)/([a-zA-Z0-9_\u00C0-\u024F-]*)$',
+        ).firstMatch(before);
         if (slashMatch != null) {
-          nextSlashQuery = slashMatch.group(2) ?? '';
+          nextSlashQuery = slashMatch.group(1) ?? '';
           nextSlashStart = cursor - nextSlashQuery.length - 1;
         }
       }
@@ -606,6 +687,7 @@ class NoteDrawerState extends State<NoteDrawer> {
     final dirty = note != null && _composeFullDocument() != note.rawContent;
 
     if (dirty) {
+      _editRevision++;
       _autoSaveTimer?.cancel();
       _autoSaveTimer = Timer(const Duration(milliseconds: 900), () {
         if (mounted && widget.controller.isEditing && _hasUnsavedChanges) {
@@ -620,6 +702,13 @@ class NoteDrawerState extends State<NoteDrawer> {
         nextSlashQuery != _slashQuery ||
         dirty != _hasUnsavedChanges) {
       setState(() {
+        if (nextQuery != _wikilinkQuery || nextStart != _wikilinkStartOffset) {
+          _activeSuggestionIndex = 0;
+        }
+        if (nextSlashQuery != _slashQuery ||
+            nextSlashStart != _slashStartOffset) {
+          _activeSlashIndex = 0;
+        }
         _wikilinkStartOffset = nextStart;
         _wikilinkQuery = nextQuery;
         _slashStartOffset = nextSlashStart;
@@ -673,10 +762,18 @@ class NoteDrawerState extends State<NoteDrawer> {
 
     final text = _activeText;
     final cursor = sel.baseOffset.clamp(start, text.length);
+    final end =
+        (cursor + 2 <= text.length && text.substring(cursor, cursor + 2) == ']]')
+        ? cursor + 2
+        : cursor;
     final replacement = '[[${target.insert}]]';
-    final updated = text.replaceRange(start, cursor, replacement);
+    final updated = text.replaceRange(start, end, replacement);
     final nextCursor = start + replacement.length;
-
+    setState(() {
+      _wikilinkStartOffset = null;
+      _wikilinkQuery = '';
+      _activeSuggestionIndex = 0;
+    });
     _setActiveValue(updated, TextSelection.collapsed(offset: nextCursor));
   }
 
@@ -979,10 +1076,62 @@ class NoteDrawerState extends State<NoteDrawer> {
     );
   }
 
+  void toolbarWrapSelection(String prefix, [String? suffix]) {
+    final endToken = suffix ?? prefix;
+    final text = _activeText;
+    final sel = _activeSelection;
+    if (!sel.isValid) {
+      final inserted = '$prefix$endToken';
+      _setActiveValue(
+        '$text$inserted',
+        TextSelection.collapsed(offset: text.length + prefix.length),
+      );
+      return;
+    }
+    final start = sel.start.clamp(0, text.length);
+    final end = sel.end.clamp(start, text.length);
+    final selected = text.substring(start, end);
+    if (selected.isEmpty) {
+      final inserted = '$prefix$endToken';
+      final next = text.replaceRange(start, end, inserted);
+      _setActiveValue(
+        next,
+        TextSelection.collapsed(offset: start + prefix.length),
+      );
+      return;
+    }
+    if (selected.startsWith(prefix) &&
+        selected.endsWith(endToken) &&
+        selected.length >= prefix.length + endToken.length) {
+      final unwrapped = selected.substring(
+        prefix.length,
+        selected.length - endToken.length,
+      );
+      final next = text.replaceRange(start, end, unwrapped);
+      _setActiveValue(
+        next,
+        TextSelection(baseOffset: start, extentOffset: start + unwrapped.length),
+      );
+      return;
+    }
+    final wrapped = '$prefix$selected$endToken';
+    final next = text.replaceRange(start, end, wrapped);
+    _setActiveValue(
+      next,
+      TextSelection(
+        baseOffset: start + prefix.length,
+        extentOffset: start + prefix.length + selected.length,
+      ),
+    );
+  }
+
   void toolbarMoveCursor({int charDelta = 0, int lineDelta = 0}) {
     final text = _activeText;
     final sel = _activeSelection;
-    var offset = sel.isValid ? sel.extentOffset : text.length;
+    var offset = (sel.isValid ? sel.extentOffset : text.length).clamp(
+      0,
+      text.length,
+    );
     if (charDelta != 0) {
       offset = (offset + charDelta).clamp(0, text.length);
     } else if (lineDelta != 0) {
@@ -992,7 +1141,9 @@ class NoteDrawerState extends State<NoteDrawer> {
       if (lineDelta < 0) {
         if (lineStart > 0) {
           final prevEnd = lineStart - 1;
-          final prevStart = text.lastIndexOf('\n', prevEnd - 1) + 1;
+          final prevStart = prevEnd == 0
+              ? 0
+              : text.lastIndexOf('\n', prevEnd - 1) + 1;
           offset = (prevStart + col).clamp(prevStart, prevEnd);
         }
       } else {
@@ -1011,54 +1162,77 @@ class NoteDrawerState extends State<NoteDrawer> {
   void toolbarIndentLine(int delta) {
     final text = _activeText;
     final sel = _activeSelection;
-    final offset = sel.isValid ? sel.extentOffset : text.length;
-    final lineStart = text.lastIndexOf('\n', offset > 0 ? offset - 1 : 0) + 1;
+    final offset = (sel.isValid ? sel.extentOffset : text.length).clamp(
+      0,
+      text.length,
+    );
+    final lineStart = offset == 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1;
     if (delta > 0) {
       final next = '${text.substring(0, lineStart)}  ${text.substring(lineStart)}';
       _setActiveValue(next, TextSelection.collapsed(offset: offset + 2));
-    } else if (text.substring(lineStart).startsWith('  ')) {
-      final next = '${text.substring(0, lineStart)}${text.substring(lineStart + 2)}';
-      _setActiveValue(
-        next,
-        TextSelection.collapsed(offset: (offset - 2).clamp(lineStart, next.length)),
-      );
+    } else {
+      final rest = text.substring(lineStart);
+      final removeLen = rest.startsWith('  ')
+          ? 2
+          : (rest.startsWith('\t') || rest.startsWith(' '))
+          ? 1
+          : 0;
+      if (removeLen > 0) {
+        final next =
+            '${text.substring(0, lineStart)}${text.substring(lineStart + removeLen)}';
+        _setActiveValue(
+          next,
+          TextSelection.collapsed(
+            offset: (offset - removeLen).clamp(lineStart, next.length),
+          ),
+        );
+      }
     }
   }
 
-  void _applySlashCommand(String snippet) {
+  void _applySlashCommand(String snippet, {int cursorBack = 0}) {
     final start = _slashStartOffset;
     final sel = _activeSelection;
     if (start == null || !sel.isValid) return;
     final text = _activeText;
     final cursor = sel.baseOffset.clamp(start, text.length);
     final updated = text.replaceRange(start, cursor, snippet);
-    final nextCursor = start + snippet.length;
+    final nextCursor = (start + snippet.length - cursorBack).clamp(
+      start,
+      updated.length,
+    );
     setState(() {
       _slashStartOffset = null;
       _slashQuery = '';
+      _activeSlashIndex = 0;
     });
     _setActiveValue(updated, TextSelection.collapsed(offset: nextCursor));
   }
 
-  List<({String label, String snippet})> _slashCommands(AppLocalizations l10n) {
-    final all = <({String label, String snippet})>[
-      (label: l10n.slashHeading1, snippet: '# '),
-      (label: l10n.slashHeading2, snippet: '## '),
-      (label: l10n.slashBulletList, snippet: '- '),
-      (label: l10n.slashNumberedList, snippet: '1. '),
-      (label: l10n.slashTaskList, snippet: '- [ ] '),
-      (label: l10n.slashQuote, snippet: '> '),
-      (label: l10n.slashCallout, snippet: '> [!note] '),
-      (label: l10n.slashCodeBlock, snippet: '```\n\n```'),
-      (label: l10n.slashTable, snippet: '| A | B |\n| --- | --- |\n|  |  |'),
-      (label: l10n.slashDivider, snippet: '---'),
-      (label: l10n.slashInternalLink, snippet: '[['),
-    ];
+  List<({String label, String snippet, String keywords, int cursorBack})>
+  _slashCommands(AppLocalizations l10n) {
+    final all =
+        <({String label, String snippet, String keywords, int cursorBack})>[
+          (label: l10n.slashHeading1, snippet: '# ', keywords: 'h1 heading1 title', cursorBack: 0),
+          (label: l10n.slashHeading2, snippet: '## ', keywords: 'h2 heading2', cursorBack: 0),
+          (label: l10n.slashBulletList, snippet: '- ', keywords: 'bullet list ul', cursorBack: 0),
+          (label: l10n.slashNumberedList, snippet: '1. ', keywords: 'number ordered ol', cursorBack: 0),
+          (label: l10n.slashTaskList, snippet: '- [ ] ', keywords: 'todo task checkbox check', cursorBack: 0),
+          (label: l10n.slashQuote, snippet: '> ', keywords: 'quote blockquote', cursorBack: 0),
+          (label: l10n.slashCallout, snippet: '> [!note] ', keywords: 'callout note info tip', cursorBack: 0),
+          (label: l10n.slashCodeBlock, snippet: '```\n\n```', keywords: 'code fence snippet', cursorBack: 4),
+          (label: l10n.slashTable, snippet: '| A | B |\n| --- | --- |\n|  |  |', keywords: 'table grid', cursorBack: 0),
+          (label: l10n.slashDivider, snippet: '---\n', keywords: 'divider hr line rule', cursorBack: 0),
+          (label: l10n.slashInternalLink, snippet: '[[', keywords: 'link wikilink note', cursorBack: 0),
+        ];
     final q = _slashQuery.trim().toLowerCase();
-    if (q.isEmpty) return all.take(6).toList(growable: false);
+    if (q.isEmpty) return all;
     return all
-        .where((item) => item.label.toLowerCase().contains(q))
-        .take(6)
+        .where(
+          (item) =>
+              item.label.toLowerCase().contains(q) ||
+              item.keywords.contains(q),
+        )
         .toList(growable: false);
   }
 
@@ -1073,13 +1247,14 @@ class NoteDrawerState extends State<NoteDrawer> {
       _preservedFrontmatter = fm;
       _showRawFrontmatter = !_showRawFrontmatter;
       final nextText = _showRawFrontmatter ? fullDoc : body;
-      _loadBothControllers(nextText);
+      _loadBothControllers(nextText, selection: const TextSelection.collapsed(offset: 0));
     });
   }
 
   Future<void> _saveEdit({bool exitEditMode = true}) async {
     if (_isSaving) return;
     _autoSaveTimer?.cancel();
+    final savedRevision = _editRevision;
     setState(() {
       _isSaving = true;
       _saveError = null;
@@ -1089,7 +1264,7 @@ class NoteDrawerState extends State<NoteDrawer> {
         _composeFullDocument(),
         exitEditMode: exitEditMode,
       );
-      if (mounted) {
+      if (mounted && _editRevision == savedRevision) {
         setState(() => _hasUnsavedChanges = false);
       }
     } on NoteSaveConflictException {
@@ -1111,8 +1286,28 @@ class NoteDrawerState extends State<NoteDrawer> {
         setState(() => _saveError = '$err');
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if (mounted) {
+        setState(() => _isSaving = false);
+        if (_editRevision != savedRevision && _hasUnsavedChanges && !exitEditMode) {
+          unawaited(_saveEdit(exitEditMode: false));
+        }
+      }
     }
+  }
+
+  int _countFindMatches(String query) {
+    if (query.isEmpty) return 0;
+    final lowerText = _activeText.toLowerCase();
+    final lowerQuery = query.toLowerCase();
+    var count = 0;
+    var index = 0;
+    while (true) {
+      final hit = lowerText.indexOf(lowerQuery, index);
+      if (hit == -1) break;
+      count++;
+      index = hit + lowerQuery.length;
+    }
+    return count;
   }
 
   void _findNext() {
@@ -1132,17 +1327,45 @@ class NoteDrawerState extends State<NoteDrawer> {
       text,
       TextSelection(baseOffset: index, extentOffset: index + query.length),
     );
+    _editorFocusNode.requestFocus();
+  }
+
+  void _findPrev() {
+    final query = _findController.text;
+    if (query.isEmpty) return;
+    final text = _activeText;
+    final lowerText = text.toLowerCase();
+    final lowerQuery = query.toLowerCase();
+    final selection = _activeSelection;
+    final searchBefore = selection.isValid
+        ? (selection.start - 1).clamp(0, text.length)
+        : text.length;
+    var index = searchBefore > 0
+        ? lowerText.lastIndexOf(lowerQuery, searchBefore)
+        : -1;
+    if (index == -1) {
+      index = lowerText.lastIndexOf(lowerQuery);
+    }
+    if (index == -1) return;
+    _setActiveValue(
+      text,
+      TextSelection(baseOffset: index, extentOffset: index + query.length),
+    );
+    _editorFocusNode.requestFocus();
   }
 
   void _replaceOne() {
     final query = _findController.text;
     if (query.isEmpty) return;
     final selection = _activeSelection;
+    final text = _activeText;
     if (selection.isValid &&
         !selection.isCollapsed &&
-        selection.end - selection.start == query.length) {
+        selection.end <= text.length &&
+        text.substring(selection.start, selection.end).toLowerCase() ==
+            query.toLowerCase()) {
       _setActiveValue(
-        _activeText.replaceRange(
+        text.replaceRange(
           selection.start,
           selection.end,
           _replaceController.text,
@@ -1794,7 +2017,7 @@ class NoteDrawerState extends State<NoteDrawer> {
         : const <({String label, String insert})>[];
     final slashCommands = _slashStartOffset != null
         ? _slashCommands(l10n)
-        : const <({String label, String snippet})>[];
+        : const <({String label, String snippet, String keywords, int cursorBack})>[];
     final clampedSlash = slashCommands.isEmpty
         ? 0
         : _activeSlashIndex.clamp(0, slashCommands.length - 1);
@@ -1814,6 +2037,7 @@ class NoteDrawerState extends State<NoteDrawer> {
       horizontalPad,
       96,
     );
+    final matchCount = _isFindOpen ? _countFindMatches(_findController.text) : 0;
 
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
@@ -1821,6 +2045,24 @@ class NoteDrawerState extends State<NoteDrawer> {
             _saveEdit(exitEditMode: false),
         const SingleActivator(LogicalKeyboardKey.keyS, meta: true): () =>
             _saveEdit(exitEditMode: false),
+        const SingleActivator(LogicalKeyboardKey.keyB, control: true): () =>
+            toolbarWrapSelection('**'),
+        const SingleActivator(LogicalKeyboardKey.keyB, meta: true): () =>
+            toolbarWrapSelection('**'),
+        const SingleActivator(LogicalKeyboardKey.keyI, control: true): () =>
+            toolbarWrapSelection('*'),
+        const SingleActivator(LogicalKeyboardKey.keyI, meta: true): () =>
+            toolbarWrapSelection('*'),
+        const SingleActivator(
+          LogicalKeyboardKey.keyH,
+          control: true,
+          shift: true,
+        ): () => toolbarWrapSelection('=='),
+        const SingleActivator(
+          LogicalKeyboardKey.keyX,
+          control: true,
+          shift: true,
+        ): () => toolbarWrapSelection('~~'),
         const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
             setState(() => _isFindOpen = !_isFindOpen),
         const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () =>
@@ -1839,6 +2081,27 @@ class NoteDrawerState extends State<NoteDrawer> {
           const SingleActivator(LogicalKeyboardKey.tab): () {
             _applyWikilinkSuggestion(suggestions[clampedIndex]);
           },
+          const SingleActivator(LogicalKeyboardKey.enter): () {
+            _applyWikilinkSuggestion(suggestions[clampedIndex]);
+          },
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            setState(() {
+              _wikilinkStartOffset = null;
+              _wikilinkQuery = '';
+              _activeSuggestionIndex = 0;
+            });
+          },
+          const SingleActivator(LogicalKeyboardKey.arrowDown): () {
+            setState(() {
+              _activeSuggestionIndex = (clampedIndex + 1) % suggestions.length;
+            });
+          },
+          const SingleActivator(LogicalKeyboardKey.arrowUp): () {
+            setState(() {
+              _activeSuggestionIndex =
+                  (clampedIndex - 1 + suggestions.length) % suggestions.length;
+            });
+          },
           const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true): () {
             setState(() {
               _activeSuggestionIndex = (clampedIndex + 1) % suggestions.length;
@@ -1850,10 +2113,21 @@ class NoteDrawerState extends State<NoteDrawer> {
                   (clampedIndex - 1 + suggestions.length) % suggestions.length;
             });
           },
-        },
-        if (suggestions.isEmpty && slashCommands.isNotEmpty) ...{
+        } else if (slashCommands.isNotEmpty) ...{
           const SingleActivator(LogicalKeyboardKey.tab): () {
-            _applySlashCommand(slashCommands[clampedSlash].snippet);
+            final cmd = slashCommands[clampedSlash];
+            _applySlashCommand(cmd.snippet, cursorBack: cmd.cursorBack);
+          },
+          const SingleActivator(LogicalKeyboardKey.enter): () {
+            final cmd = slashCommands[clampedSlash];
+            _applySlashCommand(cmd.snippet, cursorBack: cmd.cursorBack);
+          },
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            setState(() {
+              _slashStartOffset = null;
+              _slashQuery = '';
+              _activeSlashIndex = 0;
+            });
           },
           const SingleActivator(LogicalKeyboardKey.arrowDown): () {
             setState(() {
@@ -1867,6 +2141,11 @@ class NoteDrawerState extends State<NoteDrawer> {
                   slashCommands.length;
             });
           },
+        } else if (_isFindOpen) ...{
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            setState(() => _isFindOpen = false);
+            _editorFocusNode.requestFocus();
+          },
         },
       },
       child: Column(
@@ -1879,12 +2158,26 @@ class NoteDrawerState extends State<NoteDrawer> {
                 vertical: AppTokens.space1,
               ),
               color: AppTokens.signalRec.withValues(alpha: 0.12),
-              child: Text(
-                _saveError!,
-                style: AppTheme.ui(
-                  size: AppTokens.textKicker,
-                  color: AppTokens.signalRec,
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _saveError!,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.signalRec,
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () => setState(() => _saveError = null),
+                    child: Icon(
+                      LucideIcons.x,
+                      size: 13,
+                      color: AppTokens.signalRec,
+                    ),
+                  ),
+                ],
               ),
             ),
           if (_isFindOpen)
@@ -1899,8 +2192,8 @@ class NoteDrawerState extends State<NoteDrawer> {
                 color: AppTokens.surface,
                 border: Border(
                   bottom: BorderSide(
-                    color: AppTokens.border.withValues(alpha: 0.5),
-                    width: 0.75,
+                    color: AppTokens.border,
+                    width: 1,
                   ),
                 ),
               ),
@@ -1911,34 +2204,58 @@ class NoteDrawerState extends State<NoteDrawer> {
                       Expanded(
                         child: TextField(
                           controller: _findController,
+                          autofocus: true,
                           style: AppTheme.ui(size: AppTokens.textMeta),
                           decoration: InputDecoration(
                             hintText: l10n.editorFindHint,
                             isDense: true,
+                            suffixText: _findController.text.isEmpty
+                                ? null
+                                : '$matchCount',
+                            suffixStyle: AppTheme.mono(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.inkMuted,
+                            ),
                           ),
+                          onChanged: (_) => setState(() {}),
                           onSubmitted: (_) => _findNext(),
                         ),
+                      ),
+                      const SizedBox(width: AppTokens.space1),
+                      IconButton(
+                        tooltip: l10n.mobileBack,
+                        iconSize: 15,
+                        padding: EdgeInsets.zero,
+                        constraints: BoxConstraints(
+                          minWidth: isTouchLayout(context) ? 44 : 30,
+                          minHeight: isTouchLayout(context) ? 44 : 30,
+                        ),
+                        onPressed: _findPrev,
+                        icon: const Icon(LucideIcons.chevronUp),
                       ),
                       IconButton(
                         tooltip: l10n.editorFindNext,
                         iconSize: 15,
                         padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(
-                      minWidth: isTouchLayout(context) ? 44 : 34,
-                      minHeight: isTouchLayout(context) ? 44 : 34,
-                    ),
+                        constraints: BoxConstraints(
+                          minWidth: isTouchLayout(context) ? 44 : 30,
+                          minHeight: isTouchLayout(context) ? 44 : 30,
+                        ),
                         onPressed: _findNext,
-                        icon: const Icon(Icons.keyboard_arrow_down),
+                        icon: const Icon(LucideIcons.chevronDown),
                       ),
                       IconButton(
                         tooltip: l10n.close,
                         iconSize: 15,
                         padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(
-                      minWidth: isTouchLayout(context) ? 44 : 34,
-                      minHeight: isTouchLayout(context) ? 44 : 34,
-                    ),
-                        onPressed: () => setState(() => _isFindOpen = false),
+                        constraints: BoxConstraints(
+                          minWidth: isTouchLayout(context) ? 44 : 30,
+                          minHeight: isTouchLayout(context) ? 44 : 30,
+                        ),
+                        onPressed: () {
+                          setState(() => _isFindOpen = false);
+                          _editorFocusNode.requestFocus();
+                        },
                         icon: const Icon(LucideIcons.x),
                       ),
                     ],
@@ -1954,6 +2271,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                             hintText: l10n.editorReplaceHint,
                             isDense: true,
                           ),
+                          onSubmitted: (_) => _replaceOne(),
                         ),
                       ),
                       TextButton(
@@ -1976,224 +2294,357 @@ class NoteDrawerState extends State<NoteDrawer> {
               ),
             ),
 
-          // Live `[[` wikilink autocomplete strip (on-demand only)
-          if (suggestions.isNotEmpty)
-            Container(
-              height: 38,
-              color: AppTokens.surface,
-              padding: EdgeInsets.symmetric(horizontal: horizontalPad),
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  Center(
-                    child: Text(
-                      l10n.linkSuggestionsPrefix,
-                      style: AppTheme.ui(
-                        size: AppTokens.textKicker,
-                        weight: FontWeight.w600,
-                        color: AppTokens.accentPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppTokens.space2),
-                  for (var i = 0; i < suggestions.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(right: AppTokens.space2),
-                      child: Center(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(
-                            AppTokens.radiusSm,
-                          ),
-                          onTap: () => _applyWikilinkSuggestion(suggestions[i]),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppTokens.space2,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: i == clampedIndex
-                                  ? AppTokens.accentPrimary
-                                  : AppTokens.elevated,
-                              borderRadius: BorderRadius.circular(
-                                AppTokens.radiusSm,
-                              ),
-                            ),
-                            child: Text(
-                              suggestions[i].label,
-                              style: AppTheme.ui(
-                                size: AppTokens.textMeta,
-                                weight: FontWeight.w500,
-                                color: i == clampedIndex
-                                    ? AppTokens.accentOnPrimary
-                                    : AppTokens.inkPrimary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-
-          // On-demand `/` slash command strip
-          if (slashCommands.isNotEmpty)
-            Container(
-              height: 38,
-              color: AppTokens.surface,
-              padding: EdgeInsets.symmetric(horizontal: horizontalPad),
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  Center(
-                    child: Text(
-                      '/',
-                      style: AppTheme.mono(
-                        size: AppTokens.textMeta,
-                        color: AppTokens.accentPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppTokens.space2),
-                  for (var i = 0; i < slashCommands.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(right: AppTokens.space2),
-                      child: Center(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(
-                            AppTokens.radiusSm,
-                          ),
-                          onTap: () =>
-                              _applySlashCommand(slashCommands[i].snippet),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppTokens.space2,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: i == clampedSlash
-                                  ? AppTokens.accentPrimary
-                                  : AppTokens.elevated,
-                              borderRadius: BorderRadius.circular(
-                                AppTokens.radiusSm,
-                              ),
-                            ),
-                            child: Text(
-                              slashCommands[i].label,
-                              style: AppTheme.ui(
-                                size: AppTokens.textMeta,
-                                weight: FontWeight.w500,
-                                color: i == clampedSlash
-                                    ? AppTokens.accentOnPrimary
-                                    : AppTokens.inkPrimary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-
           Expanded(
-            child: DragTarget<NoteDocument>(
-              onWillAcceptWithDetails: (_) => true,
-              onAcceptWithDetails: (details) => _onDropNote(details.data),
-              builder: (context, candidates, rejected) {
-                return Container(
-                  color: candidates.isNotEmpty
-                      ? AppTokens.elevated
-                      : Colors.transparent,
-                  child: _liveMode
-                      ? LiveMarkdownEditor(
-                          controller: _liveController,
-                          padding: editorPadding,
-                          autofocus: false,
-                          onWikiLinkTap: (target, alias) {
-                            widget.controller.navigateToWikilink(target);
-                          },
-                          imageResolver: (destination) {
-                            final notePath =
-                                widget
-                                    .controller
-                                    .selectedNode
-                                    ?.note
-                                    ?.absolutePath ??
-                                '';
-                            final file = _resolveLocalImage(
-                              destination,
-                              widget.controller.snapshot.rootPath,
-                              notePath,
-                            );
-                            if (file != null) return FileImage(file);
-                            return defaultLiveMarkdownImageResolver(
-                              destination,
-                            );
-                          },
-                          theme: LiveMarkdownThemeData(
-                            bodyStyle: AppTheme.ui(
-                              size: editorFontSize,
-                              color: AppTokens.inkPrimary,
-                              height: AppTokens.editorLineHeight,
-                            ),
-                            linkStyle:
-                                AppTheme.ui(
-                                  size: editorFontSize,
-                                  color: AppTokens.accentPrimary,
-                                  height: AppTokens.editorLineHeight,
-                                ).copyWith(
-                                  decoration: TextDecoration.underline,
-                                  decorationColor: AppTokens.accentPrimary
-                                      .withValues(alpha: 0.45),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: DragTarget<NoteDocument>(
+                    onWillAcceptWithDetails: (_) => true,
+                    onAcceptWithDetails: (details) => _onDropNote(details.data),
+                    builder: (context, candidates, rejected) {
+                      return Container(
+                        color: candidates.isNotEmpty
+                            ? AppTokens.activeBg
+                            : Colors.transparent,
+                        child: _liveMode
+                            ? LiveMarkdownEditor(
+                                controller: _liveController,
+                                padding: editorPadding,
+                                autofocus: true,
+                                editorDecoration: InputDecoration(
+                                  hintText: l10n.emptyNoteBody,
+                                  hintStyle: AppTheme.ui(
+                                    size: editorFontSize,
+                                    color: AppTokens.inkMuted,
+                                    height: AppTokens.editorLineHeight,
+                                  ),
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  filled: false,
                                 ),
-                            codeStyle: AppTheme.mono(
-                              size: AppTokens.textMeta + 1,
-                              color: AppTokens.inkPrimary,
-                            ),
-                            codeBlockDecoration: BoxDecoration(
-                              color: AppTokens.surface,
-                              borderRadius: BorderRadius.circular(
-                                AppTokens.radiusSm,
+                                onLinkTap: (destination, label) {
+                                  if (destination.startsWith('http://') ||
+                                      destination.startsWith('https://')) {
+                                    unawaited(_openExternalUrl(destination));
+                                  } else if (destination.isNotEmpty) {
+                                    widget.controller.navigateToWikilink(
+                                      destination,
+                                    );
+                                  }
+                                },
+                                onWikiLinkTap: (target, alias) {
+                                  final baseTarget =
+                                      target.split('#').first.trim();
+                                  if (FileViewerRegistry.instance.canOpen(
+                                        baseTarget,
+                                      ) ||
+                                      target.contains('#')) {
+                                    unawaited(
+                                      widget.controller.openNoteByPath(target),
+                                    );
+                                  } else {
+                                    widget.controller.navigateToWikilink(
+                                      baseTarget,
+                                    );
+                                  }
+                                },
+                                imageResolver: (destination) {
+                                  final notePath =
+                                      widget
+                                          .controller
+                                          .selectedNode
+                                          ?.note
+                                          ?.absolutePath ??
+                                      '';
+                                  final file = _resolveLocalImage(
+                                    destination,
+                                    widget.controller.snapshot.rootPath,
+                                    notePath,
+                                  );
+                                  if (file != null) return FileImage(file);
+                                  return defaultLiveMarkdownImageResolver(
+                                    destination,
+                                  );
+                                },
+                                theme: LiveMarkdownThemeData(
+                                  bodyStyle: AppTheme.ui(
+                                    size: editorFontSize,
+                                    color: AppTokens.inkPrimary,
+                                    height: AppTokens.editorLineHeight,
+                                  ),
+                                  h1Style: AppTheme.heading(size: 26),
+                                  h2Style: AppTheme.heading(size: 21),
+                                  h3Style: AppTheme.heading(size: 17.5),
+                                  h4Style: AppTheme.ui(
+                                    size: 15.5,
+                                    weight: FontWeight.w700,
+                                    color: AppTokens.inkPrimary,
+                                  ),
+                                  h5Style: AppTheme.ui(
+                                    size: 14.5,
+                                    weight: FontWeight.w600,
+                                    color: AppTokens.inkPrimary,
+                                  ),
+                                  h6Style: AppTheme.ui(
+                                    size: 13.5,
+                                    weight: FontWeight.w600,
+                                    color: AppTokens.inkSecondary,
+                                  ),
+                                  linkStyle:
+                                      AppTheme.ui(
+                                        size: editorFontSize,
+                                        color: AppTokens.accentPrimary,
+                                        height: AppTokens.editorLineHeight,
+                                      ).copyWith(
+                                        decoration: TextDecoration.underline,
+                                        decorationColor: AppTokens.accentPrimary
+                                            .withValues(alpha: 0.45),
+                                      ),
+                                  codeStyle: AppTheme.mono(
+                                    size: AppTokens.textMeta + 1,
+                                    color: AppTokens.inkPrimary,
+                                  ).copyWith(backgroundColor: AppTokens.codeBg),
+                                  codeBlockDecoration: BoxDecoration(
+                                    color: AppTokens.codeBg,
+                                    borderRadius: BorderRadius.circular(
+                                      AppTokens.radiusSm,
+                                    ),
+                                    border: Border.all(
+                                      color: AppTokens.border,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  appearance: LiveMarkdownAppearance(
+                                    syntaxColor: AppTokens.inkMuted,
+                                    highlightColor: AppTokens.highlightBg,
+                                    quoteColor: AppTokens.borderStrong,
+                                    taskColor: AppTokens.accentPrimary,
+                                    calloutAccentColor: AppTokens.accentPrimary,
+                                    calloutBackgroundColor: AppTokens.surface,
+                                    calloutBorderRadius: const BorderRadius.all(
+                                      Radius.circular(AppTokens.radiusSm),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : TextField(
+                                controller: _editorController,
+                                scrollController: _editorScrollController,
+                                focusNode: _editorFocusNode,
+                                undoController: _sourceUndoController,
+                                maxLines: null,
+                                expands: true,
+                                textAlignVertical: TextAlignVertical.top,
+                                style: AppTheme.ui(
+                                  size: editorFontSize,
+                                  color: AppTokens.inkPrimary,
+                                  height: AppTokens.editorLineHeight,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: l10n.emptyNoteBody,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  fillColor: Colors.transparent,
+                                  filled: false,
+                                  contentPadding: editorPadding,
+                                ),
                               ),
+                      );
+                    },
+                  ),
+                ),
+
+                // Floating non-jumping `[[` wikilink autocomplete popover
+                if (suggestions.isNotEmpty)
+                  Positioned(
+                    left: horizontalPad,
+                    right: horizontalPad,
+                    top: AppTokens.space1,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: Container(
+                        constraints: const BoxConstraints(maxHeight: 220),
+                        decoration: BoxDecoration(
+                          color: AppTokens.overlay,
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusMd,
+                          ),
+                          border: Border.all(
+                            color: AppTokens.borderStrong,
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTokens.shadowColor,
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
                             ),
-                            appearance: LiveMarkdownAppearance(
-                              syntaxColor: AppTokens.inkMuted,
-                              highlightColor: AppTokens.accentPrimary
-                                  .withValues(alpha: 0.22),
-                              quoteColor: AppTokens.borderStrong,
-                              taskColor: AppTokens.accentPrimary,
-                              calloutAccentColor: AppTokens.accentPrimary,
-                              calloutBackgroundColor: AppTokens.surface,
-                              calloutBorderRadius: BorderRadius.all(
-                                Radius.circular(AppTokens.radiusSm),
-                              ),
-                            ),
-                          ),
-                        )
-                      : TextField(
-                          controller: _editorController,
-                          undoController: _sourceUndoController,
-                          maxLines: null,
-                          expands: true,
-                          textAlignVertical: TextAlignVertical.top,
-                          style: AppTheme.ui(
-                            size: editorFontSize,
-                            color: AppTokens.inkPrimary,
-                            height: AppTokens.editorLineHeight,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: l10n.emptyNoteBody,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            fillColor: Colors.transparent,
-                            filled: false,
-                            contentPadding: editorPadding,
-                          ),
+                          ],
                         ),
-                );
-              },
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+                              child: Text(
+                                'Link →',
+                                style: AppTheme.mono(
+                                  size: AppTokens.textKicker,
+                                  color: AppTokens.inkMuted,
+                                ),
+                              ),
+                            ),
+                            Divider(height: 1, color: AppTokens.border),
+                            Flexible(
+                              child: ListView.builder(
+                                shrinkWrap: true,
+                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                itemCount: suggestions.length,
+                                itemBuilder: (context, i) {
+                                  final active = i == clampedIndex;
+                                  return InkWell(
+                                    onTap: () => _applyWikilinkSuggestion(
+                                      suggestions[i],
+                                    ),
+                              hoverColor: AppTokens.hoverBg,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppTokens.space3,
+                                  vertical: 7,
+                                ),
+                                color: active
+                                    ? AppTokens.activeBg
+                                    : Colors.transparent,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      LucideIcons.fileText,
+                                      size: 13,
+                                      color: active
+                                          ? AppTokens.accentPrimary
+                                          : AppTokens.inkMuted,
+                                    ),
+                                    const SizedBox(width: AppTokens.space2),
+                                    Expanded(
+                                      child: Text(
+                                        suggestions[i].label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTheme.ui(
+                                          size: AppTokens.textMeta,
+                                          weight: active
+                                              ? FontWeight.w600
+                                              : FontWeight.w400,
+                                          color: active
+                                              ? AppTokens.inkPrimary
+                                              : AppTokens.inkSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+                // Floating non-jumping `/` slash command popover
+                if (suggestions.isEmpty && slashCommands.isNotEmpty)
+                  Positioned(
+                    left: horizontalPad,
+                    right: horizontalPad,
+                    top: AppTokens.space1,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: Container(
+                        constraints: const BoxConstraints(maxHeight: 240),
+                        decoration: BoxDecoration(
+                          color: AppTokens.overlay,
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusMd,
+                          ),
+                          border: Border.all(
+                            color: AppTokens.borderStrong,
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTokens.shadowColor,
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          itemCount: slashCommands.length,
+                          itemBuilder: (context, i) {
+                            final cmd = slashCommands[i];
+                            final active = i == clampedSlash;
+                            return InkWell(
+                              onTap: () => _applySlashCommand(
+                                cmd.snippet,
+                                cursorBack: cmd.cursorBack,
+                              ),
+                              hoverColor: AppTokens.hoverBg,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppTokens.space3,
+                                  vertical: 7,
+                                ),
+                                color: active
+                                    ? AppTokens.activeBg
+                                    : Colors.transparent,
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      '/',
+                                      style: AppTheme.mono(
+                                        size: AppTokens.textMeta,
+                                        color: active
+                                            ? AppTokens.accentPrimary
+                                            : AppTokens.inkMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppTokens.space2),
+                                    Expanded(
+                                      child: Text(
+                                        cmd.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTheme.ui(
+                                          size: AppTokens.textMeta,
+                                          weight: active
+                                              ? FontWeight.w600
+                                              : FontWeight.w400,
+                                          color: active
+                                              ? AppTokens.inkPrimary
+                                              : AppTokens.inkSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],

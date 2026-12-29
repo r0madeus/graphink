@@ -1,16 +1,16 @@
-import 'package:flutter/foundation.dart';
-
-import '../core/vault_state_store.dart';
-
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
+import '../core/vault_state_store.dart';
 import '../core/workspace_layout.dart'
     show SplitAxis, WorkspaceLayout, PaneLeaf, PaneSplit, PaneNode;
 import '../core/workspace_v2.dart';
 
 /// Owns the v2 workspace layout and persists it per vault in
-/// `.locus/workspace-v2.json`.
+/// `.locus/workspace.json`.
 class WorkspaceSession extends ChangeNotifier {
   WorkspaceSession({this.stateStore = const VaultStateStore()});
 
@@ -21,6 +21,8 @@ class WorkspaceSession extends ChangeNotifier {
   bool _loaded = false;
   bool _hadSavedState = false;
   Future<void> _pendingWrites = Future<void>.value();
+  Timer? _persistDebounce;
+  bool _dirtyForPersist = false;
 
   WorkspaceV2State get state => _state;
   bool get isLoaded => _loaded;
@@ -28,6 +30,9 @@ class WorkspaceSession extends ChangeNotifier {
   String get rootPath => _rootPath;
 
   Future<void> load({required String rootPath, required bool isSample}) async {
+    _persistDebounce?.cancel();
+    _persistDebounce = null;
+    _dirtyForPersist = false;
     _rootPath = rootPath;
     _isSample = isSample;
     if (isSample || rootPath.isEmpty) {
@@ -123,31 +128,75 @@ class WorkspaceSession extends ChangeNotifier {
 
   Future<void> _persist() async {
     if (_isSample || _rootPath.isEmpty) return;
+    _dirtyForPersist = false;
     await stateStore.saveString(_rootPath, 'workspace.json', _state.encode());
   }
 
-  /// Waits for queued workspace sidecar writes to finish.
-  Future<void> flush() => _pendingWrites;
+  /// Waits for queued workspace sidecar writes to finish, flushing any
+  /// debounced resize/layout edits immediately.
+  Future<void> flush() {
+    if (_persistDebounce != null) {
+      _persistDebounce!.cancel();
+      _persistDebounce = null;
+      if (_dirtyForPersist) {
+        _pendingWrites = _pendingWrites.then((_) => _persist());
+      }
+    }
+    return _pendingWrites;
+  }
 
-  void _changed({bool persist = true}) {
+  void _changed({bool persist = true, bool debouncePersist = false}) {
     notifyListeners();
-    if (persist) {
+    if (!persist) return;
+    if (debouncePersist) {
+      _dirtyForPersist = true;
+      _persistDebounce?.cancel();
+      _persistDebounce = Timer(const Duration(milliseconds: 250), () {
+        _persistDebounce = null;
+        if (_dirtyForPersist) {
+          _pendingWrites = _pendingWrites.then((_) => _persist());
+        }
+      });
+    } else {
+      _persistDebounce?.cancel();
+      _persistDebounce = null;
+      _dirtyForPersist = false;
       _pendingWrites = _pendingWrites.then((_) => _persist());
     }
   }
 
-  WorkspaceTabV2 openNote(String? notePath, {String? paneId}) {
-    final active = _state.activeLeaf.activeTab;
+  @override
+  void dispose() {
+    if (_persistDebounce != null) {
+      _persistDebounce!.cancel();
+      _persistDebounce = null;
+      if (_dirtyForPersist) {
+        unawaited(_persist());
+      }
+    }
+    super.dispose();
+  }
+
+  WorkspaceTabV2 openNote(
+    String? notePath, {
+    String? paneId,
+    bool inNewTab = false,
+  }) {
+    final targetLeaf = paneId == null
+        ? _state.activeLeaf
+        : _state.leaves.where((l) => l.id == paneId).firstOrNull ??
+              _state.activeLeaf;
+    final active = targetLeaf.activeTab;
     final replaceId =
-        active != null &&
+        !inNewTab &&
+            active != null &&
             active.kind == WorkspaceViewKind.note &&
-            !active.pinned &&
-            paneId == null
+            !active.pinned
         ? active.id
         : null;
     final tab = _state.openNote(
       notePath,
-      paneId: paneId,
+      paneId: targetLeaf.id,
       replaceActiveNoteInPane: replaceId,
     );
     _changed();
@@ -294,19 +343,87 @@ class WorkspaceSession extends ChangeNotifier {
     _changed();
   }
 
-  void closeTab(String paneId, String tabId) {
-    _state.closeTab(paneId, tabId);
+  void closeTab(String paneId, String tabId, {bool force = false}) {
+    _state.closeTab(paneId, tabId, force: force);
     _changed();
   }
 
-  String splitPane(String paneId, SplitAxis axis, {String? notePath}) {
-    final newPane = _state.splitPane(paneId, axis, notePath: notePath);
+  void closeOtherTabs(String paneId, String keepTabId) {
+    final leaf = _state.paneById(paneId);
+    if (leaf == null) return;
+    for (final tab in leaf.tabs.toList()) {
+      if (tab.id != keepTabId && !tab.pinned) {
+        _state.closeTab(paneId, tab.id);
+      }
+    }
+    _changed();
+  }
+
+  void closeTabsToRight(String paneId, String tabId) {
+    final leaf = _state.paneById(paneId);
+    if (leaf == null) return;
+    final idx = leaf.tabs.indexWhere((t) => t.id == tabId);
+    if (idx == -1) return;
+    for (final tab in leaf.tabs.sublist(idx + 1).toList()) {
+      if (!tab.pinned) {
+        _state.closeTab(paneId, tab.id);
+      }
+    }
+    _changed();
+  }
+
+  WorkspaceTabV2? duplicateTab(String paneId, String tabId) {
+    final leaf = _state.paneById(paneId);
+    if (leaf == null) return null;
+    final idx = leaf.tabs.indexWhere((t) => t.id == tabId);
+    if (idx == -1) return null;
+    final src = leaf.tabs[idx];
+    final copy = WorkspaceTabV2(
+      id: WorkspaceV2State.nextId('tab'),
+      kind: src.kind,
+      notePath: src.notePath,
+      viewKey: src.viewKey,
+    );
+    leaf.tabs.insert(idx + 1, copy);
+    leaf.activeTabId = copy.id;
+    _state.activePaneId = leaf.id;
+    _changed();
+    return copy;
+  }
+
+  String splitPane(
+    String paneId,
+    SplitAxis axis, {
+    String? notePath,
+    bool before = false,
+  }) {
+    final newPane = _state.splitPane(
+      paneId,
+      axis,
+      notePath: notePath,
+      before: before,
+    );
     _changed();
     return newPane;
   }
 
-  void moveTab(String fromPaneId, String tabId, String toPaneId) {
-    _state.moveTab(fromPaneId, tabId, toPaneId);
+  void splitPaneWithTab(
+    String paneId,
+    SplitAxis axis,
+    WorkspaceTabV2 tab, {
+    bool before = false,
+  }) {
+    _state.splitPaneWithTab(paneId, axis, tab, before: before);
+    _changed();
+  }
+
+  void moveTab(
+    String fromPaneId,
+    String tabId,
+    String toPaneId, {
+    int? insertIndex,
+  }) {
+    _state.moveTab(fromPaneId, tabId, toPaneId, insertIndex: insertIndex);
     _changed();
   }
 
@@ -314,8 +431,19 @@ class WorkspaceSession extends ChangeNotifier {
     String fromPaneId,
     String tabId,
     String targetPaneId,
-    SplitAxis axis,
-  ) {
+    SplitAxis axis, {
+    bool before = false,
+  }) {
+    if (before) {
+      final from = _state.paneById(fromPaneId);
+      final tab = from?.tabs.where((t) => t.id == tabId).firstOrNull;
+      if (from != null && tab != null) {
+        _state.splitPaneWithTab(targetPaneId, axis, tab, before: true);
+        _state.closeTab(fromPaneId, tabId, force: true);
+        _changed();
+        return;
+      }
+    }
     _state.splitPaneByMovingTab(fromPaneId, tabId, targetPaneId, axis);
     _changed();
   }
@@ -332,7 +460,7 @@ class WorkspaceSession extends ChangeNotifier {
 
   void setPaneRatio(WorkspacePaneSplitV2 split, double ratio) {
     split.ratio = ratio.clamp(0.15, 0.85);
-    _changed();
+    _changed(debouncePersist: true);
   }
 
   void toggleLeftSidebar({bool? visible}) {
@@ -359,12 +487,12 @@ class WorkspaceSession extends ChangeNotifier {
 
   void setLeftWidth(double width) {
     _state.leftSidebarWidth = width.clamp(200, 420);
-    _changed();
+    _changed(debouncePersist: true);
   }
 
   void setRightWidth(double width) {
     _state.rightSidebarWidth = width.clamp(220, 440);
-    _changed();
+    _changed(debouncePersist: true);
   }
 
   void toggleRibbon() {
@@ -395,8 +523,12 @@ class WorkspaceSession extends ChangeNotifier {
       );
       const encoder = JsonEncoder.withIndent('  ');
       tmp.writeAsStringSync('${encoder.convert(data)}\n');
-      if (file.existsSync()) file.deleteSync();
-      tmp.renameSync(file.path);
+      try {
+        tmp.renameSync(file.path);
+      } on FileSystemException {
+        if (file.existsSync()) file.deleteSync();
+        tmp.renameSync(file.path);
+      }
     } catch (_) {
       // Ignore write failures in read-only vaults.
     }
@@ -427,7 +559,7 @@ class WorkspaceSession extends ChangeNotifier {
     for (final leaf in leaves) {
       for (final tab
           in leaf.tabs
-              .where((tab) => tab.kind == WorkspaceViewKind.note)
+              .where((tab) => tab.kind == WorkspaceViewKind.note && !tab.pinned)
               .toList()) {
         _state.closeTab(leaf.id, tab.id);
       }
@@ -435,10 +567,10 @@ class WorkspaceSession extends ChangeNotifier {
     _changed();
   }
 
-  void closeTabById(String tabId) {
+  void closeTabById(String tabId, {bool force = false}) {
     for (final leaf in _state.leaves.toList()) {
       if (leaf.tabs.any((tab) => tab.id == tabId)) {
-        closeTab(leaf.id, tabId);
+        closeTab(leaf.id, tabId, force: force);
         return;
       }
     }

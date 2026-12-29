@@ -1168,7 +1168,7 @@ class WorkspaceController extends ChangeNotifier {
       value: value,
     );
     if (updated == note.rawContent) return;
-    await saveSelectedNote(updated, exitEditMode: _isEditing);
+    await saveSelectedNote(updated, exitEditMode: false);
   }
 
   Future<void> removeSelectedNoteProperty(String key) async {
@@ -1179,7 +1179,7 @@ class WorkspaceController extends ChangeNotifier {
       key: key,
     );
     if (updated == note.rawContent) return;
-    await saveSelectedNote(updated, exitEditMode: _isEditing);
+    await saveSelectedNote(updated, exitEditMode: false);
   }
 
   List<NoteDocument> templateNotes() {
@@ -1500,10 +1500,16 @@ class WorkspaceController extends ChangeNotifier {
   }
 
 
-  void _notify() => notifyListeners();
+  bool _disposed = false;
+
+  void _notify() {
+    if (_disposed) return;
+    notifyListeners();
+  }
 
   @override
   void dispose() {
+    _disposed = true;
     _watchSub?.cancel();
     super.dispose();
   }

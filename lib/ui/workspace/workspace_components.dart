@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
@@ -79,8 +80,8 @@ IconData workspaceViewIcon(WorkspaceTabV2 tab) {
   }
 }
 
-/// Horizontal tab strip for a single workspace pane.
-class WorkspaceTabStrip extends StatelessWidget {
+/// Horizontal tab strip for a single workspace pane (40px unified height).
+class WorkspaceTabStrip extends StatefulWidget {
   const WorkspaceTabStrip({
     super.key,
     required this.session,
@@ -109,10 +110,23 @@ class WorkspaceTabStrip extends StatelessWidget {
   final Widget? trailing;
 
   @override
+  State<WorkspaceTabStrip> createState() => _WorkspaceTabStripState();
+}
+
+class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
+  final ScrollController _tabScroll = ScrollController();
+
+  @override
+  void dispose() {
+    _tabScroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final activeId = leaf.activeTab?.id;
+    final activeId = widget.leaf.activeTab?.id;
     return Container(
-      height: 38,
+      height: AppTokens.topBarHeight,
       padding: const EdgeInsets.symmetric(horizontal: AppTokens.space1),
       decoration: BoxDecoration(
         color: AppTokens.surface,
@@ -125,48 +139,64 @@ class WorkspaceTabStrip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          ?leading,
-          if (isActivePane && (onBack != null || onForward != null)) ...[
+          if (widget.leading != null) widget.leading!,
+          if (widget.isActivePane) ...[
             _TabNavButton(
               icon: LucideIcons.arrowLeft,
-              tooltip: l10n.mobileBack,
-              onTap: onBack,
+              tooltip: widget.l10n.mobileBack,
+              onTap: widget.onBack,
             ),
             _TabNavButton(
               icon: LucideIcons.arrowRight,
-              tooltip: l10n.mobileForward,
-              onTap: onForward,
+              tooltip: widget.l10n.mobileForward,
+              onTap: widget.onForward,
             ),
             const SizedBox(width: 2),
           ],
           Expanded(
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: leaf.tabs.length,
-              itemBuilder: (context, index) {
-                final tab = leaf.tabs[index];
-                return _WorkspaceTabItem(
-                  session: session,
-                  leaf: leaf,
-                  tab: tab,
-                  index: index,
-                  selected: tab.id == activeId,
-                  isActivePane: isActivePane,
-                  l10n: l10n,
-                  onActivate: onActivate,
-                  onClose: onClose,
-                );
+            child: Listener(
+              onPointerSignal: (signal) {
+                if (signal is PointerScrollEvent && _tabScroll.hasClients) {
+                  final delta = signal.scrollDelta.dy != 0
+                      ? signal.scrollDelta.dy
+                      : signal.scrollDelta.dx;
+                  final target = (_tabScroll.offset + delta).clamp(
+                    0.0,
+                    _tabScroll.position.maxScrollExtent,
+                  );
+                  _tabScroll.jumpTo(target);
+                }
               },
+              child: ListView.builder(
+                controller: _tabScroll,
+                scrollDirection: Axis.horizontal,
+                itemCount: widget.leaf.tabs.length,
+                itemBuilder: (context, index) {
+                  final tab = widget.leaf.tabs[index];
+                  return _WorkspaceTabItem(
+                    session: widget.session,
+                    leaf: widget.leaf,
+                    tab: tab,
+                    index: index,
+                    selected: tab.id == activeId,
+                    isActivePane: widget.isActivePane,
+                    l10n: widget.l10n,
+                    onActivate: widget.onActivate,
+                    onClose: widget.onClose,
+                  );
+                },
+              ),
             ),
           ),
           Tooltip(
-            message: l10n.newTab,
+            message: widget.l10n.newTab,
             child: InkWell(
-              onTap: onNewTab,
+              onTap: widget.onNewTab,
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              hoverColor: AppTokens.hoverBg,
               child: SizedBox(
-                width: 30,
-                height: 30,
+                width: 28,
+                height: 28,
                 child: Icon(
                   LucideIcons.plus,
                   size: 14,
@@ -175,7 +205,63 @@ class WorkspaceTabStrip extends StatelessWidget {
               ),
             ),
           ),
-          ?trailing,
+          if (widget.leaf.tabs.length > 1)
+            PopupMenuButton<String>(
+              tooltip: widget.l10n.tabMenuStack,
+              padding: EdgeInsets.zero,
+              iconSize: 14,
+              constraints: const BoxConstraints(minWidth: 26, minHeight: 28),
+              icon: Icon(
+                LucideIcons.chevronDown,
+                size: 14,
+                color: AppTokens.inkMuted,
+              ),
+              onSelected: (tabId) {
+                final tab = widget.leaf.tabs
+                    .where((t) => t.id == tabId)
+                    .firstOrNull;
+                if (tab != null) widget.onActivate(tab);
+              },
+              itemBuilder: (context) => [
+                for (final t in widget.leaf.tabs)
+                  PopupMenuItem<String>(
+                    value: t.id,
+                    height: 34,
+                    child: Row(
+                      children: [
+                        Icon(
+                          workspaceViewIcon(t),
+                          size: 13,
+                          color: t.id == activeId
+                              ? AppTokens.accentPrimary
+                              : AppTokens.inkSecondary,
+                        ),
+                        const SizedBox(width: AppTokens.space2),
+                        Expanded(
+                          child: Text(
+                            workspaceViewTitle(widget.l10n, t),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              weight: t.id == activeId
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                        if (t.pinned)
+                          Icon(
+                            LucideIcons.pin,
+                            size: 11,
+                            color: AppTokens.inkMuted,
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          if (widget.trailing != null) widget.trailing!,
         ],
       ),
     );
@@ -201,6 +287,7 @@ class _TabNavButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
         child: SizedBox(
           width: 26,
           height: 26,
@@ -209,7 +296,7 @@ class _TabNavButton extends StatelessWidget {
             size: 13,
             color: enabled
                 ? AppTokens.inkSecondary
-                : AppTokens.inkMuted.withValues(alpha: 0.4),
+                : AppTokens.inkMuted.withValues(alpha: 0.35),
           ),
         ),
       ),
@@ -217,7 +304,7 @@ class _TabNavButton extends StatelessWidget {
   }
 }
 
-class _WorkspaceTabItem extends StatelessWidget {
+class _WorkspaceTabItem extends StatefulWidget {
   const _WorkspaceTabItem({
     required this.session,
     required this.leaf,
@@ -240,6 +327,13 @@ class _WorkspaceTabItem extends StatelessWidget {
   final ValueChanged<WorkspaceTabV2> onActivate;
   final ValueChanged<WorkspaceTabV2> onClose;
 
+  @override
+  State<_WorkspaceTabItem> createState() => _WorkspaceTabItemState();
+}
+
+class _WorkspaceTabItemState extends State<_WorkspaceTabItem> {
+  bool _hovered = false;
+
   Future<void> _showMenu(BuildContext context) async {
     final overlay =
         Overlay.of(context).context.findRenderObject() as RenderBox?;
@@ -252,13 +346,19 @@ class _WorkspaceTabItem extends StatelessWidget {
       ),
       Offset.zero & overlay.size,
     );
+    final tab = widget.tab;
+    final leaf = widget.leaf;
+    final l10n = widget.l10n;
     final selectedValue = await showMenu<String>(
       context: context,
       position: position,
       color: AppTokens.overlay,
       items: <PopupMenuEntry<String>>[
         _menuItem('new', LucideIcons.plus, l10n.tabMenuNewTab),
-        _menuItem('close', LucideIcons.x, l10n.tabMenuClose),
+        _menuItem('duplicate', LucideIcons.copy, l10n.duplicateCommand),
+        if (!tab.pinned) _menuItem('close', LucideIcons.x, l10n.tabMenuClose),
+        if (leaf.tabs.length > 1)
+          _menuItem('closeOthers', LucideIcons.x, l10n.tabMenuCloseAll),
         const PopupMenuDivider(height: 1),
         _menuItem('splitRight', LucideIcons.columns2, l10n.tabMenuSplitRight),
         _menuItem('splitDown', LucideIcons.rows2, l10n.tabMenuSplitDown),
@@ -270,7 +370,7 @@ class _WorkspaceTabItem extends StatelessWidget {
         const PopupMenuDivider(height: 1),
         _menuItem(
           'pin',
-          LucideIcons.bookmark,
+          LucideIcons.pin,
           tab.pinned ? l10n.tabMenuUnpin : l10n.tabMenuPin,
         ),
       ],
@@ -278,21 +378,21 @@ class _WorkspaceTabItem extends StatelessWidget {
     if (selectedValue == null) return;
     switch (selectedValue) {
       case 'new':
-        session.openView(WorkspaceViewKind.note, paneId: leaf.id);
+        widget.session.openNote(null, paneId: leaf.id, inNewTab: true);
+      case 'duplicate':
+        widget.session.duplicateTab(leaf.id, tab.id);
       case 'close':
-        onClose(tab);
+        widget.onClose(tab);
+      case 'closeOthers':
+        widget.session.closeOtherTabs(leaf.id, tab.id);
       case 'splitRight':
-        session.splitPane(
-          leaf.id,
-          SplitAxis.horizontal,
-          notePath: tab.notePath,
-        );
+        widget.session.splitPaneWithTab(leaf.id, SplitAxis.horizontal, tab);
       case 'splitDown':
-        session.splitPane(leaf.id, SplitAxis.vertical, notePath: tab.notePath);
+        widget.session.splitPaneWithTab(leaf.id, SplitAxis.vertical, tab);
       case 'stack':
-        session.toggleStacked(leaf.id);
+        widget.session.toggleStacked(leaf.id);
       case 'pin':
-        session.togglePin(leaf.id, tab.id);
+        widget.session.togglePin(leaf.id, tab.id);
     }
   }
 
@@ -312,105 +412,176 @@ class _WorkspaceTabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = workspaceViewTitle(l10n, tab);
+    final tab = widget.tab;
+    final leaf = widget.leaf;
+    final selected = widget.selected;
+    final title = workspaceViewTitle(widget.l10n, tab);
     final child = Semantics(
       button: true,
       selected: selected,
       label: title,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onActivate(tab),
-        onSecondaryTap: () => _showMenu(context),
-        onLongPress: () => _showMenu(context),
-        child: DragTarget<WorkspaceTabDragData>(
-          onWillAcceptWithDetails: (details) =>
-              details.data.tabId != tab.id && details.data.paneId == leaf.id,
-          onAcceptWithDetails: (details) {
-            final fromIndex = leaf.tabs.indexWhere(
-              (item) => item.id == details.data.tabId,
-            );
-            if (fromIndex != -1) {
-              session.reorderTab(leaf.id, fromIndex, index);
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: Listener(
+          onPointerDown: (event) {
+            if (event.buttons == kMiddleMouseButton && !tab.pinned) {
+              widget.onClose(tab);
             }
           },
-          builder: (context, candidates, rejected) {
-            final acceptHover = candidates.isNotEmpty;
-            return AnimatedContainer(
-              duration: AppTokens.duration(
-              AppTokens.motionMicro,
-              reducedMotion: MediaQuery.disableAnimationsOf(context),
-            ),
-              curve: AppTokens.curveStandard,
-              constraints: const BoxConstraints(minWidth: 84, maxWidth: 196),
-              margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2 + 2),
-              decoration: BoxDecoration(
-                color: selected
-                    ? AppTokens.canvas
-                    : acceptHover
-                    ? AppTokens.elevated.withValues(alpha: 0.7)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                border: selected
-                    ? Border.all(
-                        color: isActivePane
-                            ? AppTokens.border
-                            : AppTokens.border.withValues(alpha: 0.6),
-                        width: 1,
-                      )
-                    : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    workspaceViewIcon(tab),
-                    size: 13,
-                    color: selected ? AppTokens.inkPrimary : AppTokens.inkMuted,
-                  ),
-                  const SizedBox(width: AppTokens.space1 + 2),
-                  Flexible(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.ui(
-                        size: AppTokens.textMeta,
-                        weight: selected ? FontWeight.w600 : FontWeight.w400,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => widget.onActivate(tab),
+            onSecondaryTap: () => _showMenu(context),
+            onLongPress: () => _showMenu(context),
+            child: DragTarget<WorkspaceTabDragData>(
+              onWillAcceptWithDetails: (details) =>
+                  details.data.tabId != tab.id,
+              onAcceptWithDetails: (details) {
+                if (details.data.paneId == leaf.id) {
+                  final fromIndex = leaf.tabs.indexWhere(
+                    (item) => item.id == details.data.tabId,
+                  );
+                  if (fromIndex != -1) {
+                    widget.session.reorderTab(leaf.id, fromIndex, widget.index);
+                  }
+                } else {
+                  widget.session.moveTab(
+                    details.data.paneId,
+                    details.data.tabId,
+                    leaf.id,
+                    insertIndex: widget.index,
+                  );
+                }
+              },
+              builder: (context, candidates, rejected) {
+                final acceptHover = candidates.isNotEmpty;
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 92,
+                        maxWidth: 204,
+                      ),
+                      margin: const EdgeInsets.only(left: 2, right: 2, top: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space2 + 2,
+                      ),
+                      decoration: BoxDecoration(
                         color: selected
-                            ? AppTokens.inkPrimary
-                            : AppTokens.inkSecondary,
+                            ? AppTokens.canvas
+                            : acceptHover
+                            ? AppTokens.activeBg
+                            : _hovered
+                            ? AppTokens.hoverBg
+                            : Colors.transparent,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(AppTokens.radiusSm),
+                        ),
+                        border: selected
+                            ? Border.all(
+                                color: widget.isActivePane
+                                    ? AppTokens.borderStrong
+                                    : AppTokens.border,
+                                width: 1,
+                              )
+                            : null,
+                      ),
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            workspaceViewIcon(tab),
+                            size: 13,
+                            color: selected && widget.isActivePane
+                                ? AppTokens.accentPrimary
+                                : selected
+                                ? AppTokens.inkPrimary
+                                : AppTokens.inkMuted,
+                          ),
+                          const SizedBox(width: AppTokens.space1 + 2),
+                          Flexible(
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.ui(
+                                size: AppTokens.textMeta,
+                                weight: selected
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                color: selected
+                                    ? AppTokens.inkPrimary
+                                    : AppTokens.inkSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppTokens.space1),
+                          if (tab.pinned)
+                            Tooltip(
+                              message: widget.l10n.tabMenuUnpin,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(
+                                  AppTokens.radiusXs,
+                                ),
+                                onTap: () =>
+                                    widget.session.togglePin(leaf.id, tab.id),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(2),
+                                  child: Icon(
+                                    LucideIcons.pin,
+                                    size: 11,
+                                    color: AppTokens.accentPrimary,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            Opacity(
+                              opacity: selected || _hovered ? 1.0 : 0.45,
+                              child: Tooltip(
+                                message: widget.l10n.closeTab,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(
+                                    AppTokens.radiusXs,
+                                  ),
+                                  hoverColor: AppTokens.hoverBg,
+                                  onTap: () => widget.onClose(tab),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(2),
+                                    child: Icon(
+                                      LucideIcons.x,
+                                      size: 11,
+                                      color: AppTokens.inkMuted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                  ),
-                  if (tab.pinned) ...[
-                    const SizedBox(width: AppTokens.space1),
-                    Icon(
-                      LucideIcons.bookmark,
-                      size: 10,
-                      color: AppTokens.inkMuted,
-                    ),
-                  ],
-                  const SizedBox(width: AppTokens.space1),
-                  Tooltip(
-                    message: l10n.closeTab,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                      onTap: () => onClose(tab),
-                      child: Padding(
-                        padding: const EdgeInsets.all(2),
-                        child: Icon(
-                          LucideIcons.x,
-                          size: 11,
-                          color: AppTokens.inkMuted,
+                    if (acceptHover)
+                      Positioned(
+                        left: 0,
+                        top: 6,
+                        bottom: 2,
+                        child: Container(
+                          width: 2,
+                          decoration: BoxDecoration(
+                            color: AppTokens.accentPrimary,
+                            borderRadius: BorderRadius.circular(1),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -423,20 +594,40 @@ class _WorkspaceTabItem extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppTokens.overlay,
             border: Border.all(color: AppTokens.borderStrong, width: 1),
-            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            boxShadow: [
+              BoxShadow(
+                color: AppTokens.shadowColor,
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-          child: Text(title, style: AppTheme.ui(size: AppTokens.textMeta)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                workspaceViewIcon(tab),
+                size: 13,
+                color: AppTokens.accentPrimary,
+              ),
+              const SizedBox(width: AppTokens.space1 + 2),
+              Text(title, style: AppTheme.ui(size: AppTokens.textMeta)),
+            ],
+          ),
         ),
       ),
-      childWhenDragging: Opacity(opacity: 0.4, child: child),
+      childWhenDragging: Opacity(opacity: 0.38, child: child),
       child: child,
     );
   }
 }
 
-/// Recursive renderer for a v2 workspace pane tree with resizable splits.
+/// Recursive renderer for a v2 workspace pane tree with crisp 1px hairline
+/// resizable splits.
 class WorkspacePaneTree extends StatelessWidget {
-  const WorkspacePaneTree({super.key, 
+  const WorkspacePaneTree({
+    super.key,
     required this.session,
     required this.node,
     required this.leafBuilder,
@@ -462,8 +653,12 @@ class WorkspacePaneTree extends StatelessWidget {
         return LayoutBuilder(
           builder: (context, constraints) {
             final total = isRow ? constraints.maxWidth : constraints.maxHeight;
-            final available = (total - 5).clamp(1.0, double.infinity);
-            final firstExtent = available * current.ratio;
+            const handleExtent = 5.0;
+            final available = (total - handleExtent).clamp(1.0, double.infinity);
+            final minPane = isRow ? 180.0 : 120.0;
+            final minRatio = (minPane / available).clamp(0.15, 0.45);
+            final ratio = current.ratio.clamp(minRatio, 1.0 - minRatio);
+            final firstExtent = available * ratio;
             return Flex(
               direction: isRow ? Axis.horizontal : Axis.vertical,
               children: [
@@ -476,30 +671,13 @@ class WorkspacePaneTree extends StatelessWidget {
                     leafBuilder: leafBuilder,
                   ),
                 ),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onHorizontalDragUpdate: isRow
-                      ? (details) => session.setPaneRatio(
-                          current,
-                          current.ratio + details.delta.dx / available,
-                        )
-                      : null,
-                  onVerticalDragUpdate: isRow
-                      ? null
-                      : (details) => session.setPaneRatio(
-                          current,
-                          current.ratio + details.delta.dy / available,
-                        ),
-                  child: MouseRegion(
-                    cursor: isRow
-                        ? SystemMouseCursors.resizeColumn
-                        : SystemMouseCursors.resizeRow,
-                    child: Container(
-                      width: isRow ? 5 : null,
-                      height: isRow ? null : 5,
-                      color: AppTokens.border,
-                    ),
+                _ObsidianSplitDivider(
+                  isVerticalLine: isRow,
+                  onDrag: (delta) => session.setPaneRatio(
+                    current,
+                    current.ratio + delta / available,
                   ),
+                  onDoubleTap: () => session.setPaneRatio(current, 0.5),
                 ),
                 Expanded(
                   child: WorkspacePaneTree(
@@ -513,6 +691,105 @@ class WorkspacePaneTree extends StatelessWidget {
           },
         );
     }
+  }
+}
+
+class _ObsidianSplitDivider extends StatefulWidget {
+  const _ObsidianSplitDivider({
+    required this.isVerticalLine,
+    required this.onDrag,
+    this.onDoubleTap,
+    this.onDragStart,
+    this.onDragEnd,
+  });
+
+  final bool isVerticalLine;
+  final ValueChanged<double> onDrag;
+  final VoidCallback? onDoubleTap;
+  final VoidCallback? onDragStart;
+  final VoidCallback? onDragEnd;
+
+  @override
+  State<_ObsidianSplitDivider> createState() => _ObsidianSplitDividerState();
+}
+
+class _ObsidianSplitDividerState extends State<_ObsidianSplitDivider> {
+  bool _hovered = false;
+  bool _dragging = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _hovered || _dragging;
+    final lineThickness = active ? 2.0 : 1.0;
+    final lineColor = active ? AppTokens.accentPrimary : AppTokens.border;
+    return MouseRegion(
+      cursor: widget.isVerticalLine
+          ? SystemMouseCursors.resizeColumn
+          : SystemMouseCursors.resizeRow,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onDoubleTap: widget.onDoubleTap,
+        onHorizontalDragStart: widget.isVerticalLine
+            ? (_) {
+                setState(() => _dragging = true);
+                widget.onDragStart?.call();
+              }
+            : null,
+        onHorizontalDragUpdate: widget.isVerticalLine
+            ? (details) => widget.onDrag(details.delta.dx)
+            : null,
+        onHorizontalDragEnd: widget.isVerticalLine
+            ? (_) {
+                setState(() => _dragging = false);
+                widget.onDragEnd?.call();
+              }
+            : null,
+        onHorizontalDragCancel: widget.isVerticalLine
+            ? () {
+                setState(() => _dragging = false);
+                widget.onDragEnd?.call();
+              }
+            : null,
+        onVerticalDragStart: widget.isVerticalLine
+            ? null
+            : (_) {
+                setState(() => _dragging = true);
+                widget.onDragStart?.call();
+              },
+        onVerticalDragUpdate: widget.isVerticalLine
+            ? null
+            : (details) => widget.onDrag(details.delta.dy),
+        onVerticalDragEnd: widget.isVerticalLine
+            ? null
+            : (_) {
+                setState(() => _dragging = false);
+                widget.onDragEnd?.call();
+              },
+        onVerticalDragCancel: widget.isVerticalLine
+            ? null
+            : () {
+                setState(() => _dragging = false);
+                widget.onDragEnd?.call();
+              },
+        child: SizedBox(
+          width: widget.isVerticalLine ? 5 : null,
+          height: widget.isVerticalLine ? null : 5,
+          child: Center(
+            child: AnimatedContainer(
+              duration: AppTokens.duration(
+                AppTokens.motionMicro,
+                reducedMotion: MediaQuery.disableAnimationsOf(context),
+              ),
+              width: widget.isVerticalLine ? lineThickness : double.infinity,
+              height: widget.isVerticalLine ? double.infinity : lineThickness,
+              color: lineColor,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -533,6 +810,8 @@ class WorkspaceRibbon extends StatelessWidget {
     required this.onRelationQuery,
     required this.onSettings,
     required this.onPlugins,
+    this.activeLeftSection,
+    this.activeViewKind,
     this.onVaultProfile,
     this.isModuleEnabled,
     this.extraActions = const <RibbonActionContribution>[],
@@ -553,6 +832,8 @@ class WorkspaceRibbon extends StatelessWidget {
   final VoidCallback onRelationQuery;
   final VoidCallback onSettings;
   final VoidCallback onPlugins;
+  final WorkspaceLeftSection? activeLeftSection;
+  final WorkspaceViewKind? activeViewKind;
   final VoidCallback? onVaultProfile;
   final bool Function(String moduleId)? isModuleEnabled;
   final List<RibbonActionContribution> extraActions;
@@ -561,6 +842,11 @@ class WorkspaceRibbon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sortedExtras = extraActions
+        .where((a) => _enabled(a.moduleId))
+        .toList()
+      ..sort((a, b) => a.order.compareTo(b.order));
+
     return Container(
       width: 40,
       decoration: BoxDecoration(
@@ -569,70 +855,91 @@ class WorkspaceRibbon extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const SizedBox(height: AppTokens.space2),
-          _RibbonButton(
-            icon: leftSidebarVisible
-                ? LucideIcons.layoutPanelLeft
-                : LucideIcons.folderClosed,
-            tooltip: l10n.toggleLeftSidebar,
-            active: leftSidebarVisible,
-            onTap: onToggleLeft,
+          const SizedBox(height: AppTokens.space1),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _RibbonButton(
+                    icon: LucideIcons.panelLeft,
+                    tooltip: l10n.toggleLeftSidebar,
+                    active: leftSidebarVisible,
+                    onTap: onToggleLeft,
+                  ),
+                  if (_enabled('files'))
+                    _RibbonButton(
+                      icon: LucideIcons.files,
+                      tooltip: l10n.ribbonFiles,
+                      active:
+                          leftSidebarVisible &&
+                          activeLeftSection == WorkspaceLeftSection.files,
+                      onTap: onFiles,
+                    ),
+                  if (_enabled('search'))
+                    _RibbonButton(
+                      icon: LucideIcons.search,
+                      tooltip: l10n.ribbonSearch,
+                      active:
+                          leftSidebarVisible &&
+                          activeLeftSection == WorkspaceLeftSection.search,
+                      onTap: onSearch,
+                    ),
+                  if (_enabled('bookmarks'))
+                    _RibbonButton(
+                      icon: LucideIcons.bookmark,
+                      tooltip: l10n.ribbonBookmarks,
+                      active:
+                          leftSidebarVisible &&
+                          activeLeftSection == WorkspaceLeftSection.bookmarks,
+                      onTap: onBookmarks,
+                    ),
+                  if (_enabled('search'))
+                    _RibbonButton(
+                      icon: LucideIcons.zap,
+                      tooltip: l10n.ribbonQuickSwitcher,
+                      onTap: onQuickSwitcher,
+                    ),
+                  if (_enabled('command-palette'))
+                    _RibbonButton(
+                      icon: LucideIcons.terminal,
+                      tooltip: l10n.ribbonCommands,
+                      onTap: onCommandPalette,
+                    ),
+                  if (_enabled('graph') || sortedExtras.isNotEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: AppTokens.space1),
+                      child: SizedBox(width: 22, child: Divider(height: 1)),
+                    ),
+                  if (_enabled('graph')) ...[
+                    _RibbonButton(
+                      icon: LucideIcons.network,
+                      tooltip: l10n.ribbonGraph,
+                      active: activeViewKind == WorkspaceViewKind.graph,
+                      onTap: onGraph,
+                    ),
+                    _RibbonButton(
+                      icon: LucideIcons.table2,
+                      tooltip: l10n.ribbonRelations,
+                      active: activeViewKind == WorkspaceViewKind.relationQuery,
+                      onTap: onRelationQuery,
+                    ),
+                  ],
+                  for (final action in sortedExtras)
+                    _RibbonButton(
+                      icon: action.icon,
+                      tooltip: action.tooltipBuilder(l10n),
+                      active: action.isActive?.call() ?? false,
+                      onTap: action.onTap,
+                    ),
+                ],
+              ),
+            ),
           ),
-          if (_enabled('files'))
-            _RibbonButton(
-              icon: LucideIcons.files,
-              tooltip: l10n.ribbonFiles,
-              onTap: onFiles,
-            ),
-          if (_enabled('search'))
-            _RibbonButton(
-              icon: LucideIcons.search,
-              tooltip: l10n.ribbonSearch,
-              onTap: onSearch,
-            ),
-          if (_enabled('bookmarks'))
-            _RibbonButton(
-              icon: LucideIcons.bookmark,
-              tooltip: l10n.ribbonBookmarks,
-              onTap: onBookmarks,
-            ),
-          if (_enabled('search'))
-            _RibbonButton(
-              icon: LucideIcons.zap,
-              tooltip: l10n.ribbonQuickSwitcher,
-              onTap: onQuickSwitcher,
-            ),
-          if (_enabled('command-palette'))
-            _RibbonButton(
-              icon: LucideIcons.terminal,
-              tooltip: l10n.ribbonCommands,
-              onTap: onCommandPalette,
-            ),
-          if (_enabled('graph') || extraActions.isNotEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppTokens.space1),
-              child: SizedBox(width: 24, child: Divider(height: 1)),
-            ),
-          if (_enabled('graph')) ...[
-            _RibbonButton(
-              icon: LucideIcons.network,
-              tooltip: l10n.ribbonGraph,
-              onTap: onGraph,
-            ),
-            _RibbonButton(
-              icon: LucideIcons.table2,
-              tooltip: l10n.ribbonRelations,
-              onTap: onRelationQuery,
-            ),
-          ],
-          for (final action in extraActions)
-            _RibbonButton(
-              icon: action.icon,
-              tooltip: action.tooltipBuilder(l10n),
-              active: action.isActive?.call() ?? false,
-              onTap: action.onTap,
-            ),
-          const Spacer(),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppTokens.space1),
+            child: SizedBox(width: 22, child: Divider(height: 1)),
+          ),
           _RibbonButton(
             icon: LucideIcons.panelRight,
             tooltip: l10n.toggleRightSidebar,
@@ -655,7 +962,7 @@ class WorkspaceRibbon extends StatelessWidget {
             tooltip: l10n.ribbonSettings,
             onTap: onSettings,
           ),
-          const SizedBox(height: AppTokens.space2),
+          const SizedBox(height: AppTokens.space1),
         ],
       ),
     );
@@ -684,6 +991,7 @@ class _RibbonButton extends StatelessWidget {
         message: tooltip,
         child: InkWell(
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          hoverColor: AppTokens.hoverBg,
           onTap: onTap,
           child: AnimatedContainer(
             duration: AppTokens.duration(
@@ -695,13 +1003,13 @@ class _RibbonButton extends StatelessWidget {
             height: 32,
             margin: const EdgeInsets.symmetric(vertical: 2),
             decoration: BoxDecoration(
-              color: active ? AppTokens.elevated : Colors.transparent,
+              color: active ? AppTokens.activeBg : Colors.transparent,
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             ),
             child: Icon(
               icon,
               size: 16,
-              color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+              color: active ? AppTokens.accentPrimary : AppTokens.inkSecondary,
             ),
           ),
         ),
@@ -719,6 +1027,10 @@ class WorkspaceStatusBar extends StatelessWidget {
     required this.backlinks,
     required this.words,
     required this.modeLabel,
+    this.showNoteMetrics = true,
+    this.rightSidebarVisible = false,
+    this.onTapBacklinks,
+    this.onTapMode,
     this.onToggleRightSidebar,
     this.noteOpen = false,
     this.onToggleNote,
@@ -732,6 +1044,10 @@ class WorkspaceStatusBar extends StatelessWidget {
   final int backlinks;
   final int words;
   final String modeLabel;
+  final bool showNoteMetrics;
+  final bool rightSidebarVisible;
+  final VoidCallback? onTapBacklinks;
+  final VoidCallback? onTapMode;
   final VoidCallback? onToggleRightSidebar;
   final bool noteOpen;
   final VoidCallback? onToggleNote;
@@ -751,6 +1067,7 @@ class WorkspaceStatusBar extends StatelessWidget {
           Icon(LucideIcons.bookOpen, size: 12, color: AppTokens.inkMuted),
           const SizedBox(width: AppTokens.space1),
           Flexible(
+            flex: 2,
             child: Text(
               vaultLabel,
               maxLines: 1,
@@ -761,15 +1078,18 @@ class WorkspaceStatusBar extends StatelessWidget {
               ),
             ),
           ),
-          if (noteLabel != null) ...[
+          if (showNoteMetrics && noteLabel != null) ...[
             const SizedBox(width: AppTokens.space2),
-            Text(
-              '· $noteLabel',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.ui(
-                size: AppTokens.textKicker,
-                color: AppTokens.inkSecondary,
+            Flexible(
+              flex: 3,
+              child: Text(
+                '· $noteLabel',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkSecondary,
+                ),
               ),
             ),
           ],
@@ -779,10 +1099,14 @@ class WorkspaceStatusBar extends StatelessWidget {
               message: item.tooltipBuilder?.call(l10n) ?? item.textBuilder(l10n),
               child: InkWell(
                 onTap: item.onTap,
+                borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                hoverColor: AppTokens.hoverBg,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
                     item.textBuilder(l10n),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTheme.ui(
                       size: AppTokens.textKicker,
                       color: AppTokens.inkSecondary,
@@ -793,42 +1117,44 @@ class WorkspaceStatusBar extends StatelessWidget {
             ),
             const SizedBox(width: AppTokens.space2),
           ],
-          Text(
-            l10n.statusBacklinks(backlinks),
-            style: AppTheme.ui(
-              size: AppTokens.textKicker,
-              color: AppTokens.inkMuted,
-            ),
-          ),
-          const SizedBox(width: AppTokens.space3),
-          Text(
-            modeLabel,
-            style: AppTheme.ui(
-              size: AppTokens.textKicker,
-              color: AppTokens.inkMuted,
-            ),
-          ),
-          const SizedBox(width: AppTokens.space3),
-          Text(
-            l10n.wordCountOnly(words),
-            style: AppTheme.mono(
-              size: AppTokens.textKicker,
-              color: AppTokens.inkMuted,
-            ),
-          ),
-          if (onToggleNote != null) ...[
-            const SizedBox(width: AppTokens.space2),
-            Tooltip(
-              message: noteOpen
-                  ? l10n.hideNotePanelTooltip
-                  : l10n.showNotePanelTooltip,
-              child: InkWell(
-                onTap: onToggleNote,
-                child: Icon(
-                  LucideIcons.fileText,
-                  size: 12,
-                  color: noteOpen ? AppTokens.inkPrimary : AppTokens.inkMuted,
+          if (showNoteMetrics) ...[
+            InkWell(
+              onTap: onTapBacklinks,
+              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+              hoverColor: AppTokens.hoverBg,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                child: Text(
+                  l10n.statusBacklinks(backlinks),
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    color: AppTokens.inkMuted,
+                  ),
                 ),
+              ),
+            ),
+            const SizedBox(width: AppTokens.space2),
+            InkWell(
+              onTap: onTapMode,
+              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+              hoverColor: AppTokens.hoverBg,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                child: Text(
+                  modeLabel,
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppTokens.space2),
+            Text(
+              l10n.wordCountOnly(words),
+              style: AppTheme.mono(
+                size: AppTokens.textKicker,
+                color: AppTokens.inkMuted,
               ),
             ),
           ],
@@ -838,10 +1164,17 @@ class WorkspaceStatusBar extends StatelessWidget {
               message: l10n.toggleRightSidebar,
               child: InkWell(
                 onTap: onToggleRightSidebar,
-                child: Icon(
-                  LucideIcons.panelRight,
-                  size: 12,
-                  color: AppTokens.inkMuted,
+                borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                hoverColor: AppTokens.hoverBg,
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Icon(
+                    LucideIcons.panelRight,
+                    size: 12,
+                    color: rightSidebarVisible
+                        ? AppTokens.accentPrimary
+                        : AppTokens.inkMuted,
+                  ),
                 ),
               ),
             ),
@@ -852,27 +1185,29 @@ class WorkspaceStatusBar extends StatelessWidget {
   }
 }
 
-/// Drag handle used to resize left/right sidebars.
+/// Crisp 1px hairline drag handle used to resize left/right sidebars.
 class WorkspaceResizeHandle extends StatelessWidget {
   const WorkspaceResizeHandle({
     required this.onDrag,
     this.onDoubleTap,
+    this.onDragStart,
+    this.onDragEnd,
     super.key,
   });
 
   final ValueChanged<double> onDrag;
   final VoidCallback? onDoubleTap;
+  final VoidCallback? onDragStart;
+  final VoidCallback? onDragEnd;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onHorizontalDragUpdate: (details) => onDrag(details.delta.dx),
+    return _ObsidianSplitDivider(
+      isVerticalLine: true,
+      onDrag: onDrag,
       onDoubleTap: onDoubleTap,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.resizeColumn,
-        child: Container(width: 5, color: AppTokens.border),
-      ),
+      onDragStart: onDragStart,
+      onDragEnd: onDragEnd,
     );
   }
 }

@@ -241,14 +241,16 @@ class _ReadingCodeBlock extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: AppTokens.canvas,
+        color: AppTokens.codeBg,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         border: Border.all(color: AppTokens.border, width: 1),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: AppTokens.surface,
               border: Border(
@@ -266,22 +268,7 @@ class _ReadingCodeBlock extends StatelessWidget {
                     ),
                   ),
                 ),
-                Tooltip(
-                  message: copyLabel,
-                  child: InkWell(
-                    onTap: () {
-                      Clipboard.setData(ClipboardData(text: code));
-                    },
-                    child: Padding(
-                      padding: EdgeInsets.all(2),
-                      child: Icon(
-                        LucideIcons.files,
-                        size: 12,
-                        color: AppTokens.inkMuted,
-                      ),
-                    ),
-                  ),
-                ),
+                _CopyCodeButton(code: code, copyLabel: copyLabel),
               ],
             ),
           ),
@@ -369,7 +356,7 @@ class _ReadingCodeBlock extends StatelessWidget {
           TextSpan(
             text: raw,
             style: TextStyle(
-              color: AppTokens.signalRec,
+              color: AppTokens.accentPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -458,9 +445,6 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
 
   Color _accent() {
     switch (widget.type) {
-      case 'warning':
-      case 'caution':
-      case 'attention':
       case 'danger':
       case 'error':
       case 'failure':
@@ -468,14 +452,25 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
       case 'missing':
       case 'bug':
         return AppTokens.signalRec;
+      case 'warning':
+      case 'caution':
+      case 'attention':
+        return AppTokens.statusWarn;
       case 'success':
       case 'check':
       case 'done':
-        return AppTokens.statusOk;
       case 'tip':
       case 'hint':
       case 'important':
-        return AppTokens.statusWarn;
+        return AppTokens.statusOk;
+      case 'note':
+      case 'info':
+      case 'todo':
+      case 'question':
+      case 'abstract':
+      case 'summary':
+      case 'tldr':
+        return AppTokens.accentPrimary;
       default:
         return AppTokens.inkSecondary;
     }
@@ -487,7 +482,7 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
     final foldable = widget.foldMarker.isNotEmpty;
     final header = Row(
       children: [
-        Icon(_icon(), size: 13, color: accent),
+        Icon(_icon(), size: 14, color: accent),
         const SizedBox(width: AppTokens.space2),
         Expanded(
           child: Text(
@@ -511,18 +506,14 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.fromLTRB(
         AppTokens.space3,
-        AppTokens.space2,
+        AppTokens.space2 + 2,
         AppTokens.space3,
-        AppTokens.space2,
+        AppTokens.space2 + 2,
       ),
       decoration: BoxDecoration(
-        color: AppTokens.surface,
-        border: Border(
-          left: BorderSide(color: accent, width: 2),
-          top: BorderSide(color: AppTokens.border, width: 1),
-          right: BorderSide(color: AppTokens.border, width: 1),
-          bottom: BorderSide(color: AppTokens.border, width: 1),
-        ),
+        color: accent.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        border: Border.all(color: accent.withValues(alpha: 0.25), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -530,15 +521,66 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
           if (foldable)
             InkWell(
               onTap: () => setState(() => _collapsed = !_collapsed),
+              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
               child: header,
             )
           else
             header,
           if (!_collapsed) ...[
-            const SizedBox(height: AppTokens.space1),
+            const SizedBox(height: AppTokens.space1 + 2),
             widget.child,
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _CopyCodeButton extends StatefulWidget {
+  const _CopyCodeButton({required this.code, required this.copyLabel});
+
+  final String code;
+  final String copyLabel;
+
+  @override
+  State<_CopyCodeButton> createState() => _CopyCodeButtonState();
+}
+
+class _CopyCodeButtonState extends State<_CopyCodeButton> {
+  bool _copied = false;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _copy() {
+    Clipboard.setData(ClipboardData(text: widget.code));
+    _timer?.cancel();
+    setState(() => _copied = true);
+    _timer = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: widget.copyLabel,
+      child: InkWell(
+        onTap: _copy,
+        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+        hoverColor: AppTokens.hoverBg,
+        child: Padding(
+          padding: const EdgeInsets.all(3),
+          child: Icon(
+            _copied ? LucideIcons.check : LucideIcons.copy,
+            size: 12,
+            color: _copied ? AppTokens.statusOk : AppTokens.inkMuted,
+          ),
+        ),
       ),
     );
   }

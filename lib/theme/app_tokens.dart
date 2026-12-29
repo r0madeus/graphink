@@ -35,6 +35,14 @@ abstract final class AppTokens {
   static Color get signalRec => _palette.signalRec;
   static Color get statusOk => _palette.statusOk;
   static Color get statusWarn => _palette.statusWarn;
+  static Color get highlightBg => _palette.highlightBg;
+  static Color get codeBg => _palette.codeBg;
+  static Color get hoverBg => _palette.hoverBg;
+  static Color get activeBg => _palette.activeBg;
+  static Color get shadowColor => _palette.shadowColor;
+
+  // Layout geometry
+  static const double topBarHeight = 40;
 
   // Spacing grid (4px base)
   static const double space1 = 4;
@@ -48,8 +56,8 @@ abstract final class AppTokens {
   // Radii (soft, calm Obsidian-inspired geometry)
   static const double radiusXs = 4;
   static const double radiusSm = 6;
-  static const double radiusMd = 10;
-  static const double radiusLg = 14;
+  static const double radiusMd = 8;
+  static const double radiusLg = 12;
   static const double radiusFull = 9999;
 
   // Typography scale

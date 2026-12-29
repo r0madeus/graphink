@@ -68,13 +68,17 @@ class PaletteOverlay extends StatefulWidget {
 class _PaletteOverlayState extends State<PaletteOverlay> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode(debugLabel: 'palette');
+  final ScrollController _scrollController = ScrollController();
   List<PaletteEntry> _entries = const <PaletteEntry>[];
   List<PaletteEntry> _rootEntries = const <PaletteEntry>[];
   bool _inSubmenu = false;
   int _selected = 0;
   bool _loading = false;
   int _generation = 0;
+  String _lastQuery = '';
   Timer? _debounce;
+
+  static const double _estimatedRowHeight = 46.0;
 
   @override
   void initState() {
@@ -84,6 +88,9 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
   }
 
   bool _handleHardwareKey(KeyEvent event) {
+    if (!mounted) return false;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return false;
     final result = _onKey(_focusNode, event);
     return result == KeyEventResult.handled;
   }
@@ -92,13 +99,31 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
     _debounce?.cancel();
+    _scrollController.dispose();
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
   }
 
+  void _scrollToSelected() {
+    if (!_scrollController.hasClients || _entries.isEmpty) return;
+    final viewport = _scrollController.position.viewportDimension;
+    final currentOffset = _scrollController.offset;
+    final itemTop = _selected * _estimatedRowHeight;
+    final itemBottom = itemTop + _estimatedRowHeight;
+    if (itemTop < currentOffset) {
+      _scrollController.jumpTo(itemTop.clamp(0.0, _scrollController.position.maxScrollExtent));
+    } else if (itemBottom > currentOffset + viewport) {
+      _scrollController.jumpTo(
+        (itemBottom - viewport).clamp(0.0, _scrollController.position.maxScrollExtent),
+      );
+    }
+  }
+
   Future<void> _load(String query) async {
     final generation = ++_generation;
+    final queryChanged = query != _lastQuery;
+    _lastQuery = query;
     if (mounted) setState(() => _loading = true);
     List<PaletteEntry> entries = const <PaletteEntry>[];
     try {
@@ -111,9 +136,14 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
       _rootEntries = entries;
       _entries = entries;
       _inSubmenu = false;
-      _selected = entries.isEmpty ? 0 : _selected.clamp(0, entries.length - 1);
+      _selected = entries.isEmpty
+          ? 0
+          : (queryChanged ? 0 : _selected.clamp(0, entries.length - 1));
       _loading = false;
     });
+    if (queryChanged && _scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
   }
 
   void _onQueryChanged(String query) {
@@ -168,6 +198,7 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
     if (key == LogicalKeyboardKey.arrowDown) {
       if (_entries.isNotEmpty) {
         setState(() => _selected = (_selected + 1) % _entries.length);
+        _scrollToSelected();
       }
       return KeyEventResult.handled;
     }
@@ -176,14 +207,23 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
         setState(
           () => _selected = (_selected - 1 + _entries.length) % _entries.length,
         );
+        _scrollToSelected();
       }
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.enter && _entries.isNotEmpty) {
+    if ((key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter) &&
+        _entries.isNotEmpty) {
       final entry = _entries[_selected];
       final keyboard = HardwareKeyboard.instance;
-      if (keyboard.isShiftPressed && entry.onShiftSelect != null) {
-        entry.onShiftSelect!();
+      if (keyboard.isShiftPressed) {
+        if (entry.onShiftSelect != null) {
+          entry.onShiftSelect!();
+        } else if (entry.onTogglePin != null) {
+          unawaited(entry.onTogglePin!().then((_) => _load(_controller.text)));
+        } else {
+          entry.onSelect();
+        }
       } else if ((keyboard.isControlPressed || keyboard.isMetaPressed) &&
           entry.onCtrlSelect != null) {
         entry.onCtrlSelect!();
@@ -208,7 +248,14 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
         decoration: BoxDecoration(
           color: AppTokens.overlay,
           border: Border.all(color: AppTokens.borderStrong, width: 1),
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          boxShadow: [
+            BoxShadow(
+              color: AppTokens.shadowColor,
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
         ),
         child: Focus(
           child: Column(
@@ -236,13 +283,15 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                     ),
                     InkWell(
                       onTap: widget.onClose,
-                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                      child: Padding(
-                        padding: EdgeInsets.all(2),
-                        child: Icon(
-                          LucideIcons.x,
-                          size: 14,
-                          color: AppTokens.inkMuted,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      child: const SizedBox(
+                        width: 26,
+                        height: 26,
+                        child: Center(
+                          child: Icon(
+                            LucideIcons.x,
+                            size: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -312,6 +361,7 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                         ),
                       )
                     : ListView.builder(
+                        controller: _scrollController,
                         shrinkWrap: true,
                         itemCount: _entries.length,
                         padding: const EdgeInsets.symmetric(
@@ -322,17 +372,25 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                           final selected = index == _selected;
                           return InkWell(
                             onTap: entry.onSelect,
-                            onHover: (_) {
-                              if (_selected != index) {
+                            onHover: (hovered) {
+                              if (hovered && _selected != index) {
                                 setState(() => _selected = index);
                               }
                             },
                             child: Container(
-                              color: selected
-                                  ? AppTokens.elevated
-                                  : Colors.transparent,
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: AppTokens.space1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? AppTokens.elevated
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(
+                                  AppTokens.radiusSm,
+                                ),
+                              ),
                               padding: const EdgeInsets.symmetric(
-                                horizontal: AppTokens.space3,
+                                horizontal: AppTokens.space2,
                                 vertical: AppTokens.space2,
                               ),
                               child: Row(
@@ -376,19 +434,22 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                                   if (entry.onTogglePin != null) ...[
                                     const SizedBox(width: AppTokens.space1),
                                     InkWell(
+                                      borderRadius: BorderRadius.circular(
+                                        AppTokens.radiusXs,
+                                      ),
                                       onTap: () async {
                                         await entry.onTogglePin!();
                                         await _load(_controller.text);
                                       },
                                       child: Padding(
-                                        padding: const EdgeInsets.all(2),
+                                        padding: const EdgeInsets.all(4),
                                         child: Icon(
                                           entry.pinned
                                               ? LucideIcons.bookmarkCheck
                                               : LucideIcons.bookmark,
                                           size: 13,
                                           color: entry.pinned
-                                              ? AppTokens.inkPrimary
+                                              ? AppTokens.accentPrimary
                                               : AppTokens.inkMuted,
                                         ),
                                       ),
@@ -397,11 +458,27 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                                   if (entry.trailing != null &&
                                       entry.trailing!.isNotEmpty) ...[
                                     const SizedBox(width: AppTokens.space2),
-                                    Text(
-                                      entry.trailing!,
-                                      style: AppTheme.mono(
-                                        size: AppTokens.textKicker,
-                                        color: AppTokens.inkMuted,
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppTokens.surface,
+                                        border: Border.all(
+                                          color: AppTokens.border,
+                                          width: 1,
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          AppTokens.radiusXs,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        entry.trailing!,
+                                        style: AppTheme.mono(
+                                          size: AppTokens.textKicker,
+                                          color: AppTokens.inkSecondary,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -411,6 +488,33 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                           );
                         },
                       ),
+              ),
+              Divider(height: 1, color: AppTokens.border),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space3,
+                  vertical: 6,
+                ),
+                child: Row(
+                  children: [
+                    Text(
+                      '↑↓  Enter  Esc',
+                      style: AppTheme.mono(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (_inSubmenu)
+                      Text(
+                        '←',
+                        style: AppTheme.mono(
+                          size: AppTokens.textKicker,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -474,10 +578,6 @@ class CommandPaletteOverlay extends StatelessWidget {
             subtitle: command.group(l10n),
             pinned: controller.isCommandPinned(command.id),
             onTogglePin: () => controller.togglePinnedCommand(command.id),
-            onShiftSelect: () {
-              controller.togglePinnedCommand(command.id);
-              onClose();
-            },
             trailing: registry.keybindings
                 .bindingsFor(command.id)
                 .map(KeyChord.format)
@@ -618,6 +718,7 @@ class QuickSwitcherOverlay extends StatelessWidget {
                 child: Text(l10n.cancel),
               ),
               FilledButton(
+                style: AppTheme.destructiveButtonStyle(),
                 onPressed: () => Navigator.of(context).pop(true),
                 child: Text(
                   isPermanent
@@ -682,11 +783,19 @@ class QuickSwitcherOverlay extends StatelessWidget {
       onClose: onClose,
       load: (query) async {
         final trimmed = query.trim();
+        final trimmedLower = trimmed.toLowerCase();
         final results = await controller.quickSwitch(trimmed);
         final entries = <PaletteEntry>[];
         final seenPaths = <String>{};
+        var hasExactMatch = false;
         void addEntry(String path, String title) {
           if (!seenPaths.add(path)) return;
+          if (trimmedLower.isNotEmpty &&
+              (title.toLowerCase() == trimmedLower ||
+                  p.basenameWithoutExtension(path).toLowerCase() ==
+                      trimmedLower)) {
+            hasExactMatch = true;
+          }
           entries.add(
             PaletteEntry(
               id: path,
@@ -713,12 +822,12 @@ class QuickSwitcherOverlay extends StatelessWidget {
         for (final entry in results) {
           addEntry(entry.path, entry.title);
         }
-        if (trimmed.isNotEmpty) {
+        if (trimmed.isNotEmpty && !hasExactMatch) {
           entries.add(
             PaletteEntry(
               id: 'create:$trimmed',
               title: l10n.quickCreate(trimmed),
-              subtitle: l10n.newTab,
+              subtitle: l10n.newNoteDialogTitle,
               onShiftSelect: () => _createExact(context, trimmed),
               onSelect: () => _createExact(context, trimmed),
             ),
@@ -745,7 +854,7 @@ class BookmarksOverlay extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return PaletteOverlay(
       title: l10n.openBookmarksCommand,
-      hint: l10n.quickSwitcherHint,
+      hint: l10n.searchSidebarHint,
       emptyLabel: l10n.bookmarksEmpty,
       onClose: onClose,
       load: (query) {
@@ -802,7 +911,7 @@ class TemplateChooserOverlay extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return PaletteOverlay(
       title: l10n.templateChooserTitle,
-      hint: l10n.quickSwitcherHint,
+      hint: l10n.searchSidebarHint,
       emptyLabel: l10n.templateEmpty(controller.templatesFolder),
       onClose: onClose,
       load: (query) {

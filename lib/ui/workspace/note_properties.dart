@@ -7,8 +7,11 @@ import '../../state/workspace_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_tokens.dart';
 
-/// Obsidian-style inline properties panel shown at the top of a note.
-class NotePropertiesPanel extends StatelessWidget {
+/// Obsidian-style inline properties panel shown at the top of a note or in the
+/// right sidebar. Renders a minimal borderless `+ Add property` trigger when
+/// frontmatter is empty, inline boolean switches, flexible columns for narrow
+/// sidebars, and safe value editing without comma-to-list corruption.
+class NotePropertiesPanel extends StatefulWidget {
   const NotePropertiesPanel({
     required this.controller,
     required this.node,
@@ -18,6 +21,13 @@ class NotePropertiesPanel extends StatelessWidget {
   final WorkspaceController controller;
   final GraphNode node;
 
+  @override
+  State<NotePropertiesPanel> createState() => _NotePropertiesPanelState();
+}
+
+class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
+  bool _collapsed = false;
+
   String _format(Object? value) {
     if (value is List) return value.join(', ');
     if (value == null) return '';
@@ -25,10 +35,10 @@ class NotePropertiesPanel extends StatelessWidget {
   }
 
   IconData _typeIcon(Object? value) {
-    if (value is bool) return LucideIcons.check;
-    if (value is num) return LucideIcons.table2;
-    if (value is List) return LucideIcons.files;
-    return LucideIcons.fileText;
+    if (value is bool) return LucideIcons.squareCheck;
+    if (value is num) return LucideIcons.hash;
+    if (value is List) return LucideIcons.list;
+    return LucideIcons.alignLeft;
   }
 
   Future<void> _edit(
@@ -37,205 +47,89 @@ class NotePropertiesPanel extends StatelessWidget {
     Object? currentValue,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final textController = TextEditingController(text: _format(currentValue));
-    final isList = currentValue is List;
     final saved = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppTokens.overlay,
-        title: Text(key),
-        content: TextField(
-          controller: textController,
-          autofocus: true,
-          maxLines: 2,
-          decoration: InputDecoration(labelText: l10n.propertyValue),
-          onSubmitted: (value) => Navigator.of(context).pop(value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(textController.text),
-            child: Text(l10n.save),
-          ),
-        ],
+      builder: (context) => _SingleFieldDialog(
+        title: key,
+        label: l10n.propertyValue,
+        initialValue: _format(currentValue),
+        cancelLabel: l10n.cancel,
+        saveLabel: l10n.save,
       ),
     );
-    Future<void>.delayed(
-      const Duration(milliseconds: 500),
-      textController.dispose,
-    );
     if (saved == null) return;
-    if (isList) {
+    if (currentValue is List) {
       final items = saved
           .split(',')
           .map((item) => item.trim())
           .where((item) => item.isNotEmpty)
           .toList();
-      await controller.setSelectedNoteProperty(key, items);
+      await widget.controller.setSelectedNoteProperty(key, items);
     } else if (currentValue is bool) {
-      await controller.setSelectedNoteProperty(
+      await widget.controller.setSelectedNoteProperty(
         key,
         saved.trim().toLowerCase() == 'true',
       );
     } else if (currentValue is num) {
-      await controller.setSelectedNoteProperty(
+      await widget.controller.setSelectedNoteProperty(
         key,
         num.tryParse(saved.trim()) ?? saved.trim(),
       );
     } else {
-      await controller.setSelectedNoteProperty(key, saved.trim());
+      await widget.controller.setSelectedNoteProperty(key, saved.trim());
     }
   }
 
   Future<void> _add(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
-    final keyController = TextEditingController();
-    final valueController = TextEditingController();
     final result = await showDialog<(String, String)>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppTokens.overlay,
-        title: Text(l10n.newPropertyDialogTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: keyController,
-              autofocus: true,
-              decoration: InputDecoration(labelText: l10n.propertyKey),
-            ),
-            const SizedBox(height: AppTokens.space2),
-            TextField(
-              controller: valueController,
-              decoration: InputDecoration(labelText: l10n.propertyValue),
-              onSubmitted: (_) => Navigator.of(
-                context,
-              ).pop((keyController.text.trim(), valueController.text.trim())),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context)
-                .pop((keyController.text.trim(), valueController.text.trim())),
-            child: Text(l10n.save),
-          ),
-        ],
+      builder: (context) => _AddPropertyDialog(
+        title: l10n.newPropertyDialogTitle,
+        keyLabel: l10n.propertyKey,
+        valueLabel: l10n.propertyValue,
+        cancelLabel: l10n.cancel,
+        saveLabel: l10n.save,
       ),
     );
-    Future<void>.delayed(
-      const Duration(milliseconds: 500),
-      keyController.dispose,
-    );
-    Future<void>.delayed(
-      const Duration(milliseconds: 500),
-      valueController.dispose,
-    );
-    if (result == null || result.$1.isEmpty) return;
-    final value = result.$2.contains(',')
-        ? result.$2
+    if (result == null) return;
+    final cleanKey = result.$1.trim().replaceAll(RegExp(r'[:#\r\n]'), '');
+    if (cleanKey.isEmpty) return;
+    final rawVal = result.$2.trim();
+    final isListKey = cleanKey == 'tags' || cleanKey == 'aliases';
+    final Object value = isListKey
+        ? rawVal
               .split(',')
               .map((item) => item.trim())
               .where((item) => item.isNotEmpty)
               .toList()
-        : result.$2;
-    await controller.setSelectedNoteProperty(result.$1, value);
+        : rawVal;
+    await widget.controller.setSelectedNoteProperty(cleanKey, value);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final note = node.note;
+    final note = widget.node.note;
     if (note == null) return const SizedBox.shrink();
     final entries = note.frontmatter.entries.toList(growable: false);
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppTokens.space4),
-      decoration: BoxDecoration(
-        color: AppTokens.surface,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: AppTokens.border, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final entry in entries)
-            InkWell(
-              onTap: () => _edit(context, entry.key, entry.value),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space2,
-                  vertical: AppTokens.space2,
-                ),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: AppTokens.border, width: 1),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _typeIcon(entry.value),
-                      size: 13,
-                      color: AppTokens.inkMuted,
-                    ),
-                    const SizedBox(width: AppTokens.space2),
-                    SizedBox(
-                      width: 112,
-                      child: Text(
-                        entry.key,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.ui(
-                          size: AppTokens.textMeta,
-                          color: AppTokens.inkSecondary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        _format(entry.value),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.ui(
-                          size: AppTokens.textMeta,
-                          weight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    Tooltip(
-                      message: l10n.removeProperty,
-                      child: InkWell(
-                        onTap: () =>
-                            controller.removeSelectedNoteProperty(entry.key),
-                        child: Padding(
-                          padding: EdgeInsets.all(2),
-                          child: Icon(
-                            LucideIcons.x,
-                            size: 12,
-                            color: AppTokens.inkMuted,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          InkWell(
+
+    if (entries.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppTokens.space3),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: InkWell(
             onTap: () => _add(context),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            hoverColor: AppTokens.hoverBg,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppTokens.space2,
-                vertical: AppTokens.space2,
+                vertical: AppTokens.space1,
               ),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     LucideIcons.plus,
@@ -254,8 +148,340 @@ class NotePropertiesPanel extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppTokens.space2),
+      decoration: BoxDecoration(
+        color: AppTokens.surface,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        border: Border.all(color: AppTokens.border, width: 1),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _collapsed = !_collapsed),
+            hoverColor: AppTokens.hoverBg,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space2 + 2,
+                vertical: AppTokens.space1,
+              ),
+              decoration: BoxDecoration(
+                border: _collapsed
+                    ? null
+                    : Border(
+                        bottom: BorderSide(color: AppTokens.border, width: 1),
+                      ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _collapsed
+                        ? LucideIcons.chevronRight
+                        : LucideIcons.chevronDown,
+                    size: 12,
+                    color: AppTokens.inkMuted,
+                  ),
+                  const SizedBox(width: AppTokens.space1 + 2),
+                  Text(
+                    l10n.panelProperties,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
+                      color: AppTokens.inkSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.space1),
+                  Text(
+                    '(${entries.length})',
+                    style: AppTheme.mono(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (!_collapsed) ...[
+            for (final entry in entries)
+              InkWell(
+                onTap: entry.value is bool
+                    ? () => widget.controller.setSelectedNoteProperty(
+                        entry.key,
+                        !(entry.value as bool),
+                      )
+                    : () => _edit(context, entry.key, entry.value),
+                hoverColor: AppTokens.hoverBg,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space2 + 2,
+                    vertical: AppTokens.space1,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: AppTokens.border, width: 1),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _typeIcon(entry.value),
+                        size: 13,
+                        color: AppTokens.inkMuted,
+                      ),
+                      const SizedBox(width: AppTokens.space2),
+                      Expanded(
+                        flex: 4,
+                        child: Text(
+                          entry.key,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.ui(
+                            size: AppTokens.textMeta,
+                            color: AppTokens.inkSecondary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.space2),
+                      Expanded(
+                        flex: 6,
+                        child: entry.value is bool
+                            ? Align(
+                                alignment: Alignment.centerLeft,
+                                child: SizedBox(
+                                  height: 22,
+                                  child: Switch(
+                                    value: entry.value as bool,
+                                    onChanged: (next) => widget.controller
+                                        .setSelectedNoteProperty(
+                                          entry.key,
+                                          next,
+                                        ),
+                                  ),
+                                ),
+                              )
+                            : entry.value is List
+                            ? Wrap(
+                                spacing: 4,
+                                runSpacing: 4,
+                                children: [
+                                  for (final item in entry.value as List)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppTokens.elevated,
+                                        borderRadius: BorderRadius.circular(
+                                          AppTokens.radiusXs,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        '$item',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTheme.ui(
+                                          size: AppTokens.textKicker,
+                                          color: AppTokens.inkPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              )
+                            : Text(
+                                _format(entry.value),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.ui(
+                                  size: AppTokens.textMeta,
+                                  weight: FontWeight.w500,
+                                ),
+                              ),
+                      ),
+                      Tooltip(
+                        message: l10n.removeProperty,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusXs,
+                          ),
+                          hoverColor: AppTokens.hoverBg,
+                          onTap: () => widget.controller
+                              .removeSelectedNoteProperty(entry.key),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              LucideIcons.x,
+                              size: 12,
+                              color: AppTokens.inkMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            InkWell(
+              onTap: () => _add(context),
+              hoverColor: AppTokens.hoverBg,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space2 + 2,
+                  vertical: AppTokens.space2,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.plus,
+                      size: 12,
+                      color: AppTokens.inkMuted,
+                    ),
+                    const SizedBox(width: AppTokens.space1),
+                    Text(
+                      l10n.addProperty,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _SingleFieldDialog extends StatefulWidget {
+  const _SingleFieldDialog({
+    required this.title,
+    required this.label,
+    required this.initialValue,
+    required this.cancelLabel,
+    required this.saveLabel,
+  });
+
+  final String title;
+  final String label;
+  final String initialValue;
+  final String cancelLabel;
+  final String saveLabel;
+
+  @override
+  State<_SingleFieldDialog> createState() => _SingleFieldDialogState();
+}
+
+class _SingleFieldDialogState extends State<_SingleFieldDialog> {
+  late final TextEditingController _ctrl = TextEditingController(
+    text: widget.initialValue,
+  );
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppTokens.overlay,
+      title: Text(widget.title),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        decoration: InputDecoration(labelText: widget.label),
+        onSubmitted: (value) => Navigator.of(context).pop(value),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.cancelLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_ctrl.text),
+          child: Text(widget.saveLabel),
+        ),
+      ],
+    );
+  }
+}
+
+class _AddPropertyDialog extends StatefulWidget {
+  const _AddPropertyDialog({
+    required this.title,
+    required this.keyLabel,
+    required this.valueLabel,
+    required this.cancelLabel,
+    required this.saveLabel,
+  });
+
+  final String title;
+  final String keyLabel;
+  final String valueLabel;
+  final String cancelLabel;
+  final String saveLabel;
+
+  @override
+  State<_AddPropertyDialog> createState() => _AddPropertyDialogState();
+}
+
+class _AddPropertyDialogState extends State<_AddPropertyDialog> {
+  final TextEditingController _keyCtrl = TextEditingController();
+  final TextEditingController _valCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _keyCtrl.dispose();
+    _valCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.of(context).pop((_keyCtrl.text.trim(), _valCtrl.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppTokens.overlay,
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _keyCtrl,
+            autofocus: true,
+            decoration: InputDecoration(labelText: widget.keyLabel),
+          ),
+          const SizedBox(height: AppTokens.space2),
+          TextField(
+            controller: _valCtrl,
+            decoration: InputDecoration(labelText: widget.valueLabel),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.cancelLabel),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(widget.saveLabel),
+        ),
+      ],
     );
   }
 }

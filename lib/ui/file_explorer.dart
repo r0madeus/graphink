@@ -41,6 +41,8 @@ class FileExplorerSidebar extends StatefulWidget {
 }
 
 class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
+  final FocusNode _treeFocusNode = FocusNode(debugLabel: 'file-explorer');
+  final ScrollController _treeScrollController = ScrollController();
   final Set<String> _expanded = <String>{};
   final Set<String> _selectedPaths = <String>{};
   String? _selectionAnchor;
@@ -57,8 +59,38 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
   bool _showTrash = false;
   bool _trashLoading = false;
 
+  @override
+  void dispose() {
+    _treeFocusNode.dispose();
+    _treeScrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToIndex(int index) {
+    if (!_treeScrollController.hasClients) return;
+    final rowExtent = isTouchLayout(context) ? 46.0 : 30.0;
+    final viewport = _treeScrollController.position.viewportDimension;
+    final currentOffset = _treeScrollController.offset;
+    final itemTop = index * rowExtent;
+    final itemBottom = itemTop + rowExtent;
+    if (itemTop < currentOffset) {
+      _treeScrollController.jumpTo(
+        itemTop.clamp(0.0, _treeScrollController.position.maxScrollExtent),
+      );
+    } else if (itemBottom > currentOffset + viewport) {
+      _treeScrollController.jumpTo(
+        (itemBottom - viewport).clamp(
+          0.0,
+          _treeScrollController.position.maxScrollExtent,
+        ),
+      );
+    }
+  }
+
   KeyEventResult _handleExplorerKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent || _visibleItems.isEmpty || _showTrash) {
+    if ((event is! KeyDownEvent && event is! KeyRepeatEvent) ||
+        _visibleItems.isEmpty ||
+        _showTrash) {
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
@@ -66,11 +98,13 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     if (key == LogicalKeyboardKey.arrowDown) {
       final next = (idx + 1).clamp(0, _visibleItems.length - 1);
       setState(() => _focusedKey = _visibleItems[next].key);
+      _scrollToIndex(next);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowUp) {
       final prev = idx <= 0 ? 0 : idx - 1;
       setState(() => _focusedKey = _visibleItems[prev].key);
+      _scrollToIndex(prev);
       return KeyEventResult.handled;
     }
     if (idx < 0 || idx >= _visibleItems.length) return KeyEventResult.ignored;
@@ -130,6 +164,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     required String label,
     String initial = '',
     String? hint,
+    bool allowEmpty = false,
   }) async {
     final l10n = AppLocalizations.of(context)!;
     final textController = TextEditingController(text: initial);
@@ -160,8 +195,10 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       const Duration(milliseconds: 500),
       textController.dispose,
     );
-    if (result == null || result.trim().isEmpty) return null;
-    return result.trim();
+    if (result == null) return null;
+    final trimmed = result.trim();
+    if (!allowEmpty && trimmed.isEmpty) return null;
+    return trimmed;
   }
 
   void _showError(Object error) {
@@ -235,6 +272,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       label: l10n.nameLabel,
       hint: l10n.folderPathHint,
       initial: note.folder,
+      allowEmpty: true,
     );
     if (folder == null) return;
     final cleanFolder = folder
@@ -269,6 +307,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
             child: Text(l10n.cancel),
           ),
           FilledButton(
+            style: AppTheme.destructiveButtonStyle(),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(
               isPermanent ? l10n.deletePermanently : l10n.deleteToTrashCommand,
@@ -284,7 +323,11 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     if (!await _confirmDelete(note.title)) return;
     try {
       await controller.deleteEntry(note.relativePath);
-      _selectedPaths.remove(note.relativePath);
+      if (mounted) {
+        setState(() {
+          _selectedPaths.remove(note.relativePath);
+        });
+      }
     } catch (err) {
       _showError(err);
     }
@@ -339,6 +382,10 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
   }
 
   void _handleNoteTap(NoteDocument note) {
+    final noteKey = 'n:${note.relativePath}';
+    if (!isTouchLayout(context)) {
+      _treeFocusNode.requestFocus();
+    }
     final keyboard = HardwareKeyboard.instance;
     final shift = keyboard.isShiftPressed;
     final toggle =
@@ -353,6 +400,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         final start = a < b ? a : b;
         final end = a < b ? b : a;
         setState(() {
+          _focusedKey = noteKey;
           _selectedPaths
             ..clear()
             ..addAll(paths.sublist(start, end + 1));
@@ -362,6 +410,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     }
     if (toggle) {
       setState(() {
+        _focusedKey = noteKey;
         if (_selectedPaths.contains(note.relativePath)) {
           _selectedPaths.remove(note.relativePath);
         } else {
@@ -371,12 +420,11 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       });
       return;
     }
-    if (_selectedPaths.isNotEmpty) {
-      setState(() {
-        _selectedPaths.clear();
-        _selectionAnchor = null;
-      });
-    }
+    setState(() {
+      _focusedKey = noteKey;
+      _selectedPaths.clear();
+      _selectionAnchor = null;
+    });
     controller.openNoteByPath(note.relativePath);
   }
 
@@ -405,6 +453,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       title: l10n.moveDialogTitle,
       label: l10n.nameLabel,
       hint: l10n.folderPathHint,
+      allowEmpty: true,
     );
     if (folder == null) return;
     final cleanFolder = folder
@@ -450,6 +499,23 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     if (target == folder) return;
     try {
       await controller.renameEntry(folder, target);
+      if (mounted) {
+        setState(() {
+          final updated = <String>{};
+          for (final entry in _expanded) {
+            if (entry == folder) {
+              updated.add(target);
+            } else if (entry.startsWith('$folder/')) {
+              updated.add('$target${entry.substring(folder.length)}');
+            } else {
+              updated.add(entry);
+            }
+          }
+          _expanded
+            ..clear()
+            ..addAll(updated);
+        });
+      }
     } catch (err) {
       _showError(err);
     }
@@ -842,6 +908,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     ),
                   )
                 : Focus(
+                    focusNode: _treeFocusNode,
                     onKeyEvent: _handleExplorerKey,
                     child: Builder(
                       builder: (context) {
@@ -905,6 +972,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                         _visibleItems = visible;
                         final rowExtent = isTouch ? 46.0 : 30.0;
                         return ListView.builder(
+                          controller: _treeScrollController,
                           padding: const EdgeInsets.fromLTRB(
                             0,
                             2,
@@ -993,6 +1061,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     String folder,
     AppLocalizations l10n,
   ) async {
+    final isPermanent = controller.trashBehavior == TrashBehavior.permanent;
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
     final action = await showMenu<String>(
       context: context,
@@ -1020,7 +1089,9 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         PopupMenuItem<String>(
           value: 'trash',
           height: 32,
-          child: Text(l10n.deleteToTrashCommand),
+          child: Text(
+            isPermanent ? l10n.deletePermanently : l10n.deleteToTrashCommand,
+          ),
         ),
       ],
     );
@@ -1044,6 +1115,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     bool bookmarked,
     AppLocalizations l10n,
   ) async {
+    final isPermanent = controller.trashBehavior == TrashBehavior.permanent;
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
     final action = await showMenu<String>(
       context: context,
@@ -1107,7 +1179,9 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         PopupMenuItem<String>(
           value: 'trash',
           height: 32,
-          child: Text(l10n.deleteToTrashCommand),
+          child: Text(
+            isPermanent ? l10n.deletePermanently : l10n.deleteToTrashCommand,
+          ),
         ),
       ],
     );
@@ -1167,14 +1241,17 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         ),
       ),
       label: p.basename(folder),
-      onTap: () => setState(() {
-        _focusedKey = folderKey;
-        if (collapsed) {
-          _expanded.add(folder);
-        } else {
-          _expanded.remove(folder);
-        }
-      }),
+      onTap: () {
+        if (!isTouch) _treeFocusNode.requestFocus();
+        setState(() {
+          _focusedKey = folderKey;
+          if (collapsed) {
+            _expanded.add(folder);
+          } else {
+            _expanded.remove(folder);
+          }
+        });
+      },
       onContextMenu: (pos) => _showFolderMenu(context, pos, folder, l10n),
       actionsTooltip: l10n.actionsLabel,
     );
@@ -1213,8 +1290,16 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       multiSelected: multiSelected,
       leading: multiSelected
           ? Icon(LucideIcons.check, size: 13, color: AppTokens.inkPrimary)
-          : bookmarked
-          ? Icon(LucideIcons.bookmark, size: 11, color: AppTokens.inkMuted)
+          : null,
+      trailing: bookmarked
+          ? Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Icon(
+                LucideIcons.bookmark,
+                size: 11,
+                color: AppTokens.inkMuted,
+              ),
+            )
           : null,
       label: note.title,
       onTap: () {
@@ -1424,6 +1509,7 @@ class _ObsidianTreeRow extends StatefulWidget {
     required this.onContextMenu,
     required this.actionsTooltip,
     this.leading,
+    this.trailing,
     this.selected = false,
     this.multiSelected = false,
     this.isTouch = false,
@@ -1432,6 +1518,7 @@ class _ObsidianTreeRow extends StatefulWidget {
   final int depth;
   final bool isFolder;
   final Widget? leading;
+  final Widget? trailing;
   final String label;
   final VoidCallback onTap;
   final ValueChanged<Offset> onContextMenu;
@@ -1525,6 +1612,8 @@ class _ObsidianTreeRowState extends State<_ObsidianTreeRow> {
                   ),
                 ),
               ),
+              if (widget.trailing != null && !(!widget.isTouch && _hovered))
+                widget.trailing!,
               if (!widget.isTouch && _hovered)
                 Tooltip(
                   message: widget.actionsTooltip,

@@ -49,6 +49,47 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
   List<note_bridge.TagCount> _tags = const [];
   bool _tagsLoaded = false;
 
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onControllerChanged);
+    _syncSelection();
+  }
+
+  @override
+  void didUpdateWidget(covariant ContextPanelOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      widget.controller.addListener(_onControllerChanged);
+    }
+    _syncSelection();
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    _syncSelection();
+  }
+
+  void _syncSelection() {
+    final path = widget.controller.selectedNode?.note?.relativePath;
+    if (path == null) {
+      if (_loadedPath != null) {
+        _loadedPath = null;
+        _tagsLoaded = false;
+      }
+      return;
+    }
+    if (_loadedPath == path) return;
+    _loadedPath = path;
+    unawaited(_load(path));
+  }
+
   Future<void> _load(String path) async {
     final generation = ++_generation;
     final controller = widget.controller;
@@ -81,26 +122,12 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
     }
   }
 
-  Future<void> _ensureLoaded(String path) async {
-    if (_loadedPath == path) return;
-    _loadedPath = path;
-    await _load(path);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final controller = widget.controller;
     final node = controller.selectedNode;
     final note = node?.note;
-    if (note == null || node == null) {
-      if (_loadedPath != null) {
-        _loadedPath = null;
-        _tagsLoaded = false;
-      }
-    } else {
-      unawaited(_ensureLoaded(note.relativePath));
-    }
     return Material(
       color: Colors.transparent,
       child: Container(
@@ -109,7 +136,14 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
         decoration: BoxDecoration(
           color: AppTokens.overlay,
           border: Border.all(color: AppTokens.borderStrong, width: 1),
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          boxShadow: [
+            BoxShadow(
+              color: AppTokens.shadowColor,
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -148,7 +182,7 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
               ),
             ),
             Divider(height: 1, color: AppTokens.border),
-            if (note == null)
+            if (note == null || node == null)
               Padding(
                 padding: const EdgeInsets.all(AppTokens.space4),
                 child: Text(
@@ -197,7 +231,7 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
                 ),
               ),
               Divider(height: 1, color: AppTokens.border),
-              Flexible(child: _buildTab(l10n, controller, node!, note)),
+              Flexible(child: _buildTab(l10n, controller, node, note)),
             ],
           ],
         ),
@@ -208,6 +242,7 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
   Widget _tabChip(String label, _PanelTab tab) {
     final active = _tab == tab;
     return InkWell(
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       onTap: () => setState(() => _tab = tab),
       child: Container(
         padding: const EdgeInsets.symmetric(
@@ -220,7 +255,7 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
             color: active ? AppTokens.borderStrong : AppTokens.border,
             width: 1,
           ),
-          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         ),
         child: Text(
           label,
@@ -299,10 +334,10 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
                 tooltip: AppLocalizations.of(context)?.removeProperty,
                 iconSize: 14,
                 padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(
-                      minWidth: isTouchLayout(context) ? 44 : 34,
-                      minHeight: isTouchLayout(context) ? 44 : 34,
-                    ),
+                constraints: BoxConstraints(
+                  minWidth: isTouchLayout(context) ? 44 : 34,
+                  minHeight: isTouchLayout(context) ? 44 : 34,
+                ),
                 onPressed: onDelete,
                 icon: Icon(LucideIcons.trash2, color: AppTokens.inkMuted),
               ),
@@ -382,25 +417,32 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
           shrinkWrap: true,
           children: [
             for (final entry in _outline)
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppTokens.space3 + (entry.level - 1) * 12.0,
-                  AppTokens.space2,
-                  AppTokens.space3,
-                  AppTokens.space2,
-                ),
-                child: Text(
-                  entry.text,
-                  style: AppTheme.ui(
-                    size: entry.level == 1
-                        ? AppTokens.textBody
-                        : AppTokens.textMeta,
-                    weight: entry.level == 1
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                    color: entry.level <= 2
-                        ? AppTokens.inkPrimary
-                        : AppTokens.inkSecondary,
+              InkWell(
+                onTap: () {
+                  widget.onClose();
+                  controller.selectNode(node.id, openDrawer: true);
+                  controller.requestJumpToHeading(entry.text);
+                },
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppTokens.space3 + (entry.level - 1).clamp(0, 5) * 12.0,
+                    AppTokens.space2,
+                    AppTokens.space3,
+                    AppTokens.space2,
+                  ),
+                  child: Text(
+                    entry.text,
+                    style: AppTheme.ui(
+                      size: entry.level <= 1
+                          ? AppTokens.textBody
+                          : AppTokens.textMeta,
+                      weight: entry.level <= 1
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: entry.level <= 2
+                          ? AppTokens.inkPrimary
+                          : AppTokens.inkSecondary,
+                    ),
                   ),
                 ),
               ),
@@ -619,13 +661,6 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
       valueController.dispose,
     );
     if (result == null || result.$1.isEmpty) return;
-    final value = result.$2.contains(',')
-        ? result.$2
-              .split(',')
-              .map((item) => item.trim())
-              .where((item) => item.isNotEmpty)
-              .toList()
-        : result.$2;
-    await controller.setSelectedNoteProperty(result.$1, value);
+    await controller.setSelectedNoteProperty(result.$1, result.$2);
   }
 }

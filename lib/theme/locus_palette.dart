@@ -46,6 +46,28 @@ class LocusPalette {
   final Color statusWarn;
   final bool isBuiltIn;
 
+  /// Warm, readable highlight background for search matches (never error red).
+  Color get highlightBg => brightness == Brightness.light
+      ? statusWarn.withValues(alpha: 0.24)
+      : statusWarn.withValues(alpha: 0.22);
+
+  /// Distinct surface for inline and fenced code blocks that always contrasts
+  /// with [canvas] in both full-tab and drawer modes.
+  Color get codeBg => brightness == Brightness.light ? surface : elevated;
+
+  /// Subtle hover tint for rows, tabs, and icon buttons.
+  Color get hoverBg => elevated.withValues(alpha: 0.72);
+
+  /// Subtle active/selected surface tint.
+  Color get activeBg => accentPrimary.withValues(
+    alpha: brightness == Brightness.light ? 0.12 : 0.16,
+  );
+
+  /// Subtle elevation shadow for floating popovers and modals.
+  Color get shadowColor => Colors.black.withValues(
+    alpha: brightness == Brightness.light ? 0.10 : 0.34,
+  );
+
   static const String systemThemeId = 'system';
 
   /// Default Calm Paper (Obsidian Minimal-inspired) low-strain dark palette.

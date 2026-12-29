@@ -325,7 +325,12 @@ class WorkspaceV2State {
     leaf.stacked = !leaf.stacked;
   }
 
-  void splitPaneWithTab(String paneId, SplitAxis axis, WorkspaceTabV2 tab) {
+  void splitPaneWithTab(
+    String paneId,
+    SplitAxis axis,
+    WorkspaceTabV2 tab, {
+    bool before = false,
+  }) {
     final target = paneById(paneId) ?? activeLeaf;
     final newLeaf = WorkspacePaneLeafV2(
       id: nextId('pane'),
@@ -334,30 +339,33 @@ class WorkspaceV2State {
           id: nextId('tab'),
           kind: tab.kind,
           notePath: tab.notePath,
+          viewKey: tab.viewKey,
         ),
       ],
     );
     newLeaf.activeTabId = newLeaf.tabs.first.id;
+    final existingLeaf = WorkspacePaneLeafV2(
+      id: target.id,
+      tabs: target.tabs,
+      activeTabId: target.activeTabId,
+      stacked: target.stacked,
+    );
     final newSplit = WorkspacePaneSplitV2(
       id: nextId('split'),
       axis: axis,
-      first: WorkspacePaneLeafV2(
-        id: target.id,
-        tabs: target.tabs,
-        activeTabId: target.activeTabId,
-        stacked: target.stacked,
-      ),
-      second: newLeaf,
+      first: before ? newLeaf : existingLeaf,
+      second: before ? existingLeaf : newLeaf,
     );
     root = _replaceLeaf(root, paneId, newSplit);
     activePaneId = newLeaf.id;
   }
 
-  void closeTab(String paneId, String tabId) {
+  void closeTab(String paneId, String tabId, {bool force = false}) {
     final leaf = paneById(paneId);
     if (leaf == null) return;
     final index = leaf.tabs.indexWhere((tab) => tab.id == tabId);
     if (index == -1) return;
+    if (!force && leaf.tabs[index].pinned) return;
     leaf.tabs.removeAt(index);
     if (leaf.activeTabId == tabId) {
       if (leaf.tabs.isEmpty) {
@@ -375,7 +383,12 @@ class WorkspaceV2State {
     }
   }
 
-  String splitPane(String paneId, SplitAxis axis, {String? notePath}) {
+  String splitPane(
+    String paneId,
+    SplitAxis axis, {
+    String? notePath,
+    bool before = false,
+  }) {
     final target = paneById(paneId) ?? activeLeaf;
     final newLeaf = WorkspacePaneLeafV2(id: nextId('pane'));
     if (notePath != null) {
@@ -387,22 +400,29 @@ class WorkspaceV2State {
       newLeaf.tabs.add(tab);
       newLeaf.activeTabId = tab.id;
     }
+    final existingLeaf = WorkspacePaneLeafV2(
+      id: target.id,
+      tabs: target.tabs,
+      activeTabId: target.activeTabId,
+      stacked: target.stacked,
+    );
     final newSplit = WorkspacePaneSplitV2(
       id: nextId('split'),
       axis: axis,
-      first: WorkspacePaneLeafV2(
-        id: target.id,
-        tabs: target.tabs,
-        activeTabId: target.activeTabId,
-      ),
-      second: newLeaf,
+      first: before ? newLeaf : existingLeaf,
+      second: before ? existingLeaf : newLeaf,
     );
     root = _replaceLeaf(root, paneId, newSplit);
     activePaneId = newLeaf.id;
     return newLeaf.id;
   }
 
-  void moveTab(String fromPaneId, String tabId, String toPaneId) {
+  void moveTab(
+    String fromPaneId,
+    String tabId,
+    String toPaneId, {
+    int? insertIndex,
+  }) {
     if (fromPaneId == toPaneId) return;
     final from = paneById(fromPaneId);
     final to = paneById(toPaneId);
@@ -415,7 +435,11 @@ class WorkspaceV2State {
           ? null
           : from.tabs[index.clamp(0, from.tabs.length - 1)].id;
     }
-    to.tabs.add(tab);
+    if (insertIndex != null) {
+      to.tabs.insert(insertIndex.clamp(0, to.tabs.length), tab);
+    } else {
+      to.tabs.add(tab);
+    }
     to.activeTabId = tab.id;
     activePaneId = to.id;
     if (from.tabs.isEmpty && leaves.length > 1) {

@@ -10,7 +10,8 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     final hasActiveModes =
         (controller.viewMode == GraphViewMode.lens &&
             controller.selectedNode != null) ||
-        controller.isLinkMode;
+        controller.isLinkMode ||
+        controller.activeFolder != null;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -18,7 +19,26 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
           children: [
             Positioned.fill(child: _buildCanvasContent(controller, l10n: l10n)),
 
-            if (tier != _LayoutTier.desktop) ...[
+            if (_isFiltersOpen)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => _updateState(() => _isFiltersOpen = false),
+                ),
+              ),
+
+            if (tier == _LayoutTier.desktop)
+              Positioned(
+                left: AppTokens.space3,
+                right: AppTokens.space3,
+                top: AppTokens.space2,
+                child: AnimatedPopoverCard(
+                  visible: hasActiveModes,
+                  reducedMotion: controller.reducedMotion,
+                  child: _buildActiveModeBadges(controller, l10n: l10n),
+                ),
+              )
+            else ...[
               if (isPhone && _mobileSearchOpen)
                 Positioned(
                   left: AppTokens.space3,

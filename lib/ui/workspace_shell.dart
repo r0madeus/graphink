@@ -128,11 +128,13 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   late final WorkspaceSession _session;
   bool _syncingNoteTab = false;
   String _sessionRootKey = '';
-  bool _noteExpanded = false;
   String? _popoutNotePath;
   bool _lastControllerSidebarOpen = false;
   final GlobalKey<NoteDrawerState> _noteDrawerKey =
       GlobalKey<NoteDrawerState>();
+  final GlobalKey<NoteDrawerState> _mobileNoteDrawerKey =
+      GlobalKey<NoteDrawerState>();
+  bool _lastDrawerOpen = false;
   final NoteTabStateStore _tabStates = NoteTabStateStore();
   final List<String> _historyPaths = <String>[];
   int _historyIndex = -1;
@@ -141,6 +143,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   double? _swipeStartX;
   bool _swipeFromLeft = false;
   double _swipeDx = 0;
+  bool _isResizingLeft = false;
+  bool _isResizingRight = false;
+  String? _cachedWordBody;
+  int _cachedWordCount = 0;
 
   @override
   void initState() {
@@ -178,6 +184,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         <String, dynamic>{'enabled': map},
       );
     };
+    _sessionRootKey =
+        '${widget.controller.snapshot.isSample}:${widget.controller.snapshot.rootPath}';
     widget.controller.addListener(_onControllerChanged);
     _deepLinkSubscription = DeepLinkService.stream.listen((uri) {
       unawaited(widget.controller.handleDeepLink(uri));
@@ -656,8 +664,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           _session.setLeftSection(WorkspaceLeftSection.files);
         }
       }
-      _syncSessionWithNoteSelection();
     }
+    _syncSessionWithNoteSelection();
     if (root != _moduleStateRoot &&
         root.isNotEmpty &&
         !controller.snapshot.isSample) {
@@ -782,14 +790,27 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (_syncingNoteTab) return;
     final controller = widget.controller;
     final selectedPath = controller.selectedNode?.note?.relativePath;
-    final hasNoteTabs = _session.state.leaves.any(
-      (leaf) => leaf.tabs.any((tab) => tab.kind == WorkspaceViewKind.note),
-    );
+    final wasDrawerOpen = _lastDrawerOpen;
+    _lastDrawerOpen = controller.isDrawerOpen;
     if (!controller.isDrawerOpen) {
-      if (hasNoteTabs) {
-        _syncingNoteTab = true;
-        _session.closeActiveNoteTabs();
-        _syncingNoteTab = false;
+      if (wasDrawerOpen) {
+        final activeLeaf = _session.state.activeLeaf;
+        final activeTab = activeLeaf.activeTab;
+        if (activeTab != null && activeTab.kind == WorkspaceViewKind.note) {
+          _syncingNoteTab = true;
+          try {
+            final graphTab = activeLeaf.tabs
+                .where((t) => t.kind == WorkspaceViewKind.graph)
+                .firstOrNull;
+            if (graphTab != null) {
+              _session.activateTab(activeLeaf.id, graphTab.id);
+            } else if (!activeTab.pinned) {
+              _session.closeTab(activeLeaf.id, activeTab.id);
+            }
+          } finally {
+            _syncingNoteTab = false;
+          }
+        }
       }
       return;
     }
@@ -802,9 +823,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           _session.openNote(selectedPath, paneId: activeLeaf.id);
         }
       } else if (selectedPath != null) {
-        _session.openNote(selectedPath);
-      } else if (!hasNoteTabs) {
-        _session.openNote(null);
+        _session.openNote(selectedPath, paneId: activeLeaf.id);
+      } else {
+        _session.openNote(null, paneId: activeLeaf.id);
       }
     } finally {
       _syncingNoteTab = false;
@@ -840,14 +861,25 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     WorkspacePaneLeafV2 leaf,
     WorkspaceTabV2 tab,
   ) async {
+    if (tab.pinned) return;
     _syncingNoteTab = true;
     try {
+      _tabStates.remove(tab.id);
       _session.closeTab(leaf.id, tab.id);
-      final hasNoteTabs = _session.state.leaves.any(
-        (l) => l.tabs.any((t) => t.kind == WorkspaceViewKind.note),
-      );
-      if (tab.kind == WorkspaceViewKind.note && !hasNoteTabs) {
-        widget.controller.setDrawerOpen(false);
+      final next = _session.state.activeLeaf.activeTab;
+      if (next?.kind == WorkspaceViewKind.note &&
+          (next?.notePath ?? '').isNotEmpty) {
+        await widget.controller.openNoteByPath(
+          next!.notePath!,
+          openDrawer: true,
+        );
+      } else {
+        final hasNoteTabs = _session.state.leaves.any(
+          (l) => l.tabs.any((t) => t.kind == WorkspaceViewKind.note),
+        );
+        if (tab.kind == WorkspaceViewKind.note && !hasNoteTabs) {
+          widget.controller.setDrawerOpen(false);
+        }
       }
     } finally {
       _syncingNoteTab = false;
@@ -855,18 +887,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   }
 
   void _openNoteTab() {
-    final controller = widget.controller;
-    final activeTab = _session.state.activeLeaf.activeTab;
     _syncingNoteTab = true;
     try {
-      if (activeTab?.kind == WorkspaceViewKind.note) {
-        _session.openView(WorkspaceViewKind.graph);
-      } else if (controller.selectedNode?.note?.relativePath != null) {
-        _session.openNote(controller.selectedNode!.note!.relativePath);
-        controller.setDrawerOpen(true);
-      } else {
-        _showNewNoteDialog();
-      }
+      _session.openNote(null, inNewTab: true);
+      widget.controller.setDrawerOpen(true);
     } finally {
       _syncingNoteTab = false;
     }
@@ -881,10 +905,30 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     unawaited(_activateWorkspaceTab(leaf, tab));
   }
 
-  static int _wordCount(String body) {
+  int _wordCount(String body) {
+    if (_cachedWordBody == body) return _cachedWordCount;
+    _cachedWordBody = body;
     final trimmed = body.trim();
-    if (trimmed.isEmpty) return 0;
-    return RegExp(r'\S+').allMatches(trimmed).length;
+    _cachedWordCount = trimmed.isEmpty
+        ? 0
+        : RegExp(r'\S+').allMatches(trimmed).length;
+    return _cachedWordCount;
+  }
+
+  void _toggleOrSwitchLeftSection(
+    WorkspaceController controller,
+    WorkspaceLeftSection section,
+  ) {
+    final state = _session.state;
+    if (state.leftSidebarVisible && state.leftSidebarSection == section) {
+      _session.toggleLeftSidebar(visible: false);
+      _lastControllerSidebarOpen = false;
+      controller.setSidebarOpen(false);
+    } else {
+      _session.setLeftSection(section);
+      _lastControllerSidebarOpen = true;
+      controller.setSidebarOpen(true);
+    }
   }
 
   Widget _buildDesktopWorkspace(
@@ -893,6 +937,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     required _LayoutTier tier,
   }) {
     final state = _session.state;
+    final activeTab = state.activeLeaf.activeTab;
+    final isNoteTab =
+        activeTab?.kind == WorkspaceViewKind.note &&
+        (activeTab?.notePath ?? '').isNotEmpty;
     final main = Column(
       children: [
         Expanded(
@@ -906,7 +954,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         WorkspaceStatusBar(
           l10n: l10n,
           vaultLabel: controller.snapshot.name.split('·').first.trim(),
-          noteLabel: controller.selectedNode?.label,
+          noteLabel: isNoteTab ? controller.selectedNode?.label : null,
+          showNoteMetrics: isNoteTab && controller.selectedNode != null,
+          rightSidebarVisible: state.rightSidebarVisible,
           backlinks: controller.selectedNode == null
               ? 0
               : (controller
@@ -914,56 +964,19 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                         .incoming[controller.selectedNode!.id]
                         ?.length ??
                     0),
-          words: _wordCount(controller.selectedNode?.note?.body ?? ''),
+          words: isNoteTab
+              ? _wordCount(controller.selectedNode?.note?.body ?? '')
+              : 0,
           modeLabel: controller.isEditing
               ? l10n.statusEditing
               : l10n.statusReading,
+          onTapBacklinks: () =>
+              _session.setRightPanel(WorkspaceRightPanel.backlinks),
+          onTapMode: () => controller.toggleEditing(),
           onToggleRightSidebar: () => _session.toggleRightSidebar(),
           extraItems: _modules.statusBarItems,
         ),
       ],
-    );
-
-    final mainWithFilters = LayoutBuilder(
-      builder: (context, constraints) {
-        final hasActiveModes =
-            (controller.viewMode == GraphViewMode.lens &&
-                controller.selectedNode != null) ||
-            controller.isLinkMode;
-        return Stack(
-          children: [
-            Positioned.fill(child: main),
-            Positioned(
-              left: AppTokens.space3,
-              right: AppTokens.space3,
-              top: 44,
-              child: AnimatedPopoverCard(
-                visible: hasActiveModes,
-                reducedMotion: controller.reducedMotion,
-                child: _buildActiveModeBadges(controller, l10n: l10n),
-              ),
-            ),
-            Positioned(
-              right: AppTokens.space3,
-              top: 44,
-              child: AnimatedPopoverCard(
-                visible: _isFiltersOpen,
-                reducedMotion: controller.reducedMotion,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: 292,
-                    maxHeight: (constraints.maxHeight - 88).clamp(
-                      160.0,
-                      520.0,
-                    ),
-                  ),
-                  child: _buildFiltersPopover(controller, l10n: l10n),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
     );
 
     return Row(
@@ -973,6 +986,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             l10n: l10n,
             leftSidebarVisible: state.leftSidebarVisible,
             rightSidebarVisible: state.rightSidebarVisible,
+            activeLeftSection: state.leftSidebarSection,
+            activeViewKind: activeTab?.kind,
             isModuleEnabled: _isModuleVisible,
             extraActions: <RibbonActionContribution>[
               RibbonActionContribution(
@@ -981,6 +996,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 icon: LucideIcons.layoutDashboard,
                 tooltipBuilder: (_) => 'Canvas',
                 order: 10,
+                isActive: () => activeTab?.kind == WorkspaceViewKind.canvas,
                 onTap: () => _session.openOrFocusView(WorkspaceViewKind.canvas),
               ),
               RibbonActionContribution(
@@ -989,6 +1005,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 icon: LucideIcons.database,
                 tooltipBuilder: (_) => 'Bases',
                 order: 11,
+                isActive: () => activeTab?.kind == WorkspaceViewKind.base,
                 onTap: () => _session.openOrFocusView(WorkspaceViewKind.base),
               ),
               RibbonActionContribution(
@@ -1013,21 +1030,18 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               controller.setSidebarOpen(next);
             },
             onToggleRight: () => _session.toggleRightSidebar(),
-            onFiles: () {
-              _session.setLeftSection(WorkspaceLeftSection.files);
-              _lastControllerSidebarOpen = true;
-              controller.setSidebarOpen(true);
-            },
-            onSearch: () {
-              _session.setLeftSection(WorkspaceLeftSection.search);
-              _lastControllerSidebarOpen = true;
-              controller.setSidebarOpen(true);
-            },
-            onBookmarks: () {
-              _session.setLeftSection(WorkspaceLeftSection.bookmarks);
-              _lastControllerSidebarOpen = true;
-              controller.setSidebarOpen(true);
-            },
+            onFiles: () => _toggleOrSwitchLeftSection(
+              controller,
+              WorkspaceLeftSection.files,
+            ),
+            onSearch: () => _toggleOrSwitchLeftSection(
+              controller,
+              WorkspaceLeftSection.search,
+            ),
+            onBookmarks: () => _toggleOrSwitchLeftSection(
+              controller,
+              WorkspaceLeftSection.bookmarks,
+            ),
             onQuickSwitcher: () =>
                 controller.openOverlay(WorkspaceOverlay.quickSwitcher),
             onCommandPalette: () =>
@@ -1047,40 +1061,51 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           visible: state.leftSidebarVisible,
           width: state.leftSidebarWidth,
           reducedMotion: controller.reducedMotion,
-          child: DragTarget<Object>(
-            onWillAcceptWithDetails: (details) =>
-                _draggedNotePath(details.data) != null,
-            onAcceptWithDetails: (details) {
-              final path = _draggedNotePath(details.data);
-              if (path != null) _openNoteInNewTab(path);
-            },
-            builder: (context, candidates, rejected) => Container(
-              decoration: BoxDecoration(
-                border: candidates.isNotEmpty
-                    ? Border.all(color: AppTokens.signalRec, width: 1)
-                    : null,
-              ),
-              child: WorkspaceLeftSidebar(
-                controller: controller,
-                session: _session,
-                l10n: l10n,
-                onOpenVault: _pickVaultFolder,
-                onOpenInNewTab: (path) => _openNoteInNewTab(path),
-                onOpenToRight: (path) => _openNoteToRight(path),
-                isModuleEnabled: _isModuleVisible,
-                extraPanels: _modules.sidebarPanelsFor(SidebarSide.left),
-              ),
-            ),
+          isResizing: _isResizingLeft,
+          child: WorkspaceLeftSidebar(
+            controller: controller,
+            session: _session,
+            l10n: l10n,
+            onOpenVault: _pickVaultFolder,
+            onOpenInNewTab: (path) => _openNoteInNewTab(path),
+            onOpenToRight: (path) => _openNoteToRight(path),
+            isModuleEnabled: _isModuleVisible,
+            extraPanels: _modules.sidebarPanelsFor(SidebarSide.left),
           ),
         ),
         if (state.leftSidebarVisible)
           WorkspaceResizeHandle(
+            onDragStart: () => setState(() => _isResizingLeft = true),
+            onDragEnd: () => setState(() => _isResizingLeft = false),
             onDrag: (dx) => _session.setLeftWidth(state.leftSidebarWidth + dx),
             onDoubleTap: () => _session.setLeftWidth(260),
           ),
-        Expanded(child: mainWithFilters),
+        Expanded(
+          child: Stack(
+            children: [
+              Positioned.fill(child: main),
+              Positioned(
+                right: AppTokens.space3,
+                top: AppTokens.topBarHeight + 6,
+                child: AnimatedPopoverCard(
+                  visible: _isFiltersOpen,
+                  reducedMotion: controller.reducedMotion,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: 292,
+                      maxHeight: 520,
+                    ),
+                    child: _buildFiltersPopover(controller, l10n: l10n),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         if (state.rightSidebarVisible)
           WorkspaceResizeHandle(
+            onDragStart: () => setState(() => _isResizingRight = true),
+            onDragEnd: () => setState(() => _isResizingRight = false),
             onDrag: (dx) =>
                 _session.setRightWidth(state.rightSidebarWidth - dx),
             onDoubleTap: () => _session.setRightWidth(280),
@@ -1090,6 +1115,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           width: state.rightSidebarWidth,
           reducedMotion: controller.reducedMotion,
           fromRight: true,
+          isResizing: _isResizingRight,
           child: DragTarget<Object>(
             onWillAcceptWithDetails: (details) =>
                 _draggedNotePath(details.data) != null,
@@ -1100,7 +1126,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             builder: (context, candidates, rejected) => Container(
               decoration: BoxDecoration(
                 border: candidates.isNotEmpty
-                    ? Border.all(color: AppTokens.signalRec, width: 1)
+                    ? Border.all(color: AppTokens.accentPrimary, width: 1.5)
                     : null,
               ),
               child: WorkspaceRightSidebar(
@@ -1116,6 +1142,56 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
+  Widget _buildSplitDropZone({
+    required WorkspacePaneLeafV2 leaf,
+    required SplitAxis axis,
+    required bool before,
+    required bool canSplitSelf,
+  }) {
+    return DragTarget<Object>(
+      onWillAcceptWithDetails: (details) {
+        final data = details.data;
+        if (data is WorkspaceTabDragData) {
+          return data.paneId != leaf.id || canSplitSelf;
+        }
+        return _draggedNotePath(data) != null;
+      },
+      onAcceptWithDetails: (details) {
+        final data = details.data;
+        if (data is WorkspaceTabDragData) {
+          _session.splitPaneByMovingTab(
+            data.paneId,
+            data.tabId,
+            leaf.id,
+            axis,
+            before: before,
+          );
+          return;
+        }
+        final notePath = _draggedNotePath(data);
+        if (notePath != null) {
+          _session.splitPane(leaf.id, axis, notePath: notePath, before: before);
+        }
+      },
+      builder: (context, hover, _) {
+        if (hover.isEmpty) return const SizedBox.shrink();
+        return IgnorePointer(
+          child: Container(
+            margin: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppTokens.accentPrimary.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              border: Border.all(
+                color: AppTokens.accentPrimary.withValues(alpha: 0.55),
+                width: 1.5,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildWorkspacePane(
     WorkspaceController controller,
     AppLocalizations l10n,
@@ -1124,11 +1200,22 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     bool isActivePane,
   ) {
     final tab = leaf.activeTab;
-    final isFirstLeaf = _session.state.leaves.first.id == leaf.id;
-    return DragTarget<WorkspaceTabDragData>(
-      onWillAcceptWithDetails: (details) => details.data.paneId != leaf.id,
+    return DragTarget<Object>(
+      onWillAcceptWithDetails: (details) {
+        final data = details.data;
+        if (data is WorkspaceTabDragData) return data.paneId != leaf.id;
+        return _draggedNotePath(data) != null;
+      },
       onAcceptWithDetails: (details) {
-        _session.moveTab(details.data.paneId, details.data.tabId, leaf.id);
+        final data = details.data;
+        if (data is WorkspaceTabDragData) {
+          _session.moveTab(data.paneId, data.tabId, leaf.id);
+          return;
+        }
+        final notePath = _draggedNotePath(data);
+        if (notePath != null) {
+          _session.openNote(notePath, paneId: leaf.id, inNewTab: true);
+        }
       },
       builder: (context, candidates, rejected) {
         return Container(
@@ -1154,38 +1241,32 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                         _historyIndex < _historyPaths.length - 1
                     ? () => _historyMove(1)
                     : null,
-                leading: isFirstLeaf
-                    ? Padding(
-                        padding: const EdgeInsets.only(right: AppTokens.space1),
-                        child: _buildTopLeftPill(
-                          controller,
-                          l10n: l10n,
-                          tier: tier,
-                        ),
-                      )
-                    : null,
                 trailing: isActivePane
-                    ? Padding(
-                        padding: const EdgeInsets.only(left: AppTokens.space1),
-                        child: _buildTopRightPill(controller, l10n: l10n),
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildTopLeftPill(controller, l10n: l10n, tier: tier),
+                          const SizedBox(width: 4),
+                          _buildTopRightPill(controller, l10n: l10n),
+                        ],
                       )
                     : null,
               ),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, paneBox) {
-                    final edgeW = (paneBox.maxWidth * 0.24).clamp(48.0, 140.0);
-                    final edgeH = (paneBox.maxHeight * 0.24).clamp(48.0, 140.0);
+                    final edgeW = (paneBox.maxWidth * 0.22).clamp(48.0, 128.0);
+                    final edgeH = (paneBox.maxHeight * 0.22).clamp(48.0, 128.0);
                     final canSplitSelf = leaf.tabs.length > 1;
                     return Stack(
                       children: [
                         Positioned.fill(
-                          child: GestureDetector(
+                          child: Listener(
                             behavior: HitTestBehavior.translucent,
-                            onTap: () {
+                            onPointerDown: (_) {
                               if (!isActivePane) {
                                 _session.focusPane(leaf.id);
-                                _syncFocusedPaneNote(leaf);
+                                unawaited(_syncFocusedPaneNote(leaf));
                               }
                             },
                             child: leaf.stacked && leaf.tabs.length > 1
@@ -1196,6 +1277,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                                           (t) => t.id == leaf.activeTabId,
                                         )
                                         .clamp(0, leaf.tabs.length - 1),
+                                    titles: [
+                                      for (final t in leaf.tabs)
+                                        workspaceViewTitle(l10n, t),
+                                    ],
                                     onPageChanged: (index) {
                                       if (index < 0 ||
                                           index >= leaf.tabs.length) {
@@ -1230,7 +1315,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                                     switchInCurve: AppTokens.curveStandard,
                                     child: KeyedSubtree(
                                       key: ValueKey<String>(
-                                        'kind-${tab?.kind.name ?? 'empty'}-${(tab?.notePath ?? '').isEmpty ? 'none' : 'open'}',
+                                        'tab-${tab?.id ?? 'empty'}-${tab?.kind.name ?? 'none'}',
                                       ),
                                       child: _buildTabContent(
                                         controller,
@@ -1244,84 +1329,53 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                                   ),
                           ),
                         ),
-                        // Obsidian-style right-edge drag target to split horizontally.
+                        // 4-way Obsidian-style drag-to-split zones (left, right, top, bottom).
                         Positioned(
-                          top: 0,
-                          bottom: 0,
-                          right: 0,
+                          top: edgeH,
+                          bottom: edgeH,
+                          left: 0,
                           width: edgeW,
-                          child: DragTarget<WorkspaceTabDragData>(
-                            onWillAcceptWithDetails: (details) =>
-                                details.data.paneId != leaf.id || canSplitSelf,
-                            onAcceptWithDetails: (details) =>
-                                _session.splitPaneByMovingTab(
-                                  details.data.paneId,
-                                  details.data.tabId,
-                                  leaf.id,
-                                  SplitAxis.horizontal,
-                                ),
-                            builder: (context, hover, _) {
-                              if (hover.isEmpty) return const SizedBox.shrink();
-                              return IgnorePointer(
-                                child: Container(
-                                  margin: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    color: AppTokens.accentPrimary.withValues(
-                                      alpha: 0.14,
-                                    ),
-                                    borderRadius: BorderRadius.circular(
-                                      AppTokens.radiusMd,
-                                    ),
-                                    border: Border.all(
-                                      color: AppTokens.accentPrimary.withValues(
-                                        alpha: 0.55,
-                                      ),
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
+                          child: _buildSplitDropZone(
+                            leaf: leaf,
+                            axis: SplitAxis.horizontal,
+                            before: true,
+                            canSplitSelf: canSplitSelf,
                           ),
                         ),
-                        // Obsidian-style bottom-edge drag target to split vertically.
                         Positioned(
+                          top: edgeH,
+                          bottom: edgeH,
+                          right: 0,
+                          width: edgeW,
+                          child: _buildSplitDropZone(
+                            leaf: leaf,
+                            axis: SplitAxis.horizontal,
+                            before: false,
+                            canSplitSelf: canSplitSelf,
+                          ),
+                        ),
+                        Positioned(
+                          top: 0,
                           left: 0,
-                          right: edgeW,
-                          bottom: 0,
+                          right: 0,
                           height: edgeH,
-                          child: DragTarget<WorkspaceTabDragData>(
-                            onWillAcceptWithDetails: (details) =>
-                                details.data.paneId != leaf.id || canSplitSelf,
-                            onAcceptWithDetails: (details) =>
-                                _session.splitPaneByMovingTab(
-                                  details.data.paneId,
-                                  details.data.tabId,
-                                  leaf.id,
-                                  SplitAxis.vertical,
-                                ),
-                            builder: (context, hover, _) {
-                              if (hover.isEmpty) return const SizedBox.shrink();
-                              return IgnorePointer(
-                                child: Container(
-                                  margin: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    color: AppTokens.accentPrimary.withValues(
-                                      alpha: 0.14,
-                                    ),
-                                    borderRadius: BorderRadius.circular(
-                                      AppTokens.radiusMd,
-                                    ),
-                                    border: Border.all(
-                                      color: AppTokens.accentPrimary.withValues(
-                                        alpha: 0.55,
-                                      ),
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
+                          child: _buildSplitDropZone(
+                            leaf: leaf,
+                            axis: SplitAxis.vertical,
+                            before: true,
+                            canSplitSelf: canSplitSelf,
+                          ),
+                        ),
+                        Positioned(
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          height: edgeH,
+                          child: _buildSplitDropZone(
+                            leaf: leaf,
+                            axis: SplitAxis.vertical,
+                            before: false,
+                            canSplitSelf: canSplitSelf,
                           ),
                         ),
                       ],
@@ -1336,14 +1390,14 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
-  void _syncFocusedPaneNote(WorkspacePaneLeafV2 leaf) {
+  Future<void> _syncFocusedPaneNote(WorkspacePaneLeafV2 leaf) async {
     final tab = leaf.activeTab;
     if (tab?.kind != WorkspaceViewKind.note) return;
     final path = tab?.notePath ?? '';
     if (path.isEmpty) return;
     _syncingNoteTab = true;
     try {
-      unawaited(widget.controller.openNoteByPath(path, openDrawer: true));
+      await widget.controller.openNoteByPath(path, openDrawer: true);
     } finally {
       _syncingNoteTab = false;
     }
@@ -1462,7 +1516,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       case WorkspaceViewKind.graph:
         return _buildCanvasStage(controller, l10n: l10n, tier: tier);
       case WorkspaceViewKind.note:
-        if ((tab.notePath ?? '').isEmpty && controller.selectedNode == null) {
+        if ((tab.notePath ?? '').isEmpty &&
+            (!controller.isDrawerOpen || controller.selectedNode == null)) {
           return _buildObsidianEmptyTab(controller, l10n, leaf);
         }
         if (!isActivePane) {
@@ -1475,8 +1530,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           key: _noteDrawerKey,
           controller: controller,
           width: double.infinity,
-          isExpanded: _noteExpanded,
-          onToggleExpand: () => setState(() => _noteExpanded = !_noteExpanded),
+          isExpanded: _isDrawerExpanded,
+          onToggleExpand: () =>
+              setState(() => _isDrawerExpanded = !_isDrawerExpanded),
           tabId: tab.id,
           tabStateStore: _tabStates,
           editorToolbarItems: _modules.editorToolbarItems,
@@ -1494,21 +1550,26 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           ),
         );
       case WorkspaceViewKind.canvas:
+        final canvasPath = (tab.notePath ?? '').isNotEmpty
+            ? tab.notePath!
+            : 'Board.canvas';
         return CanvasBoardView(
+          key: ValueKey('canvas-${tab.id}-$canvasPath'),
           controller: controller,
-          canvasRelativePath: (tab.notePath ?? '').isNotEmpty
-              ? tab.notePath!
-              : 'Board.canvas',
+          canvasRelativePath: canvasPath,
         );
       case WorkspaceViewKind.base:
+        final basePath = (tab.notePath ?? '').isNotEmpty
+            ? tab.notePath!
+            : 'Vault.base';
         return BasesWorkspaceView(
+          key: ValueKey('base-${tab.id}-$basePath'),
           controller: controller,
-          baseRelativePath: (tab.notePath ?? '').isNotEmpty
-              ? tab.notePath!
-              : 'Vault.base',
+          baseRelativePath: basePath,
         );
       case WorkspaceViewKind.quickNotes:
         return QuickNotesBoardView(
+          key: ValueKey('quicknotes-${tab.id}'),
           controller: controller,
           onOpenNote: (path) => _openNoteInNewTab(path),
           showVoiceCapture: _isModuleVisible('media'),
@@ -1734,19 +1795,35 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         final controller = widget.controller;
         final size = MediaQuery.sizeOf(context);
         final tier = _tierForWidth(size.width, size.height);
+        final activeTabKind = _session.state.activeLeaf.activeTab?.kind;
+        final isGraphActive =
+            tier != _LayoutTier.desktop
+                ? !controller.isDrawerOpen
+                : activeTabKind == WorkspaceViewKind.graph;
+        final canFireGraphSingleKey =
+            isGraphActive &&
+            controller.overlay == WorkspaceOverlay.none &&
+            !_isTypingInTextField;
         final shortcuts = <ShortcutActivator, VoidCallback>{
-          ..._modules.keybindings.buildBindings(_modules.commands),
           const SingleActivator(LogicalKeyboardKey.keyK, control: true): () {
-            if (tier == _LayoutTier.phone && !_mobileSearchOpen) {
-              setState(() => _mobileSearchOpen = true);
+            if (isGraphActive) {
+              if (tier == _LayoutTier.phone && !_mobileSearchOpen) {
+                setState(() => _mobileSearchOpen = true);
+              }
+              _searchFocusNode.requestFocus();
+            } else {
+              controller.openOverlay(WorkspaceOverlay.quickSwitcher);
             }
-            _searchFocusNode.requestFocus();
           },
           const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () {
-            if (tier == _LayoutTier.phone && !_mobileSearchOpen) {
-              setState(() => _mobileSearchOpen = true);
+            if (isGraphActive) {
+              if (tier == _LayoutTier.phone && !_mobileSearchOpen) {
+                setState(() => _mobileSearchOpen = true);
+              }
+              _searchFocusNode.requestFocus();
+            } else {
+              controller.openOverlay(WorkspaceOverlay.quickSwitcher);
             }
-            _searchFocusNode.requestFocus();
           },
           const SingleActivator(LogicalKeyboardKey.keyN, control: true): () {
             _showNewNoteDialog();
@@ -1754,17 +1831,23 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           const SingleActivator(LogicalKeyboardKey.keyN, meta: true): () {
             _showNewNoteDialog();
           },
+          const SingleActivator(LogicalKeyboardKey.keyG, control: true): () {
+            _session.openOrFocusView(WorkspaceViewKind.graph);
+          },
+          const SingleActivator(LogicalKeyboardKey.keyG, meta: true): () {
+            _session.openOrFocusView(WorkspaceViewKind.graph);
+          },
           const SingleActivator(LogicalKeyboardKey.keyF): () {
-            if (!_isTypingInTextField) controller.requestFitToView();
+            if (canFireGraphSingleKey) controller.requestFitToView();
           },
           const SingleActivator(LogicalKeyboardKey.keyR): () {
-            if (!_isTypingInTextField) controller.cycleOcclusionMode();
+            if (canFireGraphSingleKey) controller.cycleOcclusionMode();
           },
           const SingleActivator(LogicalKeyboardKey.keyL): () {
-            if (!_isTypingInTextField) controller.toggleLinkMode();
+            if (canFireGraphSingleKey) controller.toggleLinkMode();
           },
           const SingleActivator(LogicalKeyboardKey.space): () {
-            if (!_isTypingInTextField) {
+            if (canFireGraphSingleKey) {
               controller.setViewMode(
                 controller.viewMode == GraphViewMode.network
                     ? GraphViewMode.lens
@@ -1775,8 +1858,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           const SingleActivator(LogicalKeyboardKey.escape): () {
             if (controller.overlay != WorkspaceOverlay.none) {
               controller.closeOverlay();
-            } else if (controller.isEditing) {
-              controller.setEditing(false);
+            } else if (_popoutNotePath != null) {
+              setState(() => _popoutNotePath = null);
             } else if (_isFiltersOpen) {
               setState(() => _isFiltersOpen = false);
             } else if (_mobileSearchOpen || controller.searchQuery.isNotEmpty) {
@@ -1786,9 +1869,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               if (_mobileSearchOpen) {
                 setState(() => _mobileSearchOpen = false);
               }
-            } else if (controller.isDrawerOpen) {
+            } else if (controller.isEditing) {
+              controller.setEditing(false);
+            } else if (tier != _LayoutTier.desktop && controller.isDrawerOpen) {
               controller.toggleDrawer();
-            } else if (controller.selectedNodeId != null) {
+            } else if (isGraphActive && controller.selectedNodeId != null) {
               controller.selectNode(null, openDrawer: false);
             }
           },
@@ -1799,26 +1884,30 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             _openNoteTab();
           },
           const SingleActivator(LogicalKeyboardKey.keyE, control: true): () {
-            if (controller.overlay == WorkspaceOverlay.none) {
+            if (controller.overlay == WorkspaceOverlay.none &&
+                (activeTabKind == WorkspaceViewKind.note ||
+                    controller.isDrawerOpen)) {
               controller.toggleEditing();
             }
           },
           const SingleActivator(LogicalKeyboardKey.keyE, meta: true): () {
-            if (controller.overlay == WorkspaceOverlay.none) {
+            if (controller.overlay == WorkspaceOverlay.none &&
+                (activeTabKind == WorkspaceViewKind.note ||
+                    controller.isDrawerOpen)) {
               controller.toggleEditing();
             }
           },
           const SingleActivator(LogicalKeyboardKey.keyW, control: true): () {
             final leaf = _session.state.activeLeaf;
             final tab = leaf.activeTab;
-            if (tab != null) {
+            if (tab != null && !tab.pinned) {
               unawaited(_closeWorkspaceTab(leaf, tab));
             }
           },
           const SingleActivator(LogicalKeyboardKey.keyW, meta: true): () {
             final leaf = _session.state.activeLeaf;
             final tab = leaf.activeTab;
-            if (tab != null) {
+            if (tab != null && !tab.pinned) {
               unawaited(_closeWorkspaceTab(leaf, tab));
             }
           },
@@ -1832,6 +1921,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           ): () {
             _cycleActivePaneTab(-1);
           },
+          ..._modules.keybindings.buildBindings(_modules.commands),
         };
 
         Widget content = _buildRootLayout(controller, l10n: l10n, tier: tier);
@@ -1843,7 +1933,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         final systemReducedMotion = parentMedia.disableAnimations;
         final effectiveReducedMotion =
             controller.reducedMotion || systemReducedMotion;
-        final app = MediaQuery(
+        final baseBody = tier == _LayoutTier.desktop
+            ? SafeArea(child: content)
+            : content;
+        return MediaQuery(
           data: parentMedia.copyWith(
             textScaler: AppTextScaler(
               system: parentMedia.textScaler,
@@ -1863,15 +1956,16 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 autofocus: true,
                 child: Scaffold(
                   backgroundColor: AppTokens.canvas,
-                  body: tier == _LayoutTier.desktop
-                      ? SafeArea(child: content)
-                      : content,
+                  body: _buildOverlayStack(
+                    baseBody,
+                    controller: controller,
+                    l10n: l10n,
+                  ),
                 ),
               ),
             ),
           ),
         );
-        return _buildOverlayStack(app, controller: controller, l10n: l10n);
       },
     );
   }
@@ -2057,7 +2151,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   }
                 },
                 child: NoteDrawer(
-                  key: _noteDrawerKey,
+                  key: _mobileNoteDrawerKey,
                   controller: controller,
                   width: _isDrawerExpanded ? 520 : 380,
                   isExpanded: _isDrawerExpanded,
@@ -2076,7 +2170,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     // hidden GraphCanvas behind an open note).
     if (controller.isDrawerOpen && controller.selectedNode != null) {
       return NoteDrawer(
-        key: _noteDrawerKey,
+        key: _mobileNoteDrawerKey,
         controller: controller,
         width: double.infinity,
         isExpanded: true,

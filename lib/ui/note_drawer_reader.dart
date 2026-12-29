@@ -16,6 +16,7 @@ extension _NoteDrawerReader on NoteDrawerState {
         : (isFullTab ? AppTokens.space6 : AppTokens.space4);
     return ListView(
       controller: _readerScrollController,
+      cacheExtent: 600,
       padding: EdgeInsets.fromLTRB(
         horizontalPad,
         AppTokens.space2,
@@ -37,7 +38,7 @@ extension _NoteDrawerReader on NoteDrawerState {
           GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () => _enterEditMode(node),
-            child: const SizedBox(height: 56),
+            child: const SizedBox(height: 28),
           ),
 
         // 2. Quiet collapsible Connections & Local Graph footer.
@@ -970,8 +971,50 @@ extension _NoteDrawerReader on NoteDrawerState {
         }
       },
       imageBuilder: (uri, title, alt) {
+        final rawUri = uri.toString();
+        if (rawUri.startsWith('http://') || rawUri.startsWith('https://')) {
+          return Container(
+            margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
+            decoration: BoxDecoration(
+              border: Border.all(color: AppTokens.border, width: 1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              child: Image.network(
+                rawUri,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => Padding(
+                  padding: const EdgeInsets.all(AppTokens.space3),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.imageOff,
+                        size: 14,
+                        color: AppTokens.inkMuted,
+                      ),
+                      const SizedBox(width: AppTokens.space2),
+                      Flexible(
+                        child: Text(
+                          rawUri,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.mono(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.inkMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
         final file = _resolveLocalImage(
-          uri.toString(),
+          rawUri,
           controller.snapshot.rootPath,
           note?.absolutePath ?? '',
         );
@@ -980,8 +1023,8 @@ extension _NoteDrawerReader on NoteDrawerState {
             margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
             padding: const EdgeInsets.all(AppTokens.space3),
             decoration: BoxDecoration(
-              color: AppTokens.canvas,
-              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+              color: AppTokens.surface,
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               border: Border.all(color: AppTokens.border, width: 1),
             ),
             child: Row(
@@ -995,7 +1038,7 @@ extension _NoteDrawerReader on NoteDrawerState {
                 const SizedBox(width: AppTokens.space2),
                 Flexible(
                   child: Text(
-                    uri.toString(),
+                    rawUri,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.mono(
@@ -1015,10 +1058,10 @@ extension _NoteDrawerReader on NoteDrawerState {
           margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
           decoration: BoxDecoration(
             border: Border.all(color: AppTokens.border, width: 1),
-            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             child: Image.file(
               file,
               fit: BoxFit.contain,
@@ -1029,43 +1072,68 @@ extension _NoteDrawerReader on NoteDrawerState {
         );
       },
       styleSheet: MarkdownStyleSheet(
-        h1: AppTheme.heading(size: AppTokens.textPageTitle),
-        h2: AppTheme.heading(size: AppTokens.textSection),
-        h3: AppTheme.ui(
-          size: AppTokens.textBody,
-          weight: FontWeight.w600,
+        h1: AppTheme.heading(size: 26),
+        h2: AppTheme.heading(size: 21),
+        h3: AppTheme.heading(size: 17.5),
+        h4: AppTheme.ui(
+          size: 15.5,
+          weight: FontWeight.w700,
           color: AppTokens.inkPrimary,
         ),
         p: AppTheme.ui(
-          size: AppTokens.textBody,
+          size: AppTokens.textEditorDesktop,
           color: AppTokens.inkPrimary,
-          height: 1.55,
+          height: AppTokens.editorLineHeight,
         ),
         a:
             AppTheme.ui(
-              size: AppTokens.textBody,
-              weight: FontWeight.w600,
-              color: AppTokens.inkPrimary,
+              size: AppTokens.textEditorDesktop,
+              weight: FontWeight.w500,
+              color: AppTokens.accentPrimary,
             ).copyWith(
               decoration: TextDecoration.underline,
-              decorationColor: AppTokens.borderStrong,
+              decorationColor: AppTokens.accentPrimary.withValues(alpha: 0.45),
             ),
         code: AppTheme.mono(
-          size: AppTokens.textMeta,
+          size: AppTokens.textMeta + 1,
           color: AppTokens.inkPrimary,
-        ).copyWith(backgroundColor: AppTokens.canvas),
+        ).copyWith(backgroundColor: AppTokens.codeBg),
         codeblockDecoration: BoxDecoration(
-          color: AppTokens.canvas,
-          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+          color: AppTokens.codeBg,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           border: Border.all(color: AppTokens.border, width: 1),
         ),
         blockquoteDecoration: BoxDecoration(
           border: Border(
-            left: BorderSide(color: AppTokens.borderStrong, width: 2),
+            left: BorderSide(color: AppTokens.borderStrong, width: 2.5),
           ),
         ),
+        blockquotePadding: const EdgeInsets.only(
+          left: AppTokens.space3,
+          top: AppTokens.space1,
+          bottom: AppTokens.space1,
+        ),
+        horizontalRuleDecoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: AppTokens.border, width: 1),
+          ),
+        ),
+        tableHead: AppTheme.ui(
+          size: AppTokens.textMeta,
+          weight: FontWeight.w600,
+          color: AppTokens.inkPrimary,
+        ),
+        tableBody: AppTheme.ui(
+          size: AppTokens.textMeta,
+          color: AppTokens.inkPrimary,
+        ),
+        tableBorder: TableBorder.all(color: AppTokens.border, width: 1),
+        tableCellsPadding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space2,
+          vertical: AppTokens.space1 + 2,
+        ),
         listBullet: AppTheme.ui(
-          size: AppTokens.textBody,
+          size: AppTokens.textEditorDesktop,
           color: AppTokens.inkSecondary,
         ),
       ),
@@ -1082,50 +1150,53 @@ class _MathBlockCard extends StatelessWidget {
 
   static String prettifyLatex(String raw) {
     var out = raw;
+    // Ordered longest-first with word-boundary check so \le does not corrupt
+    // \leftarrow or \left, and \in does not corrupt \inf.
     const replacements = <String, String>{
+      r'\Leftrightarrow': '⇔',
+      r'\Rightarrow': '⇒',
+      r'\rightarrow': '→',
+      r'\leftarrow': '←',
+      r'\epsilon': 'ε',
+      r'\approx': '≈',
+      r'\forall': '∀',
+      r'\exists': '∃',
+      r'\subset': '⊂',
+      r'\lambda': 'λ',
+      r'\infty': '∞',
       r'\alpha': 'α',
-      r'\beta': 'β',
       r'\gamma': 'γ',
       r'\delta': 'δ',
-      r'\epsilon': 'ε',
       r'\theta': 'θ',
-      r'\lambda': 'λ',
-      r'\mu': 'μ',
-      r'\pi': 'π',
       r'\sigma': 'σ',
       r'\omega': 'ω',
       r'\Delta': 'Δ',
       r'\Sigma': 'Σ',
       r'\Omega': 'Ω',
-      r'\sum': '∑',
-      r'\prod': '∏',
-      r'\int': '∫',
-      r'\infty': '∞',
-      r'\sqrt': '√',
-      r'\pm': '±',
       r'\times': '×',
+      r'\notin': '∉',
+      r'\beta': 'β',
+      r'\prod': '∏',
+      r'\sqrt': '√',
       r'\cdot': '·',
+      r'\sum': '∑',
+      r'\int': '∫',
       r'\div': '÷',
       r'\leq': '≤',
-      r'\le': '≤',
       r'\geq': '≥',
-      r'\ge': '≥',
       r'\neq': '≠',
+      r'\mu': 'μ',
+      r'\pi': 'π',
+      r'\pm': '±',
+      r'\le': '≤',
+      r'\ge': '≥',
       r'\ne': '≠',
-      r'\approx': '≈',
       r'\to': '→',
-      r'\rightarrow': '→',
-      r'\leftarrow': '←',
-      r'\Rightarrow': '⇒',
-      r'\Leftrightarrow': '⇔',
       r'\in': '∈',
-      r'\notin': '∉',
-      r'\subset': '⊂',
-      r'\forall': '∀',
-      r'\exists': '∃',
     };
     for (final entry in replacements.entries) {
-      out = out.replaceAll(entry.key, entry.value);
+      final pattern = RegExp('${RegExp.escape(entry.key)}(?![a-zA-Z])');
+      out = out.replaceAll(pattern, entry.value);
     }
     out = out.replaceAllMapped(
       RegExp(r'\\frac\{([^}]+)\}\{([^}]+)\}'),

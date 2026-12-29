@@ -122,7 +122,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Backlinks'), findsOneWidget);
 
-      await tester.tap(find.text('Properties'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ContextPanelOverlay),
+          matching: find.text('Properties'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('title'), findsWidgets);
       expect(find.text('Constitution'), findsWidgets);
