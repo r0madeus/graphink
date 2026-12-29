@@ -87,6 +87,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
   bool _showAnnotationsPanel = false;
   Offset? _dragStart;
   Rect? _draftRect;
+  int _renderRequestId = 0;
 
   File get _pdfFile {
     final root = widget.controller.snapshot.rootPath;
@@ -228,6 +229,8 @@ class _PdfViewerViewState extends State<PdfViewerView> {
   }
 
   Future<void> _renderCurrentPage(File file) async {
+    final requestId = ++_renderRequestId;
+    final pageToRender = _currentPage;
     setState(() => _loading = true);
     Uint8List? pngBytes;
     String text = '';
@@ -238,7 +241,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
           'renderPage',
           <String, dynamic>{
             'path': file.path,
-            'pageIndex': _currentPage - 1,
+            'pageIndex': pageToRender - 1,
             'widthPx': (1080 * _zoom).round().clamp(600, 2400),
           },
         );
@@ -255,9 +258,9 @@ class _PdfViewerViewState extends State<PdfViewerView> {
           '-r',
           '$dpi',
           '-f',
-          '$_currentPage',
+          '$pageToRender',
           '-l',
-          '$_currentPage',
+          '$pageToRender',
           '-singlefile',
           file.path,
           tmpPrefix,
@@ -274,9 +277,9 @@ class _PdfViewerViewState extends State<PdfViewerView> {
       try {
         final txtRes = await Process.run('pdftotext', <String>[
           '-f',
-          '$_currentPage',
+          '$pageToRender',
           '-l',
-          '$_currentPage',
+          '$pageToRender',
           file.path,
           '-',
         ]);
@@ -290,7 +293,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
       text = await _extractBasicPdfText(file);
     }
 
-    if (!mounted) return;
+    if (!mounted || requestId != _renderRequestId) return;
     setState(() {
       _renderedPageBytes = pngBytes;
       _extractedText = text;
@@ -301,6 +304,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
       unawaited(
         _aspectForBytes(bytesForAspect).then((aspect) {
           if (!mounted ||
+              requestId != _renderRequestId ||
               aspect == null ||
               !aspect.isFinite ||
               aspect <= 0 ||
@@ -486,8 +490,10 @@ class _PdfViewerViewState extends State<PdfViewerView> {
         ],
       ),
     );
-    quoteController.dispose();
-    noteController.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 300), () {
+      quoteController.dispose();
+      noteController.dispose();
+    });
     if (!mounted) return;
     if (result == 'delete' && existing != null) {
       await _deleteHighlight(existing);
@@ -548,10 +554,44 @@ class _PdfViewerViewState extends State<PdfViewerView> {
     } catch (_) {}
   }
 
+  Future<void> _showGoToPageDialog(AppLocalizations l10n) async {
+    final ctrl = TextEditingController(text: '$_currentPage');
+    final target = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(l10n.pdfGoToPageTitle),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(hintText: '1 - $_pageCount'),
+          onSubmitted: (v) =>
+              Navigator.of(dialogContext).pop(int.tryParse(v.trim())),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(int.tryParse(ctrl.text.trim())),
+            child: Text(l10n.confirmLabel),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(const Duration(milliseconds: 300), ctrl.dispose);
+    if (target != null && mounted) {
+      unawaited(_goToPage(target));
+    }
+  }
+
   BoxDecoration _highlightDecoration({required bool draft}) => BoxDecoration(
-    color: AppTokens.signalRec.withValues(alpha: draft ? 0.16 : 0.24),
+    color: AppTokens.accentPrimary.withValues(alpha: draft ? 0.16 : 0.24),
     border: Border.all(
-      color: AppTokens.signalRec.withValues(alpha: draft ? 0.7 : 0.9),
+      color: AppTokens.accentPrimary.withValues(alpha: draft ? 0.7 : 0.9),
       width: 1.2,
     ),
     borderRadius: BorderRadius.circular(2),
@@ -563,7 +603,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
     BoxConstraints constraints,
   ) {
     final available = constraints.maxWidth - AppTokens.space8;
-    final width = math.min(math.max(available, 120.0), 900.0);
+    final width = math.min(math.max(available, 120.0), 900.0) * _zoom;
     final height = width / _pageAspect;
     final pageHighlights = _highlights
         .where((h) => h.page == _currentPage)
@@ -826,236 +866,304 @@ class _PdfViewerViewState extends State<PdfViewerView> {
       );
     }
 
-    return Container(
-      color: AppTokens.canvas,
-      child: Column(
-        children: [
-          // Top PDF toolbar (horizontally scrollable on narrow screens).
-          Container(
-            height: touch ? 48 : 44,
-            decoration: BoxDecoration(
-              color: AppTokens.surface,
-              border: Border(
-                bottom: BorderSide(color: AppTokens.border, width: 1),
-              ),
-            ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
-              child: Row(
-                children: [
-                  Icon(
-                    LucideIcons.fileText,
-                    size: 15,
-                    color: AppTokens.accentPrimary,
-                  ),
-                  const SizedBox(width: AppTokens.space2),
-                  SizedBox(
-                    width: touch ? 110 : 220,
-                    child: Text(
-                      fileName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.ui(
-                        size: AppTokens.textMeta,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  toolbarAction(
-                    icon: LucideIcons.chevronLeft,
-                    tooltip: l10n.mobileBack,
-                    onPressed: _currentPage > 1
-                        ? () => unawaited(_goToPage(_currentPage - 1))
-                        : null,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(
-                      '$_currentPage / $_pageCount',
-                      style: AppTheme.mono(
-                        size: AppTokens.textKicker,
-                        color: AppTokens.inkSecondary,
-                      ),
-                    ),
-                  ),
-                  toolbarAction(
-                    icon: LucideIcons.chevronRight,
-                    tooltip: l10n.mobileForward,
-                    onPressed: _currentPage < _pageCount
-                        ? () => unawaited(_goToPage(_currentPage + 1))
-                        : null,
-                  ),
-                  toolbarAction(
-                    icon: LucideIcons.zoomOut,
-                    tooltip: l10n.pdfZoomOut,
-                    onPressed: _zoom > 0.75
-                        ? () {
-                            _zoom = (_zoom - 0.25).clamp(0.75, 2.0);
-                            unawaited(_renderCurrentPage(_pdfFile));
-                          }
-                        : null,
-                  ),
-                  toolbarAction(
-                    icon: LucideIcons.zoomIn,
-                    tooltip: l10n.pdfZoomIn,
-                    onPressed: _zoom < 2.0
-                        ? () {
-                            _zoom = (_zoom + 0.25).clamp(0.75, 2.0);
-                            unawaited(_renderCurrentPage(_pdfFile));
-                          }
-                        : null,
-                  ),
-                  toolbarAction(
-                    icon: LucideIcons.highlighter,
-                    tooltip: l10n.pdfHighlightMode,
-                    active: _highlightMode,
-                    onPressed: () {
-                      setState(() {
-                        _highlightMode = !_highlightMode;
-                        _showAnnotationsPanel = false;
-                        _draftRect = null;
-                        _dragStart = null;
-                      });
-                    },
-                  ),
-                  toolbarAction(
-                    icon: LucideIcons.list,
-                    tooltip: l10n.pdfHighlights,
-                    active: _showAnnotationsPanel,
-                    onPressed: () {
-                      setState(() {
-                        _showAnnotationsPanel = !_showAnnotationsPanel;
-                        _highlightMode = false;
-                        _draftRect = null;
-                        _dragStart = null;
-                      });
-                    },
-                  ),
-                  if (_highlights.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: Text(
-                        '${_highlights.length}',
-                        style: AppTheme.mono(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.signalRec,
-                        ),
-                      ),
-                    ),
-                  toolbarAction(
-                    icon: LucideIcons.quote,
-                    tooltip: l10n.pdfCitePage,
-                    onPressed: () => unawaited(_citeCurrentPage()),
-                  ),
-                  if (_extractedText.isNotEmpty)
-                    toolbarAction(
-                      icon: LucideIcons.alignLeft,
-                      tooltip: l10n.pdfTextView,
-                      active: _showTextPanel,
-                      onPressed: () =>
-                          setState(() => _showTextPanel = !_showTextPanel),
-                    ),
-                  if (Platform.isLinux ||
-                      Platform.isWindows ||
-                      Platform.isMacOS)
-                    toolbarAction(
-                      icon: LucideIcons.externalLink,
-                      tooltip: l10n.pdfOpenExternal,
-                      onPressed: () => unawaited(_openExternally()),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          if (_highlightMode)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTokens.space4,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: AppTokens.signalRec.withValues(alpha: 0.10),
-                border: Border(
-                  bottom: BorderSide(
-                    color: AppTokens.signalRec.withValues(alpha: 0.35),
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+          if (_currentPage > 1) unawaited(_goToPage(_currentPage - 1));
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+          if (_currentPage < _pageCount) unawaited(_goToPage(_currentPage + 1));
+        },
+      },
+      child: Focus(
+        child: Container(
+          color: AppTokens.canvas,
+          child: Column(
+            children: [
+              // Top PDF toolbar (horizontally scrollable on narrow screens).
+              Container(
+                height: touch ? 48 : 44,
+                decoration: BoxDecoration(
+                  color: AppTokens.surface,
+                  border: Border(
+                    bottom: BorderSide(color: AppTokens.border, width: 1),
                   ),
                 ),
-              ),
-              child: Text(
-                l10n.pdfHighlightModeHint,
-                style: AppTheme.ui(
-                  size: AppTokens.textKicker,
-                  color: AppTokens.signalRec,
-                ),
-              ),
-            ),
-          // Main page viewport
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppTokens.space6),
-                      child: Text(
-                        _error!,
-                        style: AppTheme.ui(
-                          size: AppTokens.textBody,
-                          color: AppTokens.inkSecondary,
-                        ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space2,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.fileText,
+                        size: 15,
+                        color: AppTokens.accentPrimary,
                       ),
-                    ),
-                  )
-                : _showAnnotationsPanel
-                ? _buildAnnotationsPanel(l10n, touch)
-                : _showTextPanel || _renderedPageBytes == null
-                ? SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppTokens.space4),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 740),
-                        child: Container(
-                          padding: const EdgeInsets.all(AppTokens.space4),
-                          decoration: BoxDecoration(
-                            color: AppTokens.surface,
-                            borderRadius: BorderRadius.circular(
-                              AppTokens.radiusMd,
-                            ),
-                            border: Border.all(color: AppTokens.border),
+                      const SizedBox(width: AppTokens.space2),
+                      SizedBox(
+                        width: touch ? 110 : 220,
+                        child: Text(
+                          fileName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.ui(
+                            size: AppTokens.textMeta,
+                            weight: FontWeight.w600,
                           ),
-                          child: SelectableText(
-                            _extractedText.isNotEmpty
-                                ? _extractedText
-                                : '$fileName — Page $_currentPage / $_pageCount',
+                        ),
+                      ),
+                      toolbarAction(
+                        icon: LucideIcons.chevronLeft,
+                        tooltip: l10n.mobileBack,
+                        onPressed: _currentPage > 1
+                            ? () => unawaited(_goToPage(_currentPage - 1))
+                            : null,
+                      ),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                        onTap: () => unawaited(_showGoToPageDialog(l10n)),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
+                          ),
+                          child: Text(
+                            '$_currentPage / $_pageCount',
+                            style: AppTheme.mono(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.inkSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      toolbarAction(
+                        icon: LucideIcons.chevronRight,
+                        tooltip: l10n.mobileForward,
+                        onPressed: _currentPage < _pageCount
+                            ? () => unawaited(_goToPage(_currentPage + 1))
+                            : null,
+                      ),
+                      toolbarAction(
+                        icon: LucideIcons.zoomOut,
+                        tooltip: l10n.pdfZoomOut,
+                        onPressed: _zoom > 0.75
+                            ? () {
+                                setState(() {
+                                  _zoom = (_zoom - 0.25).clamp(0.75, 2.0);
+                                });
+                                unawaited(_renderCurrentPage(_pdfFile));
+                              }
+                            : null,
+                      ),
+                      toolbarAction(
+                        icon: LucideIcons.zoomIn,
+                        tooltip: l10n.pdfZoomIn,
+                        onPressed: _zoom < 2.0
+                            ? () {
+                                setState(() {
+                                  _zoom = (_zoom + 0.25).clamp(0.75, 2.0);
+                                });
+                                unawaited(_renderCurrentPage(_pdfFile));
+                              }
+                            : null,
+                      ),
+                      toolbarAction(
+                        icon: LucideIcons.highlighter,
+                        tooltip: l10n.pdfHighlightMode,
+                        active: _highlightMode,
+                        onPressed: () {
+                          setState(() {
+                            _highlightMode = !_highlightMode;
+                            _draftRect = null;
+                            _dragStart = null;
+                          });
+                        },
+                      ),
+                      toolbarAction(
+                        icon: LucideIcons.list,
+                        tooltip: l10n.pdfHighlights,
+                        active: _showAnnotationsPanel,
+                        onPressed: () {
+                          setState(() {
+                            _showAnnotationsPanel = !_showAnnotationsPanel;
+                            _draftRect = null;
+                            _dragStart = null;
+                          });
+                        },
+                      ),
+                      if (_highlights.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: Text(
+                            '${_highlights.length}',
+                            style: AppTheme.mono(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.accentPrimary,
+                            ),
+                          ),
+                        ),
+                      toolbarAction(
+                        icon: LucideIcons.quote,
+                        tooltip: l10n.pdfCitePage,
+                        onPressed: () => unawaited(_citeCurrentPage()),
+                      ),
+                      if (_extractedText.isNotEmpty)
+                        toolbarAction(
+                          icon: LucideIcons.alignLeft,
+                          tooltip: l10n.pdfTextView,
+                          active: _showTextPanel,
+                          onPressed: () =>
+                              setState(() => _showTextPanel = !_showTextPanel),
+                        ),
+                      if (Platform.isLinux ||
+                          Platform.isWindows ||
+                          Platform.isMacOS)
+                        toolbarAction(
+                          icon: LucideIcons.externalLink,
+                          tooltip: l10n.pdfOpenExternal,
+                          onPressed: () => unawaited(_openExternally()),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_loading && _renderedPageBytes != null)
+                LinearProgressIndicator(
+                  minHeight: 2,
+                  color: AppTokens.accentPrimary,
+                  backgroundColor: AppTokens.surface,
+                ),
+              if (_highlightMode)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space4,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTokens.accentPrimary.withValues(alpha: 0.10),
+                    border: Border(
+                      bottom: BorderSide(
+                        color: AppTokens.accentPrimary.withValues(alpha: 0.35),
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    l10n.pdfHighlightModeHint,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.accentPrimary,
+                    ),
+                  ),
+                ),
+              // Main page viewport + optional side-by-side annotations panel.
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, viewportConstraints) {
+                    final sideBySide =
+                        _showAnnotationsPanel &&
+                        viewportConstraints.maxWidth >= 720;
+
+                    Widget mainViewport;
+                    if (_loading && _renderedPageBytes == null) {
+                      mainViewport = const Center(
+                        child: CircularProgressIndicator(),
+                      );
+                    } else if (_error != null) {
+                      mainViewport = Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppTokens.space6),
+                          child: Text(
+                            _error!,
                             style: AppTheme.ui(
                               size: AppTokens.textBody,
-                              height: 1.6,
+                              color: AppTokens.inkSecondary,
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  )
-                : InteractiveViewer(
-                    minScale: 0.75,
-                    maxScale: 3.5,
-                    panEnabled: !_highlightMode,
-                    scaleEnabled: !_highlightMode,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(AppTokens.space4),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => _buildPageCanvas(
-                          l10n,
-                          context,
-                          constraints,
+                      );
+                    } else if (_showAnnotationsPanel && !sideBySide) {
+                      mainViewport = _buildAnnotationsPanel(l10n, touch);
+                    } else if (_showTextPanel || _renderedPageBytes == null) {
+                      mainViewport = SingleChildScrollView(
+                        padding: const EdgeInsets.all(AppTokens.space4),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 740),
+                            child: Container(
+                              padding: const EdgeInsets.all(AppTokens.space4),
+                              decoration: BoxDecoration(
+                                color: AppTokens.surface,
+                                borderRadius: BorderRadius.circular(
+                                  AppTokens.radiusMd,
+                                ),
+                                border: Border.all(color: AppTokens.border),
+                              ),
+                              child: SelectableText(
+                                _extractedText.isNotEmpty
+                                    ? _extractedText
+                                    : '$fileName — Page $_currentPage / $_pageCount',
+                                style: AppTheme.ui(
+                                  size: AppTokens.textBody,
+                                  height: 1.6,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
+                      );
+                    } else {
+                      mainViewport = InteractiveViewer(
+                        minScale: 0.75,
+                        maxScale: 3.5,
+                        panEnabled: !_highlightMode,
+                        scaleEnabled: !_highlightMode,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(AppTokens.space4),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minWidth:
+                                    viewportConstraints.maxWidth -
+                                    (sideBySide ? 300 : 0) -
+                                    AppTokens.space8,
+                              ),
+                              child: _buildPageCanvas(
+                                l10n,
+                                context,
+                                viewportConstraints,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
+                    if (!sideBySide) return mainViewport;
+                    return Row(
+                      children: [
+                        Expanded(child: mainViewport),
+                        Container(
+                          width: 300,
+                          decoration: BoxDecoration(
+                            color: AppTokens.surface,
+                            border: Border(
+                              left: BorderSide(color: AppTokens.border),
+                            ),
+                          ),
+                          child: _buildAnnotationsPanel(l10n, touch),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

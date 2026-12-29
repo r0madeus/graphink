@@ -43,6 +43,7 @@ class _CanvasRenderState extends ChangeNotifier {
   bool Function(String edgeId) isEdgeLabelHidden = _neverHidden;
   double ambientTime = 0.0;
   bool ambientMotionActive = false;
+  String paletteId = '';
 
   static bool _neverHidden(String _) => false;
 
@@ -350,7 +351,8 @@ class _GraphCanvasState extends State<GraphCanvas>
       ..isNodeLabelHidden = controller.isNodeLabelHidden
       ..isEdgeLabelHidden = controller.isEdgeLabelHidden
       ..ambientTime = _ambientTime
-      ..ambientMotionActive = _isAmbientSwayActive;
+      ..ambientMotionActive = _isAmbientSwayActive
+      ..paletteId = AppTokens.palette.id;
     _renderState.notifyPaint();
     if ((_zoomPercentNotifier.value - _scale).abs() > 0.005) {
       _zoomPercentNotifier.value = _scale;
@@ -576,12 +578,15 @@ class _GraphCanvasState extends State<GraphCanvas>
   bool get _shouldLinkOnDrag =>
       widget.controller.isLinkMode || HardwareKeyboard.instance.isShiftPressed;
 
+  Offset _dragGrabDelta = Offset.zero;
+
   void _handleScaleStart(ScaleStartDetails details) {
     // Snap any ongoing camera glide so direct gestures feel 1:1 immediate.
     _targetScale = _scale;
     _targetTranslation = _translation;
     _lastFocalPoint = details.localFocalPoint;
     _scaleStartZoom = _scale;
+    _dragGrabDelta = Offset.zero;
 
     if (details.pointerCount == 1) {
       // 1. Direct link handle drag (no mode toggle or Shift key required).
@@ -609,7 +614,10 @@ class _GraphCanvasState extends State<GraphCanvas>
       }
       if (hitId != null && widget.controller.viewMode == GraphViewMode.network) {
         _draggedNodeId = hitId;
-        _forceLayout.pinNode(hitId, _screenToWorld(details.localFocalPoint));
+        final worldTap = _screenToWorld(details.localFocalPoint);
+        final currentPos = _activePositions[hitId] ?? worldTap;
+        _dragGrabDelta = currentPos - worldTap;
+        _forceLayout.pinNode(hitId, currentPos);
         _updateCursor();
         if (_needsTick) {
           _startTicker();
@@ -619,6 +627,23 @@ class _GraphCanvasState extends State<GraphCanvas>
   }
 
   void _handleScaleUpdate(ScaleUpdateDetails details) {
+    // Cancel active link drag or node drag if user adds a second finger for pinch-zoom.
+    if (details.pointerCount > 1) {
+      if (_linkingSourceId != null) {
+        _linkingSourceId = null;
+        _linkingTargetId = null;
+        _linkingCursorWorld = null;
+        _updateCursor();
+        _pushRenderState();
+      }
+      if (_draggedNodeId != null) {
+        _forceLayout.unpinNode();
+        _draggedNodeId = null;
+        _dragGrabDelta = Offset.zero;
+        _updateCursor();
+      }
+    }
+
     if (_linkingSourceId != null && details.pointerCount == 1) {
       final worldPos = _screenToWorld(details.localFocalPoint);
       final hitTarget = _hitTestNode(details.localFocalPoint);
@@ -630,18 +655,11 @@ class _GraphCanvasState extends State<GraphCanvas>
     }
 
     if (_draggedNodeId != null && details.pointerCount == 1) {
-      final worldPos = _screenToWorld(details.localFocalPoint);
+      final worldPos = _screenToWorld(details.localFocalPoint) + _dragGrabDelta;
       _forceLayout.pinNode(_draggedNodeId!, worldPos);
       _activePositions = _forceLayout.snapshotPositions();
       _pushRenderState();
       return;
-    }
-
-    // Release node drag if user adds a second finger for pinch-zoom.
-    if (_draggedNodeId != null && details.pointerCount > 1) {
-      _forceLayout.unpinNode();
-      _draggedNodeId = null;
-      _updateCursor();
     }
 
     final previousFocal = _lastFocalPoint ?? details.localFocalPoint;

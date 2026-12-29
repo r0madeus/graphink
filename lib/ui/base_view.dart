@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -5,13 +6,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/base_model.dart';
+import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../vault/models.dart';
+import '../vault/note_editor_ops.dart';
+import 'responsive_utils.dart';
 
-/// Obsidian-inspired Bases view rendering vault notes as a live filterable
-/// Table or Property-grouped Kanban board persisted in a `.base` file.
+/// Obsidian-inspired Bases view rendering vault notes as a live filterable,
+/// sortable Table or Property-grouped Kanban board persisted in a `.base` file.
 class BasesWorkspaceView extends StatefulWidget {
   const BasesWorkspaceView({
     required this.controller,
@@ -31,6 +35,10 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
   late TextEditingController _folderCtrl;
   late TextEditingController _tagCtrl;
   late TextEditingController _groupCtrl;
+  final List<String> _extraKanbanColumns = <String>[];
+  String _sortColumn = '__title__';
+  bool _sortAscending = true;
+  Timer? _saveDebounce;
 
   File? get _baseFile {
     if (widget.controller.snapshot.isSample ||
@@ -45,146 +53,379 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
   @override
   void initState() {
     super.initState();
-    final file = _baseFile;
-    _config = (file != null && file.existsSync())
-        ? BaseConfig.loadFromFile(file)
-        : BaseConfig();
+    _loadConfig();
     _folderCtrl = TextEditingController(text: _config.folderFilter);
     _tagCtrl = TextEditingController(text: _config.tagFilter);
     _groupCtrl = TextEditingController(text: _config.groupBy);
   }
 
+  void _loadConfig() {
+    final file = _baseFile;
+    _config = (file != null && file.existsSync())
+        ? BaseConfig.loadFromFile(file)
+        : BaseConfig();
+  }
+
+  @override
+  void didUpdateWidget(covariant BasesWorkspaceView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.baseRelativePath != widget.baseRelativePath ||
+        oldWidget.controller != widget.controller) {
+      _saveDebounce?.cancel();
+      _loadConfig();
+      _folderCtrl.text = _config.folderFilter;
+      _tagCtrl.text = _config.tagFilter;
+      _groupCtrl.text = _config.groupBy;
+      _extraKanbanColumns.clear();
+    }
+  }
+
   @override
   void dispose() {
+    _saveDebounce?.cancel();
     _folderCtrl.dispose();
     _tagCtrl.dispose();
     _groupCtrl.dispose();
     super.dispose();
   }
 
-  void _save() {
+  void _scheduleSave() {
+    _saveDebounce?.cancel();
     final file = _baseFile;
-    if (file != null) _config.saveToFile(file);
+    if (file == null) return;
+    _saveDebounce = Timer(const Duration(milliseconds: 300), () async {
+      try {
+        await file.parent.create(recursive: true);
+        await file.writeAsString('${_config.toJsonString()}\n');
+      } catch (_) {}
+    });
   }
 
-  Future<void> _moveCardToColumn(NoteDocument note, String columnValue) async {
+  Future<void> _moveCardToColumn(
+    NoteDocument note,
+    String columnValue,
+    String unassignedLabel,
+  ) async {
+    final propKey = _config.groupBy.trim().isEmpty
+        ? 'status'
+        : _config.groupBy.trim();
+    final clearProp =
+        columnValue == unassignedLabel || columnValue == 'Unassigned';
+    final root = widget.controller.snapshot.rootPath;
+    if (!widget.controller.snapshot.isSample && root.isNotEmpty) {
+      final file = File(p.join(root, note.relativePath));
+      if (await file.exists()) {
+        final raw = await file.readAsString();
+        final updated = clearProp
+            ? NoteEditorOps.removeFrontmatterProperty(
+                rawContent: raw,
+                key: propKey,
+              )
+            : NoteEditorOps.setFrontmatterProperty(
+                rawContent: raw,
+                key: propKey,
+                value: columnValue,
+              );
+        await file.writeAsString(updated);
+        await widget.controller.reloadCurrentVault();
+        return;
+      }
+    }
+    // Sample vault fallback: update through controller without opening drawer.
     await widget.controller.openNoteByPath(note.relativePath, openDrawer: false);
     await widget.controller.setSelectedNoteProperty(
-      _config.groupBy.trim().isEmpty ? 'status' : _config.groupBy.trim(),
-      columnValue == 'Unassigned' ? '' : columnValue,
+      propKey,
+      clearProp ? '' : columnValue,
     );
+  }
+
+  Future<void> _addKanbanColumn(AppLocalizations l10n) async {
+    final ctrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(l10n.basesAddColumn),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(ctrl.text),
+            child: Text(l10n.confirmLabel),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(const Duration(milliseconds: 300), ctrl.dispose);
+    if (name == null || name.trim().isEmpty || !mounted) return;
+    setState(() {
+      if (!_extraKanbanColumns.contains(name.trim())) {
+        _extraKanbanColumns.add(name.trim());
+      }
+    });
+  }
+
+  Future<void> _createNoteInBase(AppLocalizations l10n) async {
+    final ctrl = TextEditingController();
+    final title = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(l10n.basesNewNote),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(ctrl.text),
+            child: Text(l10n.confirmLabel),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(const Duration(milliseconds: 300), ctrl.dispose);
+    if (title == null || title.trim().isEmpty || !mounted) return;
+    final tag = _config.tagFilter.trim().replaceFirst('#', '');
+    final initialBody = tag.isEmpty ? '' : '#$tag\n\n';
+    await widget.controller.createNote(
+      title: title.trim(),
+      folder: _config.folderFilter.trim().isEmpty
+          ? null
+          : _config.folderFilter.trim(),
+      initialBody: initialBody,
+      openDrawer: true,
+    );
+  }
+
+  void _toggleSort(String column) {
+    setState(() {
+      if (_sortColumn == column) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumn = column;
+        _sortAscending = true;
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final notes = _config.query(widget.controller.snapshot.notes);
-    return Column(
-      children: [
-        Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
-          decoration: BoxDecoration(
-            color: AppTokens.surface,
-            border: Border(bottom: BorderSide(color: AppTokens.border)),
-          ),
-          child: Row(
-            children: [
-              Icon(LucideIcons.database, size: 14, color: AppTokens.inkMuted),
-              const SizedBox(width: 6),
-              Text(
-                _config.name,
-                style: AppTheme.ui(size: AppTokens.textMeta, weight: FontWeight.w600),
+    final l10n = AppLocalizations.of(context)!;
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final notes = _config.query(widget.controller.snapshot.notes).toList();
+        notes.sort((a, b) {
+          final va = _sortColumn == '__title__'
+              ? a.title.toLowerCase()
+              : BaseConfig.propertyValue(a, _sortColumn).toLowerCase();
+          final vb = _sortColumn == '__title__'
+              ? b.title.toLowerCase()
+              : BaseConfig.propertyValue(b, _sortColumn).toLowerCase();
+          final cmp = va.compareTo(vb);
+          return _sortAscending ? cmp : -cmp;
+        });
+
+        return Column(
+          children: [
+            Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+              decoration: BoxDecoration(
+                color: AppTokens.surface,
+                border: Border(bottom: BorderSide(color: AppTokens.border)),
               ),
-              const SizedBox(width: AppTokens.space3),
-              SizedBox(
-                width: 120,
-                height: 28,
-                child: TextField(
-                  controller: _folderCtrl,
-                  style: AppTheme.ui(size: AppTokens.textKicker),
-                  decoration: const InputDecoration(
-                    hintText: 'Folder…',
-                    contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  ),
-                  onChanged: (v) {
-                    setState(() => _config.folderFilter = v);
-                    _save();
-                  },
-                ),
-              ),
-              const SizedBox(width: 6),
-              SizedBox(
-                width: 110,
-                height: 28,
-                child: TextField(
-                  controller: _tagCtrl,
-                  style: AppTheme.ui(size: AppTokens.textKicker),
-                  decoration: const InputDecoration(
-                    hintText: '#tag…',
-                    contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  ),
-                  onChanged: (v) {
-                    setState(() => _config.tagFilter = v);
-                    _save();
-                  },
-                ),
-              ),
-              if (_config.mode == BaseViewMode.kanban) ...[
-                const SizedBox(width: 6),
-                SizedBox(
-                  width: 100,
-                  height: 28,
-                  child: TextField(
-                    controller: _groupCtrl,
-                    style: AppTheme.ui(size: AppTokens.textKicker),
-                    decoration: const InputDecoration(
-                      hintText: 'Group by…',
-                      contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          Icon(
+                            LucideIcons.database,
+                            size: 14,
+                            color: AppTokens.inkMuted,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _config.name,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: AppTokens.space3),
+                          SizedBox(
+                            width: 112,
+                            height: 28,
+                            child: TextField(
+                              controller: _folderCtrl,
+                              style: AppTheme.ui(size: AppTokens.textKicker),
+                              decoration: const InputDecoration(
+                                hintText: 'Folder…',
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                              ),
+                              onChanged: (v) {
+                                setState(() => _config.folderFilter = v);
+                                _scheduleSave();
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          SizedBox(
+                            width: 100,
+                            height: 28,
+                            child: TextField(
+                              controller: _tagCtrl,
+                              style: AppTheme.ui(size: AppTokens.textKicker),
+                              decoration: const InputDecoration(
+                                hintText: '#tag…',
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                              ),
+                              onChanged: (v) {
+                                setState(() => _config.tagFilter = v);
+                                _scheduleSave();
+                              },
+                            ),
+                          ),
+                          if (_config.mode == BaseViewMode.kanban) ...[
+                            const SizedBox(width: 6),
+                            SizedBox(
+                              width: 96,
+                              height: 28,
+                              child: TextField(
+                                controller: _groupCtrl,
+                                style: AppTheme.ui(size: AppTokens.textKicker),
+                                decoration: const InputDecoration(
+                                  hintText: 'Group by…',
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                ),
+                                onChanged: (v) {
+                                  setState(() => _config.groupBy = v);
+                                  _scheduleSave();
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            _ModeToggleChip(
+                              icon: LucideIcons.plus,
+                              label: l10n.basesAddColumn,
+                              selected: false,
+                              onTap: () => _addKanbanColumn(l10n),
+                            ),
+                          ],
+                          const SizedBox(width: 6),
+                          _ModeToggleChip(
+                            icon: LucideIcons.filePlus,
+                            label: l10n.basesNewNote,
+                            selected: false,
+                            onTap: () => _createNoteInBase(l10n),
+                          ),
+                        ],
+                      ),
                     ),
-                    onChanged: (v) {
-                      setState(() => _config.groupBy = v);
-                      _save();
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  Text(
+                    '${notes.length}',
+                    style: AppTheme.mono(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  _ModeToggleChip(
+                    icon: LucideIcons.table2,
+                    label: 'Table',
+                    selected: _config.mode == BaseViewMode.table,
+                    onTap: () {
+                      setState(() => _config.mode = BaseViewMode.table);
+                      _scheduleSave();
                     },
                   ),
+                  const SizedBox(width: 4),
+                  _ModeToggleChip(
+                    icon: LucideIcons.kanban,
+                    label: 'Kanban',
+                    selected: _config.mode == BaseViewMode.kanban,
+                    onTap: () {
+                      setState(() => _config.mode = BaseViewMode.kanban);
+                      _scheduleSave();
+                    },
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _config.mode == BaseViewMode.table
+                  ? _buildTable(notes)
+                  : _buildKanban(notes, l10n),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _tableHeaderCell(String label, String sortKey, {int flex = 2}) {
+    final active = _sortColumn == sortKey;
+    return Expanded(
+      flex: flex,
+      child: InkWell(
+        onTap: () => _toggleSort(sortKey),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    weight: active ? FontWeight.w700 : FontWeight.w600,
+                    color: active ? AppTokens.inkPrimary : AppTokens.inkMuted,
+                  ),
+                ),
+              ),
+              if (active) ...[
+                const SizedBox(width: 3),
+                Icon(
+                  _sortAscending
+                      ? LucideIcons.arrowUp
+                      : LucideIcons.arrowDown,
+                  size: 11,
+                  color: AppTokens.inkPrimary,
                 ),
               ],
-              const Spacer(),
-              Text(
-                '${notes.length}',
-                style: AppTheme.mono(
-                  size: AppTokens.textKicker,
-                  color: AppTokens.inkMuted,
-                ),
-              ),
-              const SizedBox(width: AppTokens.space2),
-              _ModeToggleChip(
-                icon: LucideIcons.table2,
-                label: 'Table',
-                selected: _config.mode == BaseViewMode.table,
-                onTap: () {
-                  setState(() => _config.mode = BaseViewMode.table);
-                  _save();
-                },
-              ),
-              const SizedBox(width: 4),
-              _ModeToggleChip(
-                icon: LucideIcons.kanban,
-                label: 'Kanban',
-                selected: _config.mode == BaseViewMode.kanban,
-                onTap: () {
-                  setState(() => _config.mode = BaseViewMode.kanban);
-                  _save();
-                },
-              ),
             ],
           ),
         ),
-        Expanded(
-          child: _config.mode == BaseViewMode.table
-              ? _buildTable(notes)
-              : _buildKanban(notes),
-        ),
-      ],
+      ),
     );
   }
 
@@ -193,75 +434,96 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
       return Center(
         child: Text(
           'No matching notes.',
-          style: AppTheme.ui(size: AppTokens.textMeta, color: AppTokens.inkMuted),
+          style: AppTheme.ui(
+            size: AppTokens.textMeta,
+            color: AppTokens.inkMuted,
+          ),
         ),
       );
     }
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppTokens.space3),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          headingRowHeight: 34,
-          dataRowMinHeight: 34,
-          dataRowMaxHeight: 40,
-          border: TableBorder.all(color: AppTokens.border, width: 1),
-          columns: [
-            DataColumn(
-              label: Text(
-                'Note',
-                style: AppTheme.ui(size: AppTokens.textKicker, weight: FontWeight.w600),
-              ),
-            ),
-            for (final col in _config.columns)
-              DataColumn(
-                label: Text(
-                  col,
-                  style: AppTheme.ui(size: AppTokens.textKicker, weight: FontWeight.w600),
+    return Column(
+      children: [
+        Container(
+          color: AppTokens.surface,
+          child: Row(
+            children: [
+              _tableHeaderCell('Note', '__title__', flex: 3),
+              for (final col in _config.columns) _tableHeaderCell(col, col),
+            ],
+          ),
+        ),
+        Divider(height: 1, color: AppTokens.border),
+        Expanded(
+          child: ListView.separated(
+            itemCount: notes.length,
+            separatorBuilder: (_, _) =>
+                Divider(height: 1, color: AppTokens.border),
+            itemBuilder: (context, index) {
+              final note = notes[index];
+              return InkWell(
+                onTap: () => widget.controller.openNoteByPath(
+                  note.relativePath,
+                  openDrawer: true,
                 ),
-              ),
-          ],
-          rows: [
-            for (final note in notes)
-              DataRow(
-                cells: [
-                  DataCell(
-                    Text(
-                      note.title,
-                      style: AppTheme.ui(
-                        size: AppTokens.textMeta,
-                        weight: FontWeight.w500,
-                      ),
-                    ),
-                    onTap: () => widget.controller.openNoteByPath(
-                      note.relativePath,
-                      openDrawer: true,
-                    ),
-                  ),
-                  for (final col in _config.columns)
-                    DataCell(
-                      Text(
-                        BaseConfig.propertyValue(note, col),
-                        style: AppTheme.ui(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.inkSecondary,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            note.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              weight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-          ],
+                      for (final col in _config.columns)
+                        Expanded(
+                          flex: 2,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Text(
+                              BaseConfig.propertyValue(note, col),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.ui(
+                                size: AppTokens.textKicker,
+                                color: AppTokens.inkSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         ),
-      ),
+      ],
     );
   }
 
-  Widget _buildKanban(List<NoteDocument> notes) {
-    final key = _config.groupBy.trim().isEmpty ? 'status' : _config.groupBy.trim();
-    final buckets = <String, List<NoteDocument>>{'Unassigned': <NoteDocument>[]};
+  Widget _buildKanban(List<NoteDocument> notes, AppLocalizations l10n) {
+    final touch = isTouchLayout(context);
+    final unassigned = l10n.basesUnassigned;
+    final key = _config.groupBy.trim().isEmpty
+        ? 'status'
+        : _config.groupBy.trim();
+    final buckets = <String, List<NoteDocument>>{unassigned: <NoteDocument>[]};
+    for (final extra in _extraKanbanColumns) {
+      buckets.putIfAbsent(extra, () => <NoteDocument>[]);
+    }
     for (final note in notes) {
       final val = BaseConfig.propertyValue(note, key).trim();
-      final bucket = val.isEmpty ? 'Unassigned' : val;
+      final bucket = val.isEmpty ? unassigned : val;
       buckets.putIfAbsent(bucket, () => <NoteDocument>[]).add(note);
     }
     final columnNames = buckets.keys.toList();
@@ -274,22 +536,28 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
         final col = columnNames[idx];
         final items = buckets[col]!;
         return DragTarget<NoteDocument>(
-          onAcceptWithDetails: (details) => _moveCardToColumn(details.data, col),
+          onAcceptWithDetails: (details) =>
+              _moveCardToColumn(details.data, col, unassigned),
           builder: (context, hover, _) => Container(
-            width: 240,
+            width: 248,
             padding: const EdgeInsets.all(AppTokens.space2),
             decoration: BoxDecoration(
               color: AppTokens.surface,
               borderRadius: BorderRadius.circular(AppTokens.radiusMd),
               border: Border.all(
-                color: hover.isNotEmpty ? AppTokens.accentPrimary : AppTokens.border,
+                color: hover.isNotEmpty
+                    ? AppTokens.accentPrimary
+                    : AppTokens.border,
               ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 6,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
@@ -327,7 +595,9 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
                             color: AppTokens.elevated,
-                            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusSm,
+                            ),
                             border: Border.all(color: AppTokens.border),
                           ),
                           child: Column(
@@ -358,13 +628,23 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
                           ),
                         ),
                       );
+                      final feedback = Material(
+                        color: Colors.transparent,
+                        child: SizedBox(width: 224, child: card),
+                      );
+                      final whenDragging = Opacity(opacity: 0.4, child: card);
+                      if (touch) {
+                        return LongPressDraggable<NoteDocument>(
+                          data: note,
+                          feedback: feedback,
+                          childWhenDragging: whenDragging,
+                          child: card,
+                        );
+                      }
                       return Draggable<NoteDocument>(
                         data: note,
-                        feedback: Material(
-                          color: Colors.transparent,
-                          child: SizedBox(width: 220, child: card),
-                        ),
-                        childWhenDragging: Opacity(opacity: 0.4, child: card),
+                        feedback: feedback,
+                        childWhenDragging: whenDragging,
                         child: card,
                       );
                     },
@@ -403,7 +683,7 @@ class _ModeToggleChip extends StatelessWidget {
           color: selected ? AppTokens.elevated : Colors.transparent,
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           border: Border.all(
-            color: selected ? AppTokens.borderStrong : AppTokens.border,
+            color: selected ? AppTokens.accentPrimary : AppTokens.border,
           ),
         ),
         child: Row(

@@ -50,7 +50,100 @@ class PlatformMediaBackend implements MediaBackend {
   String? _playingPath;
   DateTime? _playStartedAt;
   Duration _playBaseOffset = Duration.zero;
+  Duration _probedDuration = Duration.zero;
+  double _playbackSpeed = 1.0;
   bool _isPlaying = false;
+
+  Future<Duration> _probeDuration(String path) async {
+    if (!Platform.isLinux || path.startsWith('http://') || path.startsWith('https://')) {
+      return Duration.zero;
+    }
+    try {
+      final res = await Process.run('ffprobe', <String>[
+        '-v',
+        'error',
+        '-show_entries',
+        'format=duration',
+        '-of',
+        'default=noprint_wrappers=1:nokey=1',
+        path,
+      ]);
+      if (res.exitCode == 0) {
+        final sec = double.tryParse('${res.stdout}'.trim());
+        if (sec != null && sec.isFinite && sec > 0) {
+          return Duration(milliseconds: (sec * 1000).round());
+        }
+      }
+    } catch (_) {}
+    return Duration.zero;
+  }
+
+  Future<bool> _spawnLinuxPlayer(String path, Duration startOffset) async {
+    final sec = (startOffset.inMilliseconds / 1000.0).toStringAsFixed(2);
+    final speedStr = _playbackSpeed.toStringAsFixed(2);
+    final cmds = <List<String>>[
+      <String>[
+        'mpv',
+        '--no-video',
+        '--really-quiet',
+        if (startOffset > Duration.zero) '--start=$sec',
+        if (_playbackSpeed != 1.0) '--speed=$speedStr',
+        path,
+      ],
+      <String>[
+        'ffplay',
+        '-nodisp',
+        '-autoexit',
+        if (startOffset > Duration.zero) ...['-ss', sec],
+        '-loglevel',
+        'quiet',
+        path,
+      ],
+      if (startOffset == Duration.zero &&
+          !path.startsWith('http://') &&
+          !path.startsWith('https://'))
+        <String>['pw-play', path],
+    ];
+    for (final cmd in cmds) {
+      try {
+        final proc = await Process.start(cmd.first, cmd.sublist(1));
+        _playProcess = proc;
+        _playingPath = path;
+        _playStartedAt = DateTime.now();
+        _playBaseOffset = startOffset;
+        _isPlaying = true;
+        unawaited(
+          proc.exitCode.then((_) {
+            if (identical(_playProcess, proc)) {
+              _isPlaying = false;
+              _playProcess = null;
+              _playStartedAt = null;
+            }
+          }),
+        );
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  void setPlaybackSpeed(double speed) {
+    _playbackSpeed = speed.clamp(0.5, 2.5);
+    if (_isPlaying && _playingPath != null && Platform.isLinux) {
+      final currentPos = _playStartedAt != null
+          ? _playBaseOffset +
+                Duration(
+                  milliseconds:
+                      (DateTime.now().difference(_playStartedAt!).inMilliseconds *
+                              _playbackSpeed)
+                          .round(),
+                )
+          : _playBaseOffset;
+      _playProcess?.kill();
+      _playProcess = null;
+      unawaited(_spawnLinuxPlayer(_playingPath!, currentPos));
+    }
+  }
 
   @override
   Future<bool> startRecording(String outputPath) async {
@@ -153,29 +246,27 @@ class PlatformMediaBackend implements MediaBackend {
       return false;
     }
 
-    await stop();
-    if (!File(absolutePath).existsSync()) return false;
+    final sameTrack = _playingPath == absolutePath;
+    final resumeOffset = sameTrack ? _playBaseOffset : Duration.zero;
+    _playProcess?.kill();
+    _playProcess = null;
+    _isPlaying = false;
+    _playStartedAt = null;
+
+    final isUrl =
+        absolutePath.startsWith('http://') ||
+        absolutePath.startsWith('https://');
+    if (!isUrl && !File(absolutePath).existsSync()) return false;
+    if (!sameTrack) {
+      _probedDuration = Duration.zero;
+      unawaited(
+        _probeDuration(absolutePath).then((d) {
+          if (_playingPath == absolutePath) _probedDuration = d;
+        }),
+      );
+    }
     if (Platform.isLinux) {
-      for (final cmd in <List<String>>[
-        <String>['mpv', '--no-video', '--really-quiet', absolutePath],
-        <String>['ffplay', '-nodisp', '-autoexit', '-loglevel', 'quiet', absolutePath],
-        <String>['pw-play', absolutePath],
-      ]) {
-        try {
-          _playProcess = await Process.start(cmd.first, cmd.sublist(1));
-          _playingPath = absolutePath;
-          _playStartedAt = DateTime.now();
-          _playBaseOffset = Duration.zero;
-          _isPlaying = true;
-          unawaited(
-            _playProcess!.exitCode.then((_) {
-              _isPlaying = false;
-              _playProcess = null;
-            }),
-          );
-          return true;
-        } catch (_) {}
-      }
+      return _spawnLinuxPlayer(absolutePath, resumeOffset);
     }
     return false;
   }
@@ -190,7 +281,12 @@ class PlatformMediaBackend implements MediaBackend {
       return;
     }
     if (_playStartedAt != null) {
-      _playBaseOffset += DateTime.now().difference(_playStartedAt!);
+      _playBaseOffset += Duration(
+        milliseconds:
+            (DateTime.now().difference(_playStartedAt!).inMilliseconds *
+                    _playbackSpeed)
+                .round(),
+      );
       _playStartedAt = null;
     }
     _playProcess?.kill();
@@ -200,31 +296,22 @@ class PlatformMediaBackend implements MediaBackend {
 
   @override
   Future<void> seek(Duration position) async {
+    final clamped = position.isNegative ? Duration.zero : position;
     if (Platform.isAndroid) {
       try {
         await _channel.invokeMethod<void>(
           'seek',
-          <String, dynamic>{'ms': position.inMilliseconds},
+          <String, dynamic>{'ms': clamped.inMilliseconds},
         );
       } catch (_) {}
       return;
     }
-    _playBaseOffset = position;
+    _playBaseOffset = clamped;
     if (_isPlaying && _playingPath != null && Platform.isLinux) {
       final path = _playingPath!;
       _playProcess?.kill();
       _playProcess = null;
-      final sec = (position.inMilliseconds / 1000.0).toStringAsFixed(2);
-      for (final cmd in <List<String>>[
-        <String>['mpv', '--no-video', '--really-quiet', '--start=$sec', path],
-        <String>['ffplay', '-nodisp', '-autoexit', '-ss', sec, '-loglevel', 'quiet', path],
-      ]) {
-        try {
-          _playProcess = await Process.start(cmd.first, cmd.sublist(1));
-          _playStartedAt = DateTime.now();
-          return;
-        } catch (_) {}
-      }
+      await _spawnLinuxPlayer(path, clamped);
     }
   }
 
@@ -242,6 +329,7 @@ class PlatformMediaBackend implements MediaBackend {
     _playingPath = null;
     _playStartedAt = null;
     _playBaseOffset = Duration.zero;
+    _probedDuration = Duration.zero;
   }
 
   @override
@@ -260,13 +348,19 @@ class PlatformMediaBackend implements MediaBackend {
       } catch (_) {}
     }
     final elapsed = _isPlaying && _playStartedAt != null
-        ? _playBaseOffset + DateTime.now().difference(_playStartedAt!)
+        ? _playBaseOffset +
+              Duration(
+                milliseconds:
+                    (DateTime.now().difference(_playStartedAt!).inMilliseconds *
+                            _playbackSpeed)
+                        .round(),
+              )
         : _playBaseOffset;
     return MediaPlaybackSnapshot(
       activePath: _playingPath,
       isPlaying: _isPlaying,
       position: elapsed,
-      duration: Duration.zero,
+      duration: _probedDuration,
     );
   }
 }
@@ -292,11 +386,23 @@ class MediaService extends ChangeNotifier {
   DateTime? _recordStartedAt;
   Timer? _recordTimer;
 
+  double _playbackSpeed = 1.0;
+
   String? get activeAbsolutePath => _activeAbsolutePath;
   String? get activeRelativePath => _activeRelativePath;
   bool get isPlaying => _isPlaying;
   Duration get position => _position;
   Duration get duration => _duration;
+  double get playbackSpeed => _playbackSpeed;
+
+  void setPlaybackSpeed(double speed) {
+    _playbackSpeed = speed.clamp(0.5, 2.5);
+    final backend = _backend;
+    if (backend is PlatformMediaBackend) {
+      backend.setPlaybackSpeed(_playbackSpeed);
+    }
+    notifyListeners();
+  }
   bool get isRecording => _isRecording;
   Duration get recordingElapsed =>
       _isRecording && _recordStartedAt != null

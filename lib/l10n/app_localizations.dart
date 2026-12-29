@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -3586,6 +3589,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Highlight sent to note'**
   String get pdfHighlightAdded;
+
+  /// No description provided for @settingsTrashSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'OS System Trash'**
+  String get settingsTrashSystem;
+
+  /// No description provided for @settingsCheckUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get settingsCheckUpdates;
+
+  /// No description provided for @settingsCheckUpdatesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Check GitHub Releases for a newer version of Locus'**
+  String get settingsCheckUpdatesDesc;
+
+  /// No description provided for @settingsThemeDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete custom theme \"{name}\"?'**
+  String settingsThemeDeleteConfirm(String name);
+
+  /// No description provided for @shortcutPressKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Press a key combination…'**
+  String get shortcutPressKeys;
+
+  /// No description provided for @shortcutConflictWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Already assigned to: {command}'**
+  String shortcutConflictWarning(String command);
+
+  /// No description provided for @shortcutClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get shortcutClear;
+
+  /// No description provided for @shortcutResetSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get shortcutResetSingle;
+
+  /// No description provided for @settingsLanguageDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface display language'**
+  String get settingsLanguageDesc;
+
+  /// No description provided for @settingsEditorLiveDefaultDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Default editing surface for Markdown notes'**
+  String get settingsEditorLiveDefaultDesc;
+
+  /// No description provided for @settingsEditorDefaultViewDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode used when opening a note'**
+  String get settingsEditorDefaultViewDesc;
+
+  /// No description provided for @settingsConfirmDeleteDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for confirmation before deleting notes'**
+  String get settingsConfirmDeleteDesc;
+
+  /// No description provided for @settingsTrashBehaviorDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Where deleted files are moved'**
+  String get settingsTrashBehaviorDesc;
+
+  /// No description provided for @settingsReducedMotionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize UI animations and transitions'**
+  String get settingsReducedMotionDesc;
+
+  /// No description provided for @vaultHealthFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get vaultHealthFilterAll;
+
+  /// No description provided for @vaultHealthCreateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Create note'**
+  String get vaultHealthCreateNote;
+
+  /// No description provided for @vaultHealthOpenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Open note'**
+  String get vaultHealthOpenNote;
+
+  /// No description provided for @vaultNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a vault name'**
+  String get vaultNameRequired;
+
+  /// No description provided for @vaultParentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a parent folder'**
+  String get vaultParentRequired;
+
+  /// No description provided for @pluginsTabInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get pluginsTabInstalled;
+
+  /// No description provided for @pluginsTabCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in catalog'**
+  String get pluginsTabCatalog;
+
+  /// No description provided for @pluginsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter plugins…'**
+  String get pluginsSearchHint;
+
+  /// No description provided for @pluginSettingsToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugin settings'**
+  String get pluginSettingsToggle;
+
+  /// No description provided for @relationColSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get relationColSource;
+
+  /// No description provided for @relationColRelation.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation'**
+  String get relationColRelation;
+
+  /// No description provided for @relationColTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get relationColTarget;
+
+  /// No description provided for @relationColCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'Condition'**
+  String get relationColCondition;
+
+  /// No description provided for @relationGhostCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create note \"{name}\"?'**
+  String relationGhostCreateTitle(String name);
+
+  /// No description provided for @relationGhostCreateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This target does not exist yet. Create a new note and open it?'**
+  String get relationGhostCreateBody;
+
+  /// No description provided for @updateCancelDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get updateCancelDownload;
+
+  /// No description provided for @updateDownloadCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Download cancelled.'**
+  String get updateDownloadCancelled;
+
+  /// No description provided for @updateNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the update server. Check your internet connection and try again.'**
+  String get updateNetworkError;
+
+  /// No description provided for @updateDownloadingBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {received} / {total}'**
+  String updateDownloadingBytes(String received, String total);
+
+  /// No description provided for @updateDownloadingUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get updateDownloadingUnknown;
+
+  /// No description provided for @mobileAttachImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach image'**
+  String get mobileAttachImage;
+
+  /// No description provided for @mobileMathBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Math block (\$\$)'**
+  String get mobileMathBlock;
+
+  /// No description provided for @mobileH1.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 1'**
+  String get mobileH1;
+
+  /// No description provided for @mobileH2.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 2'**
+  String get mobileH2;
+
+  /// No description provided for @mobileH3.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 3'**
+  String get mobileH3;
+
+  /// No description provided for @mobileBulletList.
+  ///
+  /// In en, this message translates to:
+  /// **'Bullet list'**
+  String get mobileBulletList;
+
+  /// No description provided for @mobileNumberedList.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbered list'**
+  String get mobileNumberedList;
+
+  /// No description provided for @mobileWikiLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Wikilink'**
+  String get mobileWikiLink;
+
+  /// No description provided for @canvasAddText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text card'**
+  String get canvasAddText;
+
+  /// No description provided for @canvasAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get canvasAddNote;
+
+  /// No description provided for @canvasAddGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get canvasAddGroup;
+
+  /// No description provided for @canvasFitView.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit view'**
+  String get canvasFitView;
+
+  /// No description provided for @canvasDeleteSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected'**
+  String get canvasDeleteSelected;
+
+  /// No description provided for @canvasSearchNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search notes to add…'**
+  String get canvasSearchNotesHint;
+
+  /// No description provided for @basesAddColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'New column'**
+  String get basesAddColumn;
+
+  /// No description provided for @basesNewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'New note in Base'**
+  String get basesNewNote;
+
+  /// No description provided for @basesUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassigned'**
+  String get basesUnassigned;
+
+  /// No description provided for @quickNotesAllVault.
+  ///
+  /// In en, this message translates to:
+  /// **'All vault'**
+  String get quickNotesAllVault;
+
+  /// No description provided for @quickNotesInboxOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get quickNotesInboxOnly;
+
+  /// No description provided for @quickNotesEmptyInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox is empty. Capture a quick note above or view the whole vault.'**
+  String get quickNotesEmptyInbox;
+
+  /// No description provided for @rssMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get rssMarkAllRead;
+
+  /// No description provided for @rssDeleteFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete feed'**
+  String get rssDeleteFeed;
+
+  /// No description provided for @rssRefreshFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh feed'**
+  String get rssRefreshFeed;
+
+  /// No description provided for @rssExportOpml.
+  ///
+  /// In en, this message translates to:
+  /// **'Export OPML'**
+  String get rssExportOpml;
+
+  /// No description provided for @pdfGoToPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to page'**
+  String get pdfGoToPageTitle;
+
+  /// No description provided for @mediaOpenExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in external player'**
+  String get mediaOpenExternal;
+
+  /// No description provided for @mediaVideoExternalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Video playback opens in your system media player.'**
+  String get mediaVideoExternalHint;
+
+  /// No description provided for @mediaSpeedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get mediaSpeedLabel;
+
+  /// No description provided for @graphUnlockNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock node'**
+  String get graphUnlockNode;
+
+  /// No description provided for @graphLockNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock node'**
+  String get graphLockNode;
+
+  /// No description provided for @localGraphDepth.
+  ///
+  /// In en, this message translates to:
+  /// **'Depth {depth}'**
+  String localGraphDepth(int depth);
 }
 
 class _AppLocalizationsDelegate

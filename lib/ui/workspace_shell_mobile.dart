@@ -1,6 +1,20 @@
 part of 'workspace_shell.dart';
 
 extension _WorkspaceShellMobile on _WorkspaceShellState {
+  NoteDrawerState? get _activeMobileNoteDrawer =>
+      _mobileNoteDrawerKey.currentState ?? _noteDrawerKey.currentState;
+
+  void _closeMobileDrawers(WorkspaceController controller) {
+    if (_session.state.leftSidebarVisible) {
+      _session.toggleLeftSidebar(visible: false);
+      _lastControllerSidebarOpen = false;
+      controller.setSidebarOpen(false);
+    }
+    if (_session.state.rightSidebarVisible) {
+      _session.toggleRightSidebar(visible: false);
+    }
+  }
+
   Future<void> _openTabSwitcherSheet(AppLocalizations l10n) async {
     await MobileTabSwitcherScreen.show(
       context: context,
@@ -23,22 +37,31 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
     WorkspaceController controller,
     AppLocalizations l10n,
   ) {
+    final drawer = _activeMobileNoteDrawer;
     // Single borderless 44px bar above the mobile keyboard.
     return MobileMarkdownGamepad(
       onInsertSnippet: (snippet, offset) =>
-          _noteDrawerKey.currentState?.toolbarInsertSnippet(snippet, offset),
+          _activeMobileNoteDrawer?.toolbarInsertSnippet(snippet, offset),
+      onWrapSelection: (prefix, [suffix]) =>
+          _activeMobileNoteDrawer?.toolbarWrapSelection(prefix, suffix),
+      onToggleLinePrefix: (prefix) =>
+          _activeMobileNoteDrawer?.toolbarToggleLinePrefix(prefix),
       onMoveCursor: ({int charDelta = 0, int lineDelta = 0}) =>
-          _noteDrawerKey.currentState?.toolbarMoveCursor(
+          _activeMobileNoteDrawer?.toolbarMoveCursor(
             charDelta: charDelta,
             lineDelta: lineDelta,
           ),
-      onIndent: (delta) =>
-          _noteDrawerKey.currentState?.toolbarIndentLine(delta),
+      onIndent: (delta) => _activeMobileNoteDrawer?.toolbarIndentLine(delta),
       onOpenInsertSheet: () =>
-          _noteDrawerKey.currentState?.showInsertSheet(context),
-      onUndo: () => _noteDrawerKey.currentState?.toolbarUndo(),
-      onRedo: () => _noteDrawerKey.currentState?.toolbarRedo(),
-      onDismissKeyboard: () => _noteDrawerKey.currentState?.dismissKeyboard(),
+          _activeMobileNoteDrawer?.showInsertSheet(context),
+      onUndo: () => _activeMobileNoteDrawer?.toolbarUndo(),
+      onRedo: () => _activeMobileNoteDrawer?.toolbarRedo(),
+      canUndo: drawer?.canUndo ?? true,
+      canRedo: drawer?.canRedo ?? true,
+      onDismissKeyboard: () {
+        _activeMobileNoteDrawer?.dismissKeyboard();
+        controller.setEditing(false);
+      },
     );
   }
 
@@ -48,13 +71,22 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
     Widget content,
   ) {
     final state = _session.state;
+    final activeTab = state.activeLeaf.activeTab;
     final canBack = _historyIndex > 0;
     final canForward =
         _historyIndex >= 0 && _historyIndex < _historyPaths.length - 1;
     final activeNote = controller.isDrawerOpen ? controller.selectedNode : null;
-    final headerTitle = activeNote?.label ?? 'Locus';
+    final headerTitle = activeNote != null
+        ? activeNote.label
+        : (activeTab != null &&
+                  activeTab.kind != WorkspaceViewKind.graph &&
+                  activeTab.kind != WorkspaceViewKind.note
+              ? workspaceViewTitle(l10n, activeTab)
+              : 'Locus');
     final headerFolder = activeNote?.note?.folder ?? '';
-    final tabCount = state.allTabs.length.clamp(1, 99);
+    final tabCount = state.allTabs.length.clamp(0, 99);
+
+    final showEditorToolbar = activeNote != null && controller.isEditing;
 
     final body = Column(
       children: [
@@ -152,15 +184,13 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                       onSelected: (action) {
                         switch (action) {
                           case 'editorMode':
-                            _noteDrawerKey.currentState?.toolbarToggleMode();
+                            _activeMobileNoteDrawer?.toolbarToggleMode();
                           case 'editorFind':
-                            _noteDrawerKey.currentState?.toggleFind();
+                            _activeMobileNoteDrawer?.toggleFind();
                           case 'editorHistory':
-                            unawaited(
-                              _noteDrawerKey.currentState?.openHistory(),
-                            );
+                            unawaited(_activeMobileNoteDrawer?.openHistory());
                           case 'editorYaml':
-                            _noteDrawerKey.currentState?.toggleRawFrontmatter();
+                            _activeMobileNoteDrawer?.toggleRawFrontmatter();
                           case 'bookmark':
                             controller.toggleBookmark();
                           case 'rightSidebar':
@@ -180,7 +210,7 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                         }
                       },
                       itemBuilder: (context) {
-                        final noteState = _noteDrawerKey.currentState;
+                        final noteState = _activeMobileNoteDrawer;
                         final isLive = noteState?.isLiveMode ?? true;
                         final hasRealNote =
                             activeNote != null && !activeNote.isGhost;
@@ -261,7 +291,7 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                 reducedMotion: controller.reducedMotion,
               ),
               switchInCurve: AppTokens.curveStandard,
-              child: controller.isEditing
+              child: showEditorToolbar
                   ? KeyedSubtree(
                       key: const ValueKey<String>('mobile_editor_toolbar'),
                       child: _buildMobileEditorToolbar(controller, l10n),
@@ -341,11 +371,18 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                                 height: 46,
                                 child: Center(
                                   child: Container(
-                                    width: 22,
-                                    height: 22,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 24,
+                                      minHeight: 24,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                    ),
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(5),
+                                      borderRadius: BorderRadius.circular(
+                                        AppTokens.radiusSm,
+                                      ),
                                       border: Border.all(
                                         color: AppTokens.inkSecondary,
                                         width: 1.5,
@@ -391,47 +428,63 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
         : (width * 0.84).clamp(260.0, 360.0);
     return Listener(
       onPointerDown: (event) {
-        if (event.position.dx <= 24) {
+        final anyDrawerOpen =
+            state.leftSidebarVisible || state.rightSidebarVisible;
+        if (anyDrawerOpen) {
+          _swipeStartX = event.position.dx;
+          _swipeStartY = event.position.dy;
+          _swipeFromLeft = state.leftSidebarVisible;
+          _swipeDx = 0;
+          _swipeDy = 0;
+        } else if (event.position.dx <= 28) {
           _swipeFromLeft = true;
           _swipeStartX = event.position.dx;
+          _swipeStartY = event.position.dy;
           _swipeDx = 0;
-        } else if (event.position.dx >= width - 24) {
+          _swipeDy = 0;
+        } else if (event.position.dx >= width - 28) {
           _swipeFromLeft = false;
           _swipeStartX = event.position.dx;
+          _swipeStartY = event.position.dy;
           _swipeDx = 0;
+          _swipeDy = 0;
         }
       },
       onPointerMove: (event) {
-        if (_swipeStartX != null) {
+        if (_swipeStartX != null && _swipeStartY != null) {
           _swipeDx = event.position.dx - _swipeStartX!;
+          _swipeDy = event.position.dy - _swipeStartY!;
         }
       },
       onPointerUp: (_) {
-        if (_swipeStartX != null) {
-          if (_swipeDx > 60) {
-            if (_swipeFromLeft) {
+        if (_swipeStartX != null && _swipeDx.abs() > _swipeDy.abs() * 1.3) {
+          if (state.leftSidebarVisible && _swipeDx < -55) {
+            _session.toggleLeftSidebar(visible: false);
+            _lastControllerSidebarOpen = false;
+            controller.setSidebarOpen(false);
+          } else if (state.rightSidebarVisible && _swipeDx > 55) {
+            _session.toggleRightSidebar(visible: false);
+          } else if (!state.leftSidebarVisible &&
+              !state.rightSidebarVisible) {
+            if (_swipeFromLeft && _swipeDx > 55) {
               _session.toggleLeftSidebar(visible: true);
               _lastControllerSidebarOpen = true;
               controller.setSidebarOpen(true);
-            } else {
-              _session.toggleRightSidebar(visible: false);
-            }
-          } else if (_swipeDx < -60) {
-            if (_swipeFromLeft) {
-              _session.toggleLeftSidebar(visible: false);
-              _lastControllerSidebarOpen = false;
-              controller.setSidebarOpen(false);
-            } else {
+            } else if (!_swipeFromLeft && _swipeDx < -55) {
               _session.toggleRightSidebar(visible: true);
             }
           }
         }
         _swipeStartX = null;
+        _swipeStartY = null;
         _swipeDx = 0;
+        _swipeDy = 0;
       },
       onPointerCancel: (_) {
         _swipeStartX = null;
+        _swipeStartY = null;
         _swipeDx = 0;
+        _swipeDy = 0;
       },
       child: Stack(
         children: [
@@ -442,41 +495,44 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
               alignment: Alignment.centerLeft,
               beginOffset: const Offset(-1, 0),
               reducedMotion: controller.reducedMotion,
-              onDismiss: () {
-                _session.toggleLeftSidebar(visible: false);
-                _lastControllerSidebarOpen = false;
-                controller.setSidebarOpen(false);
-              },
+              onDismiss: () => _closeMobileDrawers(controller),
               child: SizedBox(
                 width: drawerWidth,
-                child: SafeArea(
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.horizontal(
-                      right: Radius.circular(AppTokens.radiusMd),
-                    ),
-                    child: WorkspaceLeftSidebar(
-                      controller: controller,
-                      session: _session,
-                      l10n: l10n,
-                      onOpenVault: _pickVaultFolder,
-                      onOpenInNewTab: (path) => _openNoteInNewTab(path),
-                      onOpenToRight: (path) => _openNoteToRight(path),
-                      isModuleEnabled: _isModuleVisible,
-                      extraPanels: _modules.sidebarPanelsFor(SidebarSide.left),
-                      showMobileNavigation: true,
-                      onOpenView: (kind) {
-                        _session.toggleLeftSidebar(visible: false);
-                        _lastControllerSidebarOpen = false;
-                        controller.setSidebarOpen(false);
-                        _session.openOrFocusView(kind);
-                        controller.setDrawerOpen(false);
-                      },
-                      onOpenOverlay: (overlay) {
-                        _session.toggleLeftSidebar(visible: false);
-                        _lastControllerSidebarOpen = false;
-                        controller.setSidebarOpen(false);
-                        controller.openOverlay(overlay);
-                      },
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.horizontal(
+                    right: Radius.circular(AppTokens.radiusMd),
+                  ),
+                  child: ColoredBox(
+                    color: AppTokens.surface,
+                    child: SafeArea(
+                      child: WorkspaceLeftSidebar(
+                        controller: controller,
+                        session: _session,
+                        l10n: l10n,
+                        onOpenVault: () {
+                          _closeMobileDrawers(controller);
+                          _pickVaultFolder();
+                        },
+                        onOpenInNewTab: (path) {
+                          _closeMobileDrawers(controller);
+                          _openNoteInNewTab(path);
+                        },
+                        onOpenToRight: null,
+                        isModuleEnabled: _isModuleVisible,
+                        extraPanels: _modules.sidebarPanelsFor(
+                          SidebarSide.left,
+                        ),
+                        showMobileNavigation: true,
+                        onOpenView: (kind) {
+                          _closeMobileDrawers(controller);
+                          _session.openOrFocusView(kind);
+                          controller.setDrawerOpen(false);
+                        },
+                        onOpenOverlay: (overlay) {
+                          _closeMobileDrawers(controller);
+                          controller.openOverlay(overlay);
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -492,16 +548,21 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
               onDismiss: () => _session.toggleRightSidebar(visible: false),
               child: SizedBox(
                 width: drawerWidth,
-                child: SafeArea(
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.horizontal(
-                      left: Radius.circular(AppTokens.radiusMd),
-                    ),
-                    child: WorkspaceRightSidebar(
-                      controller: controller,
-                      session: _session,
-                      l10n: l10n,
-                      extraPanels: _modules.sidebarPanelsFor(SidebarSide.right),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.horizontal(
+                    left: Radius.circular(AppTokens.radiusMd),
+                  ),
+                  child: ColoredBox(
+                    color: AppTokens.surface,
+                    child: SafeArea(
+                      child: WorkspaceRightSidebar(
+                        controller: controller,
+                        session: _session,
+                        l10n: l10n,
+                        extraPanels: _modules.sidebarPanelsFor(
+                          SidebarSide.right,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -512,5 +573,4 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
       ),
     );
   }
-
 }

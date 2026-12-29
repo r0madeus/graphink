@@ -141,8 +141,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   String? _lastHistoryPath;
   bool _navigatingHistory = false;
   double? _swipeStartX;
+  double? _swipeStartY;
   bool _swipeFromLeft = false;
   double _swipeDx = 0;
+  double _swipeDy = 0;
   bool _isResizingLeft = false;
   bool _isResizingRight = false;
   String? _cachedWordBody;
@@ -627,6 +629,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       }
       _historyPaths.add(selectedPath);
       _historyIndex = _historyPaths.length - 1;
+      if (mounted &&
+          isMobileShellLayout(context) &&
+          (_session.state.leftSidebarVisible ||
+              _session.state.rightSidebarVisible)) {
+        _closeMobileDrawers(controller);
+      }
     }
     if (!controller.snapshot.isSample && root.isNotEmpty) {
       if (selectedPath != null && selectedPath != _lastPluginNotePath) {
@@ -1544,6 +1552,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       case WorkspaceViewKind.relationQuery:
         return RelationQueryOverlay(
           controller: controller,
+          embedded: true,
           onClose: () => _session.activateTab(
             _session.state.activeLeaf.id,
             _session.state.activeLeaf.tabs.first.id,
@@ -2039,6 +2048,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           onClose: controller.closeOverlay,
           onOpenVault: _pickVaultFolder,
           onReloadVault: controller.reloadCurrentVault,
+          onCheckUpdates: _openUpdateDialog,
         );
       case WorkspaceOverlay.templates:
         panel = TemplateChooserOverlay(
@@ -2133,41 +2143,72 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       return _buildDesktopWorkspace(controller, l10n: l10n, tier: tier);
     }
 
-    if (tier == _LayoutTier.tablet) {
-      return Stack(
-        children: [
-          Positioned.fill(child: canvasStage),
-          Positioned.fill(
-            child: AnimatedEdgeDrawer(
-              visible: controller.isDrawerOpen,
-              alignment: Alignment.centerRight,
-              beginOffset: const Offset(1, 0),
-              reducedMotion: controller.reducedMotion,
-              onDismiss: controller.toggleDrawer,
-              child: GestureDetector(
-                onHorizontalDragEnd: (details) {
-                  if ((details.primaryVelocity ?? 0) > 260) {
-                    controller.toggleDrawer();
-                  }
-                },
-                child: NoteDrawer(
-                  key: _mobileNoteDrawerKey,
-                  controller: controller,
-                  width: _isDrawerExpanded ? 520 : 380,
-                  isExpanded: _isDrawerExpanded,
-                  onToggleExpand: () =>
-                      setState(() => _isDrawerExpanded = !_isDrawerExpanded),
-                  editorToolbarItems: _modules.editorToolbarItems,
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
+    final activeTab = _session.state.activeLeaf.activeTab;
+
+    Widget buildNonNoteTabView() {
+      if (activeTab == null) return canvasStage;
+      switch (activeTab.kind) {
+        case WorkspaceViewKind.graph:
+          return canvasStage;
+        case WorkspaceViewKind.note:
+          return canvasStage;
+        case WorkspaceViewKind.canvas:
+          return CanvasBoardView(
+            key: ValueKey('mobile-canvas-${activeTab.id}-${activeTab.notePath}'),
+            controller: controller,
+            canvasRelativePath: (activeTab.notePath ?? '').isNotEmpty
+                ? activeTab.notePath!
+                : 'Board.canvas',
+          );
+        case WorkspaceViewKind.base:
+          return BasesWorkspaceView(
+            key: ValueKey('mobile-base-${activeTab.id}-${activeTab.notePath}'),
+            controller: controller,
+            baseRelativePath: (activeTab.notePath ?? '').isNotEmpty
+                ? activeTab.notePath!
+                : 'Vault.base',
+          );
+        case WorkspaceViewKind.quickNotes:
+          return QuickNotesBoardView(
+            controller: controller,
+            onOpenNote: (path) => _openNoteInNewTab(path),
+            showVoiceCapture: _isModuleVisible('media'),
+            showCameraCapture: _isModuleVisible('camera'),
+          );
+        case WorkspaceViewKind.rss:
+          final rssView = _modules.viewType('rss');
+          if (rssView != null) {
+            return rssView.builder(context, l10n, activeTab.viewKey);
+          }
+          return canvasStage;
+        case WorkspaceViewKind.fileViewer:
+          final path = activeTab.notePath ?? '';
+          final reg = FileViewerRegistry.instance.viewerForPath(path);
+          if (reg != null) {
+            return reg.builder(context, controller, path, activeTab.viewKey);
+          }
+          return canvasStage;
+        case WorkspaceViewKind.relationQuery:
+          return RelationQueryOverlay(
+            controller: controller,
+            embedded: true,
+            onClose: () => _session.openOrFocusView(WorkspaceViewKind.graph),
+          );
+        case WorkspaceViewKind.search:
+          return WorkspaceSearchSidebar(controller: controller, l10n: l10n);
+        case WorkspaceViewKind.bookmarks:
+          return WorkspaceBookmarksSidebar(controller: controller, l10n: l10n);
+        case WorkspaceViewKind.plugin:
+          final pluginView = activeTab.viewKey != null
+              ? _modules.viewType(activeTab.viewKey!)
+              : null;
+          if (pluginView != null) {
+            return pluginView.builder(context, l10n, activeTab.viewKey);
+          }
+          return canvasStage;
+      }
     }
 
-    // Phone layout: true Obsidian Mobile full-screen view (never mounts a
-    // hidden GraphCanvas behind an open note).
     if (controller.isDrawerOpen && controller.selectedNode != null) {
       return NoteDrawer(
         key: _mobileNoteDrawerKey,
@@ -2175,50 +2216,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         width: double.infinity,
         isExpanded: true,
         hideChromeHeader: true,
-        tabId: _session.state.activeLeaf.activeTab?.id,
+        tabId: activeTab?.id,
         tabStateStore: _tabStates,
         editorToolbarItems: _modules.editorToolbarItems,
       );
     }
-    final activeTab = _session.state.activeLeaf.activeTab;
-    if (activeTab != null && activeTab.kind == WorkspaceViewKind.canvas) {
-      return CanvasBoardView(
-        controller: controller,
-        canvasRelativePath: (activeTab.notePath ?? '').isNotEmpty
-            ? activeTab.notePath!
-            : 'Board.canvas',
-      );
-    }
-    if (activeTab != null && activeTab.kind == WorkspaceViewKind.base) {
-      return BasesWorkspaceView(
-        controller: controller,
-        baseRelativePath: (activeTab.notePath ?? '').isNotEmpty
-            ? activeTab.notePath!
-            : 'Vault.base',
-      );
-    }
-    if (activeTab != null && activeTab.kind == WorkspaceViewKind.quickNotes) {
-      return QuickNotesBoardView(
-        controller: controller,
-        onOpenNote: (path) => _openNoteInNewTab(path),
-        showVoiceCapture: _isModuleVisible('media'),
-        showCameraCapture: _isModuleVisible('camera'),
-      );
-    }
-    if (activeTab != null && activeTab.kind == WorkspaceViewKind.rss) {
-      final rssView = _modules.viewType('rss');
-      if (rssView != null) {
-        return rssView.builder(context, l10n, activeTab.viewKey);
-      }
-    }
-    if (activeTab != null && activeTab.kind == WorkspaceViewKind.fileViewer) {
-      final path = activeTab.notePath ?? '';
-      final reg = FileViewerRegistry.instance.viewerForPath(path);
-      if (reg != null) {
-        return reg.builder(context, controller, path, activeTab.viewKey);
-      }
-    }
-    return canvasStage;
+    return buildNonNoteTabView();
   }
 
 

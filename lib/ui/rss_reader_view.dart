@@ -81,6 +81,8 @@ class _RssReaderViewState extends State<RssReaderView> {
   String? _statusMessage;
 
   final _searchCtrl = TextEditingController();
+  final ScrollController _readerScrollCtrl = ScrollController();
+  final Map<String, String> _markdownCache = <String, String>{};
 
   @override
   void initState() {
@@ -91,6 +93,7 @@ class _RssReaderViewState extends State<RssReaderView> {
   @override
   void dispose() {
     _searchCtrl.dispose();
+    _readerScrollCtrl.dispose();
     super.dispose();
   }
 
@@ -253,8 +256,49 @@ class _RssReaderViewState extends State<RssReaderView> {
     setState(() => _statusMessage = '+$added OPML');
   }
 
+  Future<void> _markAllVisibleRead() async {
+    final unread = _filteredItems
+        .where((item) => !(_states[item.id]?.isRead ?? false))
+        .toList(growable: false);
+    for (final item in unread) {
+      await widget.service.setRead(item.id, isRead: true);
+    }
+    await _loadFromStore();
+  }
+
+  Future<void> _refreshSingleFeed(RssFeed feed) async {
+    if (_refreshing) return;
+    setState(() {
+      _refreshing = true;
+      _statusMessage = null;
+    });
+    try {
+      final res = await widget.service.refreshFeed(feed.id);
+      await _loadFromStore();
+      if (!mounted) return;
+      setState(() => _statusMessage = '+${res.newItemCount}');
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
+  Future<void> _deleteFeed(RssFeed feed) async {
+    await widget.service.removeFeed(feed.id);
+    if (!mounted) return;
+    if (_selectedFeedId == feed.id) {
+      _selectedFeedId = null;
+    }
+    if (_selectedItem?.feedId == feed.id) {
+      _selectedItem = null;
+    }
+    await _loadFromStore();
+  }
+
   Future<void> _selectItem(RssItem item) async {
     setState(() => _selectedItem = item);
+    if (_readerScrollCtrl.hasClients) {
+      _readerScrollCtrl.jumpTo(0);
+    }
     final st = _states[item.id];
     if (st == null || !st.isRead) {
       await widget.service.setRead(item.id, isRead: true);
@@ -621,12 +665,13 @@ class _RssReaderViewState extends State<RssReaderView> {
           }),
         ),
         _sidebarItem(
-                    icon: LucideIcons.circleDot,
+          icon: LucideIcons.circleDot,
           label: l10n.rssUnread,
           selected: _filter == RssListFilter.unread && _selectedFeedId == null,
-          count: _allItems
-              .where((i) => !(_states[i.id]?.isRead ?? false))
-              .length,
+          count: _allItems.where((i) {
+            final st = _states[i.id];
+            return st == null || (!st.isRead && !st.isHidden);
+          }).length,
           onTap: () => setState(() {
             _filter = RssListFilter.unread;
             _selectedFeedId = null;
@@ -634,12 +679,13 @@ class _RssReaderViewState extends State<RssReaderView> {
           }),
         ),
         _sidebarItem(
-                    icon: LucideIcons.star,
+          icon: LucideIcons.star,
           label: l10n.rssStarred,
           selected: _filter == RssListFilter.starred && _selectedFeedId == null,
-          count: _allItems
-              .where((i) => _states[i.id]?.isStarred ?? false)
-              .length,
+          count: _allItems.where((i) {
+            final st = _states[i.id];
+            return st != null && st.isStarred && !st.isHidden;
+          }).length,
           onTap: () => setState(() {
             _filter = RssListFilter.starred;
             _selectedFeedId = null;
@@ -651,16 +697,16 @@ class _RssReaderViewState extends State<RssReaderView> {
             padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
             child: Text(
               l10n.rssFeeds,
-              style: TextStyle(
+              style: AppTheme.ui(
                 color: AppTokens.inkMuted,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+                size: 11,
+                weight: FontWeight.w600,
               ),
             ),
           ),
           for (final folder in folders)
             _sidebarItem(
-                            icon: LucideIcons.folder,
+              icon: LucideIcons.folder,
               label: folder,
               selected: _selectedFolder == folder && _selectedFeedId == null,
               onTap: () => setState(() {
@@ -673,15 +719,54 @@ class _RssReaderViewState extends State<RssReaderView> {
         if (_feeds.isNotEmpty) ...[
           const SizedBox(height: 8),
           for (final feed in _feeds)
-            _sidebarItem(
-                            icon: LucideIcons.rss,
-              label: feed.title,
-              selected: _selectedFeedId == feed.id,
-              count: _unreadCountForFeed(feed.id),
-              onTap: () => setState(() {
-                _selectedFeedId = feed.id;
-                _selectedFolder = null;
-              }),
+            Row(
+              children: [
+                Expanded(
+                  child: _sidebarItem(
+                    icon: LucideIcons.rss,
+                    label: feed.title,
+                    selected: _selectedFeedId == feed.id,
+                    count: _unreadCountForFeed(feed.id),
+                    onTap: () => setState(() {
+                      _selectedFeedId = feed.id;
+                      _selectedFolder = null;
+                    }),
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: l10n.actionsLabel,
+                  iconSize: 13,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 26,
+                    minHeight: 26,
+                  ),
+                  icon: Icon(
+                    LucideIcons.moreVertical,
+                    size: 13,
+                    color: AppTokens.inkMuted,
+                  ),
+                  onSelected: (action) {
+                    if (action == 'refresh') {
+                      unawaited(_refreshSingleFeed(feed));
+                    } else if (action == 'delete') {
+                      unawaited(_deleteFeed(feed));
+                    }
+                  },
+                  itemBuilder: (_) => <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      value: 'refresh',
+                      height: 32,
+                      child: Text(l10n.rssRefreshFeed),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      height: 32,
+                      child: Text(l10n.rssDeleteFeed),
+                    ),
+                  ],
+                ),
+              ],
             ),
         ],
       ],
@@ -689,7 +774,7 @@ class _RssReaderViewState extends State<RssReaderView> {
   }
 
   Widget _sidebarItem({
-        required IconData icon,
+    required IconData icon,
     required String label,
     required bool selected,
     int? count,
@@ -720,17 +805,17 @@ class _RssReaderViewState extends State<RssReaderView> {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13,
+                style: AppTheme.ui(
+                  size: 13,
                   color: selected ? AppTokens.inkPrimary : AppTokens.inkSecondary,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  weight: selected ? FontWeight.w600 : FontWeight.w400,
                 ),
               ),
             ),
             if (count != null && count > 0)
               Text(
                 '$count',
-                style: TextStyle(fontSize: 11, color: AppTokens.inkMuted),
+                style: AppTheme.mono(size: 11, color: AppTokens.inkMuted),
               ),
           ],
         ),
@@ -744,19 +829,42 @@ class _RssReaderViewState extends State<RssReaderView> {
       children: [
         Padding(
           padding: const EdgeInsets.all(8),
-          child: TextField(
-            controller: _searchCtrl,
-            onChanged: (v) => setState(() => _searchQuery = v),
-            style: TextStyle(fontSize: 13, color: AppTokens.inkPrimary),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: l10n.rssSearchHint,
-              prefixIcon: const Icon(LucideIcons.search, size: 15),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 8,
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _searchCtrl,
+                  onChanged: (v) => setState(() => _searchQuery = v),
+                  style: AppTheme.ui(size: 13, color: AppTokens.inkPrimary),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: l10n.rssSearchHint,
+                    prefixIcon: const Icon(LucideIcons.search, size: 15),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                  ),
+                ),
               ),
-            ),
+              if (items.isNotEmpty) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: l10n.rssMarkAllRead,
+                  iconSize: 15,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  onPressed: () => unawaited(_markAllVisibleRead()),
+                  icon: Icon(
+                    LucideIcons.checkCheck,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
         Divider(height: 1, color: AppTokens.border),
@@ -912,15 +1020,18 @@ class _RssReaderViewState extends State<RssReaderView> {
     final hasHtml = item.contentHtml.trim().isNotEmpty;
     final effectiveMarkdown = item.contentMarkdown.isNotEmpty
         ? item.contentMarkdown
-        : RssReadability.htmlToMarkdown(
-            hasHtml ? item.contentHtml : item.summary,
-            baseUrl: item.url,
+        : _markdownCache.putIfAbsent(
+            item.id,
+            () => RssReadability.htmlToMarkdown(
+              hasHtml ? item.contentHtml : item.summary,
+              baseUrl: item.url,
+            ),
           );
 
-    return Column(
+    final readerColumn = Column(
       children: [
         _buildReaderActionBar(
-                    l10n: l10n,
+          l10n: l10n,
           item: item,
           state: st,
           showMobileBack: showMobileBack,
@@ -928,6 +1039,7 @@ class _RssReaderViewState extends State<RssReaderView> {
         Divider(height: 1, color: AppTokens.border),
         Expanded(
           child: SingleChildScrollView(
+            controller: _readerScrollCtrl,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             child: Center(
               child: ConstrainedBox(
@@ -1012,6 +1124,16 @@ class _RssReaderViewState extends State<RssReaderView> {
           ),
         ),
       ],
+    );
+    if (!showMobileBack) return readerColumn;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selectedItem != null) {
+          setState(() => _selectedItem = null);
+        }
+      },
+      child: readerColumn,
     );
   }
 

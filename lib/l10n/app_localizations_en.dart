@@ -1852,4 +1852,217 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pdfHighlightAdded => 'Highlight sent to note';
+
+  @override
+  String get settingsTrashSystem => 'OS System Trash';
+
+  @override
+  String get settingsCheckUpdates => 'Check for updates';
+
+  @override
+  String get settingsCheckUpdatesDesc =>
+      'Check GitHub Releases for a newer version of Locus';
+
+  @override
+  String settingsThemeDeleteConfirm(String name) {
+    return 'Delete custom theme \"$name\"?';
+  }
+
+  @override
+  String get shortcutPressKeys => 'Press a key combination…';
+
+  @override
+  String shortcutConflictWarning(String command) {
+    return 'Already assigned to: $command';
+  }
+
+  @override
+  String get shortcutClear => 'Clear';
+
+  @override
+  String get shortcutResetSingle => 'Reset';
+
+  @override
+  String get settingsLanguageDesc => 'Interface display language';
+
+  @override
+  String get settingsEditorLiveDefaultDesc =>
+      'Default editing surface for Markdown notes';
+
+  @override
+  String get settingsEditorDefaultViewDesc => 'Mode used when opening a note';
+
+  @override
+  String get settingsConfirmDeleteDesc =>
+      'Ask for confirmation before deleting notes';
+
+  @override
+  String get settingsTrashBehaviorDesc => 'Where deleted files are moved';
+
+  @override
+  String get settingsReducedMotionDesc =>
+      'Minimize UI animations and transitions';
+
+  @override
+  String get vaultHealthFilterAll => 'All';
+
+  @override
+  String get vaultHealthCreateNote => 'Create note';
+
+  @override
+  String get vaultHealthOpenNote => 'Open note';
+
+  @override
+  String get vaultNameRequired => 'Enter a vault name';
+
+  @override
+  String get vaultParentRequired => 'Select a parent folder';
+
+  @override
+  String get pluginsTabInstalled => 'Installed';
+
+  @override
+  String get pluginsTabCatalog => 'Built-in catalog';
+
+  @override
+  String get pluginsSearchHint => 'Filter plugins…';
+
+  @override
+  String get pluginSettingsToggle => 'Plugin settings';
+
+  @override
+  String get relationColSource => 'Source';
+
+  @override
+  String get relationColRelation => 'Relation';
+
+  @override
+  String get relationColTarget => 'Target';
+
+  @override
+  String get relationColCondition => 'Condition';
+
+  @override
+  String relationGhostCreateTitle(String name) {
+    return 'Create note \"$name\"?';
+  }
+
+  @override
+  String get relationGhostCreateBody =>
+      'This target does not exist yet. Create a new note and open it?';
+
+  @override
+  String get updateCancelDownload => 'Cancel download';
+
+  @override
+  String get updateDownloadCancelled => 'Download cancelled.';
+
+  @override
+  String get updateNetworkError =>
+      'Could not reach the update server. Check your internet connection and try again.';
+
+  @override
+  String updateDownloadingBytes(String received, String total) {
+    return 'Downloading $received / $total';
+  }
+
+  @override
+  String get updateDownloadingUnknown => 'Downloading…';
+
+  @override
+  String get mobileAttachImage => 'Attach image';
+
+  @override
+  String get mobileMathBlock => 'Math block (\$\$)';
+
+  @override
+  String get mobileH1 => 'Heading 1';
+
+  @override
+  String get mobileH2 => 'Heading 2';
+
+  @override
+  String get mobileH3 => 'Heading 3';
+
+  @override
+  String get mobileBulletList => 'Bullet list';
+
+  @override
+  String get mobileNumberedList => 'Numbered list';
+
+  @override
+  String get mobileWikiLink => 'Wikilink';
+
+  @override
+  String get canvasAddText => 'Text card';
+
+  @override
+  String get canvasAddNote => 'Add note';
+
+  @override
+  String get canvasAddGroup => 'Group';
+
+  @override
+  String get canvasFitView => 'Fit view';
+
+  @override
+  String get canvasDeleteSelected => 'Delete selected';
+
+  @override
+  String get canvasSearchNotesHint => 'Search notes to add…';
+
+  @override
+  String get basesAddColumn => 'New column';
+
+  @override
+  String get basesNewNote => 'New note in Base';
+
+  @override
+  String get basesUnassigned => 'Unassigned';
+
+  @override
+  String get quickNotesAllVault => 'All vault';
+
+  @override
+  String get quickNotesInboxOnly => 'Inbox';
+
+  @override
+  String get quickNotesEmptyInbox =>
+      'Inbox is empty. Capture a quick note above or view the whole vault.';
+
+  @override
+  String get rssMarkAllRead => 'Mark all read';
+
+  @override
+  String get rssDeleteFeed => 'Delete feed';
+
+  @override
+  String get rssRefreshFeed => 'Refresh feed';
+
+  @override
+  String get rssExportOpml => 'Export OPML';
+
+  @override
+  String get pdfGoToPageTitle => 'Go to page';
+
+  @override
+  String get mediaOpenExternal => 'Open in external player';
+
+  @override
+  String get mediaVideoExternalHint =>
+      'Video playback opens in your system media player.';
+
+  @override
+  String get mediaSpeedLabel => 'Speed';
+
+  @override
+  String get graphUnlockNode => 'Unlock node';
+
+  @override
+  String get graphLockNode => 'Lock node';
+
+  @override
+  String localGraphDepth(int depth) {
+    return 'Depth $depth';
+  }
 }

@@ -870,7 +870,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pluginEnabled => 'Etkin';
 
   @override
-  String get pluginNoPlugins => ' .locus/plugins içinde eklenti yok';
+  String get pluginNoPlugins => '.locus/plugins içinde eklenti yok';
 
   @override
   String get pluginOpenView => 'Görünümü aç';
@@ -1858,4 +1858,218 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pdfHighlightAdded => 'Vurgu nota aktarıldı';
+
+  @override
+  String get settingsTrashSystem => 'Sistem Çöp Kutusu';
+
+  @override
+  String get settingsCheckUpdates => 'Güncellemeleri denetle';
+
+  @override
+  String get settingsCheckUpdatesDesc =>
+      'Locus\'un yeni sürümü için GitHub Releases\'ı denetle';
+
+  @override
+  String settingsThemeDeleteConfirm(String name) {
+    return '\"$name\" özel teması silinsin mi?';
+  }
+
+  @override
+  String get shortcutPressKeys => 'Bir tuş kombinasyonuna basın…';
+
+  @override
+  String shortcutConflictWarning(String command) {
+    return 'Şu komuta atanmış: $command';
+  }
+
+  @override
+  String get shortcutClear => 'Temizle';
+
+  @override
+  String get shortcutResetSingle => 'Sıfırla';
+
+  @override
+  String get settingsLanguageDesc => 'Arayüz görüntüleme dili';
+
+  @override
+  String get settingsEditorLiveDefaultDesc =>
+      'Markdown notları için varsayılan düzenleme yüzeyi';
+
+  @override
+  String get settingsEditorDefaultViewDesc =>
+      'Bir not açıldığında kullanılan mod';
+
+  @override
+  String get settingsConfirmDeleteDesc => 'Notları silmeden önce onay iste';
+
+  @override
+  String get settingsTrashBehaviorDesc =>
+      'Silinen dosyaların nereye taşınacağı';
+
+  @override
+  String get settingsReducedMotionDesc =>
+      'Arayüz animasyon ve geçişlerini azalt';
+
+  @override
+  String get vaultHealthFilterAll => 'Tümü';
+
+  @override
+  String get vaultHealthCreateNote => 'Not oluştur';
+
+  @override
+  String get vaultHealthOpenNote => 'Notu aç';
+
+  @override
+  String get vaultNameRequired => 'Bir kasa adı girin';
+
+  @override
+  String get vaultParentRequired => 'Bir üst klasör seçin';
+
+  @override
+  String get pluginsTabInstalled => 'Yüklü';
+
+  @override
+  String get pluginsTabCatalog => 'Yerleşik katalog';
+
+  @override
+  String get pluginsSearchHint => 'Eklentileri filtrele…';
+
+  @override
+  String get pluginSettingsToggle => 'Eklenti ayarları';
+
+  @override
+  String get relationColSource => 'Kaynak';
+
+  @override
+  String get relationColRelation => 'İlişki';
+
+  @override
+  String get relationColTarget => 'Hedef';
+
+  @override
+  String get relationColCondition => 'Koşul';
+
+  @override
+  String relationGhostCreateTitle(String name) {
+    return '\"$name\" notu oluşturulsun mu?';
+  }
+
+  @override
+  String get relationGhostCreateBody =>
+      'Bu hedef henüz yok. Yeni not oluşturulup açılsın mı?';
+
+  @override
+  String get updateCancelDownload => 'İndirmeyi iptal et';
+
+  @override
+  String get updateDownloadCancelled => 'İndirme iptal edildi.';
+
+  @override
+  String get updateNetworkError =>
+      'Güncelleme sunucusuna ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.';
+
+  @override
+  String updateDownloadingBytes(String received, String total) {
+    return 'İndiriliyor $received / $total';
+  }
+
+  @override
+  String get updateDownloadingUnknown => 'İndiriliyor…';
+
+  @override
+  String get mobileAttachImage => 'Görsel ekle';
+
+  @override
+  String get mobileMathBlock => 'Matematik bloğu (\$\$)';
+
+  @override
+  String get mobileH1 => 'Başlık 1';
+
+  @override
+  String get mobileH2 => 'Başlık 2';
+
+  @override
+  String get mobileH3 => 'Başlık 3';
+
+  @override
+  String get mobileBulletList => 'Madde listesi';
+
+  @override
+  String get mobileNumberedList => 'Numaralı liste';
+
+  @override
+  String get mobileWikiLink => 'Wiki bağlantısı';
+
+  @override
+  String get canvasAddText => 'Metin kartı';
+
+  @override
+  String get canvasAddNote => 'Not ekle';
+
+  @override
+  String get canvasAddGroup => 'Grup';
+
+  @override
+  String get canvasFitView => 'Ekrana sığdır';
+
+  @override
+  String get canvasDeleteSelected => 'Seçiliyi sil';
+
+  @override
+  String get canvasSearchNotesHint => 'Eklemek için not ara…';
+
+  @override
+  String get basesAddColumn => 'Yeni sütun';
+
+  @override
+  String get basesNewNote => 'Bu Base\'de yeni not';
+
+  @override
+  String get basesUnassigned => 'Atanmamış';
+
+  @override
+  String get quickNotesAllVault => 'Tüm kasa';
+
+  @override
+  String get quickNotesInboxOnly => 'Gelen kutusu';
+
+  @override
+  String get quickNotesEmptyInbox =>
+      'Gelen kutusu boş. Yukarıdan hızlı not yakala veya tüm kasayı gör.';
+
+  @override
+  String get rssMarkAllRead => 'Tümünü okundu işaretle';
+
+  @override
+  String get rssDeleteFeed => 'Beslemeyi sil';
+
+  @override
+  String get rssRefreshFeed => 'Beslemeyi yenile';
+
+  @override
+  String get rssExportOpml => 'OPML dışa aktar';
+
+  @override
+  String get pdfGoToPageTitle => 'Sayfaya git';
+
+  @override
+  String get mediaOpenExternal => 'Harici oynatıcıda aç';
+
+  @override
+  String get mediaVideoExternalHint =>
+      'Video oynatma sistem medya oynatıcında açılır.';
+
+  @override
+  String get mediaSpeedLabel => 'Hız';
+
+  @override
+  String get graphUnlockNode => 'Düğüm kilidini aç';
+
+  @override
+  String get graphLockNode => 'Düğümü kilitle';
+
+  @override
+  String localGraphDepth(int depth) {
+    return 'Derinlik $depth';
+  }
 }

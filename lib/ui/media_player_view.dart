@@ -112,6 +112,9 @@ class MediaPlayerView extends StatefulWidget {
 }
 
 class _MediaPlayerViewState extends State<MediaPlayerView> {
+  static const List<double> _speeds = <double>[0.75, 1.0, 1.25, 1.5, 2.0];
+  double? _scrubSeconds;
+
   String get _absolutePath {
     if (p.isAbsolute(widget.relativePath)) return widget.relativePath;
     return p.join(widget.controller.snapshot.rootPath, widget.relativePath);
@@ -120,15 +123,40 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialSeconds > 0) {
+    _applyInitialTimestamp();
+  }
+
+  @override
+  void didUpdateWidget(covariant MediaPlayerView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.relativePath != widget.relativePath ||
+        oldWidget.initialSeconds != widget.initialSeconds) {
+      _scrubSeconds = null;
+      _applyInitialTimestamp();
+    }
+  }
+
+  void _applyInitialTimestamp() {
+    if (widget.initialSeconds <= 0 || widget.isVideo) return;
+    final abs = _absolutePath;
+    final media = MediaService.instance;
+    if (media.activeAbsolutePath == abs) {
+      unawaited(media.seek(Duration(seconds: widget.initialSeconds)));
+    } else {
       unawaited(
-        MediaService.instance.seek(Duration(seconds: widget.initialSeconds)),
+        media.playFile(abs, relativePath: widget.relativePath).then((ok) {
+          if (ok) {
+            return media.seek(Duration(seconds: widget.initialSeconds));
+          }
+        }),
       );
     }
   }
 
   Future<void> _insertTimestamp() async {
-    final pos = MediaService.instance.position;
+    final pos = MediaService.instance.activeAbsolutePath == _absolutePath
+        ? MediaService.instance.position
+        : Duration.zero;
     final tag = '[${MediaService.formatTimestamp(pos)}]';
     await Clipboard.setData(ClipboardData(text: tag));
     final activeNode = widget.controller.selectedNode;
@@ -165,6 +193,13 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
     } catch (_) {}
   }
 
+  void _cycleSpeed() {
+    final media = MediaService.instance;
+    final idx = _speeds.indexOf(media.playbackSpeed);
+    final next = _speeds[(idx + 1) % _speeds.length];
+    media.setPlaybackSpeed(next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -182,140 +217,229 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
         final maxSec = dur.inSeconds > 0
             ? dur.inSeconds.toDouble()
             : (pos.inSeconds + 60).toDouble();
+        final displayedPos = _scrubSeconds != null
+            ? Duration(seconds: _scrubSeconds!.round())
+            : pos;
 
-        return Container(
-          color: AppTokens.canvas,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.all(AppTokens.space6),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Container(
-              padding: const EdgeInsets.all(AppTokens.space6),
-              decoration: BoxDecoration(
-                color: AppTokens.surface,
-                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                border: Border.all(color: AppTokens.border),
+        return CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            if (!widget.isVideo) ...{
+              const SingleActivator(LogicalKeyboardKey.space): () => unawaited(
+                media.togglePlayPause(abs, relativePath: widget.relativePath),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
+              const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+                if (isActive) {
+                  unawaited(media.seek(pos - const Duration(seconds: 5)));
+                }
+              },
+              const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+                if (isActive) {
+                  unawaited(media.seek(pos + const Duration(seconds: 5)));
+                }
+              },
+            },
+          },
+          child: Focus(
+            child: Container(
+              color: AppTokens.canvas,
+              alignment: Alignment.center,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppTokens.space6),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Container(
+                    padding: const EdgeInsets.all(AppTokens.space6),
                     decoration: BoxDecoration(
-                      color: AppTokens.elevated,
+                      color: AppTokens.surface,
                       borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                      border: Border.all(color: AppTokens.border),
                     ),
-                    child: Icon(
-                      widget.isVideo ? LucideIcons.video : LucideIcons.music,
-                      size: 28,
-                      color: AppTokens.accentPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: AppTokens.space4),
-                  Text(
-                    fileName,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.heading(size: AppTokens.textSection),
-                  ),
-                  const SizedBox(height: AppTokens.space1),
-                  Text(
-                    widget.relativePath,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(
-                      size: AppTokens.textKicker,
-                      color: AppTokens.inkMuted,
-                    ),
-                  ),
-                  const SizedBox(height: AppTokens.space4),
-                  Slider(
-                    value: pos.inSeconds.toDouble().clamp(0.0, maxSec),
-                    min: 0.0,
-                    max: maxSec,
-                    onChanged: (v) =>
-                        unawaited(media.seek(Duration(seconds: v.round()))),
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        MediaService.formatTimestamp(pos),
-                        style: AppTheme.mono(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.inkSecondary,
-                        ),
-                      ),
-                      Text(
-                        dur > Duration.zero
-                            ? MediaService.formatTimestamp(dur)
-                            : '--:--',
-                        style: AppTheme.mono(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.inkMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppTokens.space3),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        tooltip: '-10s',
-                        onPressed: () => unawaited(
-                          media.seek(pos - const Duration(seconds: 10)),
-                        ),
-                        icon: const Icon(LucideIcons.rotateCcw, size: 18),
-                      ),
-                      const SizedBox(width: AppTokens.space2),
-                      FilledButton.icon(
-                        onPressed: () => unawaited(
-                          media.togglePlayPause(
-                            abs,
-                            relativePath: widget.relativePath,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: AppTokens.elevated,
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusMd,
+                            ),
+                          ),
+                          child: Icon(
+                            widget.isVideo
+                                ? LucideIcons.video
+                                : LucideIcons.music,
+                            size: 28,
+                            color: AppTokens.accentPrimary,
                           ),
                         ),
-                        icon: Icon(
-                          isPlaying ? LucideIcons.pause : LucideIcons.play,
-                          size: 16,
+                        const SizedBox(height: AppTokens.space4),
+                        Text(
+                          fileName,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.heading(size: AppTokens.textSection),
                         ),
-                        label: Text(isPlaying ? l10n.mediaPause : l10n.mediaPlay),
-                      ),
-                      const SizedBox(width: AppTokens.space2),
-                      IconButton(
-                        tooltip: '+10s',
-                        onPressed: () => unawaited(
-                          media.seek(pos + const Duration(seconds: 10)),
+                        const SizedBox(height: AppTokens.space1),
+                        Text(
+                          widget.relativePath,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.mono(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.inkMuted,
+                          ),
                         ),
-                        icon: const Icon(LucideIcons.rotateCw, size: 18),
-                      ),
-                    ],
+                        const SizedBox(height: AppTokens.space4),
+                        if (widget.isVideo) ...[
+                          Text(
+                            l10n.mediaVideoExternalHint,
+                            textAlign: TextAlign.center,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              color: AppTokens.inkSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppTokens.space4),
+                          FilledButton.icon(
+                            onPressed: () => unawaited(_openExternally()),
+                            icon: const Icon(
+                              LucideIcons.externalLink,
+                              size: 16,
+                            ),
+                            label: Text(l10n.mediaOpenExternal),
+                          ),
+                        ] else ...[
+                          Slider(
+                            value: (_scrubSeconds ?? pos.inSeconds.toDouble())
+                                .clamp(0.0, maxSec),
+                            min: 0.0,
+                            max: maxSec,
+                            onChanged: isActive
+                                ? (v) => setState(() => _scrubSeconds = v)
+                                : null,
+                            onChangeEnd: isActive
+                                ? (v) {
+                                    setState(() => _scrubSeconds = null);
+                                    unawaited(
+                                      media.seek(Duration(seconds: v.round())),
+                                    );
+                                  }
+                                : null,
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                MediaService.formatTimestamp(displayedPos),
+                                style: AppTheme.mono(
+                                  size: AppTokens.textKicker,
+                                  color: AppTokens.inkSecondary,
+                                ),
+                              ),
+                              Text(
+                                dur > Duration.zero
+                                    ? MediaService.formatTimestamp(dur)
+                                    : '--:--',
+                                style: AppTheme.mono(
+                                  size: AppTokens.textKicker,
+                                  color: AppTokens.inkMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppTokens.space3),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                tooltip: '-10s',
+                                onPressed: isActive
+                                    ? () => unawaited(
+                                        media.seek(
+                                          pos - const Duration(seconds: 10),
+                                        ),
+                                      )
+                                    : null,
+                                icon: const Icon(
+                                  LucideIcons.rotateCcw,
+                                  size: 18,
+                                ),
+                              ),
+                              const SizedBox(width: AppTokens.space2),
+                              FilledButton.icon(
+                                onPressed: () => unawaited(
+                                  media.togglePlayPause(
+                                    abs,
+                                    relativePath: widget.relativePath,
+                                  ),
+                                ),
+                                icon: Icon(
+                                  isPlaying
+                                      ? LucideIcons.pause
+                                      : LucideIcons.play,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  isPlaying
+                                      ? l10n.mediaPause
+                                      : l10n.mediaPlay,
+                                ),
+                              ),
+                              const SizedBox(width: AppTokens.space2),
+                              IconButton(
+                                tooltip: '+10s',
+                                onPressed: isActive
+                                    ? () => unawaited(
+                                        media.seek(
+                                          pos + const Duration(seconds: 10),
+                                        ),
+                                      )
+                                    : null,
+                                icon: const Icon(
+                                  LucideIcons.rotateCw,
+                                  size: 18,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppTokens.space4),
+                          Wrap(
+                            spacing: AppTokens.space2,
+                            runSpacing: AppTokens.space2,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              OutlinedButton(
+                                onPressed: _cycleSpeed,
+                                child: Text(
+                                  '${l10n.mediaSpeedLabel}: ${media.playbackSpeed}×',
+                                ),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () => unawaited(_insertTimestamp()),
+                                icon: const Icon(LucideIcons.clock, size: 14),
+                                label: Text(l10n.mediaInsertTimestamp),
+                              ),
+                              if (Platform.isLinux ||
+                                  Platform.isWindows ||
+                                  Platform.isMacOS)
+                                OutlinedButton.icon(
+                                  onPressed: () => unawaited(_openExternally()),
+                                  icon: const Icon(
+                                    LucideIcons.externalLink,
+                                    size: 14,
+                                  ),
+                                  label: Text(l10n.pdfOpenExternal),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: AppTokens.space4),
-                  Wrap(
-                    spacing: AppTokens.space2,
-                    runSpacing: AppTokens.space2,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: () => unawaited(_insertTimestamp()),
-                        icon: const Icon(LucideIcons.clock, size: 14),
-                        label: Text(l10n.mediaInsertTimestamp),
-                      ),
-                      if (Platform.isLinux ||
-                          Platform.isWindows ||
-                          Platform.isMacOS)
-                        OutlinedButton.icon(
-                          onPressed: () => unawaited(_openExternally()),
-                          icon: const Icon(LucideIcons.externalLink, size: 14),
-                          label: Text(l10n.pdfOpenExternal),
-                        ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
           ),

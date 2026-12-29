@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/media_service.dart';
@@ -11,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
+import '../vault/note_editor_ops.dart';
 
 /// Google Keep-style fast card board backed by plain Markdown files (default
 /// `Inbox/` folder) with color labels, pinning, inline checklist toggling,
@@ -76,15 +78,11 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
     final folderLower = widget.folder.toLowerCase();
     final q = _query.trim().toLowerCase();
 
-    final inboxNotes = notes.where((n) {
+    final source = notes.where((n) {
       if (_showAllVault) return true;
       final f = n.folder.toLowerCase();
       return f == folderLower || f.startsWith('$folderLower/');
     }).toList();
-
-    // If Inbox is empty and user hasn't toggled filter, show all notes so the
-    // board is immediately useful on existing vaults.
-    final source = (!_showAllVault && inboxNotes.isEmpty) ? notes : inboxNotes;
 
     final filtered = q.isEmpty
         ? List<NoteDocument>.from(source)
@@ -138,6 +136,7 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
       title: title,
       folder: widget.folder,
       initialBody: content,
+      openDrawer: false,
     );
 
     if (!mounted) return;
@@ -198,41 +197,22 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
     NoteDocument note,
     Map<String, String?> updates,
   ) async {
-    final (fm, body) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
-    final lines = <String>[];
-    final seen = <String>{};
-
-    if (fm.isNotEmpty) {
-      final rawLines = fm.split('\n');
-      for (final line in rawLines) {
-        final trimmed = line.trim();
-        if (trimmed == '---' || trimmed.isEmpty) continue;
-        final colonIdx = line.indexOf(':');
-        if (colonIdx > 0) {
-          final key = line.substring(0, colonIdx).trim();
-          if (updates.containsKey(key)) {
-            seen.add(key);
-            final nextVal = updates[key];
-            if (nextVal != null && nextVal.isNotEmpty) {
-              lines.add('$key: $nextVal');
-            }
-            continue;
-          }
-        }
-        lines.add(line);
-      }
-    }
+    var nextDoc = note.rawContent;
     for (final entry in updates.entries) {
-      if (!seen.contains(entry.key) &&
-          entry.value != null &&
-          entry.value!.isNotEmpty) {
-        lines.add('${entry.key}: ${entry.value}');
+      final val = entry.value;
+      if (val == null || val.isEmpty) {
+        nextDoc = NoteEditorOps.removeFrontmatterProperty(
+          rawContent: nextDoc,
+          key: entry.key,
+        );
+      } else {
+        nextDoc = NoteEditorOps.setFrontmatterProperty(
+          rawContent: nextDoc,
+          key: entry.key,
+          value: val,
+        );
       }
     }
-
-    final nextDoc = lines.isEmpty
-        ? body
-        : '---\n${lines.join('\n')}\n---\n$body';
     await widget.controller.saveNoteById(
       note.id,
       nextDoc,
@@ -240,25 +220,37 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
     );
   }
 
-  Future<void> _toggleTaskLine(NoteDocument note, int bodyLineIndex) async {
-    final (fm, body) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
-    final lines = body.split('\n');
-    if (bodyLineIndex < 0 || bodyLineIndex >= lines.length) return;
-    final line = lines[bodyLineIndex];
-    if (line.contains('- [ ] ')) {
-      lines[bodyLineIndex] = line.replaceFirst('- [ ] ', '- [x] ');
-    } else if (line.contains('- [x] ')) {
-      lines[bodyLineIndex] = line.replaceFirst('- [x] ', '- [ ] ');
-    } else if (line.contains('- [X] ')) {
-      lines[bodyLineIndex] = line.replaceFirst('- [X] ', '- [ ] ');
-    } else {
-      return;
+  Future<void>? _activeToggle;
+
+  Future<void> _toggleTaskLine(NoteDocument note, int bodyLineIndex) {
+    Future<void> run() async {
+      final latest = widget.controller.snapshot.notes
+          .where((n) => n.id == note.id)
+          .firstOrNull;
+      final raw = latest?.rawContent ?? note.rawContent;
+      final (fm, body) = MarkdownNoteParser.splitFrontmatter(raw);
+      final lines = body.split('\n');
+      if (bodyLineIndex < 0 || bodyLineIndex >= lines.length) return;
+      final line = lines[bodyLineIndex];
+      final match = RegExp(r'^(\s*[-*+]\s+\[)([ xX])(\]\s+.*)$').firstMatch(
+        line,
+      );
+      if (match == null) return;
+      final nextMark = match.group(2) == ' ' ? 'x' : ' ';
+      lines[bodyLineIndex] = '${match.group(1)}$nextMark${match.group(3)}';
+      await widget.controller.saveNoteById(
+        note.id,
+        '$fm${lines.join('\n')}',
+        exitEditMode: false,
+      );
     }
-    await widget.controller.saveNoteById(
-      note.id,
-      '$fm${lines.join('\n')}',
-      exitEditMode: false,
-    );
+
+    final prev = _activeToggle;
+    final next = prev == null ? run() : prev.then((_) => run());
+    _activeToggle = next.whenComplete(() {
+      if (identical(_activeToggle, next)) _activeToggle = null;
+    });
+    return next;
   }
 
   @override
@@ -363,12 +355,33 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 48),
                             child: Center(
-                              child: Text(
-                                l10n.quickNotesPlaceholder,
-                                style: AppTheme.ui(
-                                  size: AppTokens.textBody,
-                                  color: AppTokens.inkMuted,
-                                ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    !_showAllVault && _query.trim().isEmpty
+                                        ? l10n.quickNotesEmptyInbox
+                                        : l10n.quickNotesPlaceholder,
+                                    textAlign: TextAlign.center,
+                                    style: AppTheme.ui(
+                                      size: AppTokens.textBody,
+                                      color: AppTokens.inkMuted,
+                                    ),
+                                  ),
+                                  if (!_showAllVault &&
+                                      widget
+                                          .controller
+                                          .snapshot
+                                          .notes
+                                          .isNotEmpty) ...[
+                                    const SizedBox(height: AppTokens.space3),
+                                    OutlinedButton(
+                                      onPressed: () =>
+                                          setState(() => _showAllVault = true),
+                                      child: Text(l10n.quickNotesAllVault),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                           ),
@@ -379,7 +392,7 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
               ),
 
               // Bottom Google Keep-style Quick Capture Bar
-              _buildComposerBar(l10n),
+              SafeArea(top: false, child: _buildComposerBar(l10n)),
             ],
           ),
         );
@@ -403,8 +416,15 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
       cols,
       (_) => <NoteDocument>[],
     );
-    for (var i = 0; i < items.length; i++) {
-      buckets[i % cols].add(items[i]);
+    final heights = List<double>.filled(cols, 0);
+    for (final item in items) {
+      var shortest = 0;
+      for (var c = 1; c < cols; c++) {
+        if (heights[c] < heights[shortest]) shortest = c;
+      }
+      buckets[shortest].add(item);
+      final lineEstimate = item.body.split('\n').take(6).length;
+      heights[shortest] += 64.0 + lineEstimate * 20.0;
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -633,28 +653,46 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  controller: _titleController,
-                  style: AppTheme.ui(
-                    size: AppTokens.textBody,
-                    weight: FontWeight.w600,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: l10n.newNoteDialogTitle,
-                    isDense: true,
-                    border: InputBorder.none,
-                  ),
-                ),
-                TextField(
-                  controller: _bodyController,
-                  autofocus: true,
-                  maxLines: 5,
-                  minLines: 2,
-                  style: AppTheme.ui(size: AppTokens.textMeta),
-                  decoration: InputDecoration(
-                    hintText: l10n.quickNotesPlaceholder,
-                    isDense: true,
-                    border: InputBorder.none,
+                CallbackShortcuts(
+                  bindings: <ShortcutActivator, VoidCallback>{
+                    const SingleActivator(
+                      LogicalKeyboardKey.enter,
+                      control: true,
+                    ): () => unawaited(_createQuickNote()),
+                    const SingleActivator(
+                      LogicalKeyboardKey.enter,
+                      meta: true,
+                    ): () => unawaited(_createQuickNote()),
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: _titleController,
+                        style: AppTheme.ui(
+                          size: AppTokens.textBody,
+                          weight: FontWeight.w600,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: l10n.newNoteDialogTitle,
+                          isDense: true,
+                          border: InputBorder.none,
+                        ),
+                      ),
+                      TextField(
+                        controller: _bodyController,
+                        autofocus: true,
+                        maxLines: 5,
+                        minLines: 2,
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                        decoration: InputDecoration(
+                          hintText: l10n.quickNotesPlaceholder,
+                          isDense: true,
+                          border: InputBorder.none,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: AppTokens.space2),

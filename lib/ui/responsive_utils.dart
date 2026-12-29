@@ -15,10 +15,9 @@ bool isTouchLayout(BuildContext context) {
       platform == TargetPlatform.iOS;
 }
 
-/// Whether the current viewport uses the mobile shell (phone or tablet).
+/// Whether the current viewport uses the mobile/compact shell (phone or medium
+/// tablet under 960px). Large tablets (>= 960px) use the multi-pane workspace
+/// shell while preserving touch targets via [isTouchLayout].
 bool isMobileShellLayout(BuildContext context) {
-  final platform = Theme.of(context).platform;
-  return MediaQuery.sizeOf(context).width < 960 ||
-      platform == TargetPlatform.android ||
-      platform == TargetPlatform.iOS;
+  return MediaQuery.sizeOf(context).width < 960;
 }

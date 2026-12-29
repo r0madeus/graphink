@@ -90,6 +90,16 @@ class UpdateSignatureException implements Exception {
   String toString() => message;
 }
 
+/// Thrown when the user cancels an in-progress update download.
+class UpdateCancelledException implements Exception {
+  const UpdateCancelledException([this.message = 'Update download cancelled.']);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 typedef UpdateSignatureVerifier =
     Future<void> Function(String checksums, String signature);
 
@@ -400,9 +410,14 @@ class AppUpdater {
   Future<UpdateDownloadResult> downloadAndVerify(
     UpdateReleaseInfo release, {
     void Function(double progress)? onProgress,
+    void Function(int receivedBytes, int totalBytes)? onBytesProgress,
+    bool Function()? isCancelled,
   }) async {
     _requireOfficialReleaseUrl(release.assetDownloadUrl, release.assetName);
     final signedSums = await _fetchSignedChecksums(release);
+    if (isCancelled?.call() == true) {
+      throw const UpdateCancelledException();
+    }
     final sums = parseSha256Sums(signedSums);
     final expectedSha256 = sums[release.assetName];
     if (expectedSha256 == null) {
@@ -437,9 +452,13 @@ class AppUpdater {
 
     try {
       await for (final chunk in streamed.stream) {
+        if (isCancelled?.call() == true) {
+          throw const UpdateCancelledException();
+        }
         sink.add(chunk);
         shaInput.add(chunk);
         receivedBytes += chunk.length;
+        onBytesProgress?.call(receivedBytes, totalBytes);
         if (totalBytes > 0 && onProgress != null) {
           onProgress((receivedBytes / totalBytes).clamp(0.0, 1.0));
         }

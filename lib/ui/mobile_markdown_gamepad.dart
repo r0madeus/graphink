@@ -1,26 +1,40 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 
-/// Obsidian Mobile-style unboxed 44px keyboard accessory bar for clean
-/// Markdown formatting, cursor navigation, media insertion, and keyboard dismiss.
+/// Obsidian Mobile-style unboxed 44px keyboard accessory bar for smart
+/// Markdown wrapping, line-start block toggles, long-press cursor navigation,
+/// accessible undo/redo, media insertion, and keyboard dismiss.
 class MobileMarkdownGamepad extends StatefulWidget {
   const MobileMarkdownGamepad({
     required this.onInsertSnippet,
     required this.onMoveCursor,
     required this.onIndent,
+    this.onWrapSelection,
+    this.onToggleLinePrefix,
     this.onOpenInsertSheet,
     this.onUndo,
     this.onRedo,
+    this.canUndo = true,
+    this.canRedo = true,
     this.onDismissKeyboard,
     super.key,
   });
 
-  /// Inserts or wraps Markdown snippet at the active editor cursor.
+  /// Inserts raw Markdown snippet at the active editor cursor.
   final void Function(String snippet, int cursorOffsetFromEnd) onInsertSnippet;
+
+  /// Wraps the active selection (or inserts pair with centered cursor).
+  final void Function(String prefix, [String? suffix])? onWrapSelection;
+
+  /// Toggles a line-start block prefix (e.g. `# `, `- [ ] `, `> `).
+  final ValueChanged<String>? onToggleLinePrefix;
 
   /// Moves cursor by character delta (-1 left, +1 right) or line delta.
   final void Function({int charDelta, int lineDelta}) onMoveCursor;
@@ -37,6 +51,12 @@ class MobileMarkdownGamepad extends StatefulWidget {
   /// Triggers redo in the active editor.
   final VoidCallback? onRedo;
 
+  /// Whether undo is currently available.
+  final bool canUndo;
+
+  /// Whether redo is currently available.
+  final bool canRedo;
+
   /// Dismisses the on-screen keyboard.
   final VoidCallback? onDismissKeyboard;
 
@@ -46,6 +66,52 @@ class MobileMarkdownGamepad extends StatefulWidget {
 
 class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
   bool _gamepadMode = false;
+  Timer? _repeatTimer;
+
+  @override
+  void dispose() {
+    _repeatTimer?.cancel();
+    super.dispose();
+  }
+
+  void _haptic() {
+    HapticFeedback.selectionClick();
+  }
+
+  void _wrap(String prefix, String fallbackSnippet, int fallbackOffset) {
+    _haptic();
+    final wrap = widget.onWrapSelection;
+    if (wrap != null) {
+      wrap(prefix);
+    } else {
+      widget.onInsertSnippet(fallbackSnippet, fallbackOffset);
+    }
+  }
+
+  void _linePrefix(String prefix) {
+    _haptic();
+    final toggle = widget.onToggleLinePrefix;
+    if (toggle != null) {
+      toggle(prefix);
+    } else {
+      widget.onInsertSnippet(prefix, 0);
+    }
+  }
+
+  void _startRepeat(VoidCallback action) {
+    _repeatTimer?.cancel();
+    _haptic();
+    action();
+    _repeatTimer = Timer.periodic(
+      const Duration(milliseconds: 90),
+      (_) => action(),
+    );
+  }
+
+  void _stopRepeat() {
+    _repeatTimer?.cancel();
+    _repeatTimer = null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,17 +132,41 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
           _iconButton(
             icon: _gamepadMode ? LucideIcons.type : LucideIcons.gamepad2,
             active: _gamepadMode,
-            tooltip: _gamepadMode ? l10n.mobileFormattingTooltip : l10n.mobileCursorIndentTooltip,
-            onTap: () => setState(() => _gamepadMode = !_gamepadMode),
+            tooltip: _gamepadMode
+                ? l10n.mobileFormattingTooltip
+                : l10n.mobileCursorIndentTooltip,
+            onTap: () {
+              _haptic();
+              setState(() => _gamepadMode = !_gamepadMode);
+            },
           ),
           Expanded(
-            child: _gamepadMode ? _buildGamepadStrip(l10n) : _buildFormatStrip(l10n),
+            child: ShaderMask(
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Colors.transparent,
+                  Colors.black,
+                  Colors.black,
+                  Colors.transparent,
+                ],
+                stops: [0.0, 0.04, 0.96, 1.0],
+              ).createShader(bounds),
+              blendMode: BlendMode.dstIn,
+              child: _gamepadMode
+                  ? _buildGamepadStrip(l10n)
+                  : _buildFormatStrip(l10n),
+            ),
           ),
           if (widget.onDismissKeyboard != null)
             _iconButton(
               icon: LucideIcons.chevronDown,
               tooltip: l10n.mobileHideKeyboard,
-              onTap: widget.onDismissKeyboard!,
+              onTap: () {
+                _haptic();
+                widget.onDismissKeyboard!();
+              },
             ),
         ],
       ),
@@ -86,64 +176,89 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
   Widget _buildFormatStrip(AppLocalizations l10n) {
     return ListView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       children: [
         if (widget.onOpenInsertSheet != null)
           _iconButton(
             icon: LucideIcons.plus,
             tooltip: l10n.mobileInsert,
-            onTap: widget.onOpenInsertSheet!,
+            onTap: () {
+              _haptic();
+              widget.onOpenInsertSheet!();
+            },
           ),
-        _textButton('H1', () => widget.onInsertSnippet('# ', 0)),
-        _textButton('H2', () => widget.onInsertSnippet('## ', 0)),
-        _iconButton(
-          icon: LucideIcons.bold,
-          tooltip: l10n.mobileEditorBold,
-          onTap: () => widget.onInsertSnippet('****', 2),
-        ),
-        _iconButton(
-          icon: LucideIcons.italic,
-          tooltip: l10n.mobileItalic,
-          onTap: () => widget.onInsertSnippet('**', 1),
-        ),
-        _iconButton(
-          icon: LucideIcons.squareCheck,
-          tooltip: l10n.mobileChecklist,
-          onTap: () => widget.onInsertSnippet('- [ ] ', 0),
-        ),
-        _textButton('[[', () => widget.onInsertSnippet('[[]]', 2)),
-        _iconButton(
-          icon: LucideIcons.quote,
-          tooltip: l10n.mobileQuote,
-          onTap: () => widget.onInsertSnippet('> ', 0),
-        ),
-        _iconButton(
-          icon: LucideIcons.code,
-          tooltip: l10n.mobileInlineCode,
-          onTap: () => widget.onInsertSnippet('``', 1),
-        ),
-        _iconButton(
-          icon: LucideIcons.strikethrough,
-          tooltip: l10n.mobileStrikethrough,
-          onTap: () => widget.onInsertSnippet('~~~~', 2),
-        ),
-        _iconButton(
-          icon: LucideIcons.highlighter,
-          tooltip: l10n.mobileHighlight,
-          onTap: () => widget.onInsertSnippet('====', 2),
-        ),
         if (widget.onUndo != null)
           _iconButton(
             icon: LucideIcons.undo2,
             tooltip: l10n.undoLabel,
-            onTap: widget.onUndo!,
+            enabled: widget.canUndo,
+            onTap: () {
+              _haptic();
+              widget.onUndo!();
+            },
           ),
         if (widget.onRedo != null)
           _iconButton(
             icon: LucideIcons.redo2,
             tooltip: l10n.redoLabel,
-            onTap: widget.onRedo!,
+            enabled: widget.canRedo,
+            onTap: () {
+              _haptic();
+              widget.onRedo!();
+            },
           ),
+        _textButton('H1', l10n.mobileH1, () => _linePrefix('# ')),
+        _textButton('H2', l10n.mobileH2, () => _linePrefix('## ')),
+        _iconButton(
+          icon: LucideIcons.bold,
+          tooltip: l10n.mobileEditorBold,
+          onTap: () => _wrap('**', '****', 2),
+        ),
+        _iconButton(
+          icon: LucideIcons.italic,
+          tooltip: l10n.mobileItalic,
+          onTap: () => _wrap('*', '**', 1),
+        ),
+        _iconButton(
+          icon: LucideIcons.squareCheck,
+          tooltip: l10n.mobileChecklist,
+          onTap: () => _linePrefix('- [ ] '),
+        ),
+        _textButton('[[', l10n.mobileWikiLink, () {
+          _haptic();
+          widget.onInsertSnippet('[[', 0);
+        }),
+        _textButton('H3', l10n.mobileH3, () => _linePrefix('### ')),
+        _iconButton(
+          icon: LucideIcons.code,
+          tooltip: l10n.mobileInlineCode,
+          onTap: () => _wrap('`', '``', 1),
+        ),
+        _iconButton(
+          icon: LucideIcons.strikethrough,
+          tooltip: l10n.mobileStrikethrough,
+          onTap: () => _wrap('~~', '~~~~', 2),
+        ),
+        _iconButton(
+          icon: LucideIcons.highlighter,
+          tooltip: l10n.mobileHighlight,
+          onTap: () => _wrap('==', '====', 2),
+        ),
+        _iconButton(
+          icon: LucideIcons.list,
+          tooltip: l10n.mobileBulletList,
+          onTap: () => _linePrefix('- '),
+        ),
+        _iconButton(
+          icon: LucideIcons.listOrdered,
+          tooltip: l10n.mobileNumberedList,
+          onTap: () => _linePrefix('1. '),
+        ),
+        _iconButton(
+          icon: LucideIcons.quote,
+          tooltip: l10n.mobileQuote,
+          onTap: () => _linePrefix('> '),
+        ),
       ],
     );
   }
@@ -151,57 +266,105 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
   Widget _buildGamepadStrip(AppLocalizations l10n) {
     return ListView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       children: [
-        _iconButton(
+        _repeatableIconButton(
           icon: LucideIcons.arrowLeft,
           tooltip: l10n.mobileMoveLeft,
-          onTap: () => widget.onMoveCursor(charDelta: -1),
+          onAction: () => widget.onMoveCursor(charDelta: -1),
         ),
-        _iconButton(
+        _repeatableIconButton(
           icon: LucideIcons.arrowRight,
           tooltip: l10n.mobileMoveRight,
-          onTap: () => widget.onMoveCursor(charDelta: 1),
+          onAction: () => widget.onMoveCursor(charDelta: 1),
         ),
-        _iconButton(
+        _repeatableIconButton(
           icon: LucideIcons.arrowUp,
           tooltip: l10n.mobileMoveUp,
-          onTap: () => widget.onMoveCursor(lineDelta: -1),
+          onAction: () => widget.onMoveCursor(lineDelta: -1),
         ),
-        _iconButton(
+        _repeatableIconButton(
           icon: LucideIcons.arrowDown,
           tooltip: l10n.mobileMoveDown,
-          onTap: () => widget.onMoveCursor(lineDelta: 1),
+          onAction: () => widget.onMoveCursor(lineDelta: 1),
         ),
         _iconButton(
           icon: LucideIcons.indentDecrease,
           tooltip: l10n.mobileOutdent,
-          onTap: () => widget.onIndent(-1),
+          onTap: () {
+            _haptic();
+            widget.onIndent(-1);
+          },
         ),
         _iconButton(
           icon: LucideIcons.indentIncrease,
           tooltip: l10n.mobileIndent,
-          onTap: () => widget.onIndent(1),
+          onTap: () {
+            _haptic();
+            widget.onIndent(1);
+          },
         ),
       ],
     );
   }
 
-  Widget _textButton(String label, VoidCallback onTap) {
-    return Center(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        child: SizedBox(
-          width: 44,
-          height: 44,
+  Widget _textButton(String label, String tooltip, VoidCallback onTap) {
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: Center(
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: Text(
+                  label,
+                  style: AppTheme.mono(
+                    size: 12,
+                    color: AppTokens.inkSecondary,
+                    weight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _repeatableIconButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onAction,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: GestureDetector(
+          onLongPressStart: (_) => _startRepeat(onAction),
+          onLongPressEnd: (_) => _stopRepeat(),
+          onLongPressCancel: _stopRepeat,
           child: Center(
-            child: Text(
-              label,
-              style: AppTheme.mono(
-                size: 12,
-                color: AppTokens.inkSecondary,
-                weight: FontWeight.w600,
+            child: InkWell(
+              onTap: () {
+                _haptic();
+                onAction();
+              },
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: Icon(icon, size: 18, color: AppTokens.inkSecondary),
+                ),
               ),
             ),
           ),
@@ -215,10 +378,14 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
     required VoidCallback onTap,
     String? tooltip,
     bool active = false,
+    bool enabled = true,
   }) {
+    final color = !enabled
+        ? AppTokens.inkMuted.withValues(alpha: 0.4)
+        : (active ? AppTokens.inkPrimary : AppTokens.inkSecondary);
     final child = Center(
       child: InkWell(
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         child: Container(
           width: 44,
@@ -230,15 +397,14 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
                   borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                 )
               : null,
-          child: Icon(
-            icon,
-            size: 18,
-            color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
-          ),
+          child: Icon(icon, size: 18, color: color),
         ),
       ),
     );
     if (tooltip == null) return child;
-    return Tooltip(message: tooltip, child: child);
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(button: true, enabled: enabled, label: tooltip, child: child),
+    );
   }
 }

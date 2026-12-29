@@ -1,15 +1,18 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../update/app_updater.dart';
+import 'responsive_utils.dart';
 
-/// Monochrome + REC in-app update dialog with streaming progress and
-/// SHA-256 verification feedback.
+/// Monochrome + REC in-app update dialog with streaming progress,
+/// cancellation, Markdown release notes, and SHA-256 verification feedback.
 class UpdateDialog extends StatefulWidget {
   const UpdateDialog({
     required this.updater,
@@ -27,7 +30,10 @@ class UpdateDialog extends StatefulWidget {
 class _UpdateDialogState extends State<UpdateDialog> {
   bool _isChecking = false;
   bool _isDownloading = false;
+  bool _cancelRequested = false;
   double _downloadProgress = 0.0;
+  int _receivedBytes = 0;
+  int _totalBytes = 0;
   String? _error;
   UpdateCheckResult? _checkResult;
   UpdateDownloadResult? _downloadResult;
@@ -42,6 +48,26 @@ class _UpdateDialogState extends State<UpdateDialog> {
     }
   }
 
+  String _formatError(Object err, AppLocalizations? l10n) {
+    if (err is UpdateSignatureException) {
+      return l10n?.updateSignatureInvalid ?? err.message;
+    }
+    if (err is UpdateCancelledException) {
+      return l10n?.updateDownloadCancelled ?? err.message;
+    }
+    if (err is SocketException || err is http.ClientException) {
+      return l10n?.updateNetworkError ?? err.toString();
+    }
+    return err.toString();
+  }
+
+  String _formatMb(int bytes) {
+    final mb = bytes / (1024 * 1024);
+    if (mb >= 1) return '${mb.toStringAsFixed(1)} MB';
+    final kb = bytes / 1024;
+    return '${kb.toStringAsFixed(0)} KB';
+  }
+
   Future<void> _runCheck() async {
     setState(() {
       _isChecking = true;
@@ -54,7 +80,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       }
     } catch (err) {
       if (mounted) {
-        setState(() => _error = err.toString());
+        setState(() => _error = _formatError(err, AppLocalizations.of(context)));
       }
     } finally {
       if (mounted) {
@@ -66,7 +92,10 @@ class _UpdateDialogState extends State<UpdateDialog> {
   Future<void> _downloadAndInstall(UpdateReleaseInfo release) async {
     setState(() {
       _isDownloading = true;
+      _cancelRequested = false;
       _downloadProgress = 0.0;
+      _receivedBytes = 0;
+      _totalBytes = 0;
       _error = null;
       _downloadResult = null;
       _installOutcome = null;
@@ -77,6 +106,15 @@ class _UpdateDialogState extends State<UpdateDialog> {
         onProgress: (p) {
           if (mounted) setState(() => _downloadProgress = p);
         },
+        onBytesProgress: (received, total) {
+          if (mounted) {
+            setState(() {
+              _receivedBytes = received;
+              _totalBytes = total;
+            });
+          }
+        },
+        isCancelled: () => _cancelRequested,
       );
       if (mounted) {
         setState(() => _downloadResult = downloaded);
@@ -86,14 +124,15 @@ class _UpdateDialogState extends State<UpdateDialog> {
       if (mounted) {
         final l10n = AppLocalizations.of(context);
         setState(() {
-          _error = err is UpdateSignatureException
-              ? (l10n?.updateSignatureInvalid ?? err.message)
-              : err.toString();
+          _error = _formatError(err, l10n);
         });
       }
     } finally {
       if (mounted) {
-        setState(() => _isDownloading = false);
+        setState(() {
+          _isDownloading = false;
+          _cancelRequested = false;
+        });
       }
     }
   }
@@ -109,7 +148,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       await _installDownloaded(downloaded.file);
     } catch (err) {
       if (mounted) {
-        setState(() => _error = err.toString());
+        setState(() => _error = _formatError(err, AppLocalizations.of(context)));
       }
     }
   }
@@ -138,230 +177,293 @@ class _UpdateDialogState extends State<UpdateDialog> {
     final l10n = AppLocalizations.of(context)!;
     final check = _checkResult;
     final release = check?.release;
+    final touch = isTouchLayout(context);
 
-    return Dialog(
-      insetPadding: const EdgeInsets.all(AppTokens.space3),
-      backgroundColor: AppTokens.overlay,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        side: BorderSide(color: AppTokens.borderStrong, width: 1),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppTokens.space4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    LucideIcons.download,
-                    size: 15,
-                    color: AppTokens.inkPrimary,
-                  ),
-                  const SizedBox(width: AppTokens.space2),
-                  Text(
-                    l10n.updatesTitle,
-                    style: AppTheme.ui(
-                      size: AppTokens.textBody,
-                      weight: FontWeight.w600,
-                      color: AppTokens.inkPrimary,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (check != null)
-                    Text(
-                      'v${check.currentVersion}',
-                      style: AppTheme.mono(
-                        size: AppTokens.textKicker,
-                        color: AppTokens.inkMuted,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppTokens.space4),
-              if (_isChecking)
+    final progressLabel = _totalBytes > 0
+        ? '${l10n.updateDownloadingBytes(_formatMb(_receivedBytes), _formatMb(_totalBytes))} (${(_downloadProgress * 100).round()}%)'
+        : (_downloadProgress > 0
+              ? l10n.downloadingProgress((_downloadProgress * 100).round())
+              : l10n.updateDownloadingUnknown);
+
+    return PopScope(
+      canPop: !_isDownloading,
+      child: Dialog(
+        insetPadding: const EdgeInsets.all(AppTokens.space3),
+        backgroundColor: AppTokens.overlay,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          side: BorderSide(color: AppTokens.borderStrong, width: 1),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppTokens.space4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Row(
                   children: [
-                    SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 1.8,
-                        color: AppTokens.inkPrimary,
-                      ),
+                    Icon(
+                      LucideIcons.download,
+                      size: 15,
+                      color: AppTokens.inkPrimary,
                     ),
-                    const SizedBox(width: AppTokens.space3),
+                    const SizedBox(width: AppTokens.space2),
                     Expanded(
                       child: Text(
-                        l10n.checkingUpdates,
+                        l10n.updatesTitle,
                         style: AppTheme.ui(
                           size: AppTokens.textBody,
-                          color: AppTokens.inkSecondary,
+                          weight: FontWeight.w600,
+                          color: AppTokens.inkPrimary,
                         ),
                       ),
                     ),
-                  ],
-                )
-              else if (_error != null)
-                Container(
-                  padding: const EdgeInsets.all(AppTokens.space3),
-                  decoration: BoxDecoration(
-                    color: AppTokens.canvas,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                    border: Border.all(color: AppTokens.signalRec, width: 1),
-                  ),
-                  child: Text(
-                    _error!,
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      color: AppTokens.signalRec,
+                    if (check != null) ...[
+                      Text(
+                        'v${check.currentVersion}',
+                        style: AppTheme.mono(
+                          size: AppTokens.textKicker,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.space1),
+                    ],
+                    IconButton(
+                      tooltip: l10n.close,
+                      iconSize: 16,
+                      padding: EdgeInsets.zero,
+                      constraints: BoxConstraints(
+                        minWidth: touch ? kMinTouchTarget : 32,
+                        minHeight: touch ? kMinTouchTarget : 32,
+                      ),
+                      onPressed: _isDownloading
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                     ),
-                  ),
-                )
-              else if (check != null && check.hasUpdate && release != null) ...[
-                Text(
-                  l10n.updateVersionAvailable(release.tagName),
-                  style: AppTheme.heading(size: AppTokens.textSection),
+                  ],
                 ),
-                const SizedBox(height: AppTokens.space1),
-                Text(
-                  release.assetName,
-                  style: AppTheme.mono(
-                    size: AppTokens.textKicker,
-                    color: AppTokens.inkMuted,
-                  ),
-                ),
-                if (release.releaseNotes.isNotEmpty) ...[
-                  const SizedBox(height: AppTokens.space3),
+                const SizedBox(height: AppTokens.space3),
+                if (_error != null) ...[
                   Container(
-                    constraints: const BoxConstraints(maxHeight: 160),
                     padding: const EdgeInsets.all(AppTokens.space3),
                     decoration: BoxDecoration(
                       color: AppTokens.canvas,
                       borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                      border: Border.all(color: AppTokens.border, width: 1),
+                      border: Border.all(color: AppTokens.signalRec, width: 1),
                     ),
-                    child: SingleChildScrollView(
-                      child: Text(
-                        release.releaseNotes,
-                        style: AppTheme.ui(
-                          size: AppTokens.textMeta,
-                          color: AppTokens.inkSecondary,
-                          height: 1.45,
-                        ),
+                    child: Text(
+                      _error!,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.signalRec,
+                        height: 1.4,
                       ),
                     ),
                   ),
+                  const SizedBox(height: AppTokens.space3),
                 ],
-                if (_isDownloading) ...[
-                  const SizedBox(height: AppTokens.space3),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                    child: LinearProgressIndicator(
-                      value: _downloadProgress > 0 ? _downloadProgress : null,
-                      minHeight: 4,
-                      backgroundColor: AppTokens.canvas,
-                      color: AppTokens.accentPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: AppTokens.space1),
-                  Text(
-                    l10n.downloadingProgress((_downloadProgress * 100).round()),
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      color: AppTokens.inkSecondary,
-                    ),
-                  ),
-                ] else if (_downloadResult != null) ...[
-                  const SizedBox(height: AppTokens.space3),
+                if (_isChecking)
                   Row(
                     children: [
-                      Icon(
-                        LucideIcons.shieldCheck,
-                        size: 14,
-                        color: AppTokens.statusOk,
+                      SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.8,
+                          color: AppTokens.inkPrimary,
+                        ),
                       ),
-                      const SizedBox(width: AppTokens.space2),
+                      const SizedBox(width: AppTokens.space3),
                       Expanded(
                         child: Text(
-                          _downloadResult!.checksumVerified &&
-                                  _downloadResult!.signatureVerified
-                              ? l10n.updateVerifiedReady
-                              : l10n.updateDownloadedReady,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          l10n.checkingUpdates,
                           style: AppTheme.ui(
-                            size: AppTokens.textKicker,
-                            color: AppTokens.statusOk,
+                            size: AppTokens.textBody,
+                            color: AppTokens.inkSecondary,
                           ),
                         ),
                       ),
                     ],
+                  )
+                else if (check != null && check.hasUpdate && release != null) ...[
+                  Text(
+                    l10n.updateVersionAvailable(release.tagName),
+                    style: AppTheme.heading(size: AppTokens.textSection),
                   ),
-                  if (_installOutcome != null) ...[
-                    const SizedBox(height: AppTokens.space2),
+                  const SizedBox(height: AppTokens.space1),
+                  Text(
+                    release.assetName,
+                    style: AppTheme.mono(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                  if (release.releaseNotes.isNotEmpty) ...[
+                    const SizedBox(height: AppTokens.space3),
+                    Container(
+                      constraints: const BoxConstraints(maxHeight: 200),
+                      padding: const EdgeInsets.all(AppTokens.space3),
+                      decoration: BoxDecoration(
+                        color: AppTokens.canvas,
+                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                        border: Border.all(color: AppTokens.border, width: 1),
+                      ),
+                      child: SingleChildScrollView(
+                        child: MarkdownBody(
+                          data: release.releaseNotes,
+                          selectable: true,
+                          styleSheet: MarkdownStyleSheet(
+                            p: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              color: AppTokens.inkSecondary,
+                              height: 1.45,
+                            ),
+                            h1: AppTheme.heading(size: AppTokens.textBody),
+                            h2: AppTheme.ui(
+                              size: AppTokens.textBody,
+                              weight: FontWeight.w700,
+                              color: AppTokens.inkPrimary,
+                            ),
+                            h3: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              weight: FontWeight.w700,
+                              color: AppTokens.inkPrimary,
+                            ),
+                            listBullet: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              color: AppTokens.inkMuted,
+                            ),
+                            code: AppTheme.mono(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.inkPrimary,
+                            ),
+                            codeblockDecoration: BoxDecoration(
+                              color: AppTokens.codeBg,
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusXs,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_isDownloading) ...[
+                    const SizedBox(height: AppTokens.space3),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                      child: LinearProgressIndicator(
+                        value: _downloadProgress > 0 ? _downloadProgress : null,
+                        minHeight: 4,
+                        backgroundColor: AppTokens.canvas,
+                        color: AppTokens.accentPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: AppTokens.space1),
                     Text(
-                      _installOutcomeText(l10n, _installOutcome!),
+                      progressLabel,
                       style: AppTheme.ui(
                         size: AppTokens.textKicker,
                         color: AppTokens.inkSecondary,
                       ),
                     ),
-                  ],
-                ],
-              ] else
-                Text(
-                  l10n.upToDate,
-                  style: AppTheme.ui(
-                    size: AppTokens.textBody,
-                    color: AppTokens.inkSecondary,
-                  ),
-                ),
-              const SizedBox(height: AppTokens.space4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  OutlinedButton(
-                    onPressed: _isDownloading
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    child: Text(l10n.close),
-                  ),
-                  if (!_isChecking &&
-                      !_isDownloading &&
-                      check != null &&
-                      check.hasUpdate &&
-                      release != null) ...[
-                    const SizedBox(width: AppTokens.space2),
-                    FilledButton.icon(
-                      onPressed:
-                          _installOutcome == UpdateInstallOutcome.restarting ||
-                                  _installOutcome ==
-                                      UpdateInstallOutcome.installerOpened
-                              ? null
-                              : (_downloadResult != null
-                                    ? _installExisting
-                                    : () => _downloadAndInstall(release)),
-                      icon: const Icon(LucideIcons.download, size: 14),
-                      label: Text(
-                        _downloadResult != null
-                            ? l10n.openInstaller
-                            : l10n.downloadUpdate,
+                  ] else if (_downloadResult != null) ...[
+                    const SizedBox(height: AppTokens.space3),
+                    Row(
+                      children: [
+                        Icon(
+                          LucideIcons.shieldCheck,
+                          size: 14,
+                          color: AppTokens.statusOk,
+                        ),
+                        const SizedBox(width: AppTokens.space2),
+                        Expanded(
+                          child: Text(
+                            _downloadResult!.checksumVerified &&
+                                    _downloadResult!.signatureVerified
+                                ? l10n.updateVerifiedReady
+                                : l10n.updateDownloadedReady,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.statusOk,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_installOutcome != null) ...[
+                      const SizedBox(height: AppTokens.space2),
+                      Text(
+                        _installOutcomeText(l10n, _installOutcome!),
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          color: AppTokens.inkSecondary,
+                        ),
                       ),
-                    ),
-                  ] else if (!_isChecking && !_isDownloading) ...[
-                    const SizedBox(width: AppTokens.space2),
-                    OutlinedButton(
-                      onPressed: _runCheck,
-                      child: Text(l10n.checkAgain),
-                    ),
+                    ],
                   ],
-                ],
-              ),
-            ],
+                ] else if (_error == null)
+                  Text(
+                    l10n.upToDate,
+                    style: AppTheme.ui(
+                      size: AppTokens.textBody,
+                      color: AppTokens.inkSecondary,
+                    ),
+                  ),
+                const SizedBox(height: AppTokens.space4),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: AppTokens.space2,
+                  runSpacing: AppTokens.space2,
+                  children: [
+                    if (_isDownloading)
+                      OutlinedButton(
+                        onPressed: _cancelRequested
+                            ? null
+                            : () => setState(() => _cancelRequested = true),
+                        child: Text(l10n.updateCancelDownload),
+                      )
+                    else
+                      OutlinedButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(l10n.close),
+                      ),
+                    if (!_isChecking &&
+                        !_isDownloading &&
+                        check != null &&
+                        check.hasUpdate &&
+                        release != null)
+                      FilledButton.icon(
+                        onPressed:
+                            _installOutcome ==
+                                    UpdateInstallOutcome.restarting ||
+                                _installOutcome ==
+                                    UpdateInstallOutcome.installerOpened
+                            ? null
+                            : (_downloadResult != null
+                                  ? _installExisting
+                                  : () => _downloadAndInstall(release)),
+                        icon: const Icon(LucideIcons.download, size: 14),
+                        label: Text(
+                          _downloadResult != null
+                              ? l10n.openInstaller
+                              : l10n.downloadUpdate,
+                        ),
+                      )
+                    else if (!_isChecking && !_isDownloading)
+                      OutlinedButton(
+                        onPressed: _runCheck,
+                        child: Text(l10n.checkAgain),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

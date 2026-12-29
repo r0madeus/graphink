@@ -905,6 +905,14 @@ class NoteDrawerState extends State<NoteDrawer> {
 
   void dismissKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
 
+  bool get canUndo => _liveMode
+      ? _liveController.canUndo
+      : _sourceUndoController.value.canUndo;
+
+  bool get canRedo => _liveMode
+      ? _liveController.canRedo
+      : _sourceUndoController.value.canRedo;
+
   void toolbarUndo() {
     if (_liveMode) {
       _liveController.undo();
@@ -927,6 +935,28 @@ class NoteDrawerState extends State<NoteDrawer> {
 
   void toolbarInsertSnippet(String snippet, int cursorOffsetFromEnd) =>
       _insertSnippet(snippet, cursorOffsetFromEnd: cursorOffsetFromEnd);
+
+  /// Toggles a line-start Markdown block prefix (e.g. `# `, `- [ ] `, `> `)
+  /// at the start of the active line without losing cursor position.
+  void toolbarToggleLinePrefix(String prefix) {
+    final text = _activeText;
+    final sel = _activeSelection;
+    final offset = (sel.isValid ? sel.extentOffset : text.length).clamp(
+      0,
+      text.length,
+    );
+    final lineStart = offset == 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1;
+    final rest = text.substring(lineStart);
+    if (rest.startsWith(prefix)) {
+      final next = text.replaceRange(lineStart, lineStart + prefix.length, '');
+      final nextOffset = (offset - prefix.length).clamp(lineStart, next.length);
+      _setActiveValue(next, TextSelection.collapsed(offset: nextOffset));
+    } else {
+      final next = text.replaceRange(lineStart, lineStart, prefix);
+      final nextOffset = (offset + prefix.length).clamp(0, next.length);
+      _setActiveValue(next, TextSelection.collapsed(offset: nextOffset));
+    }
+  }
 
   /// Opens a calm, unified Insert bottom sheet (module media contributions,
   /// image attach, wikilink, typed relations, table, math, callout).
@@ -995,7 +1025,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                 if (isRealVault)
                   _insertSheetTile(
                     icon: LucideIcons.imagePlus,
-                    label: 'Attach image',
+                    label: l10n.mobileAttachImage,
                     onTap: () {
                       Navigator.of(sheetCtx).pop();
                       unawaited(_pickAndInsertImage());
@@ -1037,7 +1067,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                 ),
                 _insertSheetTile(
                   icon: LucideIcons.sigma,
-                  label: 'Math block (\$\$)',
+                  label: l10n.mobileMathBlock,
                   onTap: () {
                     Navigator.of(sheetCtx).pop();
                     _insertSnippet('\$\$\n\n\$\$', cursorOffsetFromEnd: 3);

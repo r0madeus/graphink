@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
@@ -89,6 +90,22 @@ class _PluginViewPanelState extends State<PluginViewPanel> {
           style: AppTheme.heading(size: AppTokens.textSection),
         );
       case 'markdown':
+        return MarkdownBody(
+          data: node['text']?.toString() ?? '',
+          selectable: true,
+          styleSheet: MarkdownStyleSheet(
+            p: AppTheme.ui(
+              size: AppTokens.textBody,
+              color: AppTokens.inkSecondary,
+              height: 1.45,
+            ),
+            code: AppTheme.mono(size: AppTokens.textMeta),
+            codeblockDecoration: BoxDecoration(
+              color: AppTokens.codeBg,
+              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            ),
+          ),
+        );
       case 'text':
         return Text(
           node['text']?.toString() ?? '',
@@ -102,10 +119,17 @@ class _PluginViewPanelState extends State<PluginViewPanel> {
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.all(AppTokens.space2),
-          color: AppTokens.canvas,
-          child: Text(
-            node['text']?.toString() ?? '',
-            style: AppTheme.mono(size: AppTokens.textMeta),
+          decoration: BoxDecoration(
+            color: AppTokens.codeBg,
+            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            border: Border.all(color: AppTokens.border),
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SelectableText(
+              node['text']?.toString() ?? '',
+              style: AppTheme.mono(size: AppTokens.textMeta),
+            ),
           ),
         );
       case 'list':
@@ -210,25 +234,29 @@ class _PluginViewPanelState extends State<PluginViewPanel> {
         final id = node['id']?.toString() ?? '';
         final options = (node['options'] as List<dynamic>? ?? const <dynamic>[])
             .map((o) => o.toString())
+            .toSet()
             .toList();
         final current =
             (_values[id] ??
                     node['value'] ??
                     (options.isNotEmpty ? options.first : ''))
                 .toString();
-        return Row(
-          mainAxisSize: MainAxisSize.min,
+        final safeValue = options.contains(current)
+            ? current
+            : (options.isNotEmpty ? options.first : null);
+        return Wrap(
+          spacing: AppTokens.space2,
+          runSpacing: AppTokens.space1,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (node['label'] != null)
-              Padding(
-                padding: const EdgeInsets.only(right: AppTokens.space2),
-                child: Text(
-                  node['label'].toString(),
-                  style: AppTheme.ui(size: AppTokens.textMeta),
-                ),
+              Text(
+                node['label'].toString(),
+                style: AppTheme.ui(size: AppTokens.textMeta),
               ),
             DropdownButton<String>(
-              value: options.contains(current) ? current : null,
+              value: safeValue,
+              dropdownColor: AppTokens.overlay,
               items: [
                 for (final option in options)
                   DropdownMenuItem<String>(
@@ -254,8 +282,9 @@ class _PluginViewPanelState extends State<PluginViewPanel> {
       case 'toggle':
         final id = node['id']?.toString() ?? '';
         final checked = (_values[id] ?? node['value'] ?? false) == true;
-        return Row(
-          mainAxisSize: MainAxisSize.min,
+        return Wrap(
+          spacing: AppTokens.space2,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               node['label']?.toString() ?? id,
@@ -315,19 +344,23 @@ class _PluginViewPanelState extends State<PluginViewPanel> {
   }
 }
 
+enum _PluginManagerTab { installed, catalog }
+
 /// Plugin manager overlay: discovery, permission approval, commands, views,
-/// settings schema and logs.
+/// settings schema and logs. Supports standalone modal or embedded tab mode.
 class PluginManagerOverlay extends StatefulWidget {
   const PluginManagerOverlay({
     required this.controller,
     required this.onClose,
     this.onPluginsChanged,
+    this.embedded = false,
     super.key,
   });
 
   final WorkspaceController controller;
   final VoidCallback onClose;
   final VoidCallback? onPluginsChanged;
+  final bool embedded;
 
   @override
   State<PluginManagerOverlay> createState() => _PluginManagerOverlayState();
@@ -338,6 +371,10 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
   bool _loading = true;
   String? _error;
   String? _openViewKey;
+  final Set<String> _expandedSettings = <String>{};
+  _PluginManagerTab _tab = _PluginManagerTab.installed;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
   final Map<String, Map<String, dynamic>> _pluginData =
       <String, Map<String, dynamic>>{};
 
@@ -345,6 +382,12 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _load({bool reload = false}) async {
@@ -397,46 +440,58 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
     final l10n = AppLocalizations.of(context)!;
     List<String>? permissions;
     if (enabled) {
-      permissions = await showDialog<List<String>>(
-        context: context,
-        builder: (context) => AlertDialog(
-          backgroundColor: AppTokens.overlay,
-          title: Text(l10n.pluginApproveTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.pluginApproveBody(plugin.name),
-                style: AppTheme.ui(size: AppTokens.textMeta),
-              ),
-              const SizedBox(height: AppTokens.space2),
-              for (final permission in plugin.permissions)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Text(
-                    '• $permission',
-                    style: AppTheme.mono(
-                      size: AppTokens.textMeta,
-                      color: AppTokens.inkSecondary,
+      final alreadyApproved = plugin.permissions.every(
+        (p) => plugin.approvedPermissions.contains(p),
+      );
+      if (plugin.permissions.isEmpty || alreadyApproved) {
+        permissions = plugin.permissions;
+      } else {
+        permissions = await showDialog<List<String>>(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: AppTokens.overlay,
+            title: Text(l10n.pluginApproveTitle),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280, maxWidth: 380),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.pluginApproveBody(plugin.name),
+                      style: AppTheme.ui(size: AppTokens.textMeta),
                     ),
-                  ),
+                    const SizedBox(height: AppTokens.space2),
+                    for (final permission in plugin.permissions)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(
+                          '• $permission',
+                          style: AppTheme.mono(
+                            size: AppTokens.textMeta,
+                            color: AppTokens.inkSecondary,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(plugin.permissions),
+                child: Text(l10n.pluginApprove),
+              ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(plugin.permissions),
-              child: Text(l10n.pluginApprove),
-            ),
-          ],
-        ),
-      );
-      if (permissions == null) return;
+        );
+        if (permissions == null) return;
+      }
     }
     try {
       await widget.controller.setPluginEnabled(
@@ -446,12 +501,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
       );
     } catch (err) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppTokens.overlay,
-            content: Text('$err', style: AppTheme.ui(size: AppTokens.textMeta)),
-          ),
-        );
+        setState(() => _error = '$err');
       }
     }
     await _load();
@@ -481,15 +531,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
       }
     } catch (err) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppTokens.overlay,
-            content: Text(
-              '${l10n.errorTitle}: $err',
-              style: AppTheme.ui(size: AppTokens.textMeta),
-            ),
-          ),
-        );
+        setState(() => _error = '${l10n.errorTitle}: $err');
       }
     }
     await _load();
@@ -516,12 +558,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
       widget.onPluginsChanged?.call();
     } catch (err) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppTokens.overlay,
-            content: Text('$err', style: AppTheme.ui(size: AppTokens.textMeta)),
-          ),
-        );
+        setState(() => _error = '$err');
       }
     }
   }
@@ -554,12 +591,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
       widget.onPluginsChanged?.call();
     } catch (err) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppTokens.overlay,
-            content: Text('$err', style: AppTheme.ui(size: AppTokens.textMeta)),
-          ),
-        );
+        setState(() => _error = '$err');
       }
     }
   }
@@ -581,6 +613,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
             child: Text(l10n.cancel),
           ),
           FilledButton(
+            style: AppTheme.destructiveButtonStyle(),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.pluginUninstall),
           ),
@@ -594,114 +627,260 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
       widget.onPluginsChanged?.call();
     } catch (err) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppTokens.overlay,
-            content: Text('$err', style: AppTheme.ui(size: AppTokens.textMeta)),
-          ),
-        );
+        setState(() => _error = '$err');
       }
     }
+  }
+
+  Widget _tabButton(String label, _PluginManagerTab tab, int count) {
+    final active = _tab == tab;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+      onTap: () => setState(() => _tab = tab),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space2 + 2,
+          vertical: AppTokens.space1 + 2,
+        ),
+        decoration: BoxDecoration(
+          color: active ? AppTokens.elevated : Colors.transparent,
+          border: Border.all(
+            color: active ? AppTokens.borderStrong : AppTokens.border,
+          ),
+          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                weight: active ? FontWeight.w600 : FontWeight.w400,
+                color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '$count',
+              style: AppTheme.mono(
+                size: AppTokens.textKicker,
+                color: AppTokens.inkMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final touch = isTouchLayout(context);
+    final canInstallBundled = !widget.controller.snapshot.isSample;
+
+    final headerActions = <Widget>[
+      IconButton(
+        tooltip: l10n.pluginInstallFolder,
+        iconSize: 16,
+        padding: EdgeInsets.zero,
+        constraints: BoxConstraints(
+          minWidth: touch ? kMinTouchTarget : 34,
+          minHeight: touch ? kMinTouchTarget : 34,
+        ),
+        onPressed: _installFromFolder,
+        icon: Icon(LucideIcons.folderPlus, color: AppTokens.inkMuted),
+      ),
+      IconButton(
+        tooltip: l10n.pluginInstallZip,
+        iconSize: 16,
+        padding: EdgeInsets.zero,
+        constraints: BoxConstraints(
+          minWidth: touch ? kMinTouchTarget : 34,
+          minHeight: touch ? kMinTouchTarget : 34,
+        ),
+        onPressed: _installFromZip,
+        icon: Icon(LucideIcons.fileArchive, color: AppTokens.inkMuted),
+      ),
+      IconButton(
+        tooltip: l10n.pluginsReload,
+        iconSize: 16,
+        padding: EdgeInsets.zero,
+        constraints: BoxConstraints(
+          minWidth: touch ? kMinTouchTarget : 34,
+          minHeight: touch ? kMinTouchTarget : 34,
+        ),
+        onPressed: () async {
+          await _load(reload: true);
+          widget.onPluginsChanged?.call();
+        },
+        icon: Icon(LucideIcons.refreshCw, color: AppTokens.inkMuted),
+      ),
+      if (!widget.embedded)
+        IconButton(
+          tooltip: l10n.close,
+          iconSize: 16,
+          padding: EdgeInsets.zero,
+          constraints: BoxConstraints(
+            minWidth: touch ? kMinTouchTarget : 34,
+            minHeight: touch ? kMinTouchTarget : 34,
+          ),
+          onPressed: widget.onClose,
+          icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
+        ),
+    ];
+
+    final content = Column(
+      mainAxisSize: widget.embedded ? MainAxisSize.max : MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppTokens.space3,
+            AppTokens.space2,
+            AppTokens.space1,
+            AppTokens.space2,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.pluginsTitle,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    weight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              ...headerActions,
+            ],
+          ),
+        ),
+        Divider(height: 1, color: AppTokens.border),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppTokens.space3,
+            AppTokens.space2,
+            AppTokens.space3,
+            AppTokens.space2,
+          ),
+          child: Wrap(
+            spacing: AppTokens.space2,
+            runSpacing: AppTokens.space2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _tabButton(
+                l10n.pluginsTabInstalled,
+                _PluginManagerTab.installed,
+                _plugins.length,
+              ),
+              if (canInstallBundled)
+                _tabButton(
+                  l10n.pluginsTabCatalog,
+                  _PluginManagerTab.catalog,
+                  BundledPlugins.catalog.length,
+                ),
+              SizedBox(
+                width: 210,
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (v) => setState(() => _searchQuery = v),
+                  style: AppTheme.ui(size: AppTokens.textMeta),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: l10n.pluginsSearchHint,
+                    prefixIcon: const Icon(LucideIcons.search, size: 13),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
+                    suffixIcon: _searchQuery.isEmpty
+                        ? null
+                        : IconButton(
+                            iconSize: 12,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 24,
+                              minHeight: 24,
+                            ),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                            icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_error != null)
+          Container(
+            margin: const EdgeInsets.fromLTRB(
+              AppTokens.space3,
+              0,
+              AppTokens.space3,
+              AppTokens.space2,
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space3,
+              vertical: AppTokens.space2,
+            ),
+            decoration: BoxDecoration(
+              color: AppTokens.canvas,
+              border: Border.all(color: AppTokens.signalRec),
+              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _error!,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.signalRec,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.close,
+                  iconSize: 14,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 24,
+                    minHeight: 24,
+                  ),
+                  onPressed: () => setState(() => _error = null),
+                  icon: Icon(LucideIcons.x, color: AppTokens.signalRec),
+                ),
+              ],
+            ),
+          ),
+        Divider(height: 1, color: AppTokens.border),
+        if (widget.embedded)
+          Expanded(child: _buildBody(l10n))
+        else
+          Flexible(child: _buildBody(l10n)),
+      ],
+    );
+
+    if (widget.embedded) {
+      return content;
+    }
+
     return Material(
       color: Colors.transparent,
       child: Container(
-        width: (MediaQuery.sizeOf(context).width - 24).clamp(300.0, 640.0),
-        constraints: const BoxConstraints(maxHeight: 640),
+        width: (MediaQuery.sizeOf(context).width - 24).clamp(300.0, 680.0),
+        constraints: const BoxConstraints(maxHeight: 660),
         decoration: BoxDecoration(
           color: AppTokens.overlay,
           border: Border.all(color: AppTokens.borderStrong, width: 1),
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppTokens.space3,
-                AppTokens.space2,
-                AppTokens.space1,
-                AppTokens.space2,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.pluginsTitle,
-                      style: AppTheme.ui(
-                        size: AppTokens.textMeta,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.pluginInstallFolder,
-                    iconSize: 17,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
-                    ),
-                    onPressed: _installFromFolder,
-                    icon: Icon(
-                      LucideIcons.folderPlus,
-                      color: AppTokens.inkMuted,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.pluginInstallZip,
-                    iconSize: 17,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
-                    ),
-                    onPressed: _installFromZip,
-                    icon: Icon(
-                      LucideIcons.fileArchive,
-                      color: AppTokens.inkMuted,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.pluginsReload,
-                    iconSize: 17,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
-                    ),
-                    onPressed: () async {
-                      await _load(reload: true);
-                      widget.onPluginsChanged?.call();
-                    },
-                    icon: Icon(
-                      LucideIcons.refreshCw,
-                      color: AppTokens.inkMuted,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.close,
-                    iconSize: 17,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
-                    ),
-                    onPressed: widget.onClose,
-                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
-                  ),
-                ],
-              ),
-            ),
-            Divider(height: 1, color: AppTokens.border),
-            Flexible(child: _buildBody(l10n)),
-          ],
-        ),
+        child: content,
       ),
     );
   }
@@ -726,10 +905,13 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Divider(height: 1, color: AppTokens.border),
+          const SizedBox(height: AppTokens.space2),
           Text(
             l10n.settingsTitle,
             style: AppTheme.ui(
               size: AppTokens.textKicker,
+              weight: FontWeight.w600,
               color: AppTokens.inkMuted,
             ),
           ),
@@ -737,76 +919,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
             if (rawField is Map<String, dynamic>)
               Padding(
                 padding: const EdgeInsets.only(top: AppTokens.space1),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        rawField['label']?.toString() ??
-                            rawField['key'].toString(),
-                        style: AppTheme.ui(size: AppTokens.textMeta),
-                      ),
-                    ),
-                    const SizedBox(width: AppTokens.space2),
-                    if (rawField['type'] == 'toggle')
-                      Switch(
-                        value:
-                            (data[rawField['key']] ??
-                                rawField['defaultValue'] ??
-                                false) ==
-                            true,
-                        onChanged: (value) {
-                          setState(
-                            () => data[rawField['key']!.toString()] = value,
-                          );
-                        },
-                      )
-                    else if (rawField['type'] == 'select' &&
-                        rawField['options'] is List &&
-                        (rawField['options'] as List).isNotEmpty)
-                      DropdownButton<String>(
-                        value:
-                            (data[rawField['key']] ??
-                                    rawField['defaultValue'] ??
-                                    (rawField['options'] as List).first)
-                                .toString(),
-                        items: [
-                          for (final option in rawField['options'] as List)
-                            DropdownMenuItem<String>(
-                              value: option.toString(),
-                              child: Text(
-                                option.toString(),
-                                style: AppTheme.ui(size: AppTokens.textMeta),
-                              ),
-                            ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(
-                              () => data[rawField['key']!.toString()] = value,
-                            );
-                          }
-                        },
-                      )
-                    else
-                      SizedBox(
-                        width: 180,
-                        child: TextFormField(
-                          key: ValueKey<String>(
-                            'plugin-setting-${plugin.id}-${rawField['key']}',
-                          ),
-                          initialValue:
-                              (data[rawField['key']] ??
-                                      rawField['defaultValue'] ??
-                                      '')
-                                  .toString(),
-                          style: AppTheme.ui(size: AppTokens.textMeta),
-                          onChanged: (value) {
-                            data[rawField['key']!.toString()] = value;
-                          },
-                        ),
-                      ),
-                  ],
-                ),
+                child: _buildPluginSettingField(plugin.id, rawField, data),
               ),
           Align(
             alignment: Alignment.centerRight,
@@ -829,7 +942,9 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                     );
                   }
                   await _load();
-                } catch (_) {}
+                } catch (err) {
+                  if (mounted) setState(() => _error = '$err');
+                }
               },
               child: Text(
                 l10n.pluginSaveSettings,
@@ -839,6 +954,89 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildPluginSettingField(
+    String pluginId,
+    Map<String, dynamic> rawField,
+    Map<String, dynamic> data,
+  ) {
+    final key = rawField['key']?.toString() ?? '';
+    final label = rawField['label']?.toString() ?? key;
+    if (rawField['type'] == 'toggle') {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(label, style: AppTheme.ui(size: AppTokens.textMeta)),
+          ),
+          Switch(
+            value: (data[key] ?? rawField['defaultValue'] ?? false) == true,
+            onChanged: (value) {
+              setState(() => data[key] = value);
+            },
+          ),
+        ],
+      );
+    }
+    if (rawField['type'] == 'select' &&
+        rawField['options'] is List &&
+        (rawField['options'] as List).isNotEmpty) {
+      final options = (rawField['options'] as List)
+          .map((o) => o.toString())
+          .toSet()
+          .toList();
+      final candidate =
+          (data[key] ?? rawField['defaultValue'] ?? options.first).toString();
+      final safeValue = options.contains(candidate) ? candidate : options.first;
+      return Row(
+        children: [
+          Expanded(
+            child: Text(label, style: AppTheme.ui(size: AppTokens.textMeta)),
+          ),
+          const SizedBox(width: AppTokens.space2),
+          Flexible(
+            child: DropdownButton<String>(
+              isExpanded: false,
+              dropdownColor: AppTokens.overlay,
+              value: safeValue,
+              items: [
+                for (final option in options)
+                  DropdownMenuItem<String>(
+                    value: option,
+                    child: Text(
+                      option,
+                      style: AppTheme.ui(size: AppTokens.textMeta),
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => data[key] = value);
+                }
+              },
+            ),
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: Text(label, style: AppTheme.ui(size: AppTokens.textMeta)),
+        ),
+        const SizedBox(width: AppTokens.space2),
+        SizedBox(
+          width: 170,
+          child: TextFormField(
+            key: ValueKey<String>('plugin-setting-$pluginId-$key'),
+            initialValue:
+                (data[key] ?? rawField['defaultValue'] ?? '').toString(),
+            style: AppTheme.ui(size: AppTokens.textMeta),
+            onChanged: (value) => data[key] = value,
+          ),
+        ),
+      ],
     );
   }
 
@@ -855,54 +1053,24 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
         ),
       );
     }
-    if (_error != null) {
-      return Padding(
-        padding: const EdgeInsets.all(AppTokens.space4),
-        child: Text(
-          _error!,
-          style: AppTheme.ui(
-            size: AppTokens.textMeta,
-            color: AppTokens.signalRec,
-          ),
-        ),
-      );
-    }
+    final q = _searchQuery.trim().toLowerCase();
     final installedIds = _plugins.map((p) => p.id).toSet();
-    final canInstallBundled = !widget.controller.snapshot.isSample;
-    return ListView(
-      shrinkWrap: true,
-      padding: const EdgeInsets.all(AppTokens.space3),
-      children: [
-        if (_plugins.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppTokens.space3),
-            child: Text(
-              l10n.pluginNoPlugins,
-              style: AppTheme.ui(
-                size: AppTokens.textMeta,
-                color: AppTokens.inkMuted,
-              ),
-            ),
-          ),
-        for (final plugin in _plugins)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppTokens.space3),
-            child: _buildPluginCard(plugin, l10n),
-          ),
-        if (canInstallBundled) ...[
-          const SizedBox(height: AppTokens.space2),
-          Divider(height: 1, color: AppTokens.border),
-          const SizedBox(height: AppTokens.space3),
-          Text(
-            l10n.pluginBundledCatalogTitle,
-            style: AppTheme.ui(
-              size: AppTokens.textMeta,
-              weight: FontWeight.w600,
-              color: AppTokens.inkSecondary,
-            ),
-          ),
-          const SizedBox(height: AppTokens.space2),
-          for (final item in BundledPlugins.catalog)
+
+    if (_tab == _PluginManagerTab.catalog &&
+        !widget.controller.snapshot.isSample) {
+      final catalogItems = BundledPlugins.catalog.where((item) {
+        if (q.isEmpty) return true;
+        return item.name.toLowerCase().contains(q) ||
+            item.description.toLowerCase().contains(q) ||
+            item.category.toLowerCase().contains(q) ||
+            item.id.toLowerCase().contains(q);
+      }).toList();
+
+      return ListView(
+        shrinkWrap: !widget.embedded,
+        padding: const EdgeInsets.all(AppTokens.space3),
+        children: [
+          for (final item in catalogItems)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space2),
               child: Container(
@@ -983,6 +1151,37 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
               ),
             ),
         ],
+      );
+    }
+
+    final filteredPlugins = _plugins.where((plugin) {
+      if (q.isEmpty) return true;
+      return plugin.name.toLowerCase().contains(q) ||
+          plugin.description.toLowerCase().contains(q) ||
+          plugin.author.toLowerCase().contains(q) ||
+          plugin.id.toLowerCase().contains(q);
+    }).toList();
+
+    return ListView(
+      shrinkWrap: !widget.embedded,
+      padding: const EdgeInsets.all(AppTokens.space3),
+      children: [
+        if (filteredPlugins.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppTokens.space3),
+            child: Text(
+              l10n.pluginNoPlugins,
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: AppTokens.inkMuted,
+              ),
+            ),
+          ),
+        for (final plugin in filteredPlugins)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppTokens.space2),
+            child: _buildPluginCard(plugin, l10n),
+          ),
       ],
     );
   }
@@ -991,6 +1190,10 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
     plugin_bridge.PluginInfo plugin,
     AppLocalizations l10n,
   ) {
+    final hasSettings = plugin.settingsSchemaJson.trim().isNotEmpty;
+    final settingsExpanded = _expandedSettings.contains(plugin.id);
+    final touch = isTouchLayout(context);
+
     return Container(
       padding: const EdgeInsets.all(AppTokens.space3),
       decoration: BoxDecoration(
@@ -1004,22 +1207,68 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  plugin.name,
-                  style: AppTheme.ui(
-                    size: AppTokens.textBody,
-                    weight: FontWeight.w600,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            plugin.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
+                              size: AppTokens.textBody,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'v${plugin.version}',
+                          style: AppTheme.mono(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (plugin.author.isNotEmpty)
+                      Text(
+                        plugin.author,
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (hasSettings)
+                IconButton(
+                  tooltip: l10n.pluginSettingsToggle,
+                  iconSize: 15,
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints(
+                    minWidth: touch ? kMinTouchTarget : 34,
+                    minHeight: touch ? kMinTouchTarget : 34,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      if (settingsExpanded) {
+                        _expandedSettings.remove(plugin.id);
+                      } else {
+                        _expandedSettings.add(plugin.id);
+                      }
+                    });
+                  },
+                  icon: Icon(
+                    LucideIcons.settings,
+                    color: settingsExpanded
+                        ? AppTokens.accentPrimary
+                        : AppTokens.inkMuted,
                   ),
                 ),
-              ),
-              Text(
-                'v${plugin.version}',
-                style: AppTheme.mono(
-                  size: AppTokens.textKicker,
-                  color: AppTokens.inkMuted,
-                ),
-              ),
-              const SizedBox(width: AppTokens.space2),
               Switch(
                 value: plugin.enabled,
                 onChanged: (value) => _togglePlugin(plugin, value),
@@ -1028,19 +1277,17 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                 tooltip: l10n.pluginUninstall,
                 iconSize: 15,
                 padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(
-                      minWidth: isTouchLayout(context) ? 44 : 34,
-                      minHeight: isTouchLayout(context) ? 44 : 34,
-                    ),
-                onPressed: () => _uninstallPlugin(plugin),
-                icon: Icon(
-                  LucideIcons.trash2,
-                  color: AppTokens.inkMuted,
+                constraints: BoxConstraints(
+                  minWidth: touch ? kMinTouchTarget : 34,
+                  minHeight: touch ? kMinTouchTarget : 34,
                 ),
+                onPressed: () => _uninstallPlugin(plugin),
+                icon: Icon(LucideIcons.trash2, color: AppTokens.inkMuted),
               ),
             ],
           ),
-          if (plugin.description.isNotEmpty)
+          if (plugin.description.isNotEmpty) ...[
+            const SizedBox(height: 2),
             Text(
               plugin.description,
               style: AppTheme.ui(
@@ -1048,41 +1295,36 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                 color: AppTokens.inkSecondary,
               ),
             ),
-          if (plugin.author.isNotEmpty)
-            Text(
-              plugin.author,
-              style: AppTheme.ui(
-                size: AppTokens.textKicker,
-                color: AppTokens.inkMuted,
-              ),
-            ),
-          const SizedBox(height: AppTokens.space1),
-          Wrap(
-            spacing: AppTokens.space1,
-            runSpacing: AppTokens.space1,
-            children: [
-              for (final permission in plugin.permissions)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: AppTokens.borderStrong),
-                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                  ),
-                  child: Text(
-                    permission,
-                    style: AppTheme.mono(
-                      size: AppTokens.textKicker,
-                      color: plugin.approvedPermissions.contains(permission)
-                          ? AppTokens.inkPrimary
-                          : AppTokens.inkMuted,
+          ],
+          if (plugin.permissions.isNotEmpty) ...[
+            const SizedBox(height: AppTokens.space1),
+            Wrap(
+              spacing: AppTokens.space1,
+              runSpacing: AppTokens.space1,
+              children: [
+                for (final permission in plugin.permissions)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppTokens.borderStrong),
+                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                    ),
+                    child: Text(
+                      permission,
+                      style: AppTheme.mono(
+                        size: AppTokens.textKicker,
+                        color: plugin.approvedPermissions.contains(permission)
+                            ? AppTokens.inkPrimary
+                            : AppTokens.inkMuted,
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
+          ],
           if (plugin.statusText.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: AppTokens.space1),
@@ -1094,7 +1336,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                 ),
               ),
             ),
-          if (plugin.settingsSchemaJson.trim().isNotEmpty)
+          if (hasSettings && settingsExpanded)
             _buildPluginSettings(plugin, l10n),
           if (plugin.error != null) ...[
             const SizedBox(height: AppTokens.space2),

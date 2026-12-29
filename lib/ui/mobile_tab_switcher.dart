@@ -353,25 +353,26 @@ class _ChromeTabCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                      ),
-                    SizedBox(
-                      width: kMinTouchTarget,
-                      height: kMinTouchTarget,
-                      child: InkWell(
-                        onTap: onClose,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Center(
-                          child: Tooltip(
-                            message: l10n.closeTab,
-                            child: Icon(
-                              LucideIcons.x,
-                              size: 16,
-                              color: AppTokens.inkMuted,
+                      )
+                    else
+                      SizedBox(
+                        width: kMinTouchTarget,
+                        height: kMinTouchTarget,
+                        child: InkWell(
+                          onTap: onClose,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Center(
+                            child: Tooltip(
+                              message: l10n.closeTab,
+                              child: Icon(
+                                LucideIcons.x,
+                                size: 16,
+                                color: AppTokens.inkMuted,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -392,9 +393,21 @@ class _ChromeTabCard extends StatelessWidget {
 
     if (tab.pinned) return card;
 
+    final dismissBg = Container(
+      decoration: BoxDecoration(
+        color: AppTokens.signalRec.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: AppTokens.signalRec.withValues(alpha: 0.45)),
+      ),
+      alignment: Alignment.center,
+      child: Icon(LucideIcons.x, size: 22, color: AppTokens.signalRec),
+    );
+
     return Dismissible(
       key: ValueKey('dismiss-tab-${tab.id}'),
       direction: DismissDirection.horizontal,
+      background: dismissBg,
+      secondaryBackground: dismissBg,
       onDismissed: (_) => onClose(),
       child: card,
     );

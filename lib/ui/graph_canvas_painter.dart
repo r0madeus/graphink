@@ -820,7 +820,8 @@ class _GraphCanvasPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GraphCanvasPainter oldDelegate) =>
-      oldDelegate.state != state;
+      oldDelegate.state != state ||
+      oldDelegate.state.paletteId != AppTokens.palette.id;
 }
 
 const List<String> _canvasRelationPresets = <String>[
