@@ -290,5 +290,6 @@ happycat.
     expect(saved.containsKey('Yazma'), isTrue);
     await session.deleteNamedLayout('Yazma');
     expect((await session.loadNamedLayouts()).containsKey('Yazma'), isFalse);
+    await session.flush();
   });
 }
