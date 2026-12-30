@@ -37,9 +37,6 @@ Locus uses **Flutter + Dart** for the UI and a native **Rust core**
 atomic write operations. See `docs/ARCHITECTURE.md` for the layer map and
 `docs/benchmarks.md` for performance records.
 
-Linux builds need `libmpv` at runtime for the embedded video surface
-(Fedora: `sudo dnf install mpv-libs`; Ubuntu/Debian: `sudo apt install libmpv2`).
-
 ```bash
 flutter pub get
 tool/build_core.sh          # builds rust/target/release/librust_lib_locus.so

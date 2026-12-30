@@ -1574,7 +1574,7 @@ dependencies = [
 
 [[package]]
 name = "rust_lib_locus"
-version = "0.16.0"
+version = "0.16.1"
 dependencies = [
  "anyhow",
  "flutter_rust_bridge",

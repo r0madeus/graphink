@@ -38,7 +38,7 @@ import 'local_graph.dart';
 import 'version_history_dialog.dart';
 import 'file_viewers.dart';
 import 'latex_math.dart';
-import 'video_surface.dart';
+import 'media_player_view.dart';
 import 'plugin_manager.dart';
 import 'workspace/note_properties.dart';
 import 'markdown_editing_controller.dart';
@@ -4109,13 +4109,8 @@ class NoteDrawerState extends State<NoteDrawer> {
                                                   ),
                                                 );
                                               }
-                                              return SizedBox(
-                                                height: 200,
-                                                child: LocusVideoSurface(
-                                                  absolutePath: file.path,
-                                                  autoPlay: false,
-                                                  showControls: true,
-                                                ),
+                                              return ExternalVideoCard(
+                                                absolutePath: file.path,
                                               );
                                             },
                                         mathBuilder:

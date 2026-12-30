@@ -12,9 +12,10 @@ import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import 'locus_ui.dart';
 import 'responsive_utils.dart';
-import 'video_surface.dart';
 
 const Set<String> kAudioExtensions = <String>{
   '.mp3',
@@ -179,19 +180,7 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
     }
   }
 
-  Future<void> _openExternally() async {
-    final abs = _absolutePath;
-    if (!File(abs).existsSync()) return;
-    try {
-      if (Platform.isLinux) {
-        await Process.start('xdg-open', <String>[abs]);
-      } else if (Platform.isWindows) {
-        await Process.start('cmd', <String>['/c', 'start', '', abs]);
-      } else if (Platform.isMacOS) {
-        await Process.start('open', <String>[abs]);
-      }
-    } catch (_) {}
-  }
+  Future<void> _openExternally() => _openMediaExternally(_absolutePath);
 
   void _cycleSpeed() {
     final media = MediaService.instance;
@@ -206,6 +195,8 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
     final media = MediaService.instance;
     final fileName = p.basename(widget.relativePath);
     final abs = _absolutePath;
+    final extLabel = p.extension(fileName).replaceFirst('.', '').toUpperCase();
+    final sizeLabel = _formatMediaSize(abs);
 
     return ListenableBuilder(
       listenable: media,
@@ -246,9 +237,7 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppTokens.space6),
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: widget.isVideo ? 860 : 520,
-                  ),
+                  constraints: const BoxConstraints(maxWidth: 520),
                   child: Container(
                     padding: const EdgeInsets.all(AppTokens.space6),
                     decoration: BoxDecoration(
@@ -297,18 +286,21 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                         ),
                         const SizedBox(height: AppTokens.space5),
                         if (widget.isVideo) ...[
-                          SizedBox(
-                            height: (MediaQuery.sizeOf(context).height * 0.5)
-                                .clamp(220.0, 560.0),
-                            child: LocusVideoSurface(
-                              absolutePath: abs,
-                              autoPlay: false,
-                              startSeconds: widget.initialSeconds,
-                              showControls: true,
+                          if (extLabel.isNotEmpty || sizeLabel.isNotEmpty) ...[
+                            Wrap(
+                              spacing: AppTokens.space2,
+                              runSpacing: AppTokens.space1,
+                              alignment: WrapAlignment.center,
+                              children: [
+                                if (extLabel.isNotEmpty)
+                                  LocusBadge(label: extLabel),
+                                if (sizeLabel.isNotEmpty)
+                                  LocusBadge(label: sizeLabel),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: AppTokens.space4),
-                          OutlinedButton.icon(
+                            const SizedBox(height: AppTokens.space5),
+                          ],
+                          FilledButton.icon(
                             onPressed: () => unawaited(_openExternally()),
                             icon: const Icon(
                               LucideIcons.externalLink,
@@ -510,61 +502,10 @@ class InlineMediaPlayerCard extends StatelessWidget {
     final touch = isTouchLayout(context);
 
     if (isVideo) {
-      return Container(
-        margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
-        decoration: BoxDecoration(
-          color: AppTokens.surface,
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          border: Border.all(color: AppTokens.borderSubtle),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTokens.space3,
-                vertical: AppTokens.space2,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    LucideIcons.video,
-                    size: AppTokens.iconXs,
-                    color: AppTokens.inkMuted,
-                  ),
-                  const SizedBox(width: AppTokens.space2),
-                  Expanded(
-                    child: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.ui(
-                        size: AppTokens.textMeta,
-                        weight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  LocusIconButton(
-                    tooltip: name,
-                    icon: LucideIcons.maximize2,
-                    compact: true,
-                    onPressed: () => controller.requestOpenFile(relativePath),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: touch ? 200 : 280,
-              child: LocusVideoSurface(
-                absolutePath: absolutePath,
-                autoPlay: false,
-                showControls: true,
-                borderRadius: 0,
-              ),
-            ),
-          ],
-        ),
+      return ExternalVideoCard(
+        absolutePath: absolutePath,
+        displayName: name,
+        onOpenTab: () => controller.requestOpenFile(relativePath),
       );
     }
 
@@ -612,7 +553,7 @@ class InlineMediaPlayerCard extends StatelessWidget {
                 ),
               ),
               Icon(
-                isVideo ? LucideIcons.video : LucideIcons.volume2,
+                LucideIcons.volume2,
                 size: AppTokens.iconXs,
                 color: AppTokens.inkMuted,
               ),
@@ -670,5 +611,153 @@ class InlineMediaPlayerCard extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Lightweight Calm Paper video card that delegates playback to the user's
+/// system video player without pulling native video codecs into the app.
+class ExternalVideoCard extends StatelessWidget {
+  const ExternalVideoCard({
+    required this.absolutePath,
+    this.displayName,
+    this.onOpenTab,
+    super.key,
+  });
+
+  final String absolutePath;
+  final String? displayName;
+  final VoidCallback? onOpenTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final name = displayName ?? p.basename(absolutePath);
+    final extLabel = p.extension(name).replaceFirst('.', '').toUpperCase();
+    final sizeLabel = _formatMediaSize(absolutePath);
+    final meta = <String>[
+      if (extLabel.isNotEmpty) extLabel,
+      if (sizeLabel.isNotEmpty) sizeLabel,
+    ].join(' · ');
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space3,
+        vertical: AppTokens.space2,
+      ),
+      decoration: BoxDecoration(
+        color: AppTokens.surface,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        border: Border.all(color: AppTokens.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppTokens.elevated,
+              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            ),
+            child: Icon(
+              LucideIcons.video,
+              size: AppTokens.iconSm,
+              color: AppTokens.accentPrimary,
+            ),
+          ),
+          const SizedBox(width: AppTokens.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    weight: FontWeight.w500,
+                  ),
+                ),
+                if (meta.isNotEmpty)
+                  Text(
+                    meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkMuted,
+                      tabular: true,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppTokens.space2),
+          LocusIconButton(
+            tooltip: l10n.pdfOpenExternal,
+            icon: LucideIcons.externalLink,
+            compact: true,
+            onPressed: () => unawaited(_openMediaExternally(absolutePath)),
+          ),
+          if (onOpenTab != null)
+            LocusIconButton(
+              tooltip: name,
+              icon: LucideIcons.maximize2,
+              compact: true,
+              onPressed: onOpenTab,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _openMediaExternally(String absPath) async {
+  final file = File(absPath);
+  if (!file.existsSync()) return;
+  try {
+    final resolved = file.resolveSymbolicLinksSync();
+    if (Platform.isLinux) {
+      await Process.start(
+        'xdg-open',
+        <String>[resolved],
+        mode: ProcessStartMode.detached,
+      );
+    } else if (Platform.isWindows) {
+      await Process.start(
+        'explorer',
+        <String>[resolved],
+        mode: ProcessStartMode.detached,
+      );
+    } else if (Platform.isMacOS) {
+      await Process.start(
+        'open',
+        <String>[resolved],
+        mode: ProcessStartMode.detached,
+      );
+    } else {
+      await launchUrl(
+        Uri.file(resolved),
+        mode: LaunchMode.externalApplication,
+      );
+    }
+  } catch (_) {}
+}
+
+String _formatMediaSize(String absPath) {
+  try {
+    final bytes = File(absPath).lengthSync();
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    }
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+  } catch (_) {
+    return '';
   }
 }
