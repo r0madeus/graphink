@@ -13,6 +13,7 @@ enum WorkspaceViewKind {
   base,
   quickNotes,
   rss,
+  sketch,
   fileViewer,
   plugin,
 }

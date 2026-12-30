@@ -2369,4 +2369,199 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spellcheckNoSuggestions => 'No suggestions';
+
+  @override
+  String get filePreview => 'Preview';
+
+  @override
+  String get fileOpenExternal => 'Open in system app';
+
+  @override
+  String get fileCopyPath => 'Copy path';
+
+  @override
+  String csvSummary(Object cols, Object rows) {
+    return '$rows rows · $cols columns';
+  }
+
+  @override
+  String get csvConvertBase => 'Convert to .base';
+
+  @override
+  String csvConvertedBase(Object name) {
+    return 'Created $name';
+  }
+
+  @override
+  String get csvEmpty => 'This CSV file has no rows.';
+
+  @override
+  String csvTruncated(Object shown, Object total) {
+    return 'Showing first $shown of $total rows.';
+  }
+
+  @override
+  String get heicConvert => 'Convert to JPEG';
+
+  @override
+  String get heicConverting => 'Converting…';
+
+  @override
+  String get heicConvertFailed =>
+      'Could not decode this HEIC image. Convert it to JPEG first.';
+
+  @override
+  String get svgLoadFailed => 'SVG file could not be loaded.';
+
+  @override
+  String get docxImportMarkdown => 'Import as Markdown';
+
+  @override
+  String get docxImported => 'DOCX imported as a new Markdown note.';
+
+  @override
+  String get docxImportFailed => 'Could not import DOCX.';
+
+  @override
+  String get docxEmpty => 'This DOCX document has no readable text.';
+
+  @override
+  String unknownFileSubtitle(Object size, Object type) {
+    return '$type · $size';
+  }
+
+  @override
+  String get emptyTrash => 'Trash is empty';
+
+  @override
+  String get focusMode => 'Focus mode';
+
+  @override
+  String get typewriterMode => 'Typewriter scrolling';
+
+  @override
+  String get autoPair => 'Auto-pair brackets';
+
+  @override
+  String get lockNoteTitle => 'Lock note';
+
+  @override
+  String get lockNoteMenu => 'Lock note…';
+
+  @override
+  String get lockRemoveMenu => 'Remove note lock';
+
+  @override
+  String get lockPassword => 'Password';
+
+  @override
+  String get lockConfirmPassword => 'Confirm password';
+
+  @override
+  String get lockPasswordMismatch => 'Passwords do not match or are empty.';
+
+  @override
+  String get lockLockButton => 'Lock';
+
+  @override
+  String get lockLockedDone => 'Note encrypted and locked.';
+
+  @override
+  String get lockRemoved => 'Note lock removed.';
+
+  @override
+  String get lockFailed => 'Note lock operation failed.';
+
+  @override
+  String get lockNoteLockedHint =>
+      'This note is encrypted. Enter the password to unlock it for this session.';
+
+  @override
+  String get lockWrongPassword => 'Wrong password.';
+
+  @override
+  String get lockUnlock => 'Unlock';
+
+  @override
+  String get supertagsTitle => 'Supertags';
+
+  @override
+  String get supertagsHint =>
+      'Tags mapped to empty YAML fields. Example: kitap → yazar, puan, durum';
+
+  @override
+  String get supertagsEmpty => 'No supertag schemas defined yet.';
+
+  @override
+  String get supertagsClear => 'Clear all';
+
+  @override
+  String get supertagsAdd => 'Add / update';
+
+  @override
+  String get supertagTagLabel => 'Tag';
+
+  @override
+  String get supertagTagHint => 'kitap';
+
+  @override
+  String get supertagFieldsLabel => 'Fields (comma separated)';
+
+  @override
+  String get supertagFieldsHint => 'yazar, puan, durum';
+
+  @override
+  String get supertagAddField => 'Add field';
+
+  @override
+  String get smartFoldersTitle => 'Smart folders';
+
+  @override
+  String readingTimeShort(Object minutes) {
+    return '$minutes min read';
+  }
+
+  @override
+  String get sketchTitle => 'Sketch';
+
+  @override
+  String get sketchDesc =>
+      'Pure-Flutter diagram board with .excalidraw compatibility and SVG export.';
+
+  @override
+  String get sketchAddBox => 'Box';
+
+  @override
+  String get sketchAddEllipse => 'Ellipse';
+
+  @override
+  String get sketchAddText => 'Text';
+
+  @override
+  String get sketchConnect => 'Connect';
+
+  @override
+  String get sketchExportSvg => 'Export SVG';
+
+  @override
+  String sketchExported(Object name) {
+    return 'Exported $name';
+  }
+
+  @override
+  String get sketchEditLabel => 'Edit label';
+
+  @override
+  String get canvasTidyUp => 'Tidy up';
+
+  @override
+  String get canvasOpenBoard => 'Open Canvas';
+
+  @override
+  String get pdfHighlightSendToCanvas => 'Add to Canvas';
+
+  @override
+  String pdfHighlightAddedToCanvas(Object name) {
+    return 'Added to $name';
+  }
 }

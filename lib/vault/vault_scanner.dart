@@ -76,6 +76,7 @@ class VaultScanner {
   Future<NoteDocument> saveNote({
     required NoteDocument note,
     required String content,
+    String? expectedRawContent,
   }) async {
     if (note.isInMemory) {
       const parser = MarkdownNoteParser();
@@ -91,7 +92,9 @@ class VaultScanner {
     final core = await LocusCore.ensureInitialized();
     final vaultId = await core.ensureVaultId(rootPath);
     final posixRel = note.relativePath.replaceAll('\\', '/');
-    final expectedSha = sha256.convert(utf8.encode(note.rawContent)).toString();
+    final expectedSha = sha256
+        .convert(utf8.encode(expectedRawContent ?? note.rawContent))
+        .toString();
     final writeResult = await core.writeNote(
       vaultId,
       path: posixRel,

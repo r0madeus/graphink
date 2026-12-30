@@ -13,6 +13,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../ui/media_player_view.dart';
 import '../ui/pdf_viewer_view.dart';
+import '../ui/sketch_view.dart';
 import 'rss_module.dart';
 
 /// Shell-level actions modules can invoke (dialogs/pickers that need context).
@@ -23,6 +24,7 @@ class ModuleShellActions {
     required this.checkForUpdates,
     this.openQuickNotes,
     this.openRssReader,
+    this.openSketch,
     this.openSavedRssNote,
     this.insertRssQuote,
   });
@@ -32,6 +34,7 @@ class ModuleShellActions {
   final Future<void> Function() checkForUpdates;
   final VoidCallback? openQuickNotes;
   final VoidCallback? openRssReader;
+  final VoidCallback? openSketch;
   final ValueChanged<String>? openSavedRssNote;
   final Future<void> Function(String markdownQuote)? insertRssQuote;
 }
@@ -721,6 +724,56 @@ class _CameraModule extends LocusModule {
 }
 
 /// Built-in core modules. All features stay toggleable "lego" pieces.
+class _SketchModule extends LocusModule {
+  const _SketchModule(this.controller, this.actions);
+  final WorkspaceController controller;
+  final ModuleShellActions actions;
+
+  @override
+  String get id => 'sketch';
+  @override
+  ModuleLabelBuilder get nameBuilder =>
+      (l10n) => l10n.sketchTitle;
+  @override
+  ModuleLabelBuilder get descriptionBuilder =>
+      (l10n) => l10n.sketchDesc;
+  @override
+  IconData get icon => LucideIcons.pencilRuler;
+
+  @override
+  Future<void> enable(ModuleContext ctx) async {
+    ctx.registerViewType(
+      ViewTypeContribution(
+        kind: 'sketch',
+        moduleId: id,
+        icon: LucideIcons.pencilRuler,
+        labelBuilder: (l10n) => l10n.sketchTitle,
+        builder: (context, l10n, _) => SketchView(controller: controller),
+      ),
+    );
+    final open = actions.openSketch;
+    if (open != null) {
+      ctx.registerRibbonAction(
+        RibbonActionContribution(
+          id: 'module.sketch',
+          moduleId: id,
+          icon: LucideIcons.pencilRuler,
+          tooltipBuilder: (l10n) => l10n.sketchTitle,
+          order: 12,
+          onTap: open,
+        ),
+      );
+      ctx.registerCommand(
+        AppCommand(
+          id: 'sketch.open',
+          labelBuilder: (l10n) => l10n.sketchTitle,
+          callback: () async => open(),
+        ),
+      );
+    }
+  }
+}
+
 List<LocusModule> buildBuiltInModules(
   WorkspaceController controller,
   ModuleShellActions actions,
@@ -737,6 +790,7 @@ List<LocusModule> buildBuiltInModules(
     _BookmarksModule(controller),
     _QuickNotesModule(actions),
     RssReaderModule(controller, actions),
+    _SketchModule(controller, actions),
     const _PdfViewerModule(),
     _MediaModule(controller),
     _CameraModule(controller),

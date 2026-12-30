@@ -1,3 +1,5 @@
+import 'file_viewers.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -308,6 +310,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       },
       openRssReader: () {
         _session.openOrFocusView(WorkspaceViewKind.rss);
+        if (controller.isDrawerOpen) {
+          controller.setDrawerOpen(false);
+        }
+      },
+      openSketch: () {
+        _session.openOrFocusView(WorkspaceViewKind.sketch);
         if (controller.isDrawerOpen) {
           controller.setDrawerOpen(false);
         }
@@ -2062,9 +2070,26 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         if (reg != null) {
           return reg.builder(context, controller, path, tab.viewKey);
         }
+        if (path.isEmpty) {
+          return Center(
+            child: Text(
+              l10n.panelEmpty,
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: AppTokens.inkMuted,
+              ),
+            ),
+          );
+        }
+        return UnknownFileCard(controller: controller, relativePath: path);
+      case WorkspaceViewKind.sketch:
+        final sketchView = _modules.viewType('sketch');
+        if (sketchView != null) {
+          return sketchView.builder(context, l10n, null);
+        }
         return Center(
           child: Text(
-            path.isEmpty ? l10n.panelEmpty : path,
+            l10n.panelEmpty,
             style: AppTheme.ui(
               size: AppTokens.textMeta,
               color: AppTokens.inkMuted,
@@ -2677,6 +2702,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           if (reg != null) {
             return reg.builder(context, controller, path, activeTab.viewKey);
           }
+          if (path.isNotEmpty) {
+            return UnknownFileCard(controller: controller, relativePath: path);
+          }
           return canvasStage;
         case WorkspaceViewKind.relationQuery:
           return RelationQueryOverlay(
@@ -2688,6 +2716,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           return WorkspaceSearchSidebar(controller: controller, l10n: l10n);
         case WorkspaceViewKind.bookmarks:
           return WorkspaceBookmarksSidebar(controller: controller, l10n: l10n);
+        case WorkspaceViewKind.sketch:
+          final sketchView = _modules.viewType('sketch');
+          if (sketchView != null) {
+            return sketchView.builder(context, l10n, null);
+          }
+          return canvasStage;
         case WorkspaceViewKind.plugin:
           final pluginView = activeTab.viewKey != null
               ? _modules.viewType(activeTab.viewKey!)

@@ -11,6 +11,8 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
 
     try {
       await VaultStateStore.migrateLegacyDir(rootPath);
+      _unlockedNotePasswords.clear();
+      _lockedDiskRaw.clear();
       final scanned = await scanner.scan(rootPath);
       _vaultFolders = await scanner.listFolders(rootPath);
       final savedExcluded = await preferences.loadExcludedFolders(rootPath);
@@ -611,10 +613,28 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     }
 
     _suppressNextWatch = !note.isInMemory;
-    final updatedNote = await scanner.saveNote(
+    final sessionPassword = _unlockedNotePasswords[noteId];
+    final diskContent = sessionPassword == null
+        ? updatedContent
+        : NoteLockService.lock(updatedContent, sessionPassword);
+    final expectedRaw = sessionPassword == null
+        ? null
+        : (_lockedDiskRaw[noteId] ?? note.rawContent);
+    final savedNote = await scanner.saveNote(
       note: note,
-      content: updatedContent,
+      content: diskContent,
+      expectedRawContent: expectedRaw,
     );
+    NoteDocument updatedNote = savedNote;
+    if (sessionPassword != null) {
+      _lockedDiskRaw[noteId] = diskContent;
+      updatedNote = const MarkdownNoteParser().parse(
+        rawContent: updatedContent,
+        relativePath: note.relativePath,
+        absolutePath: note.absolutePath,
+        modifiedAt: DateTime.now(),
+      );
+    }
 
     final nextNotes = _snapshot.notes
         .map((n) => n.id == note.id ? updatedNote : n)
@@ -645,6 +665,118 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
         }).catchError((_) {}),
       );
     }
+  }
+
+  /// Whether a locked note is currently decrypted only in this session.
+  bool isNoteUnlocked(String noteId) =>
+      _unlockedNotePasswords.containsKey(noteId);
+
+  /// Decrypts a locked note into memory (disk stays encrypted) and rebuilds
+  /// the graph so the note becomes readable/editable for this session.
+  Future<bool> unlockNote(
+    String noteId,
+    String password, {
+    bool persistPlaintext = false,
+  }) async {
+    final note = _snapshot.notes.where((n) => n.id == noteId).firstOrNull;
+    if (note == null) return false;
+    if (!NoteLockService.isLocked(note.rawContent)) return true;
+    final plaintext = NoteLockService.unlock(note.rawContent, password);
+    if (_snapshot.isSample || note.isInMemory) {
+      final unlockedNote = const MarkdownNoteParser().parse(
+        rawContent: plaintext,
+        relativePath: note.relativePath,
+        absolutePath: note.absolutePath,
+        modifiedAt: note.modifiedAt,
+      );
+      _applySnapshot(
+        VaultSnapshot(
+          rootPath: _snapshot.rootPath,
+          name: _snapshot.name,
+          notes: _snapshot.notes
+              .map((n) => n.id == note.id ? unlockedNote : n)
+              .toList(growable: false),
+          scannedAt: DateTime.now(),
+          isSample: _snapshot.isSample,
+        ),
+      );
+      _notify();
+      return true;
+    }
+    if (persistPlaintext) {
+      final saved = await scanner.saveNote(
+        note: note,
+        content: plaintext,
+        expectedRawContent: note.rawContent,
+      );
+      _replaceNoteInSnapshot(saved);
+      _notify();
+      return true;
+    }
+    _lockedDiskRaw[noteId] = note.rawContent;
+    _unlockedNotePasswords[noteId] = password;
+    final unlockedNote = const MarkdownNoteParser().parse(
+      rawContent: plaintext,
+      relativePath: note.relativePath,
+      absolutePath: note.absolutePath,
+      modifiedAt: note.modifiedAt,
+    );
+    _replaceNoteInSnapshot(unlockedNote);
+    _notify();
+    return true;
+  }
+
+  /// Encrypts [noteId] in place with [password] and replaces it with the locked
+  /// envelope in the snapshot.
+  Future<bool> lockNote(String noteId, String password) async {
+    if (password.isEmpty) return false;
+    final note = _snapshot.notes.where((n) => n.id == noteId).firstOrNull;
+    if (note == null || _snapshot.isSample || note.isInMemory) return false;
+    if (NoteLockService.isLocked(note.rawContent)) return true;
+    final encrypted = NoteLockService.lock(note.rawContent, password);
+    final expectedRaw = _lockedDiskRaw[noteId] ?? note.rawContent;
+    final lockedNote = await scanner.saveNote(
+      note: note,
+      content: encrypted,
+      expectedRawContent: expectedRaw,
+    );
+    _unlockedNotePasswords.remove(noteId);
+    _lockedDiskRaw.remove(noteId);
+    _replaceNoteInSnapshot(lockedNote);
+    _notify();
+    return true;
+  }
+
+  /// Removes at-rest encryption after a note was unlocked in this session.
+  Future<bool> removeNoteLock(String noteId) async {
+    final note = _snapshot.notes.where((n) => n.id == noteId).firstOrNull;
+    if (note == null) return false;
+    final password = _unlockedNotePasswords[noteId];
+    if (password == null) return false;
+    final plainNote = await scanner.saveNote(
+      note: note,
+      content: note.rawContent,
+      expectedRawContent: _lockedDiskRaw[noteId] ?? note.rawContent,
+    );
+    _unlockedNotePasswords.remove(noteId);
+    _lockedDiskRaw.remove(noteId);
+    _replaceNoteInSnapshot(plainNote);
+    _notify();
+    return true;
+  }
+
+  void _replaceNoteInSnapshot(NoteDocument updated) {
+    _applySnapshot(
+      VaultSnapshot(
+        rootPath: _snapshot.rootPath,
+        name: _snapshot.name,
+        notes: _snapshot.notes
+            .map((n) => n.id == updated.id ? updated : n)
+            .toList(growable: false),
+        scannedAt: DateTime.now(),
+        isSample: _snapshot.isSample,
+      ),
+    );
   }
 
   /// Materializes a ghost node as a real `.md` note in a disk-backed vault.

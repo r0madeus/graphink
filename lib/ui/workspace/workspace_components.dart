@@ -40,6 +40,8 @@ String workspaceViewTitle(AppLocalizations l10n, WorkspaceTabV2 tab) {
       return l10n.quickNotesTitle;
     case WorkspaceViewKind.rss:
       return l10n.rssTitle;
+    case WorkspaceViewKind.sketch:
+      return l10n.sketchTitle;
     case WorkspaceViewKind.fileViewer:
       final path = tab.notePath ?? '';
       if (path.isEmpty) return 'File';
@@ -72,6 +74,8 @@ IconData workspaceViewIcon(WorkspaceTabV2 tab) {
       return LucideIcons.stickyNote;
     case WorkspaceViewKind.rss:
       return LucideIcons.rss;
+    case WorkspaceViewKind.sketch:
+      return LucideIcons.pencilRuler;
     case WorkspaceViewKind.fileViewer:
       final reg = FileViewerRegistry.instance.viewerForPath(tab.notePath ?? '');
       return reg?.icon ?? LucideIcons.file;
@@ -1062,7 +1066,8 @@ class WorkspaceStatusBar extends StatelessWidget {
       children.add(sep());
       children.add(
         Text(
-          l10n.wordCountOnly(words),
+          '${l10n.wordCountOnly(words)} · '
+          '${l10n.readingTimeShort((words / 200).ceil().clamp(1, 999))}',
           style: AppTheme.ui(
             size: AppTokens.textKicker,
             color: AppTokens.inkMuted,

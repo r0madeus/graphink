@@ -4504,6 +4504,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No suggestions'**
   String get spellcheckNoSuggestions;
+
+  /// No description provided for @filePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get filePreview;
+
+  /// No description provided for @fileOpenExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in system app'**
+  String get fileOpenExternal;
+
+  /// No description provided for @fileCopyPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get fileCopyPath;
+
+  /// No description provided for @csvSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{rows} rows · {cols} columns'**
+  String csvSummary(Object cols, Object rows);
+
+  /// No description provided for @csvConvertBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert to .base'**
+  String get csvConvertBase;
+
+  /// No description provided for @csvConvertedBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Created {name}'**
+  String csvConvertedBase(Object name);
+
+  /// No description provided for @csvEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This CSV file has no rows.'**
+  String get csvEmpty;
+
+  /// No description provided for @csvTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing first {shown} of {total} rows.'**
+  String csvTruncated(Object shown, Object total);
+
+  /// No description provided for @heicConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert to JPEG'**
+  String get heicConvert;
+
+  /// No description provided for @heicConverting.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting…'**
+  String get heicConverting;
+
+  /// No description provided for @heicConvertFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not decode this HEIC image. Convert it to JPEG first.'**
+  String get heicConvertFailed;
+
+  /// No description provided for @svgLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'SVG file could not be loaded.'**
+  String get svgLoadFailed;
+
+  /// No description provided for @docxImportMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Import as Markdown'**
+  String get docxImportMarkdown;
+
+  /// No description provided for @docxImported.
+  ///
+  /// In en, this message translates to:
+  /// **'DOCX imported as a new Markdown note.'**
+  String get docxImported;
+
+  /// No description provided for @docxImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import DOCX.'**
+  String get docxImportFailed;
+
+  /// No description provided for @docxEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This DOCX document has no readable text.'**
+  String get docxEmpty;
+
+  /// No description provided for @unknownFileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} · {size}'**
+  String unknownFileSubtitle(Object size, Object type);
+
+  /// No description provided for @emptyTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash is empty'**
+  String get emptyTrash;
+
+  /// No description provided for @focusMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus mode'**
+  String get focusMode;
+
+  /// No description provided for @typewriterMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Typewriter scrolling'**
+  String get typewriterMode;
+
+  /// No description provided for @autoPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-pair brackets'**
+  String get autoPair;
+
+  /// No description provided for @lockNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock note'**
+  String get lockNoteTitle;
+
+  /// No description provided for @lockNoteMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock note…'**
+  String get lockNoteMenu;
+
+  /// No description provided for @lockRemoveMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove note lock'**
+  String get lockRemoveMenu;
+
+  /// No description provided for @lockPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get lockPassword;
+
+  /// No description provided for @lockConfirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get lockConfirmPassword;
+
+  /// No description provided for @lockPasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match or are empty.'**
+  String get lockPasswordMismatch;
+
+  /// No description provided for @lockLockButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock'**
+  String get lockLockButton;
+
+  /// No description provided for @lockLockedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Note encrypted and locked.'**
+  String get lockLockedDone;
+
+  /// No description provided for @lockRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Note lock removed.'**
+  String get lockRemoved;
+
+  /// No description provided for @lockFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Note lock operation failed.'**
+  String get lockFailed;
+
+  /// No description provided for @lockNoteLockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This note is encrypted. Enter the password to unlock it for this session.'**
+  String get lockNoteLockedHint;
+
+  /// No description provided for @lockWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password.'**
+  String get lockWrongPassword;
+
+  /// No description provided for @lockUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get lockUnlock;
+
+  /// No description provided for @supertagsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Supertags'**
+  String get supertagsTitle;
+
+  /// No description provided for @supertagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags mapped to empty YAML fields. Example: kitap → yazar, puan, durum'**
+  String get supertagsHint;
+
+  /// No description provided for @supertagsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No supertag schemas defined yet.'**
+  String get supertagsEmpty;
+
+  /// No description provided for @supertagsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get supertagsClear;
+
+  /// No description provided for @supertagsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add / update'**
+  String get supertagsAdd;
+
+  /// No description provided for @supertagTagLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get supertagTagLabel;
+
+  /// No description provided for @supertagTagHint.
+  ///
+  /// In en, this message translates to:
+  /// **'kitap'**
+  String get supertagTagHint;
+
+  /// No description provided for @supertagFieldsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fields (comma separated)'**
+  String get supertagFieldsLabel;
+
+  /// No description provided for @supertagFieldsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'yazar, puan, durum'**
+  String get supertagFieldsHint;
+
+  /// No description provided for @supertagAddField.
+  ///
+  /// In en, this message translates to:
+  /// **'Add field'**
+  String get supertagAddField;
+
+  /// No description provided for @smartFoldersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart folders'**
+  String get smartFoldersTitle;
+
+  /// No description provided for @readingTimeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min read'**
+  String readingTimeShort(Object minutes);
+
+  /// No description provided for @sketchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sketch'**
+  String get sketchTitle;
+
+  /// No description provided for @sketchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pure-Flutter diagram board with .excalidraw compatibility and SVG export.'**
+  String get sketchDesc;
+
+  /// No description provided for @sketchAddBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Box'**
+  String get sketchAddBox;
+
+  /// No description provided for @sketchAddEllipse.
+  ///
+  /// In en, this message translates to:
+  /// **'Ellipse'**
+  String get sketchAddEllipse;
+
+  /// No description provided for @sketchAddText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get sketchAddText;
+
+  /// No description provided for @sketchConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get sketchConnect;
+
+  /// No description provided for @sketchExportSvg.
+  ///
+  /// In en, this message translates to:
+  /// **'Export SVG'**
+  String get sketchExportSvg;
+
+  /// No description provided for @sketchExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported {name}'**
+  String sketchExported(Object name);
+
+  /// No description provided for @sketchEditLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit label'**
+  String get sketchEditLabel;
+
+  /// No description provided for @canvasTidyUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy up'**
+  String get canvasTidyUp;
+
+  /// No description provided for @canvasOpenBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Canvas'**
+  String get canvasOpenBoard;
+
+  /// No description provided for @pdfHighlightSendToCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Canvas'**
+  String get pdfHighlightSendToCanvas;
+
+  /// No description provided for @pdfHighlightAddedToCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to {name}'**
+  String pdfHighlightAddedToCanvas(Object name);
 }
 
 class _AppLocalizationsDelegate

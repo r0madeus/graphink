@@ -11,6 +11,7 @@ import '../core/bridge/generated/api/vault_api.dart' as vault_bridge;
 import '../core/deep_link_service.dart';
 import '../core/file_viewer_registry.dart';
 import '../core/locus_core.dart';
+import '../core/note_lock_service.dart';
 import '../core/vault_state_store.dart';
 import '../core/workspace_layout.dart';
 import '../graph/graph_builder.dart';
@@ -81,6 +82,8 @@ class WorkspaceController extends ChangeNotifier {
   final List<String> _recentCommandIds = <String>[];
   final Set<String> _pinnedCommandIds = <String>{};
   final List<String> _recentNotePaths = <String>[];
+  final Map<String, String> _unlockedNotePasswords = <String, String>{};
+  final Map<String, String> _lockedDiskRaw = <String, String>{};
   WorkspaceOverlay _overlay = WorkspaceOverlay.none;
   bool _isSidebarOpen = false;
   double _fontScale = 1.0;

@@ -190,7 +190,7 @@ jobs:
       - name: Install Linux desktop build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev
 
       - uses: subosito/flutter-action@v2
         with:
@@ -215,6 +215,12 @@ jobs:
           out_dir="$RUNNER_TEMP/linux-dist"
           mkdir -p "$out_dir"
           tar_name="Locus-${VERSION}-linux-x64.tar.gz"
+          # Bundle libmpv for the embedded video engine (media_kit) so the
+          # portable Linux tarball does not require a system libmpv install.
+          mpv_lib="$(ldconfig -p | awk '/libmpv\.so\.2 .*x86-64/ {print $NF; exit}')"
+          if [ -n "$mpv_lib" ]; then
+            cp -L "$mpv_lib" build/linux/x64/release/bundle/lib/libmpv.so.2
+          fi
           tar -C build/linux/x64/release/bundle -czf "$out_dir/$tar_name" .
           (cd "$out_dir" && sha256sum "$tar_name" > SHA256SUMS-linux.txt)
 

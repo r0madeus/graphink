@@ -771,29 +771,89 @@
   "vaultBackupRequiresVault": "Open a local vault first.",
   "vaultBackupSuccessTitle": "Backup created",
   "vaultBackupSummary": "{files} files · {size}",
-  "@vaultBackupSummary": {"placeholders": {"files": {"type": "int"}, "size": {"type": "String"}}},
+  "@vaultBackupSummary": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "vaultBackupSkippedSymlinks": "{count} symbolic links skipped",
-  "@vaultBackupSkippedSymlinks": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultBackupSkippedSymlinks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vaultRestoredNotice": "Restored as a new vault: {name}",
-  "@vaultRestoredNotice": {"placeholders": {"name": {"type": "String"}}},
+  "@vaultRestoredNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "vaultHealthTitle": "Vault health",
   "vaultHealthSummary": "{notes} notes · {files} files",
-  "@vaultHealthSummary": {"placeholders": {"notes": {"type": "int"}, "files": {"type": "int"}}},
+  "@vaultHealthSummary": {
+    "placeholders": {
+      "notes": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  },
   "vaultHealthBrokenLinks": "Broken links: {count}",
-  "@vaultHealthBrokenLinks": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultHealthBrokenLinks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vaultHealthMissingAttachments": "Missing attachments: {count}",
-  "@vaultHealthMissingAttachments": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultHealthMissingAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vaultHealthOrphans": "Orphan notes: {count}",
-  "@vaultHealthOrphans": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultHealthOrphans": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vaultHealthEmptyNotes": "Empty notes: {count}",
-  "@vaultHealthEmptyNotes": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultHealthEmptyNotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vaultHealthNoIssues": "No broken links, missing attachments, orphan or empty notes found.",
   "vaultHealthIssueBrokenLink": "Broken link",
   "vaultHealthIssueMissingAttachment": "Missing attachment",
   "vaultHealthIssueOrphan": "Orphan note",
   "vaultHealthIssueEmpty": "Empty note",
   "vaultHealthMoreIssues": "…and {count} more",
-  "@vaultHealthMoreIssues": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultHealthMoreIssues": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pdfZoomOut": "Zoom out",
   "pdfZoomIn": "Zoom in",
   "pdfTextView": "Text view",
@@ -805,17 +865,35 @@
   "pdfHighlightNote": "Note (optional)",
   "pdfHighlightDelete": "Delete highlight",
   "pdfHighlightGoToPage": "Page {page}",
-  "@pdfHighlightGoToPage": {"placeholders": {"page": {"type": "int"}}},
+  "@pdfHighlightGoToPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
   "pdfHighlightSendToNote": "Send to note",
   "pdfHighlightAdded": "Highlight sent to note",
   "settingsTrashSystem": "OS System Trash",
   "settingsCheckUpdates": "Check for updates",
   "settingsCheckUpdatesDesc": "Check GitHub Releases for a newer version of Locus",
   "settingsThemeDeleteConfirm": "Delete custom theme \"{name}\"?",
-  "@settingsThemeDeleteConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@settingsThemeDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "shortcutPressKeys": "Press a key combination…",
   "shortcutConflictWarning": "Already assigned to: {command}",
-  "@shortcutConflictWarning": {"placeholders": {"command": {"type": "String"}}},
+  "@shortcutConflictWarning": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
   "shortcutClear": "Clear",
   "shortcutResetSingle": "Reset",
   "settingsLanguageDesc": "Interface display language",
@@ -838,13 +916,28 @@
   "relationColTarget": "Target",
   "relationColCondition": "Condition",
   "relationGhostCreateTitle": "Create note \"{name}\"?",
-  "@relationGhostCreateTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@relationGhostCreateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "relationGhostCreateBody": "This target does not exist yet. Create a new note and open it?",
   "updateCancelDownload": "Cancel download",
   "updateDownloadCancelled": "Download cancelled.",
   "updateNetworkError": "Could not reach the update server. Check your internet connection and try again.",
   "updateDownloadingBytes": "Downloading {received} / {total}",
-  "@updateDownloadingBytes": {"placeholders": {"received": {"type": "String"}, "total": {"type": "String"}}},
+  "@updateDownloadingBytes": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "updateDownloadingUnknown": "Downloading…",
   "mobileAttachImage": "Attach image",
   "mobileMathBlock": "Math block ($$)",
@@ -877,7 +970,13 @@
   "graphUnlockNode": "Unlock node",
   "graphLockNode": "Lock node",
   "localGraphDepth": "Depth {depth}",
-  "@localGraphDepth": {"placeholders": {"depth": {"type": "int"}}},
+  "@localGraphDepth": {
+    "placeholders": {
+      "depth": {
+        "type": "int"
+      }
+    }
+  },
   "tableTools": "Table tools",
   "tableToolsNotInTable": "Place the cursor inside a Markdown table first.",
   "tableToolsSummary": "{rows} rows · {cols} columns",
@@ -894,7 +993,13 @@
   "exportPdf": "Export as PDF",
   "printNote": "Print note",
   "exportSuccess": "Saved: {file}",
-  "@exportSuccess": {"placeholders": {"file": {"type": "String"}}},
+  "@exportSuccess": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "replaceTitle": "Vault-wide find & replace",
   "replaceModeFind": "Find & replace",
   "replaceModeTag": "Rename tag",
@@ -905,25 +1010,67 @@
   "replaceCaseSensitive": "Match case",
   "replaceWholeWord": "Whole word",
   "replacePreviewSummary": "{notes} notes · {matches} changes",
-  "@replacePreviewSummary": {"placeholders": {"notes": {"type": "int"}, "matches": {"type": "int"}}},
+  "@replacePreviewSummary": {
+    "placeholders": {
+      "notes": {
+        "type": "int"
+      },
+      "matches": {
+        "type": "int"
+      }
+    }
+  },
   "replaceEmptyHint": "Type text to preview vault-wide changes.",
   "replaceNoMatches": "No matches found.",
   "replacePreviewEmpty": "Run a search to preview changes.",
   "replaceApply": "Apply changes",
   "replaceApplied": "{count} notes updated",
-  "@replaceApplied": {"placeholders": {"count": {"type": "int"}}},
+  "@replaceApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "replaceConfirmTitle": "Apply vault changes?",
   "replaceConfirmBody": "This will update {notes} notes ({matches} changes). Recovery snapshots are kept.",
-  "@replaceConfirmBody": {"placeholders": {"notes": {"type": "int"}, "matches": {"type": "int"}}},
+  "@replaceConfirmBody": {
+    "placeholders": {
+      "notes": {
+        "type": "int"
+      },
+      "matches": {
+        "type": "int"
+      }
+    }
+  },
   "replaceMatchesCount": "{count} changes",
-  "@replaceMatchesCount": {"placeholders": {"count": {"type": "int"}}},
+  "@replaceMatchesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "commandGlobalReplace": "Vault-wide find & replace",
   "vaultHealthIssueUnusedAttachment": "Unused attachment",
   "vaultHealthUnusedAttachments": "Unused attachments: {count}",
-  "@vaultHealthUnusedAttachments": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultHealthUnusedAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vaultHealthTrashAttachment": "Move to trash",
   "deleteNoteAttachmentsOption": "Also move {count} linked attachments to trash",
-  "@deleteNoteAttachmentsOption": {"placeholders": {"count": {"type": "int"}}},
+  "@deleteNoteAttachmentsOption": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "historySnapshotLabel": "Version",
   "historyCurrentLabel": "Current",
   "historyNoDiff": "This version is identical to the current note.",
@@ -932,26 +1079,50 @@
   "extractNoSelection": "Select text in edit mode first.",
   "extractCreate": "Extract",
   "extractSuccess": "Created [[{title}]]",
-  "@extractSuccess": {"placeholders": {"title": {"type": "String"}}},
+  "@extractSuccess": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "mergeNoteCommand": "Merge another note…",
   "mergeDialogTitle": "Merge note",
   "mergeSelectNote": "Choose a note to merge",
   "mergeDeleteSource": "Move source note to trash",
   "mergeSuccess": "Merged {title}",
-  "@mergeSuccess": {"placeholders": {"title": {"type": "String"}}},
+  "@mergeSuccess": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "mergeNoNotes": "No other notes to merge.",
   "mergeAction": "Merge",
   "remindersTitle": "Reminders",
   "commandReminders": "Due tasks & reminders",
   "remindersEmpty": "No dated open tasks. Add due:: YYYY-MM-DD or 📅 YYYY-MM-DD to a task.",
   "remindersDueCount": "{count} due",
-  "@remindersDueCount": {"placeholders": {"count": {"type": "int"}}},
+  "@remindersDueCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "remindersShowAll": "Show all",
   "remindersUpcoming": "Upcoming",
   "remindersOverdue": "Overdue",
   "remindersToday": "Today",
   "reminderDue": "Task due: {task}",
-  "@reminderDue": {"placeholders": {"task": {"type": "String"}}},
+  "@reminderDue": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
   "reminderOpenNote": "Open note",
   "onboardingTitle": "Welcome to Locus",
   "onboardingSubtitle": "Local-first knowledge base for your notes, sources and ideas — nothing leaves your device.",
@@ -963,18 +1134,125 @@
   "onboardingImportNotionDesc": "Turn a Notion Export → Markdown & CSV ZIP into a local vault.",
   "onboardingSkip": "Skip for now",
   "onboardingImportFailed": "Import failed: {error}",
-  "@onboardingImportFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@onboardingImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "dropFilesHere": "Drop files here",
   "dropFilesHint": "Markdown becomes a note; images, PDFs and media become attachments.",
   "droppedAttachmentsImported": "{count} attachments imported",
-  "@droppedAttachmentsImported": {"placeholders": {"count": {"type": "int"}}},
+  "@droppedAttachmentsImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "droppedNotesImported": "{count} notes imported",
-  "@droppedNotesImported": {"placeholders": {"count": {"type": "int"}}},
+  "@droppedNotesImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "droppedImportErrors": "{count} files could not be imported",
-  "@droppedImportErrors": {"placeholders": {"count": {"type": "int"}}},
+  "@droppedImportErrors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "settingsSpellcheck": "Spellcheck (Turkish + English)",
   "settingsSpellcheckDesc": "Underline unknown words locally with bundled offline dictionaries; no data leaves your device.",
   "spellcheckCommand": "Spellcheck",
   "spellcheckEmpty": "No spelling mistakes found.",
-  "spellcheckNoSuggestions": "No suggestions"
+  "spellcheckNoSuggestions": "No suggestions",
+  "filePreview": "Preview",
+  "fileOpenExternal": "Open in system app",
+  "fileCopyPath": "Copy path",
+  "csvSummary": "{rows} rows · {cols} columns",
+  "csvConvertBase": "Convert to .base",
+  "csvConvertedBase": "Created {name}",
+  "csvEmpty": "This CSV file has no rows.",
+  "csvTruncated": "Showing first {shown} of {total} rows.",
+  "heicConvert": "Convert to JPEG",
+  "heicConverting": "Converting…",
+  "heicConvertFailed": "Could not decode this HEIC image. Convert it to JPEG first.",
+  "svgLoadFailed": "SVG file could not be loaded.",
+  "docxImportMarkdown": "Import as Markdown",
+  "docxImported": "DOCX imported as a new Markdown note.",
+  "docxImportFailed": "Could not import DOCX.",
+  "docxEmpty": "This DOCX document has no readable text.",
+  "unknownFileSubtitle": "{type} · {size}",
+  "emptyTrash": "Trash is empty",
+  "@csvSummary": {
+    "rows": "int",
+    "cols": "int"
+  },
+  "@csvConvertedBase": {
+    "name": "String"
+  },
+  "@csvTruncated": {
+    "shown": "int",
+    "total": "int"
+  },
+  "@unknownFileSubtitle": {
+    "type": "String",
+    "size": "String"
+  },
+  "focusMode": "Focus mode",
+  "typewriterMode": "Typewriter scrolling",
+  "autoPair": "Auto-pair brackets",
+  "lockNoteTitle": "Lock note",
+  "lockNoteMenu": "Lock note…",
+  "lockRemoveMenu": "Remove note lock",
+  "lockPassword": "Password",
+  "lockConfirmPassword": "Confirm password",
+  "lockPasswordMismatch": "Passwords do not match or are empty.",
+  "lockLockButton": "Lock",
+  "lockLockedDone": "Note encrypted and locked.",
+  "lockRemoved": "Note lock removed.",
+  "lockFailed": "Note lock operation failed.",
+  "lockNoteLockedHint": "This note is encrypted. Enter the password to unlock it for this session.",
+  "lockWrongPassword": "Wrong password.",
+  "lockUnlock": "Unlock",
+  "supertagsTitle": "Supertags",
+  "supertagsHint": "Tags mapped to empty YAML fields. Example: kitap → yazar, puan, durum",
+  "supertagsEmpty": "No supertag schemas defined yet.",
+  "supertagsClear": "Clear all",
+  "supertagsAdd": "Add / update",
+  "supertagTagLabel": "Tag",
+  "supertagTagHint": "kitap",
+  "supertagFieldsLabel": "Fields (comma separated)",
+  "supertagFieldsHint": "yazar, puan, durum",
+  "supertagAddField": "Add field",
+  "smartFoldersTitle": "Smart folders",
+  "readingTimeShort": "{minutes} min read",
+  "@readingTimeShort": {
+    "minutes": "int"
+  },
+  "sketchTitle": "Sketch",
+  "sketchDesc": "Pure-Flutter diagram board with .excalidraw compatibility and SVG export.",
+  "sketchAddBox": "Box",
+  "sketchAddEllipse": "Ellipse",
+  "sketchAddText": "Text",
+  "sketchConnect": "Connect",
+  "sketchExportSvg": "Export SVG",
+  "sketchExported": "Exported {name}",
+  "sketchEditLabel": "Edit label",
+  "canvasTidyUp": "Tidy up",
+  "canvasOpenBoard": "Open Canvas",
+  "pdfHighlightSendToCanvas": "Add to Canvas",
+  "pdfHighlightAddedToCanvas": "Added to {name}",
+  "@sketchExported": {
+    "name": "String"
+  },
+  "@pdfHighlightAddedToCanvas": {
+    "name": "String"
+  }
 }

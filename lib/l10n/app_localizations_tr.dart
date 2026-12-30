@@ -2377,4 +2377,199 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get spellcheckNoSuggestions => 'Öneri yok';
+
+  @override
+  String get filePreview => 'Önizleme';
+
+  @override
+  String get fileOpenExternal => 'Sistem uygulamasında aç';
+
+  @override
+  String get fileCopyPath => 'Yolu kopyala';
+
+  @override
+  String csvSummary(Object cols, Object rows) {
+    return '$rows satır · $cols sütun';
+  }
+
+  @override
+  String get csvConvertBase => '.base\'e dönüştür';
+
+  @override
+  String csvConvertedBase(Object name) {
+    return '$name oluşturuldu';
+  }
+
+  @override
+  String get csvEmpty => 'Bu CSV dosyasında satır yok.';
+
+  @override
+  String csvTruncated(Object shown, Object total) {
+    return 'İlk $shown/$total satır gösteriliyor.';
+  }
+
+  @override
+  String get heicConvert => 'JPEG\'ye dönüştür';
+
+  @override
+  String get heicConverting => 'Dönüştürülüyor…';
+
+  @override
+  String get heicConvertFailed =>
+      'Bu HEIC görseli çözülemedi. Önce JPEG\'ye dönüştürün.';
+
+  @override
+  String get svgLoadFailed => 'SVG dosyası yüklenemedi.';
+
+  @override
+  String get docxImportMarkdown => 'Markdown olarak aktar';
+
+  @override
+  String get docxImported => 'DOCX yeni bir Markdown notu olarak aktarıldı.';
+
+  @override
+  String get docxImportFailed => 'DOCX aktarılamadı.';
+
+  @override
+  String get docxEmpty => 'Bu DOCX belgesinde okunabilir metin yok.';
+
+  @override
+  String unknownFileSubtitle(Object size, Object type) {
+    return '$type · $size';
+  }
+
+  @override
+  String get emptyTrash => 'Çöp kutusu boş';
+
+  @override
+  String get focusMode => 'Odak modu';
+
+  @override
+  String get typewriterMode => 'Daktilo kaydırması';
+
+  @override
+  String get autoPair => 'Otomatik parantez kapatma';
+
+  @override
+  String get lockNoteTitle => 'Notu kilitle';
+
+  @override
+  String get lockNoteMenu => 'Notu kilitle…';
+
+  @override
+  String get lockRemoveMenu => 'Not kilidini kaldır';
+
+  @override
+  String get lockPassword => 'Parola';
+
+  @override
+  String get lockConfirmPassword => 'Parolayı doğrula';
+
+  @override
+  String get lockPasswordMismatch => 'Parolalar eşleşmiyor veya boş.';
+
+  @override
+  String get lockLockButton => 'Kilitle';
+
+  @override
+  String get lockLockedDone => 'Not şifrelenip kilitlendi.';
+
+  @override
+  String get lockRemoved => 'Not kilidi kaldırıldı.';
+
+  @override
+  String get lockFailed => 'Not kilidi işlemi başarısız.';
+
+  @override
+  String get lockNoteLockedHint =>
+      'Bu not şifreli. Bu oturum için açmak üzere parolayı girin.';
+
+  @override
+  String get lockWrongPassword => 'Parola yanlış.';
+
+  @override
+  String get lockUnlock => 'Kilidi aç';
+
+  @override
+  String get supertagsTitle => 'Supertag\'ler';
+
+  @override
+  String get supertagsHint =>
+      'Boş YAML alanlarına eşlenen etiketler. Örnek: kitap → yazar, puan, durum';
+
+  @override
+  String get supertagsEmpty => 'Henüz supertag şeması tanımlı değil.';
+
+  @override
+  String get supertagsClear => 'Tümünü temizle';
+
+  @override
+  String get supertagsAdd => 'Ekle / güncelle';
+
+  @override
+  String get supertagTagLabel => 'Etiket';
+
+  @override
+  String get supertagTagHint => 'kitap';
+
+  @override
+  String get supertagFieldsLabel => 'Alanlar (virgülle)';
+
+  @override
+  String get supertagFieldsHint => 'yazar, puan, durum';
+
+  @override
+  String get supertagAddField => 'Alanı ekle';
+
+  @override
+  String get smartFoldersTitle => 'Akıllı klasörler';
+
+  @override
+  String readingTimeShort(Object minutes) {
+    return '$minutes dk okuma';
+  }
+
+  @override
+  String get sketchTitle => 'Eskiz';
+
+  @override
+  String get sketchDesc =>
+      'Saf Flutter diyagram tahtası; .excalidraw uyumlu, SVG dışa aktarım.';
+
+  @override
+  String get sketchAddBox => 'Kutu';
+
+  @override
+  String get sketchAddEllipse => 'Elips';
+
+  @override
+  String get sketchAddText => 'Metin';
+
+  @override
+  String get sketchConnect => 'Bağla';
+
+  @override
+  String get sketchExportSvg => 'SVG indir';
+
+  @override
+  String sketchExported(Object name) {
+    return '$name dışa aktarıldı';
+  }
+
+  @override
+  String get sketchEditLabel => 'Etiketi düzenle';
+
+  @override
+  String get canvasTidyUp => 'Düzenle';
+
+  @override
+  String get canvasOpenBoard => 'Canvas\'ı aç';
+
+  @override
+  String get pdfHighlightSendToCanvas => 'Canvas\'a ekle';
+
+  @override
+  String pdfHighlightAddedToCanvas(Object name) {
+    return '$name dosyasına eklendi';
+  }
 }

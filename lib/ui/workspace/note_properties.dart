@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../graph/graph_models.dart';
+import '../../core/supertags.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/workspace_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_tokens.dart';
+import '../supertag_dialog.dart';
 
 /// Obsidian-style inline properties panel shown at the top of a note or in the
 /// right sidebar. Renders a minimal borderless `+ Add property` trigger when
@@ -27,6 +29,88 @@ class NotePropertiesPanel extends StatefulWidget {
 
 class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
   bool _collapsed = false;
+  Map<String, List<String>> _schemas = SupertagService.defaultSchemas;
+
+  @override
+  void initState() {
+    super.initState();
+    _schemas = SupertagService.load(widget.controller.snapshot.rootPath);
+  }
+
+  @override
+  void didUpdateWidget(covariant NotePropertiesPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller.snapshot.rootPath !=
+        widget.controller.snapshot.rootPath) {
+      _schemas = SupertagService.load(widget.controller.snapshot.rootPath);
+    }
+  }
+
+  Future<void> _manageSupertags(BuildContext context) async {
+    final updated = await showDialog<Map<String, List<String>>>(
+      context: context,
+      builder: (_) =>
+          SupertagManagerDialog(vaultRoot: widget.controller.snapshot.rootPath),
+    );
+    if (updated != null && mounted) {
+      setState(() => _schemas = updated);
+    }
+  }
+
+  Widget _buildMissingFields(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<String> missing,
+  ) {
+    if (missing.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final field in missing)
+          InkWell(
+            onTap: () => widget.controller.setSelectedNoteProperty(field, ''),
+            hoverColor: AppTokens.hoverBg,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppTokens.borderSubtle,
+                    width: 0.75,
+                  ),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    LucideIcons.plus,
+                    size: AppTokens.iconXs,
+                    color: AppTokens.inkMuted,
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  Expanded(
+                    child: Text(
+                      field,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        color: AppTokens.inkSecondary,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    l10n.supertagAddField,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 
   String _format(Object? value) {
     if (value is List) return value.join(', ');
@@ -113,41 +197,60 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
     final note = widget.node.note;
     if (note == null) return const SizedBox.shrink();
     final entries = note.frontmatter.entries.toList(growable: false);
+    final missing = SupertagService.missingFieldsForNote(note, _schemas);
 
-    if (entries.isEmpty) {
+    if (entries.isEmpty && missing.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(bottom: AppTokens.space3),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: InkWell(
-            onTap: () => _add(context),
-            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-            hoverColor: AppTokens.hoverBg,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTokens.space2,
-                vertical: AppTokens.space1 + 2,
+        child: Row(
+          children: [
+            InkWell(
+              onTap: () => _add(context),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              hoverColor: AppTokens.hoverBg,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space2,
+                  vertical: AppTokens.space1 + 2,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      LucideIcons.plus,
+                      size: AppTokens.iconXs,
+                      color: AppTokens.inkMuted,
+                    ),
+                    const SizedBox(width: AppTokens.space1 + 2),
+                    Text(
+                      l10n.addProperty,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    LucideIcons.plus,
+            ),
+            const Spacer(),
+            Tooltip(
+              message: l10n.supertagsTitle,
+              child: InkWell(
+                onTap: () => _manageSupertags(context),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                hoverColor: AppTokens.hoverBg,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppTokens.space1 + 2),
+                  child: Icon(
+                    LucideIcons.tags,
                     size: AppTokens.iconXs,
                     color: AppTokens.inkMuted,
                   ),
-                  const SizedBox(width: AppTokens.space1 + 2),
-                  Text(
-                    l10n.addProperty,
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      color: AppTokens.inkMuted,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       );
     }
@@ -167,10 +270,7 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
             onTap: () => setState(() => _collapsed = !_collapsed),
             hoverColor: AppTokens.hoverBg,
             child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 4,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
                 border: _collapsed
                     ? null
@@ -207,6 +307,23 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
                       weight: FontWeight.w500,
                       color: AppTokens.inkMuted,
                       tabular: true,
+                    ),
+                  ),
+                  const Spacer(),
+                  Tooltip(
+                    message: l10n.supertagsTitle,
+                    child: InkWell(
+                      onTap: () => _manageSupertags(context),
+                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                      hoverColor: AppTokens.hoverBg,
+                      child: Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: Icon(
+                          LucideIcons.tags,
+                          size: AppTokens.iconXs,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -338,6 +455,7 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
                   ),
                 ),
               ),
+            _buildMissingFields(context, l10n, missing),
             InkWell(
               onTap: () => _add(context),
               hoverColor: AppTokens.hoverBg,
@@ -487,10 +605,7 @@ class _AddPropertyDialogState extends State<_AddPropertyDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(widget.cancelLabel),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(widget.saveLabel),
-        ),
+        FilledButton(onPressed: _submit, child: Text(widget.saveLabel)),
       ],
     );
   }

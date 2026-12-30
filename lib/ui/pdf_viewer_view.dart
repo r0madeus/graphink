@@ -10,6 +10,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
+import '../core/canvas_layout.dart';
+import '../core/canvas_model.dart';
 import '../core/file_viewer_registry.dart';
 import '../core/pdf_annotation_store.dart';
 import '../l10n/app_localizations.dart';
@@ -17,6 +19,7 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import 'locus_ui.dart';
+import 'file_viewers.dart';
 import 'media_player_view.dart';
 import 'responsive_utils.dart';
 
@@ -38,6 +41,7 @@ void registerBuiltInFileViewers([FileViewerRegistry? registry]) {
     ),
   );
   registerMediaFileViewers(target);
+  registerExtraFileViewers(target);
 }
 
 /// In-vault modular PDF viewer supporting page rendering (Android native
@@ -535,6 +539,43 @@ class _PdfViewerViewState extends State<PdfViewerView> {
     await _sendSnippetToNote(snippet, '${l10n.pdfHighlightAdded} · $link');
   }
 
+  Future<void> _sendHighlightToCanvas(PdfHighlight highlight) async {
+    final l10n = AppLocalizations.of(context)!;
+    final root = widget.controller.snapshot.rootPath;
+    if (root.trim().isEmpty || widget.controller.snapshot.isSample) return;
+    final file = CanvasLayout.boardFile(root);
+    final doc = file.existsSync()
+        ? CanvasDocument.loadFromFile(file)
+        : CanvasDocument();
+    final link = '[[${widget.relativePath}#page=${highlight.page}]]';
+    final lines = <String>['> ${highlight.quote.trim()}'];
+    if (highlight.note.trim().isNotEmpty) {
+      lines.add('> ${highlight.note.trim()}');
+    }
+    lines.add('— $link');
+    CanvasLayout.addTextCard(
+      doc,
+      id: 'pdf_${DateTime.now().microsecondsSinceEpoch}',
+      text: lines.join('\n'),
+    );
+    await doc.saveToFileAsync(file);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppTokens.overlay,
+        content: Text(
+          l10n.pdfHighlightAddedToCanvas(p.basename(file.path)),
+          style: AppTheme.ui(size: AppTokens.textMeta),
+        ),
+        action: SnackBarAction(
+          label: l10n.canvasOpenBoard,
+          onPressed: () =>
+              widget.controller.requestOpenFile(p.basename(file.path)),
+        ),
+      ),
+    );
+  }
+
   Future<void> _deleteHighlight(PdfHighlight highlight) async {
     setState(() {
       _highlights = _highlights
@@ -915,6 +956,15 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                       size: AppTokens.iconXs,
                     ),
                     label: Text(l10n.pdfHighlightSendToNote),
+                  ),
+                  TextButton.icon(
+                    onPressed: () =>
+                        unawaited(_sendHighlightToCanvas(highlight)),
+                    icon: const Icon(
+                      LucideIcons.layoutDashboard,
+                      size: AppTokens.iconXs,
+                    ),
+                    label: Text(l10n.pdfHighlightSendToCanvas),
                   ),
                   TextButton.icon(
                     onPressed: () =>

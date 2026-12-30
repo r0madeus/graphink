@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
@@ -38,6 +39,7 @@ class MainActivity : FlutterActivity() {
         private const val PDF_CHANNEL = "com.r0madeus.locus/pdf_renderer"
         private const val MEDIA_CHANNEL = "com.r0madeus.locus/media"
         private const val NOTIFICATION_CHANNEL = "com.r0madeus.locus/notifications"
+        private const val IMAGE_CHANNEL = "com.r0madeus.locus/image_tools"
         private const val REQUEST_MANAGE_STORAGE_CODE = 4201
         private const val REQUEST_LEGACY_STORAGE_CODE = 4202
         private const val REQUEST_AUDIO_PERMISSION_CODE = 4203
@@ -272,6 +274,38 @@ class MainActivity : FlutterActivity() {
                 } else {
                     showReminderNotification(id, title, body)
                     result.success(true)
+                }
+            } else {
+                result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            IMAGE_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "convertHeicToJpeg") {
+                val path = call.argument<String>("path")
+                val outputPath = call.argument<String>("outputPath")
+                if (path.isNullOrBlank() || outputPath.isNullOrBlank()) {
+                    result.success(null)
+                    return@setMethodCallHandler
+                }
+                try {
+                    val bitmap = BitmapFactory.decodeFile(path)
+                    if (bitmap == null) {
+                        result.success(null)
+                        return@setMethodCallHandler
+                    }
+                    val outFile = File(outputPath)
+                    outFile.parentFile?.mkdirs()
+                    outFile.outputStream().use { stream ->
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, stream)
+                    }
+                    bitmap.recycle()
+                    result.success(if (outFile.exists() && outFile.length() > 0) outFile.absolutePath else null)
+                } catch (_: Exception) {
+                    result.success(null)
                 }
             } else {
                 result.notImplemented()

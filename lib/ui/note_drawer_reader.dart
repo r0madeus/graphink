@@ -749,13 +749,13 @@ extension _NoteDrawerReader on NoteDrawerState {
           final inner = embedMatch.group(1)!.trim();
           final target = inner.split('|').first.split('#').first.trim();
           final isImage = RegExp(
-            r'\.(png|jpe?g|webp|gif|bmp|svg)$',
+            r'\.(png|jpe?g|webp|gif|bmp|svg|heic|heif)$',
             caseSensitive: false,
           ).hasMatch(target);
-          final inlineReg = isImage
-              ? null
-              : FileViewerRegistry.instance.inlineViewerForPath(target);
-          if (isImage) {
+          final inlineReg = FileViewerRegistry.instance.inlineViewerForPath(
+            target,
+          );
+          if (isImage && inlineReg == null) {
             widgets.add(
               _buildPreparedMarkdownBody(
                 node,
@@ -1065,6 +1065,29 @@ extension _NoteDrawerReader on NoteDrawerState {
                 ),
               ],
             ),
+          );
+        }
+        final ext = LocusFileFormats.extensionOf(file.path);
+        if (ext == '.svg') {
+          return Container(
+            margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
+            decoration: BoxDecoration(
+              border: Border.all(color: AppTokens.borderSubtle, width: 1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+            ),
+            padding: const EdgeInsets.all(AppTokens.space3),
+            child: SvgPicture.file(file, fit: BoxFit.contain),
+          );
+        }
+        if (ext == '.heic' || ext == '.heif') {
+          return Container(
+            margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
+            decoration: BoxDecoration(
+              border: Border.all(color: AppTokens.borderSubtle, width: 1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+            ),
+            padding: const EdgeInsets.all(AppTokens.space3),
+            child: HeicImage(absolutePath: file.path),
           );
         }
         final dpr = MediaQuery.devicePixelRatioOf(context);

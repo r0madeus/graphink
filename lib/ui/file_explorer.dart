@@ -59,6 +59,9 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
   bool _autoReveal = true;
   bool _showTrash = false;
   bool _trashLoading = false;
+  final Set<String> _expandedSmart = <String>{};
+  final Map<String, List<({String path, String title})>> _smartResults = {};
+  final Set<String> _smartLoading = <String>{};
 
   @override
   void dispose() {
@@ -1005,132 +1008,141 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
               ),
             ),
           Expanded(
-            child: _showTrash
-                ? _buildTrash(l10n)
-                : controller.snapshot.isSample
-                ? Padding(
-                    padding: const EdgeInsets.all(AppTokens.space4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.explorerNoVault,
-                          style: AppTheme.ui(
-                            size: AppTokens.textMeta,
-                            color: AppTokens.inkMuted,
+            child: Column(
+              children: [
+                if (!_showTrash && controller.savedSearches.isNotEmpty)
+                  _buildSmartFolders(l10n, isTouch),
+                Expanded(
+                  child: _showTrash
+                      ? _buildTrash(l10n)
+                      : controller.snapshot.isSample
+                      ? Padding(
+                          padding: const EdgeInsets.all(AppTokens.space4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.explorerNoVault,
+                                style: AppTheme.ui(
+                                  size: AppTokens.textMeta,
+                                  color: AppTokens.inkMuted,
+                                ),
+                              ),
+                              if (widget.onOpenVault != null) ...[
+                                const SizedBox(height: AppTokens.space3),
+                                OutlinedButton(
+                                  onPressed: widget.onOpenVault,
+                                  child: Text(l10n.openFolder),
+                                ),
+                              ],
+                            ],
+                          ),
+                        )
+                      : Focus(
+                          focusNode: _treeFocusNode,
+                          onKeyEvent: _handleExplorerKey,
+                          child: Builder(
+                            builder: (context) {
+                              final isTouch = isTouchLayout(context);
+                              // O(F) parent -> direct children index (eliminates O(F^2) scans).
+                              final childFoldersByParent =
+                                  <String, List<String>>{};
+                              for (final folder in folders) {
+                                final slash = folder.lastIndexOf('/');
+                                final parent = slash == -1
+                                    ? ''
+                                    : folder.substring(0, slash);
+                                (childFoldersByParent[parent] ??= <String>[])
+                                    .add(folder);
+                              }
+                              final visible =
+                                  <
+                                    ({
+                                      String key,
+                                      bool isFolder,
+                                      int depth,
+                                      NoteDocument? note,
+                                      String? folder,
+                                    })
+                                  >[];
+                              void flattenFolder(String folder, int depth) {
+                                visible.add((
+                                  key: 'f:$folder',
+                                  isFolder: true,
+                                  depth: depth,
+                                  note: null,
+                                  folder: folder,
+                                ));
+                                if (!_expanded.contains(folder)) return;
+                                for (final child
+                                    in childFoldersByParent[folder] ??
+                                        const <String>[]) {
+                                  flattenFolder(child, depth + 1);
+                                }
+                                for (final note
+                                    in notesByFolder[folder] ??
+                                        const <NoteDocument>[]) {
+                                  visible.add((
+                                    key: 'n:${note.relativePath}',
+                                    isFolder: false,
+                                    depth: depth + 1,
+                                    note: note,
+                                    folder: null,
+                                  ));
+                                }
+                              }
+
+                              for (final folder in topLevelFolders) {
+                                flattenFolder(folder, 0);
+                              }
+                              for (final note
+                                  in notesByFolder[''] ??
+                                      const <NoteDocument>[]) {
+                                visible.add((
+                                  key: 'n:${note.relativePath}',
+                                  isFolder: false,
+                                  depth: 0,
+                                  note: note,
+                                  folder: null,
+                                ));
+                              }
+                              _visibleItems = visible;
+                              final rowExtent = isTouch ? 46.0 : 32.0;
+                              return ListView.builder(
+                                controller: _treeScrollController,
+                                padding: const EdgeInsets.fromLTRB(
+                                  0,
+                                  AppTokens.space1,
+                                  0,
+                                  AppTokens.space3,
+                                ),
+                                itemCount: visible.length,
+                                itemExtent: rowExtent,
+                                cacheExtent: rowExtent * 10,
+                                itemBuilder: (context, index) {
+                                  final item = visible[index];
+                                  if (item.isFolder) {
+                                    return _buildFolderTile(
+                                      item.folder!,
+                                      item.depth,
+                                      l10n,
+                                      isTouch: isTouch,
+                                    );
+                                  }
+                                  return _noteRow(
+                                    item.note!,
+                                    item.depth,
+                                    l10n,
+                                    isTouch: isTouch,
+                                  );
+                                },
+                              );
+                            },
                           ),
                         ),
-                        if (widget.onOpenVault != null) ...[
-                          const SizedBox(height: AppTokens.space3),
-                          OutlinedButton(
-                            onPressed: widget.onOpenVault,
-                            child: Text(l10n.openFolder),
-                          ),
-                        ],
-                      ],
-                    ),
-                  )
-                : Focus(
-                    focusNode: _treeFocusNode,
-                    onKeyEvent: _handleExplorerKey,
-                    child: Builder(
-                      builder: (context) {
-                        final isTouch = isTouchLayout(context);
-                        // O(F) parent -> direct children index (eliminates O(F^2) scans).
-                        final childFoldersByParent = <String, List<String>>{};
-                        for (final folder in folders) {
-                          final slash = folder.lastIndexOf('/');
-                          final parent = slash == -1
-                              ? ''
-                              : folder.substring(0, slash);
-                          (childFoldersByParent[parent] ??= <String>[]).add(
-                            folder,
-                          );
-                        }
-                        final visible =
-                            <
-                              ({
-                                String key,
-                                bool isFolder,
-                                int depth,
-                                NoteDocument? note,
-                                String? folder,
-                              })
-                            >[];
-                        void flattenFolder(String folder, int depth) {
-                          visible.add((
-                            key: 'f:$folder',
-                            isFolder: true,
-                            depth: depth,
-                            note: null,
-                            folder: folder,
-                          ));
-                          if (!_expanded.contains(folder)) return;
-                          for (final child
-                              in childFoldersByParent[folder] ??
-                                  const <String>[]) {
-                            flattenFolder(child, depth + 1);
-                          }
-                          for (final note
-                              in notesByFolder[folder] ??
-                                  const <NoteDocument>[]) {
-                            visible.add((
-                              key: 'n:${note.relativePath}',
-                              isFolder: false,
-                              depth: depth + 1,
-                              note: note,
-                              folder: null,
-                            ));
-                          }
-                        }
-
-                        for (final folder in topLevelFolders) {
-                          flattenFolder(folder, 0);
-                        }
-                        for (final note
-                            in notesByFolder[''] ?? const <NoteDocument>[]) {
-                          visible.add((
-                            key: 'n:${note.relativePath}',
-                            isFolder: false,
-                            depth: 0,
-                            note: note,
-                            folder: null,
-                          ));
-                        }
-                        _visibleItems = visible;
-                        final rowExtent = isTouch ? 46.0 : 32.0;
-                        return ListView.builder(
-                          controller: _treeScrollController,
-                          padding: const EdgeInsets.fromLTRB(
-                            0,
-                            AppTokens.space1,
-                            0,
-                            AppTokens.space3,
-                          ),
-                          itemCount: visible.length,
-                          itemExtent: rowExtent,
-                          cacheExtent: rowExtent * 10,
-                          itemBuilder: (context, index) {
-                            final item = visible[index];
-                            if (item.isFolder) {
-                              return _buildFolderTile(
-                                item.folder!,
-                                item.depth,
-                                l10n,
-                                isTouch: isTouch,
-                              );
-                            }
-                            return _noteRow(
-                              item.note!,
-                              item.depth,
-                              l10n,
-                              isTouch: isTouch,
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ),
+                ),
+              ],
+            ),
           ),
           // Obsidian-style bottom vault switcher bar.
           if (widget.onOpenVault != null)
@@ -1388,6 +1400,184 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       case 'trash':
         await _trashNote(note);
     }
+  }
+
+  Future<void> _toggleSmartFolder(String query) async {
+    if (_expandedSmart.contains(query)) {
+      setState(() => _expandedSmart.remove(query));
+      return;
+    }
+    setState(() {
+      _expandedSmart.add(query);
+      _smartLoading.add(query);
+    });
+    try {
+      final result = await controller.searchNotes(query, limit: 80);
+      if (!mounted) return;
+      final hits = result.hits
+          .map(
+            (hit) =>
+                (path: hit.path, title: p.basenameWithoutExtension(hit.path)),
+          )
+          .toList(growable: false);
+      setState(() {
+        _smartResults[query] = hits;
+        _smartLoading.remove(query);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _smartResults[query] = const [];
+        _smartLoading.remove(query);
+      });
+    }
+  }
+
+  Widget _buildSmartFolders(AppLocalizations l10n, bool isTouch) {
+    final saved = controller.savedSearches.take(8).toList(growable: false);
+    return Container(
+      constraints: const BoxConstraints(maxHeight: 220),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+        ),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space3,
+                vertical: AppTokens.space1,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    LucideIcons.folderSearch,
+                    size: AppTokens.iconXs,
+                    color: AppTokens.inkMuted,
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  Text(
+                    l10n.smartFoldersTitle,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (final query in saved) ...[
+              InkWell(
+                hoverColor: AppTokens.hoverBg,
+                onTap: () => _toggleSmartFolder(query),
+                child: SizedBox(
+                  height: isTouch ? 42 : 30,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space3,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _expandedSmart.contains(query)
+                              ? LucideIcons.chevronDown
+                              : LucideIcons.chevronRight,
+                          size: AppTokens.iconXs,
+                          color: AppTokens.inkMuted,
+                        ),
+                        const SizedBox(width: AppTokens.space1 + 2),
+                        Expanded(
+                          child: Text(
+                            query,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              weight: FontWeight.w500,
+                              color: AppTokens.inkPrimary,
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusXs,
+                          ),
+                          hoverColor: AppTokens.hoverBg,
+                          onTap: () => controller.removeSavedSearch(query),
+                          child: Padding(
+                            padding: const EdgeInsets.all(2),
+                            child: Icon(
+                              LucideIcons.x,
+                              size: AppTokens.iconXs,
+                              color: AppTokens.inkMuted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (_expandedSmart.contains(query))
+                if (_smartLoading.contains(query))
+                  const Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppTokens.space4,
+                      vertical: AppTokens.space1,
+                    ),
+                    child: SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(strokeWidth: 1.5),
+                    ),
+                  )
+                else
+                  for (final hit in _smartResults[query] ?? const [])
+                    InkWell(
+                      hoverColor: AppTokens.hoverBg,
+                      onTap: () =>
+                          controller.openNoteByPath(hit.path, openDrawer: true),
+                      child: SizedBox(
+                        height: isTouch ? 40 : 28,
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            left: AppTokens.space5 + AppTokens.space1,
+                            right: AppTokens.space3,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                LucideIcons.fileText,
+                                size: AppTokens.iconXs,
+                                color: AppTokens.inkMuted,
+                              ),
+                              const SizedBox(width: AppTokens.space2),
+                              Expanded(
+                                child: Text(
+                                  hit.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.ui(
+                                    size: AppTokens.textMeta,
+                                    color: AppTokens.inkSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildFolderTile(

@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -18,6 +19,9 @@ import '../core/markdown_table_editor.dart';
 import '../core/media_service.dart';
 import '../core/module.dart';
 import '../core/note_composer.dart';
+import '../core/file_formats.dart';
+import '../core/auto_pair.dart';
+import '../core/note_lock_service.dart';
 import '../core/note_exporter.dart';
 import '../core/spellcheck_service.dart';
 import '../graph/graph_models.dart';
@@ -32,6 +36,7 @@ import '../vault/models.dart';
 import '../vault/vault_scanner.dart';
 import 'local_graph.dart';
 import 'version_history_dialog.dart';
+import 'file_viewers.dart';
 import 'video_surface.dart';
 import 'plugin_manager.dart';
 import 'workspace/note_properties.dart';
@@ -80,6 +85,9 @@ class NoteDrawer extends StatefulWidget {
 class NoteDrawerState extends State<NoteDrawer> {
   final MarkdownEditingController _editorController =
       MarkdownEditingController();
+  bool _focusMode = false;
+  bool _typewriterMode = false;
+  bool _autoPairEnabled = true;
   late UndoHistoryController _sourceUndoController;
   late LiveMarkdownController _liveController;
   final ScrollController _readerScrollController = ScrollController();
@@ -710,6 +718,51 @@ class NoteDrawerState extends State<NoteDrawer> {
   void _onSourceControllerChanged() {
     if (_isSyncingControllers || _liveMode) return;
     _onEditorChanged();
+    _maybeTypewriterScroll();
+  }
+
+  void _maybeTypewriterScroll() {
+    if (!_typewriterMode || _liveMode || !widget.controller.isEditing) return;
+    final selection = _editorController.selection;
+    if (!selection.isValid) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_editorScrollController.hasClients) return;
+      final text = _editorController.text;
+      final offset = selection.extentOffset.clamp(0, text.length);
+      final lineIndex = '\n'.allMatches(text.substring(0, offset)).length;
+      final touch = isTouchLayout(context);
+      final fontSize = touch ? 16.0 : AppTokens.textEditorDesktop;
+      final lineHeight = fontSize * AppTokens.editorLineHeight;
+      final viewport = _editorScrollController.position.viewportDimension;
+      final max = _editorScrollController.position.maxScrollExtent;
+      final target = (lineIndex * lineHeight - viewport * 0.45).clamp(0.0, max);
+      if ((_editorScrollController.offset - target).abs() > 8) {
+        _editorScrollController.animateTo(
+          target,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _toggleFocusMode() {
+    setState(() {
+      _focusMode = !_focusMode;
+      _editorController.focusMode = _focusMode;
+    });
+    if (_focusMode && _liveMode) {
+      _setLiveMode(false);
+    }
+  }
+
+  void _toggleTypewriterMode() {
+    if (_liveMode) _setLiveMode(false);
+    setState(() => _typewriterMode = !_typewriterMode);
+  }
+
+  void _toggleAutoPair() {
+    setState(() => _autoPairEnabled = !_autoPairEnabled);
   }
 
   void _onLiveControllerChanged() {
@@ -1482,6 +1535,80 @@ class NoteDrawerState extends State<NoteDrawer> {
     } catch (err) {
       _exportNotice('${l10n.errorTitle}: $err');
     }
+  }
+
+  Future<void> _lockCurrentNote() async {
+    final l10n = AppLocalizations.of(context)!;
+    final note = widget.controller.selectedNode?.note;
+    if (note == null || widget.controller.snapshot.isSample) return;
+    if (NoteLockService.isLocked(note.rawContent)) return;
+    final passCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    String? error;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: AppTokens.overlay,
+          title: Text(l10n.lockNoteTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: passCtrl,
+                autofocus: true,
+                obscureText: true,
+                decoration: InputDecoration(labelText: l10n.lockPassword),
+              ),
+              const SizedBox(height: AppTokens.space2),
+              TextField(
+                controller: confirmCtrl,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: l10n.lockConfirmPassword,
+                  errorText: error,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (passCtrl.text.isEmpty ||
+                    passCtrl.text != confirmCtrl.text) {
+                  setDialogState(() => error = l10n.lockPasswordMismatch);
+                  return;
+                }
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: Text(l10n.lockLockButton),
+            ),
+          ],
+        ),
+      ),
+    );
+    final password = passCtrl.text;
+    Future<void>.delayed(const Duration(milliseconds: 300), () {
+      passCtrl.dispose();
+      confirmCtrl.dispose();
+    });
+    if (confirmed != true || !mounted) return;
+    final ok = await widget.controller.lockNote(note.id, password);
+    if (!mounted) return;
+    _showComposerNotice(ok ? l10n.lockLockedDone : l10n.lockFailed);
+  }
+
+  Future<void> _removeNoteLock() async {
+    final l10n = AppLocalizations.of(context)!;
+    final note = widget.controller.selectedNode?.note;
+    if (note == null) return;
+    final ok = await widget.controller.removeNoteLock(note.id);
+    if (!mounted) return;
+    _showComposerNotice(ok ? l10n.lockRemoved : l10n.lockFailed);
   }
 
   Future<void> _openTableTools() async {
@@ -2569,7 +2696,18 @@ class NoteDrawerState extends State<NoteDrawer> {
                     reducedMotion: controller.reducedMotion,
                   ),
                   switchInCurve: AppTokens.curveStandard,
-                  child: controller.isEditing && node.note != null
+                  child:
+                      node.note != null &&
+                          NoteLockService.isLocked(node.note!.rawContent)
+                      ? KeyedSubtree(
+                          key: ValueKey<String>('lock-${node.id}'),
+                          child: _LockedNoteGate(
+                            controller: controller,
+                            noteId: node.note!.id,
+                            title: node.note!.title,
+                          ),
+                        )
+                      : controller.isEditing && node.note != null
                       ? KeyedSubtree(
                           key: ValueKey<String>('edit-${node.id}'),
                           child: _buildEditor(),
@@ -2907,6 +3045,16 @@ class NoteDrawerState extends State<NoteDrawer> {
                   unawaited(_mergeNoteIntoCurrent());
                 case 'spellcheck':
                   unawaited(_openSpellcheck());
+                case 'focusMode':
+                  _toggleFocusMode();
+                case 'typewriterMode':
+                  _toggleTypewriterMode();
+                case 'autoPair':
+                  _toggleAutoPair();
+                case 'lockNote':
+                  unawaited(_lockCurrentNote());
+                case 'removeNoteLock':
+                  unawaited(_removeNoteLock());
               }
             },
             itemBuilder: (context) => [
@@ -2930,6 +3078,46 @@ class NoteDrawerState extends State<NoteDrawer> {
                     _liveMode ? l10n.editorModeSource : l10n.editorModeLive,
                   ),
                 ),
+                PopupMenuItem<String>(
+                  value: 'focusMode',
+                  height: 36,
+                  child: Row(
+                    children: [
+                      if (_focusMode) ...[
+                        const Icon(LucideIcons.check, size: AppTokens.iconXs),
+                        const SizedBox(width: AppTokens.space2),
+                      ],
+                      Text(l10n.focusMode),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'typewriterMode',
+                  height: 36,
+                  child: Row(
+                    children: [
+                      if (_typewriterMode) ...[
+                        const Icon(LucideIcons.check, size: AppTokens.iconXs),
+                        const SizedBox(width: AppTokens.space2),
+                      ],
+                      Text(l10n.typewriterMode),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'autoPair',
+                  height: 36,
+                  child: Row(
+                    children: [
+                      if (_autoPairEnabled) ...[
+                        const Icon(LucideIcons.check, size: AppTokens.iconXs),
+                        const SizedBox(width: AppTokens.space2),
+                      ],
+                      Text(l10n.autoPair),
+                    ],
+                  ),
+                ),
+
                 PopupMenuItem<String>(
                   value: 'find',
                   height: 36,
@@ -2955,6 +3143,21 @@ class NoteDrawerState extends State<NoteDrawer> {
                   height: 36,
                   child: Text(l10n.advancedFrontmatterTooltip),
                 ),
+              ],
+              if (node.note != null &&
+                  !NoteLockService.isLocked(node.note!.rawContent)) ...[
+                const PopupMenuDivider(height: 1),
+                PopupMenuItem<String>(
+                  value: 'lockNote',
+                  height: 36,
+                  child: Text(l10n.lockNoteMenu),
+                ),
+                if (controller.isNoteUnlocked(node.note!.id))
+                  PopupMenuItem<String>(
+                    value: 'removeNoteLock',
+                    height: 36,
+                    child: Text(l10n.lockRemoveMenu),
+                  ),
               ],
               const PopupMenuDivider(height: 1),
               PopupMenuItem<String>(
@@ -3274,6 +3477,16 @@ class NoteDrawerState extends State<NoteDrawer> {
                         unawaited(_mergeNoteIntoCurrent());
                       case 'spellcheck':
                         unawaited(_openSpellcheck());
+                      case 'focusMode':
+                        _toggleFocusMode();
+                      case 'typewriterMode':
+                        _toggleTypewriterMode();
+                      case 'autoPair':
+                        _toggleAutoPair();
+                      case 'lockNote':
+                        unawaited(_lockCurrentNote());
+                      case 'removeNoteLock':
+                        unawaited(_removeNoteLock());
                     }
                   },
                   itemBuilder: (context) => [
@@ -3287,6 +3500,55 @@ class NoteDrawerState extends State<NoteDrawer> {
                               : l10n.editorModeLive,
                         ),
                       ),
+                      PopupMenuItem<String>(
+                        value: 'focusMode',
+                        height: 36,
+                        child: Row(
+                          children: [
+                            if (_focusMode) ...[
+                              const Icon(
+                                LucideIcons.check,
+                                size: AppTokens.iconXs,
+                              ),
+                              const SizedBox(width: AppTokens.space2),
+                            ],
+                            Text(l10n.focusMode),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'typewriterMode',
+                        height: 36,
+                        child: Row(
+                          children: [
+                            if (_typewriterMode) ...[
+                              const Icon(
+                                LucideIcons.check,
+                                size: AppTokens.iconXs,
+                              ),
+                              const SizedBox(width: AppTokens.space2),
+                            ],
+                            Text(l10n.typewriterMode),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'autoPair',
+                        height: 36,
+                        child: Row(
+                          children: [
+                            if (_autoPairEnabled) ...[
+                              const Icon(
+                                LucideIcons.check,
+                                size: AppTokens.iconXs,
+                              ),
+                              const SizedBox(width: AppTokens.space2),
+                            ],
+                            Text(l10n.autoPair),
+                          ],
+                        ),
+                      ),
+
                       PopupMenuItem<String>(
                         value: 'find',
                         height: 36,
@@ -3313,6 +3575,21 @@ class NoteDrawerState extends State<NoteDrawer> {
                         child: Text(l10n.advancedFrontmatterTooltip),
                       ),
                       const PopupMenuDivider(height: 1),
+                    ],
+                    if (node.note != null &&
+                        !NoteLockService.isLocked(node.note!.rawContent)) ...[
+                      const PopupMenuDivider(height: 1),
+                      PopupMenuItem<String>(
+                        value: 'lockNote',
+                        height: 36,
+                        child: Text(l10n.lockNoteMenu),
+                      ),
+                      if (controller.isNoteUnlocked(node.note!.id))
+                        PopupMenuItem<String>(
+                          value: 'removeNoteLock',
+                          height: 36,
+                          child: Text(l10n.lockRemoveMenu),
+                        ),
                     ],
                     PopupMenuItem<String>(
                       value: 'history',
@@ -3987,6 +4264,11 @@ class NoteDrawerState extends State<NoteDrawer> {
                                             _editorScrollController,
                                         focusNode: _editorFocusNode,
                                         undoController: _sourceUndoController,
+                                        inputFormatters: <TextInputFormatter>[
+                                          AutoPairFormatter(
+                                            enabled: _autoPairEnabled,
+                                          ),
+                                        ],
                                         maxLines: null,
                                         expands: true,
                                         textAlignVertical:
@@ -4278,4 +4560,121 @@ class NoteDrawerState extends State<NoteDrawer> {
   }
 
   void _updateState(VoidCallback fn) => setState(fn);
+}
+
+class _LockedNoteGate extends StatefulWidget {
+  const _LockedNoteGate({
+    required this.controller,
+    required this.noteId,
+    required this.title,
+  });
+
+  final WorkspaceController controller;
+  final String noteId;
+  final String title;
+
+  @override
+  State<_LockedNoteGate> createState() => _LockedNoteGateState();
+}
+
+class _LockedNoteGateState extends State<_LockedNoteGate> {
+  final TextEditingController _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _unlock() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_password.text.isEmpty || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.controller.unlockNote(widget.noteId, _password.text);
+      if (!mounted) return;
+      setState(() => _busy = false);
+    } on NoteLockException catch (err) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = err.wrongPassword ? l10n.lockWrongPassword : l10n.lockFailed;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = l10n.lockFailed;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Padding(
+          padding: const EdgeInsets.all(AppTokens.space5),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                LucideIcons.lock,
+                size: AppTokens.iconLg,
+                color: AppTokens.inkMuted,
+              ),
+              const SizedBox(height: AppTokens.space3),
+              Text(
+                widget.title,
+                textAlign: TextAlign.center,
+                style: AppTheme.ui(
+                  size: AppTokens.textSection,
+                  weight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space1),
+              Text(
+                l10n.lockNoteLockedHint,
+                textAlign: TextAlign.center,
+                style: AppTheme.ui(
+                  size: AppTokens.textMeta,
+                  color: AppTokens.inkMuted,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space4),
+              TextField(
+                controller: _password,
+                autofocus: true,
+                obscureText: true,
+                onSubmitted: (_) => unawaited(_unlock()),
+                decoration: InputDecoration(
+                  labelText: l10n.lockPassword,
+                  errorText: _error,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space3),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _busy ? null : () => unawaited(_unlock()),
+                  icon: const Icon(
+                    LucideIcons.lockOpen,
+                    size: AppTokens.iconSm,
+                  ),
+                  label: Text(l10n.lockUnlock),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

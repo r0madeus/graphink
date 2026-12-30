@@ -8,6 +8,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/canvas_layout.dart';
 import '../core/canvas_model.dart';
 import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
@@ -348,6 +349,13 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
     _scheduleSave();
   }
 
+  void _tidyUp() {
+    setState(() {
+      CanvasLayout.tidy(_doc);
+    });
+    _scheduleSave();
+  }
+
   void _handleNodeTap(CanvasNode node) {
     if (_connectMode) {
       if (_connectFromId == null) {
@@ -383,8 +391,14 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
       final a = byId[edge.fromNode];
       final b = byId[edge.toNode];
       if (a == null || b == null) continue;
-      final p1 = Offset(_originX + a.x + a.width / 2, _originY + a.y + a.height / 2);
-      final p2 = Offset(_originX + b.x + b.width / 2, _originY + b.y + b.height / 2);
+      final p1 = Offset(
+        _originX + a.x + a.width / 2,
+        _originY + a.y + a.height / 2,
+      );
+      final p2 = Offset(
+        _originX + b.x + b.width / 2,
+        _originY + b.y + b.height / 2,
+      );
       final mid = Offset((p1.dx + p2.dx) / 2, (p1.dy + p2.dy) / 2);
       if ((tap - mid).distance <= 22) {
         hitEdge = edge.id;
@@ -511,6 +525,11 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
                             }),
                           ),
                           _CanvasToolbarButton(
+                            icon: LucideIcons.layoutGrid,
+                            label: l10n.canvasTidyUp,
+                            onTap: _tidyUp,
+                          ),
+                          _CanvasToolbarButton(
                             icon: LucideIcons.maximize2,
                             label: l10n.canvasFitView,
                             onTap: _fitToView,
@@ -581,8 +600,7 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
                               ),
                             ),
                           ),
-                          for (final node in _doc.nodes)
-                            _buildCanvasNode(node),
+                          for (final node in _doc.nodes) _buildCanvasNode(node),
                         ],
                       ),
                     ),
@@ -597,8 +615,7 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
   }
 
   Widget _buildCanvasNode(CanvasNode node) {
-    final isSelected =
-        _selectedNodeId == node.id || _connectFromId == node.id;
+    final isSelected = _selectedNodeId == node.id || _connectFromId == node.id;
     final isGroup = node.type == 'group';
     final tint = _parseCanvasColor(node.color);
     final borderColor = isSelected
@@ -731,7 +748,10 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
                 onPanUpdate: (details) {
                   setState(() {
                     node.width = math.max(140.0, node.width + details.delta.dx);
-                    node.height = math.max(80.0, node.height + details.delta.dy);
+                    node.height = math.max(
+                      80.0,
+                      node.height + details.delta.dy,
+                    );
                   });
                 },
                 onPanEnd: (_) => _scheduleSave(),
@@ -874,8 +894,14 @@ class _CanvasGridAndEdgesPainter extends CustomPainter {
         ..strokeWidth = isSelected ? 2.2 : 1.5
         ..style = PaintingStyle.stroke;
 
-      final p1 = Offset(originX + a.x + a.width / 2, originY + a.y + a.height / 2);
-      final p2 = Offset(originX + b.x + b.width / 2, originY + b.y + b.height / 2);
+      final p1 = Offset(
+        originX + a.x + a.width / 2,
+        originY + a.y + a.height / 2,
+      );
+      final p2 = Offset(
+        originX + b.x + b.width / 2,
+        originY + b.y + b.height / 2,
+      );
       final dx = (p2.dx - p1.dx).abs() * 0.35;
       final c1 = Offset(p1.dx + (p2.dx >= p1.dx ? dx : -dx), p1.dy);
       final c2 = Offset(p2.dx - (p2.dx >= p1.dx ? dx : -dx), p2.dy);

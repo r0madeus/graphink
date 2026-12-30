@@ -153,7 +153,9 @@ class MobileTabSwitcherScreen extends StatelessWidget {
                                     await onSelectTab(entry.leaf, entry.tab);
                                   },
                                   onClose: () {
-                                    unawaited(onCloseTab(entry.leaf, entry.tab));
+                                    unawaited(
+                                      onCloseTab(entry.leaf, entry.tab),
+                                    );
                                   },
                                   onTogglePin: () {
                                     session.togglePin(
@@ -444,11 +446,7 @@ class _ChromeTabCard extends StatelessWidget {
       case WorkspaceViewKind.note:
         final note = _resolveNote();
         if (note == null) {
-          return _centeredBadgePreview(
-            LucideIcons.filePlus,
-            l10n.newTab,
-            null,
-          );
+          return _centeredBadgePreview(LucideIcons.filePlus, l10n.newTab, null);
         }
         final snippet = note.body
             .replaceAll(RegExp(r'^#+\s*', multiLine: true), '')
@@ -508,11 +506,7 @@ class _ChromeTabCard extends StatelessWidget {
           null,
         );
       case WorkspaceViewKind.rss:
-        return _centeredBadgePreview(
-          LucideIcons.rss,
-          l10n.rssTitle,
-          null,
-        );
+        return _centeredBadgePreview(LucideIcons.rss, l10n.rssTitle, null);
       case WorkspaceViewKind.fileViewer:
         final path = tab.notePath ?? '';
         final ext = p.extension(path).toUpperCase();
@@ -522,11 +516,19 @@ class _ChromeTabCard extends StatelessWidget {
           ext.isEmpty ? null : ext.substring(1),
         );
       case WorkspaceViewKind.canvas:
-        return _centeredBadgePreview(LucideIcons.layoutDashboard, 'Canvas', null);
+        return _centeredBadgePreview(
+          LucideIcons.layoutDashboard,
+          'Canvas',
+          null,
+        );
       case WorkspaceViewKind.base:
         return _centeredBadgePreview(LucideIcons.database, 'Bases', null);
       case WorkspaceViewKind.search:
-        return _centeredBadgePreview(LucideIcons.search, l10n.ribbonSearch, null);
+        return _centeredBadgePreview(
+          LucideIcons.search,
+          l10n.ribbonSearch,
+          null,
+        );
       case WorkspaceViewKind.bookmarks:
         return _centeredBadgePreview(
           LucideIcons.bookmark,
@@ -537,6 +539,12 @@ class _ChromeTabCard extends StatelessWidget {
         return _centeredBadgePreview(
           LucideIcons.table2,
           l10n.relationQueryTitle,
+          null,
+        );
+      case WorkspaceViewKind.sketch:
+        return _centeredBadgePreview(
+          LucideIcons.pencilRuler,
+          l10n.sketchTitle,
           null,
         );
       case WorkspaceViewKind.plugin:
@@ -561,7 +569,11 @@ class _ChromeTabCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppTokens.radiusMd),
               border: Border.all(color: AppTokens.borderSubtle),
             ),
-            child: Icon(icon, size: AppTokens.iconMd, color: AppTokens.inkSecondary),
+            child: Icon(
+              icon,
+              size: AppTokens.iconMd,
+              color: AppTokens.inkSecondary,
+            ),
           ),
           const SizedBox(height: AppTokens.space2),
           Text(

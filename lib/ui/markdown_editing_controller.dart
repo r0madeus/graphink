@@ -10,6 +10,10 @@ import '../theme/app_tokens.dart';
 class MarkdownEditingController extends TextEditingController {
   MarkdownEditingController({super.text});
 
+  /// When true, only the paragraph containing the caret keeps full contrast;
+  /// surrounding paragraphs fade (iA Writer-style focus mode).
+  bool focusMode = false;
+
   static final RegExp _headingPattern = RegExp(r'^(#{1,6})(\s+)(.*)$');
   static final RegExp _fencePattern = RegExp(r'^\s*```');
   static final RegExp _blockquotePattern = RegExp(r'^\s*>');
@@ -35,9 +39,8 @@ class MarkdownEditingController extends TextEditingController {
     final text = value.text;
     if (text.isEmpty) return TextSpan(style: base, text: '');
 
-    final composing = withComposing &&
-            value.composing.isValid &&
-            !value.composing.isCollapsed
+    final composing =
+        withComposing && value.composing.isValid && !value.composing.isCollapsed
         ? value.composing
         : null;
 
@@ -85,8 +88,30 @@ class MarkdownEditingController extends TextEditingController {
     var inFence = false;
     var offset = 0;
 
+    // Active paragraph bounds for focus mode (blank-line separated blocks).
+    var focusStart = 0;
+    var focusEnd = text.length;
+    if (focusMode && selection.isValid) {
+      final caret = selection.extentOffset.clamp(0, text.length);
+      final before = text.substring(0, caret);
+      final lastBreak = before.lastIndexOf('\n\n');
+      focusStart = lastBreak == -1 ? 0 : lastBreak + 2;
+      final afterIdx = text.indexOf('\n\n', caret);
+      focusEnd = afterIdx == -1 ? text.length : afterIdx;
+    }
+
     void addWithComposing(String segment, TextStyle segStyle, int segStart) {
       if (segment.isEmpty) return;
+      if (focusMode) {
+        final segEnd = segStart + segment.length;
+        final active = segEnd > focusStart && segStart < focusEnd;
+        if (!active) {
+          final faded = (segStyle.color ?? AppTokens.inkPrimary).withValues(
+            alpha: 0.25,
+          );
+          segStyle = segStyle.copyWith(color: faded);
+        }
+      }
       if (composing == null ||
           segStart + segment.length <= composing.start ||
           segStart >= composing.end) {
@@ -109,9 +134,7 @@ class MarkdownEditingController extends TextEditingController {
         );
       }
       if (relEnd < segment.length) {
-        spans.add(
-          TextSpan(text: segment.substring(relEnd), style: segStyle),
-        );
+        spans.add(TextSpan(text: segment.substring(relEnd), style: segStyle));
       }
     }
 
@@ -158,7 +181,11 @@ class MarkdownEditingController extends TextEditingController {
           hStyle.copyWith(color: AppTokens.inkMuted),
           lineStart,
         );
-        addWithComposing(title, hStyle, lineStart + hashes.length + space.length);
+        addWithComposing(
+          title,
+          hStyle,
+          lineStart + hashes.length + space.length,
+        );
         continue;
       }
 
@@ -188,11 +215,7 @@ class MarkdownEditingController extends TextEditingController {
         cursor = match.end;
       }
       if (cursor < line.length) {
-        addWithComposing(
-          line.substring(cursor),
-          lineBase,
-          lineStart + cursor,
-        );
+        addWithComposing(line.substring(cursor), lineBase, lineStart + cursor);
       }
     }
     return TextSpan(style: base, children: spans);

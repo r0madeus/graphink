@@ -280,6 +280,12 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         icon: LucideIcons.layoutDashboard,
         label: 'Canvas',
       ),
+      if (_enabled('sketch'))
+        (
+          kind: WorkspaceViewKind.sketch,
+          icon: LucideIcons.pencilRuler,
+          label: l10n.sketchTitle,
+        ),
       (kind: WorkspaceViewKind.base, icon: LucideIcons.table2, label: 'Bases'),
     ];
     return Container(

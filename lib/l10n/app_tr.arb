@@ -639,29 +639,89 @@
   "vaultBackupRequiresVault": "Önce yerel bir kasa aç.",
   "vaultBackupSuccessTitle": "Yedek oluşturuldu",
   "vaultBackupSummary": "{files} dosya · {size}",
-  "@vaultBackupSummary": {"placeholders": {"files": {"type": "int"}, "size": {"type": "String"}}},
+  "@vaultBackupSummary": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "vaultBackupSkippedSymlinks": "{count} sembolik bağlantı atlandı",
-  "@vaultBackupSkippedSymlinks": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultBackupSkippedSymlinks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vaultRestoredNotice": "Yeni kasa olarak geri yüklendi: {name}",
-  "@vaultRestoredNotice": {"placeholders": {"name": {"type": "String"}}},
+  "@vaultRestoredNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "vaultHealthTitle": "Kasa sağlığı",
   "vaultHealthSummary": "{notes} not · {files} dosya",
-  "@vaultHealthSummary": {"placeholders": {"notes": {"type": "int"}, "files": {"type": "int"}}},
+  "@vaultHealthSummary": {
+    "placeholders": {
+      "notes": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  },
   "vaultHealthBrokenLinks": "Kırık bağlantı: {count}",
-  "@vaultHealthBrokenLinks": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultHealthBrokenLinks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vaultHealthMissingAttachments": "Eksik ek: {count}",
-  "@vaultHealthMissingAttachments": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultHealthMissingAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vaultHealthOrphans": "Bağlantısız not: {count}",
-  "@vaultHealthOrphans": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultHealthOrphans": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vaultHealthEmptyNotes": "Boş not: {count}",
-  "@vaultHealthEmptyNotes": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultHealthEmptyNotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vaultHealthNoIssues": "Kırık bağlantı, eksik ek, bağlantısız veya boş not bulunamadı.",
   "vaultHealthIssueBrokenLink": "Kırık bağlantı",
   "vaultHealthIssueMissingAttachment": "Eksik ek",
   "vaultHealthIssueOrphan": "Bağlantısız not",
   "vaultHealthIssueEmpty": "Boş not",
   "vaultHealthMoreIssues": "…ve {count} tane daha",
-  "@vaultHealthMoreIssues": {"placeholders": {"count": {"type": "int"}}},
+  "@vaultHealthMoreIssues": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pdfZoomOut": "Uzaklaştır",
   "pdfZoomIn": "Yakınlaştır",
   "pdfTextView": "Metin görünümü",
@@ -673,17 +733,35 @@
   "pdfHighlightNote": "Not (isteğe bağlı)",
   "pdfHighlightDelete": "Vurguyu sil",
   "pdfHighlightGoToPage": "Sayfa {page}",
-  "@pdfHighlightGoToPage": {"placeholders": {"page": {"type": "int"}}},
+  "@pdfHighlightGoToPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
   "pdfHighlightSendToNote": "Nota aktar",
   "pdfHighlightAdded": "Vurgu nota aktarıldı",
   "settingsTrashSystem": "Sistem Çöp Kutusu",
   "settingsCheckUpdates": "Güncellemeleri denetle",
   "settingsCheckUpdatesDesc": "Locus'un yeni sürümü için GitHub Releases'ı denetle",
   "settingsThemeDeleteConfirm": "\"{name}\" özel teması silinsin mi?",
-  "@settingsThemeDeleteConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@settingsThemeDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "shortcutPressKeys": "Bir tuş kombinasyonuna basın…",
   "shortcutConflictWarning": "Şu komuta atanmış: {command}",
-  "@shortcutConflictWarning": {"placeholders": {"command": {"type": "String"}}},
+  "@shortcutConflictWarning": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
   "shortcutClear": "Temizle",
   "shortcutResetSingle": "Sıfırla",
   "settingsLanguageDesc": "Arayüz görüntüleme dili",
@@ -706,13 +784,28 @@
   "relationColTarget": "Hedef",
   "relationColCondition": "Koşul",
   "relationGhostCreateTitle": "\"{name}\" notu oluşturulsun mu?",
-  "@relationGhostCreateTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@relationGhostCreateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "relationGhostCreateBody": "Bu hedef henüz yok. Yeni not oluşturulup açılsın mı?",
   "updateCancelDownload": "İndirmeyi iptal et",
   "updateDownloadCancelled": "İndirme iptal edildi.",
   "updateNetworkError": "Güncelleme sunucusuna ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.",
   "updateDownloadingBytes": "İndiriliyor {received} / {total}",
-  "@updateDownloadingBytes": {"placeholders": {"received": {"type": "String"}, "total": {"type": "String"}}},
+  "@updateDownloadingBytes": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "updateDownloadingUnknown": "İndiriliyor…",
   "mobileAttachImage": "Görsel ekle",
   "mobileMathBlock": "Matematik bloğu ($$)",
@@ -745,7 +838,13 @@
   "graphUnlockNode": "Düğüm kilidini aç",
   "graphLockNode": "Düğümü kilitle",
   "localGraphDepth": "Derinlik {depth}",
-  "@localGraphDepth": {"placeholders": {"depth": {"type": "int"}}},
+  "@localGraphDepth": {
+    "placeholders": {
+      "depth": {
+        "type": "int"
+      }
+    }
+  },
   "tableTools": "Tablo araçları",
   "tableToolsNotInTable": "İmleci önce bir Markdown tablosunun içine koyun.",
   "tableToolsSummary": "{rows} satır · {cols} sütun",
@@ -829,5 +928,64 @@
   "settingsSpellcheckDesc": "Bilinmeyen kelimelerin altını gömülü çevrimdışı sözlüklerle yerelde çizer; veri cihazdan çıkmaz.",
   "spellcheckCommand": "Yazım denetimi",
   "spellcheckEmpty": "Yazım hatası bulunamadı.",
-  "spellcheckNoSuggestions": "Öneri yok"
+  "spellcheckNoSuggestions": "Öneri yok",
+  "filePreview": "Önizleme",
+  "fileOpenExternal": "Sistem uygulamasında aç",
+  "fileCopyPath": "Yolu kopyala",
+  "csvSummary": "{rows} satır · {cols} sütun",
+  "csvConvertBase": ".base'e dönüştür",
+  "csvConvertedBase": "{name} oluşturuldu",
+  "csvEmpty": "Bu CSV dosyasında satır yok.",
+  "csvTruncated": "İlk {shown}/{total} satır gösteriliyor.",
+  "heicConvert": "JPEG'ye dönüştür",
+  "heicConverting": "Dönüştürülüyor…",
+  "heicConvertFailed": "Bu HEIC görseli çözülemedi. Önce JPEG'ye dönüştürün.",
+  "svgLoadFailed": "SVG dosyası yüklenemedi.",
+  "docxImportMarkdown": "Markdown olarak aktar",
+  "docxImported": "DOCX yeni bir Markdown notu olarak aktarıldı.",
+  "docxImportFailed": "DOCX aktarılamadı.",
+  "docxEmpty": "Bu DOCX belgesinde okunabilir metin yok.",
+  "unknownFileSubtitle": "{type} · {size}",
+  "emptyTrash": "Çöp kutusu boş",
+  "focusMode": "Odak modu",
+  "typewriterMode": "Daktilo kaydırması",
+  "autoPair": "Otomatik parantez kapatma",
+  "lockNoteTitle": "Notu kilitle",
+  "lockNoteMenu": "Notu kilitle…",
+  "lockRemoveMenu": "Not kilidini kaldır",
+  "lockPassword": "Parola",
+  "lockConfirmPassword": "Parolayı doğrula",
+  "lockPasswordMismatch": "Parolalar eşleşmiyor veya boş.",
+  "lockLockButton": "Kilitle",
+  "lockLockedDone": "Not şifrelenip kilitlendi.",
+  "lockRemoved": "Not kilidi kaldırıldı.",
+  "lockFailed": "Not kilidi işlemi başarısız.",
+  "lockNoteLockedHint": "Bu not şifreli. Bu oturum için açmak üzere parolayı girin.",
+  "lockWrongPassword": "Parola yanlış.",
+  "lockUnlock": "Kilidi aç",
+  "supertagsTitle": "Supertag'ler",
+  "supertagsHint": "Boş YAML alanlarına eşlenen etiketler. Örnek: kitap → yazar, puan, durum",
+  "supertagsEmpty": "Henüz supertag şeması tanımlı değil.",
+  "supertagsClear": "Tümünü temizle",
+  "supertagsAdd": "Ekle / güncelle",
+  "supertagTagLabel": "Etiket",
+  "supertagTagHint": "kitap",
+  "supertagFieldsLabel": "Alanlar (virgülle)",
+  "supertagFieldsHint": "yazar, puan, durum",
+  "supertagAddField": "Alanı ekle",
+  "smartFoldersTitle": "Akıllı klasörler",
+  "readingTimeShort": "{minutes} dk okuma",
+  "sketchTitle": "Eskiz",
+  "sketchDesc": "Saf Flutter diyagram tahtası; .excalidraw uyumlu, SVG dışa aktarım.",
+  "sketchAddBox": "Kutu",
+  "sketchAddEllipse": "Elips",
+  "sketchAddText": "Metin",
+  "sketchConnect": "Bağla",
+  "sketchExportSvg": "SVG indir",
+  "sketchExported": "{name} dışa aktarıldı",
+  "sketchEditLabel": "Etiketi düzenle",
+  "canvasTidyUp": "Düzenle",
+  "canvasOpenBoard": "Canvas'ı aç",
+  "pdfHighlightSendToCanvas": "Canvas'a ekle",
+  "pdfHighlightAddedToCanvas": "{name} dosyasına eklendi"
 }
