@@ -440,10 +440,9 @@ packages:
   livemd_flutter:
     dependency: "direct main"
     description:
-      name: livemd_flutter
-      sha256: "766fb74295221290c334600abe631ba944b537dc4527456a7f957d71ee2adcc0"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/livemd_flutter"
+      relative: true
+    source: path
     version: "0.6.1"
   logging:
     dependency: transitive

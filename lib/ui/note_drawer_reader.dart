@@ -947,6 +947,10 @@ extension _NoteDrawerReader on NoteDrawerState {
     return MarkdownBody(
       data: prepared,
       selectable: true,
+      inlineSyntaxes: [LatexInlineSyntax()],
+      builders: <String, MarkdownElementBuilder>{
+        'locus-math': LatexElementBuilder(),
+      },
       onTapLink: (text, href, title) {
         if (href == null || href.isEmpty) return;
         String? timestampText;
@@ -1196,82 +1200,9 @@ class _MathBlockCard extends StatelessWidget {
 
   final String expression;
 
-  static String prettifyLatex(String raw) {
-    var out = raw;
-    // Ordered longest-first with word-boundary check so \le does not corrupt
-    // \leftarrow or \left, and \in does not corrupt \inf.
-    const replacements = <String, String>{
-      r'\Leftrightarrow': '⇔',
-      r'\Rightarrow': '⇒',
-      r'\rightarrow': '→',
-      r'\leftarrow': '←',
-      r'\epsilon': 'ε',
-      r'\approx': '≈',
-      r'\forall': '∀',
-      r'\exists': '∃',
-      r'\subset': '⊂',
-      r'\lambda': 'λ',
-      r'\infty': '∞',
-      r'\alpha': 'α',
-      r'\gamma': 'γ',
-      r'\delta': 'δ',
-      r'\theta': 'θ',
-      r'\sigma': 'σ',
-      r'\omega': 'ω',
-      r'\Delta': 'Δ',
-      r'\Sigma': 'Σ',
-      r'\Omega': 'Ω',
-      r'\times': '×',
-      r'\notin': '∉',
-      r'\beta': 'β',
-      r'\prod': '∏',
-      r'\sqrt': '√',
-      r'\cdot': '·',
-      r'\sum': '∑',
-      r'\int': '∫',
-      r'\div': '÷',
-      r'\leq': '≤',
-      r'\geq': '≥',
-      r'\neq': '≠',
-      r'\mu': 'μ',
-      r'\pi': 'π',
-      r'\pm': '±',
-      r'\le': '≤',
-      r'\ge': '≥',
-      r'\ne': '≠',
-      r'\to': '→',
-      r'\in': '∈',
-    };
-    for (final entry in replacements.entries) {
-      final pattern = RegExp('${RegExp.escape(entry.key)}(?![a-zA-Z])');
-      out = out.replaceAll(pattern, entry.value);
-    }
-    out = out.replaceAllMapped(
-      RegExp(r'\\frac\{([^}]+)\}\{([^}]+)\}'),
-      (m) => '(${m.group(1)}) / (${m.group(2)})',
-    );
-    return out;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTokens.space4,
-        vertical: AppTokens.space4,
-      ),
-      decoration: BoxDecoration(
-        color: AppTokens.surface,
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        border: Border.all(color: AppTokens.borderSubtle),
-      ),
-      child: SelectableText(
-        prettifyLatex(expression),
-        textAlign: TextAlign.center,
-        style: AppTheme.mono(size: 14.5, color: AppTokens.inkPrimary),
-      ),
-    );
+    return LatexMath(expression: expression, inline: false);
   }
 }
 

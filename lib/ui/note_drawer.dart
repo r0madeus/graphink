@@ -37,6 +37,7 @@ import '../vault/vault_scanner.dart';
 import 'local_graph.dart';
 import 'version_history_dialog.dart';
 import 'file_viewers.dart';
+import 'latex_math.dart';
 import 'video_surface.dart';
 import 'plugin_manager.dart';
 import 'workspace/note_properties.dart';
@@ -4117,6 +4118,13 @@ class NoteDrawerState extends State<NoteDrawer> {
                                                 ),
                                               );
                                             },
+                                        mathBuilder:
+                                            (context, expression, style) =>
+                                                LatexMath(
+                                                  expression: expression,
+                                                  inline: true,
+                                                  style: style,
+                                                ),
                                         editorDecoration: InputDecoration(
                                           hintText: l10n.editorEmptyHint,
                                           contentPadding: editorContentPadding,

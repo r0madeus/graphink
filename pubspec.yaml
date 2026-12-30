@@ -45,7 +45,8 @@ dependencies:
   rust_lib_locus:
     path: rust_builder
   flutter_rust_bridge: 2.13.0
-  livemd_flutter: ^0.6.1
+  livemd_flutter:
+    path: packages/livemd_flutter
   flutter_widget_from_html_core: ^0.18.0
   desktop_drop: ^0.8.4
   pdf: ^3.14.0
@@ -60,7 +61,6 @@ dependencies:
   xml: ^7.2.0
   yaml: ^3.1.4
   pointycastle: ^4.0.0
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
