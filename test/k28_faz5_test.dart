@@ -119,6 +119,25 @@ void main() {
       expect(find.text('α ≤ β'), findsOneWidget);
     });
 
+    testWidgets('ignores math inside inline code spans', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MarkdownBody(
+              data: r'Kod `$x^2$` ve $y^2$.',
+              inlineSyntaxes: [LatexInlineSyntax()],
+              builders: <String, MarkdownElementBuilder>{
+                'locus-math': LatexElementBuilder(),
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LatexMath), findsOneWidget);
+      expect(find.text('y²'), findsOneWidget);
+    });
+
     testWidgets('does not treat currency as inline math', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

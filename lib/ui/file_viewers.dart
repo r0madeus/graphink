@@ -19,6 +19,7 @@ import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'base_view.dart';
 import 'canvas_board.dart';
 import 'locus_ui.dart';
 import 'sketch_view.dart';
@@ -75,6 +76,19 @@ void registerExtraFileViewers([FileViewerRegistry? registry]) {
       extensions: const <String>{'.heic', '.heif'},
       builder: (context, controller, relativePath, fragment) =>
           HeicFileViewer(controller: controller, relativePath: relativePath),
+    ),
+  );
+  target.register(
+    FileViewerRegistration(
+      id: 'builtin.baseFile',
+      label: 'Bases',
+      icon: LucideIcons.database,
+      extensions: const <String>{'.base'},
+      builder: (context, controller, relativePath, fragment) =>
+          BasesWorkspaceView(
+            controller: controller,
+            baseRelativePath: relativePath,
+          ),
     ),
   );
   target.register(
@@ -307,12 +321,28 @@ class _PlainTextViewerState extends State<PlainTextViewer> {
     final l10n = AppLocalizations.of(context)!;
     try {
       final content = _text.text;
-      final temp = File('$_abs.locus_tmp');
+      final target = File(_abs);
+      final temp = File(
+        '$_abs.locus_tmp_${DateTime.now().microsecondsSinceEpoch}',
+      );
       await temp.writeAsString(content, flush: true);
-      if (await File(_abs).exists()) {
-        await File(_abs).delete();
+      if (Platform.isWindows) {
+        // Windows rename cannot replace an existing destination: keep a
+        // backup until the new file is in place, then delete it.
+        final backup = File('$_abs.locus_bak');
+        if (await backup.exists()) await backup.delete();
+        if (await target.exists()) await target.rename(backup.path);
+        try {
+          await temp.rename(target.path);
+        } catch (_) {
+          if (await backup.exists()) await backup.rename(target.path);
+          rethrow;
+        }
+        if (await backup.exists()) await backup.delete();
+      } else {
+        // POSIX rename atomically replaces the destination.
+        await temp.rename(target.path);
       }
-      await temp.rename(_abs);
       if (!mounted) return;
       setState(() {
         _loaded = content;
@@ -602,6 +632,14 @@ class _CsvFileViewerState extends State<CsvFileViewer> {
       );
       if (!mounted) return;
       setState(() => _converting = false);
+      final dir = p.posix.dirname(widget.relativePath);
+      final relBase = dir == '.' || dir.isEmpty
+          ? p.basename(baseFile.path)
+          : '$dir/${p.basename(baseFile.path)}';
+      if (!widget.controller.snapshot.isSample &&
+          widget.controller.snapshot.rootPath.isNotEmpty) {
+        widget.controller.requestOpenFile(relBase);
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppTokens.overlay,
