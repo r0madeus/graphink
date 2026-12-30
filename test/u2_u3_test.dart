@@ -66,7 +66,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Manage vaults'));
+    // Vault switcher + settings now live in the left sidebar footer.
+    if (find.byType(FileExplorerSidebar).evaluate().isEmpty) {
+      await tester.tap(find.byTooltip('Toggle left sidebar'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byTooltip('Manage vaults').first);
     await tester.pumpAndSettle();
     expect(find.byType(VaultManagerOverlay), findsOneWidget);
     expect(find.text('Create new vault'), findsOneWidget);

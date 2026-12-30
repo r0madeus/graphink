@@ -694,132 +694,149 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                 bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
               ),
             ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                _ExplorerActionIcon(
-                  tooltip: l10n.newNoteDialogTitle,
-                  icon: LucideIcons.squarePen,
-                  isTouch: isTouch,
-                  onTap: () => _newNote(''),
-                ),
-                _ExplorerActionIcon(
-                  tooltip: l10n.newFolderCommand,
-                  icon: LucideIcons.folderPlus,
-                  isTouch: isTouch,
-                  onTap: _newFolder,
-                ),
-                PopupMenuButton<String>(
-                  tooltip: l10n.explorerSortTooltip,
-                  padding: EdgeInsets.zero,
-                  position: PopupMenuPosition.under,
-                  onSelected: (action) {
-                    setState(() {
-                      switch (action) {
-                        case 'nameAsc':
-                          _sort = _ExplorerSort.nameAsc;
-                        case 'nameDesc':
-                          _sort = _ExplorerSort.nameDesc;
-                        case 'modifiedNew':
-                          _sort = _ExplorerSort.modifiedNew;
-                        case 'modifiedOld':
-                          _sort = _ExplorerSort.modifiedOld;
-                      }
-                    });
-                  },
-                  itemBuilder: (context) => <PopupMenuEntry<String>>[
-                    CheckedPopupMenuItem<String>(
-                      value: 'nameAsc',
-                      checked: _sort == _ExplorerSort.nameAsc,
-                      child: Text(
-                        l10n.explorerSortNameAsc,
-                        style: AppTheme.ui(size: AppTokens.textMeta),
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: box.maxWidth),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _ExplorerActionIcon(
+                        tooltip: l10n.newNoteDialogTitle,
+                        icon: LucideIcons.squarePen,
+                        isTouch: isTouch,
+                        onTap: () => _newNote(''),
                       ),
-                    ),
-                    CheckedPopupMenuItem<String>(
-                      value: 'nameDesc',
-                      checked: _sort == _ExplorerSort.nameDesc,
-                      child: Text(
-                        l10n.explorerSortNameDesc,
-                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      _ExplorerActionIcon(
+                        tooltip: l10n.newFolderCommand,
+                        icon: LucideIcons.folderPlus,
+                        isTouch: isTouch,
+                        onTap: _newFolder,
                       ),
-                    ),
-                    CheckedPopupMenuItem<String>(
-                      value: 'modifiedNew',
-                      checked: _sort == _ExplorerSort.modifiedNew,
-                      child: Text(
-                        l10n.explorerSortModifiedNew,
-                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      PopupMenuButton<String>(
+                        tooltip: l10n.explorerSortTooltip,
+                        padding: EdgeInsets.zero,
+                        position: PopupMenuPosition.under,
+                        onSelected: (action) {
+                          setState(() {
+                            switch (action) {
+                              case 'nameAsc':
+                                _sort = _ExplorerSort.nameAsc;
+                              case 'nameDesc':
+                                _sort = _ExplorerSort.nameDesc;
+                              case 'modifiedNew':
+                                _sort = _ExplorerSort.modifiedNew;
+                              case 'modifiedOld':
+                                _sort = _ExplorerSort.modifiedOld;
+                            }
+                          });
+                        },
+                        itemBuilder: (context) => <PopupMenuEntry<String>>[
+                          CheckedPopupMenuItem<String>(
+                            value: 'nameAsc',
+                            checked: _sort == _ExplorerSort.nameAsc,
+                            child: Text(
+                              l10n.explorerSortNameAsc,
+                              style: AppTheme.ui(size: AppTokens.textMeta),
+                            ),
+                          ),
+                          CheckedPopupMenuItem<String>(
+                            value: 'nameDesc',
+                            checked: _sort == _ExplorerSort.nameDesc,
+                            child: Text(
+                              l10n.explorerSortNameDesc,
+                              style: AppTheme.ui(size: AppTokens.textMeta),
+                            ),
+                          ),
+                          CheckedPopupMenuItem<String>(
+                            value: 'modifiedNew',
+                            checked: _sort == _ExplorerSort.modifiedNew,
+                            child: Text(
+                              l10n.explorerSortModifiedNew,
+                              style: AppTheme.ui(size: AppTokens.textMeta),
+                            ),
+                          ),
+                          CheckedPopupMenuItem<String>(
+                            value: 'modifiedOld',
+                            checked: _sort == _ExplorerSort.modifiedOld,
+                            child: Text(
+                              l10n.explorerSortModifiedOld,
+                              style: AppTheme.ui(size: AppTokens.textMeta),
+                            ),
+                          ),
+                        ],
+                        child: Container(
+                          width: isTouch ? 44 : 30,
+                          height: isTouch ? 44 : 30,
+                          margin: const EdgeInsets.symmetric(horizontal: 1),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusSm,
+                            ),
+                          ),
+                          child: Icon(
+                            LucideIcons.arrowUpDown,
+                            size: AppTokens.iconSm,
+                            color: AppTokens.inkSecondary,
+                          ),
+                        ),
                       ),
-                    ),
-                    CheckedPopupMenuItem<String>(
-                      value: 'modifiedOld',
-                      checked: _sort == _ExplorerSort.modifiedOld,
-                      child: Text(
-                        l10n.explorerSortModifiedOld,
-                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      _ExplorerActionIcon(
+                        tooltip: l10n.explorerAutoReveal,
+                        icon: LucideIcons.crosshair,
+                        isTouch: isTouch,
+                        onTap: () {
+                          final selected =
+                              controller.selectedNode?.note?.relativePath;
+                          if (selected == null || selected.isEmpty) return;
+                          setState(() {
+                            _lastAutoRevealedPath = selected;
+                            _expandAncestors(selected);
+                          });
+                        },
                       ),
-                    ),
-                  ],
-                  child: Container(
-                    width: isTouch ? 44 : 30,
-                    height: isTouch ? 44 : 30,
-                    margin: const EdgeInsets.symmetric(horizontal: 1),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                    ),
-                    child: Icon(
-                      LucideIcons.arrowUpDown,
-                      size: AppTokens.iconSm,
-                      color: AppTokens.inkSecondary,
-                    ),
+                      _ExplorerActionIcon(
+                        tooltip: allCollapsed
+                            ? l10n.explorerExpandAll
+                            : l10n.explorerCollapseAll,
+                        icon: allCollapsed
+                            ? LucideIcons.chevronsUpDown
+                            : LucideIcons.chevronsDownUp,
+                        isTouch: isTouch,
+                        onTap: () => setState(() {
+                          if (allCollapsed) {
+                            _expanded
+                              ..clear()
+                              ..addAll(folders);
+                          } else {
+                            _expanded.clear();
+                          }
+                        }),
+                      ),
+                      _ExplorerActionIcon(
+                        tooltip: _showTrash ? l10n.filesTitle : l10n.trashTitle,
+                        icon: _showTrash
+                            ? LucideIcons.folderClosed
+                            : LucideIcons.trash2,
+                        isTouch: isTouch,
+                        active: _showTrash,
+                        onTap: () {
+                          setState(() => _showTrash = !_showTrash);
+                          if (_showTrash) _reloadTrash();
+                        },
+                      ),
+                      if (!widget.embedded)
+                        _ExplorerActionIcon(
+                          tooltip: l10n.close,
+                          icon: LucideIcons.x,
+                          isTouch: isTouch,
+                          onTap: widget.onClose,
+                        ),
+                    ],
                   ),
                 ),
-                _ExplorerActionIcon(
-                  tooltip: l10n.explorerAutoReveal,
-                  icon: LucideIcons.crosshair,
-                  isTouch: isTouch,
-                  active: _autoReveal,
-                  onTap: () => setState(() => _autoReveal = !_autoReveal),
-                ),
-                _ExplorerActionIcon(
-                  tooltip: allCollapsed
-                      ? l10n.explorerExpandAll
-                      : l10n.explorerCollapseAll,
-                  icon: allCollapsed
-                      ? LucideIcons.chevronsUpDown
-                      : LucideIcons.chevronsDownUp,
-                  isTouch: isTouch,
-                  onTap: () => setState(() {
-                    if (allCollapsed) {
-                      _expanded
-                        ..clear()
-                        ..addAll(folders);
-                    } else {
-                      _expanded.clear();
-                    }
-                  }),
-                ),
-                _ExplorerActionIcon(
-                  tooltip: _showTrash ? l10n.filesTitle : l10n.trashTitle,
-                  icon: _showTrash ? LucideIcons.folderClosed : LucideIcons.trash2,
-                  isTouch: isTouch,
-                  active: _showTrash,
-                  onTap: () {
-                    setState(() => _showTrash = !_showTrash);
-                    if (_showTrash) _reloadTrash();
-                  },
-                ),
-                if (!widget.embedded)
-                  _ExplorerActionIcon(
-                    tooltip: l10n.close,
-                    icon: LucideIcons.x,
-                    isTouch: isTouch,
-                    onTap: widget.onClose,
-                  ),
-                ],
               ),
             ),
           ),
@@ -833,7 +850,10 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                 color: AppTokens.elevated,
                 border: Border(
                   top: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
-                  bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+                  bottom: BorderSide(
+                    color: AppTokens.borderSubtle,
+                    width: 0.75,
+                  ),
                 ),
               ),
               child: Row(
@@ -951,18 +971,23 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                         final childFoldersByParent = <String, List<String>>{};
                         for (final folder in folders) {
                           final slash = folder.lastIndexOf('/');
-                          final parent =
-                              slash == -1 ? '' : folder.substring(0, slash);
-                          (childFoldersByParent[parent] ??= <String>[])
-                              .add(folder);
+                          final parent = slash == -1
+                              ? ''
+                              : folder.substring(0, slash);
+                          (childFoldersByParent[parent] ??= <String>[]).add(
+                            folder,
+                          );
                         }
-                        final visible = <({
-                          String key,
-                          bool isFolder,
-                          int depth,
-                          NoteDocument? note,
-                          String? folder,
-                        })>[];
+                        final visible =
+                            <
+                              ({
+                                String key,
+                                bool isFolder,
+                                int depth,
+                                NoteDocument? note,
+                                String? folder,
+                              })
+                            >[];
                         void flattenFolder(String folder, int depth) {
                           visible.add((
                             key: 'f:$folder',

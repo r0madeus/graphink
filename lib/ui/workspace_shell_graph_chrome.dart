@@ -7,6 +7,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     required _LayoutTier tier,
   }) {
     final isPhone = tier == _LayoutTier.phone;
+    final isDesktop = tier == _LayoutTier.desktop;
     final hasActiveModes =
         (controller.viewMode == GraphViewMode.lens &&
             controller.selectedNode != null) ||
@@ -15,6 +16,10 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final popoverMaxHeight = (constraints.maxHeight - 104).clamp(
+          160.0,
+          520.0,
+        );
         return Stack(
           children: [
             Positioned.fill(child: _buildCanvasContent(controller, l10n: l10n)),
@@ -27,18 +32,45 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                 ),
               ),
 
-            if (tier == _LayoutTier.desktop)
+            if (isDesktop) ...[
+              // Graph filters & search live only inside the graph canvas.
               Positioned(
                 left: AppTokens.space3,
-                right: AppTokens.space3,
+                right: 300,
                 top: AppTokens.space2,
                 child: AnimatedPopoverCard(
                   visible: hasActiveModes,
                   reducedMotion: controller.reducedMotion,
                   child: _buildActiveModeBadges(controller, l10n: l10n),
                 ),
-              )
-            else ...[
+              ),
+              Positioned(
+                right: AppTokens.space3,
+                top: AppTokens.space2,
+                child: _buildDesktopGraphToolbar(controller, l10n: l10n),
+              ),
+              Positioned(
+                right: AppTokens.space3,
+                top: 50,
+                child: AnimatedPopoverCard(
+                  visible: _isFiltersOpen,
+                  reducedMotion: controller.reducedMotion,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: 292,
+                      maxHeight: popoverMaxHeight,
+                    ),
+                    child: _buildFiltersPopover(controller, l10n: l10n),
+                  ),
+                ),
+              ),
+              if (controller.graph.nodeCount > 0)
+                Positioned(
+                  left: AppTokens.space4,
+                  bottom: AppTokens.space4,
+                  child: _buildBottomRightPill(controller, l10n: l10n),
+                ),
+            ] else ...[
               if (isPhone && _mobileSearchOpen)
                 Positioned(
                   left: AppTokens.space3,
@@ -78,26 +110,104 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                               310.0,
                             )
                           : 292,
-                      maxHeight: (constraints.maxHeight - 104).clamp(
-                        160.0,
-                        520.0,
-                      ),
+                      maxHeight: popoverMaxHeight,
                     ),
                     child: _buildFiltersPopover(controller, l10n: l10n),
                   ),
                 ),
               ),
-            ],
 
-            if (!isPhone && controller.graph.nodeCount > 0)
-              Positioned(
-                right: AppTokens.space4,
-                bottom: AppTokens.space4,
-                child: _buildBottomRightPill(controller, l10n: l10n),
-              ),
+              if (!isPhone && controller.graph.nodeCount > 0)
+                Positioned(
+                  right: AppTokens.space4,
+                  bottom: AppTokens.space4,
+                  child: _buildBottomRightPill(controller, l10n: l10n),
+                ),
+            ],
           ],
         );
       },
+    );
+  }
+
+  Widget _buildDesktopGraphToolbar(
+    WorkspaceController controller, {
+    required AppLocalizations l10n,
+  }) {
+    final hasActiveFilters = _hasActiveFilterOrMode(controller);
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        color: AppTokens.surface.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderSubtle, width: 1),
+        boxShadow: AppTheme.floatingShadow(),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 210,
+            child: TextField(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              onChanged: controller.setSearchQuery,
+              style: AppTheme.ui(size: AppTokens.textMeta),
+              decoration: InputDecoration(
+                hintText: l10n.searchHintShortcut,
+                hintStyle: AppTheme.ui(
+                  size: AppTokens.textMeta,
+                  color: AppTokens.inkMuted,
+                ),
+                filled: false,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space2,
+                  vertical: 9,
+                ),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                prefixIcon: Icon(
+                  LucideIcons.search,
+                  size: AppTokens.iconXs,
+                  color: AppTokens.inkMuted,
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 30,
+                  minHeight: 30,
+                ),
+                suffixIcon: controller.searchQuery.isEmpty
+                    ? null
+                    : InkWell(
+                        onTap: () {
+                          _searchController.clear();
+                          controller.setSearchQuery('');
+                        },
+                        child: Icon(
+                          LucideIcons.x,
+                          size: AppTokens.iconXs,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 28,
+                  minHeight: 28,
+                ),
+              ),
+            ),
+          ),
+          Container(width: 0.75, height: 22, color: AppTokens.borderSubtle),
+          _FloatingIconAction(
+            icon: LucideIcons.slidersHorizontal,
+            tooltip: l10n.viewAndFiltersTooltip,
+            isActive: _isFiltersOpen,
+            showSignalDot: hasActiveFilters,
+            onPressed: () =>
+                _updateState(() => _isFiltersOpen = !_isFiltersOpen),
+          ),
+        ],
+      ),
     );
   }
 
@@ -138,461 +248,6 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
       controller: controller,
       enableAmbientMotion:
           widget.enableAmbientMotion && !controller.reducedMotion,
-    );
-  }
-
-  Widget _buildTopLeftPill(
-    WorkspaceController controller, {
-    required AppLocalizations l10n,
-    required _LayoutTier tier,
-  }) {
-    final isPhone = tier == _LayoutTier.phone;
-    final touch = tier != _LayoutTier.desktop;
-    final hasUpdate = _availableUpdate?.hasUpdate == true;
-    final currentLocaleCode = controller.locale?.languageCode;
-
-    return Container(
-      height: touch ? 48 : 40,
-      decoration: BoxDecoration(
-        color: AppTokens.surface.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        border: Border.all(color: AppTokens.borderSubtle, width: 1),
-        boxShadow: AppTheme.floatingShadow(),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          PopupMenuButton<Object>(
-            tooltip: l10n.menuTooltip,
-            offset: const Offset(0, 44),
-            color: AppTokens.overlay,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-              side: BorderSide(color: AppTokens.borderSubtle, width: 1),
-            ),
-            onSelected: (action) {
-              if (action is _OpenRecentVault) {
-                controller.openVaultDirectory(action.path);
-                return;
-              }
-              switch (action) {
-                case _VaultMenuAction.openVault:
-                  _pickVaultFolder();
-                case _VaultMenuAction.reloadVault:
-                  controller.reloadCurrentVault();
-                case _VaultMenuAction.loadDemo:
-                  controller.loadSampleVault();
-                case _VaultMenuAction.languageSystem:
-                  controller.setLocale(null);
-                case _VaultMenuAction.languageTurkish:
-                  controller.setLocale(const Locale('tr'));
-                case _VaultMenuAction.languageEnglish:
-                  controller.setLocale(const Locale('en'));
-                case _VaultMenuAction.checkUpdates:
-                  _openUpdateDialog();
-                case _VaultMenuAction.toggleFiles:
-                  controller.toggleSidebar();
-                case _VaultMenuAction.quickSwitcher:
-                  controller.openOverlay(WorkspaceOverlay.quickSwitcher);
-                case _VaultMenuAction.globalSearch:
-                  controller.openOverlay(WorkspaceOverlay.globalSearch);
-                case _VaultMenuAction.commandPalette:
-                  controller.openOverlay(WorkspaceOverlay.commandPalette);
-                case _VaultMenuAction.contextPanel:
-                  controller.openOverlay(WorkspaceOverlay.contextPanel);
-                case _VaultMenuAction.workspace:
-                  controller.openOverlay(WorkspaceOverlay.workspace);
-                case _VaultMenuAction.settings:
-                  controller.openOverlay(WorkspaceOverlay.settings);
-                case _VaultMenuAction.plugins:
-                  controller.openOverlay(WorkspaceOverlay.plugins);
-                case _VaultMenuAction.relationQuery:
-                  controller.openOverlay(WorkspaceOverlay.relationQuery);
-                case _VaultMenuAction.vaultManager:
-                  controller.openOverlay(WorkspaceOverlay.vaultManager);
-              }
-            },
-            itemBuilder: (context) {
-              final recentPaths = controller.recentVaultPaths
-                  .where((rp) => rp != controller.snapshot.rootPath)
-                  .toList(growable: false);
-              return <PopupMenuEntry<Object>>[
-                PopupMenuItem<Object>(
-                  enabled: false,
-                  height: 36,
-                  child: Text(
-                    controller.snapshot.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      weight: FontWeight.w500,
-                      color: AppTokens.inkMuted,
-                    ),
-                  ),
-                ),
-                const PopupMenuDivider(height: 1),
-                PopupMenuItem<Object>(
-                  value: _VaultMenuAction.openVault,
-                  height: 36,
-                  child: Row(
-                    children: [
-                      Icon(
-                        LucideIcons.folderOpen,
-                        size: AppTokens.iconSm,
-                        color: AppTokens.inkPrimary,
-                      ),
-                      const SizedBox(width: AppTokens.space2 + 2),
-                      Text(
-                        l10n.openFolder,
-                        style: AppTheme.ui(size: AppTokens.textMeta),
-                      ),
-                    ],
-                  ),
-                ),
-                if (recentPaths.isNotEmpty) ...[
-                  const PopupMenuDivider(height: 1),
-                  PopupMenuItem<Object>(
-                    enabled: false,
-                    height: 36,
-                    child: Text(
-                      l10n.recentFolders,
-                      style: AppTheme.ui(
-                        size: AppTokens.textKicker,
-                        color: AppTokens.inkMuted,
-                      ),
-                    ),
-                  ),
-                  for (final recent in recentPaths)
-                    PopupMenuItem<Object>(
-                      value: _OpenRecentVault(recent),
-                      height: 36,
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.history,
-                            size: AppTokens.iconSm,
-                            color: AppTokens.inkMuted,
-                          ),
-                          const SizedBox(width: AppTokens.space2 + 2),
-                          Expanded(
-                            child: Text(
-                              p.basename(recent).isEmpty
-                                  ? recent
-                                  : p.basename(recent),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTheme.ui(
-                                size: AppTokens.textMeta,
-                                color: AppTokens.inkSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-                if (!controller.snapshot.isSample) ...[
-                  PopupMenuItem<Object>(
-                    value: _VaultMenuAction.reloadVault,
-                    height: 36,
-                    child: Row(
-                      children: [
-                        Icon(
-                          LucideIcons.refreshCw,
-                          size: AppTokens.iconSm,
-                          color: AppTokens.inkSecondary,
-                        ),
-                        const SizedBox(width: AppTokens.space2 + 2),
-                        Text(
-                          l10n.reloadFolder,
-                          style: AppTheme.ui(size: AppTokens.textMeta),
-                        ),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem<Object>(
-                    value: _VaultMenuAction.loadDemo,
-                    height: 36,
-                    child: Row(
-                      children: [
-                        Icon(
-                          LucideIcons.bookOpen,
-                          size: AppTokens.iconSm,
-                          color: AppTokens.inkSecondary,
-                        ),
-                        const SizedBox(width: AppTokens.space2 + 2),
-                        Text(
-                          l10n.loadDemoNotes,
-                          style: AppTheme.ui(size: AppTokens.textMeta),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const PopupMenuDivider(height: 1),
-                _buildActionMenuItem(
-                  value: _VaultMenuAction.toggleFiles,
-                  icon: LucideIcons.folderClosed,
-                  label: l10n.filesTitle,
-                ),
-                _buildActionMenuItem(
-                  value: _VaultMenuAction.quickSwitcher,
-                  icon: LucideIcons.zap,
-                  label: l10n.quickSwitcherTitle,
-                ),
-                _buildActionMenuItem(
-                  value: _VaultMenuAction.globalSearch,
-                  icon: LucideIcons.search,
-                  label: l10n.globalSearchTitle,
-                ),
-                _buildActionMenuItem(
-                  value: _VaultMenuAction.commandPalette,
-                  icon: LucideIcons.terminal,
-                  label: l10n.commandPaletteTitle,
-                ),
-                _buildActionMenuItem(
-                  value: _VaultMenuAction.contextPanel,
-                  icon: LucideIcons.panelRight,
-                  label: l10n.contextPanelTitle,
-                ),
-                _buildActionMenuItem(
-                  value: _VaultMenuAction.workspace,
-                  icon: LucideIcons.layoutPanelLeft,
-                  label: l10n.workspaceTitle,
-                ),
-                _buildActionMenuItem(
-                  value: _VaultMenuAction.relationQuery,
-                  icon: LucideIcons.table2,
-                  label: l10n.relationQueryTitle,
-                ),
-                _buildActionMenuItem(
-                  value: _VaultMenuAction.vaultManager,
-                  icon: LucideIcons.bookOpen,
-                  label: l10n.vaultManagerTitle,
-                ),
-                _buildActionMenuItem(
-                  value: _VaultMenuAction.plugins,
-                  icon: LucideIcons.puzzle,
-                  label: l10n.pluginsTitle,
-                ),
-                _buildActionMenuItem(
-                  value: _VaultMenuAction.settings,
-                  icon: LucideIcons.settings,
-                  label: l10n.settingsTitle,
-                ),
-                const PopupMenuDivider(height: 1),
-                PopupMenuItem<Object>(
-                  enabled: false,
-                  height: 36,
-                  child: Text(
-                    l10n.language,
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      color: AppTokens.inkMuted,
-                    ),
-                  ),
-                ),
-                _buildLanguageMenuItem(
-                  value: _VaultMenuAction.languageSystem,
-                  label: l10n.languageSystem,
-                  selected: currentLocaleCode == null,
-                ),
-                _buildLanguageMenuItem(
-                  value: _VaultMenuAction.languageTurkish,
-                  label: l10n.languageTurkish,
-                  selected: currentLocaleCode == 'tr',
-                ),
-                _buildLanguageMenuItem(
-                  value: _VaultMenuAction.languageEnglish,
-                  label: l10n.languageEnglish,
-                  selected: currentLocaleCode == 'en',
-                ),
-                const PopupMenuDivider(height: 1),
-                PopupMenuItem<Object>(
-                  value: _VaultMenuAction.checkUpdates,
-                  height: 36,
-                  child: Row(
-                    children: [
-                      Icon(
-                        LucideIcons.download,
-                        size: AppTokens.iconSm,
-                        color: hasUpdate
-                            ? AppTokens.signalRec
-                            : AppTokens.inkSecondary,
-                      ),
-                      const SizedBox(width: AppTokens.space2 + 2),
-                      Text(
-                        hasUpdate
-                            ? l10n.updateAvailableTag(
-                                _availableUpdate!.release!.tagName,
-                              )
-                            : l10n.checkForUpdates,
-                        style: AppTheme.ui(
-                          size: AppTokens.textMeta,
-                          color: hasUpdate
-                              ? AppTokens.signalRec
-                              : AppTokens.inkPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ];
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: AppTokens.signalRec,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: AppTokens.space2),
-                  Text(
-                    l10n.appTitle,
-                    style: AppTheme.ui(
-                      size: AppTokens.textMeta,
-                      weight: FontWeight.w600,
-                      color: AppTokens.inkPrimary,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    LucideIcons.chevronDown,
-                    size: AppTokens.iconXs,
-                    color: AppTokens.inkMuted,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Container(
-            width: 0.75,
-            height: touch ? 26 : 22,
-            color: AppTokens.borderSubtle,
-          ),
-          if (isPhone)
-            _FloatingIconAction(
-              icon: LucideIcons.search,
-              tooltip: l10n.searchTooltip,
-              isHighlighted: controller.searchQuery.isNotEmpty,
-              onPressed: () {
-                _updateState(() => _mobileSearchOpen = true);
-                _searchFocusNode.requestFocus();
-              },
-            )
-          else
-            SizedBox(
-              width: tier == _LayoutTier.tablet ? 170 : 220,
-              child: TextField(
-                controller: _searchController,
-                focusNode: _searchFocusNode,
-                onChanged: controller.setSearchQuery,
-                style: AppTheme.ui(size: AppTokens.textMeta),
-                decoration: InputDecoration(
-                  hintText: l10n.searchHintShortcut,
-                  hintStyle: AppTheme.ui(
-                    size: AppTokens.textMeta,
-                    color: AppTokens.inkMuted,
-                  ),
-                  filled: false,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space2,
-                    vertical: 9,
-                  ),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  prefixIcon: Icon(
-                    LucideIcons.search,
-                    size: AppTokens.iconXs,
-                    color: AppTokens.inkMuted,
-                  ),
-                  prefixIconConstraints: const BoxConstraints(
-                    minWidth: 30,
-                    minHeight: 30,
-                  ),
-                  suffixIcon: controller.searchQuery.isEmpty
-                      ? null
-                      : InkWell(
-                          onTap: () {
-                            _searchController.clear();
-                            controller.setSearchQuery('');
-                          },
-                          child: Icon(
-                            LucideIcons.x,
-                            size: AppTokens.iconXs,
-                            color: AppTokens.inkMuted,
-                          ),
-                        ),
-                  suffixIconConstraints: const BoxConstraints(
-                    minWidth: 28,
-                    minHeight: 28,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  PopupMenuItem<Object> _buildActionMenuItem({
-    required _VaultMenuAction value,
-    required IconData icon,
-    required String label,
-  }) {
-    return PopupMenuItem<Object>(
-      value: value,
-      height: 36,
-      child: Row(
-        children: [
-          Icon(icon, size: AppTokens.iconSm, color: AppTokens.inkSecondary),
-          const SizedBox(width: AppTokens.space2 + 2),
-          Text(label, style: AppTheme.ui(size: AppTokens.textMeta)),
-        ],
-      ),
-    );
-  }
-
-  PopupMenuItem<Object> _buildLanguageMenuItem({
-    required _VaultMenuAction value,
-    required String label,
-    required bool selected,
-  }) {
-    return PopupMenuItem<Object>(
-      value: value,
-      height: 36,
-      child: Row(
-        children: [
-          SizedBox(
-            width: AppTokens.iconSm,
-            child: selected
-                ? Icon(
-                    LucideIcons.check,
-                    size: AppTokens.iconSm,
-                    color: AppTokens.inkPrimary,
-                  )
-                : null,
-          ),
-          const SizedBox(width: AppTokens.space2 + 2),
-          Text(
-            label,
-            style: AppTheme.ui(
-              size: AppTokens.textMeta,
-              weight: selected ? FontWeight.w600 : FontWeight.w400,
-              color: selected ? AppTokens.inkPrimary : AppTokens.inkSecondary,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -667,34 +322,12 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
         mainAxisSize: MainAxisSize.min,
         children: [
           _FloatingIconAction(
-            icon: LucideIcons.filePlus,
-            tooltip: l10n.newNoteTooltip,
-            onPressed: controller.isLoading ? null : _showNewNoteDialog,
-          ),
-          Container(
-            width: 0.75,
-            height: touch ? 26 : 22,
-            color: AppTokens.borderSubtle,
-          ),
-          _FloatingIconAction(
             icon: LucideIcons.slidersHorizontal,
             tooltip: l10n.viewAndFiltersTooltip,
             isActive: _isFiltersOpen,
             showSignalDot: hasActiveFilters,
-            onPressed: () => _updateState(() => _isFiltersOpen = !_isFiltersOpen),
-          ),
-          Container(
-            width: 0.75,
-            height: touch ? 26 : 22,
-            color: AppTokens.borderSubtle,
-          ),
-          _FloatingIconAction(
-            icon: LucideIcons.panelRight,
-            tooltip: controller.isDrawerOpen
-                ? l10n.hideNotePanelTooltip
-                : l10n.showNotePanelTooltip,
-            isActive: controller.isDrawerOpen,
-            onPressed: controller.toggleDrawer,
+            onPressed: () =>
+                _updateState(() => _isFiltersOpen = !_isFiltersOpen),
           ),
         ],
       ),

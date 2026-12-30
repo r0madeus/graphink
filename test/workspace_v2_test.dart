@@ -123,8 +123,7 @@ void main() {
         addTearDown(() => dir.delete(recursive: true));
         final locus = Directory(p.join(dir.path, '.locus'))
           ..createSync(recursive: true);
-        File(p.join(locus.path, 'workspace-v2.json'))
-            .writeAsStringSync('{bad');
+        File(p.join(locus.path, 'workspace-v2.json')).writeAsStringSync('{bad');
         final session = WorkspaceSession();
         addTearDown(session.dispose);
         await session.load(rootPath: dir.path, isSample: false);
@@ -153,12 +152,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(WorkspaceRibbon), findsOneWidget);
-    expect(find.byType(WorkspaceStatusBar), findsOneWidget);
     expect(find.byType(WorkspaceTabStrip), findsOneWidget);
+    // The floating status pill appears on note tabs (RSS unread is 0 here).
+    expect(find.byType(WorkspaceStatusBar), findsNothing);
     expect(find.text('Graph view'), findsOneWidget);
     expect(find.byType(NoteDrawer), findsNothing);
 
-    // Ribbon opens the search sidebar section.
+    // Left sidebar tabs open the search section; the ribbon no longer
+    // duplicates Files/Search/Bookmarks.
+    expect(find.byTooltip('Files'), findsNothing);
+    expect(find.byTooltip('Bookmarks'), findsNothing);
+    await tester.tap(find.byTooltip('Toggle left sidebar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Search'));
     await tester.pumpAndSettle();
     expect(find.text('Search notes…'), findsOneWidget);
@@ -168,6 +173,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NoteDrawer), findsOneWidget);
     expect(find.text('Constitution'), findsWidgets);
+    expect(find.byType(WorkspaceStatusBar), findsOneWidget);
 
     // Switching back to graph hides the note view without closing the tab.
     await tester.tap(find.text('Graph view').first);

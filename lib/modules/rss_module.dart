@@ -230,7 +230,8 @@ class RssReaderModule extends LocusModule {
   String get id => moduleId;
 
   @override
-  ModuleLabelBuilder get nameBuilder => (l10n) => l10n.rssTitle;
+  ModuleLabelBuilder get nameBuilder =>
+      (l10n) => l10n.rssTitle;
 
   @override
   IconData get icon => LucideIcons.rss;
@@ -301,9 +302,8 @@ class RssReaderModule extends LocusModule {
           id: 'module.rss.unread',
           moduleId: id,
           order: 60,
-          textBuilder: (l10n) => runtime.unreadCount > 0
-              ? 'RSS · ${runtime.unreadCount}'
-              : 'RSS',
+          textBuilder: (l10n) =>
+              runtime.unreadCount > 0 ? 'RSS · ${runtime.unreadCount}' : '',
           tooltipBuilder: (l10n) => l10n.rssTitle,
           onTap: open,
         ),

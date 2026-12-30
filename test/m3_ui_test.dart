@@ -72,13 +72,42 @@ tags: [hukuk]
   return controller;
 }
 
-Future<void> _openMenuItem(WidgetTester tester, String label) async {
-  await tester.tap(find.text('Locus'));
+Future<void> _invokePaletteCommand(WidgetTester tester, String query) async {
+  await tester.tap(find.byTooltip('Command palette'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(label).last);
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 250));
+  await tester.enterText(find.byType(TextField).last, query);
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(query).last);
   await tester.pump(const Duration(milliseconds: 100));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openMenuItem(WidgetTester tester, String label) async {
+  switch (label) {
+    case 'Files':
+      if (find.byType(FileExplorerSidebar).evaluate().isEmpty) {
+        await tester.tap(find.byTooltip('Toggle left sidebar'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byTooltip('Files'));
+      await tester.pumpAndSettle();
+    case 'Quick switcher':
+      await tester.tap(find.byTooltip('Quick switcher'));
+      await tester.pumpAndSettle();
+    case 'Command palette':
+      await tester.tap(find.byTooltip('Command palette'));
+      await tester.pumpAndSettle();
+    case 'Settings':
+      await tester.tap(find.byTooltip('Settings').first);
+      await tester.pumpAndSettle();
+    case 'Note panels':
+      await _invokePaletteCommand(tester, 'Toggle note panels');
+    case 'Search in vault':
+      await _invokePaletteCommand(tester, 'Search in vault');
+    default:
+      throw ArgumentError('Unknown menu item: $label');
+  }
 }
 
 void _setDesktopSize(WidgetTester tester) {
@@ -105,7 +134,7 @@ void main() {
     await tester.tap(find.text('Anayasa').last);
     await tester.pumpAndSettle();
     expect(controller.selectedNode?.note?.relativePath, 'Hukuk/Anayasa.md');
-    expect(find.text('Edit'), findsOneWidget);
+    expect(find.byTooltip('Edit'), findsOneWidget);
   });
 
   testWidgets(
@@ -216,7 +245,7 @@ void main() {
     final controller = await _pumpSample(tester);
     controller.selectNode('constitution');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Edit'));
+    await tester.tap(find.byTooltip('Edit'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('More options').last);
     await tester.pumpAndSettle();

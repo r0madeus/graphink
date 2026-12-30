@@ -54,14 +54,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    // Floating canvas actions use 44px touch targets on the mobile shell.
-    final floatingAction = tester.getSize(
-      find.byTooltip('New note (Ctrl+N)'),
-    );
+    // Bottom-bar New note action uses a 44px+ touch target on mobile.
+    final floatingAction = tester.getSize(find.byTooltip('New note'));
     expect(floatingAction.width, greaterThanOrEqualTo(44));
     expect(floatingAction.height, greaterThanOrEqualTo(44));
 
-    await tester.tap(find.byTooltip('Show note'));
+    controller.selectNode('constitution');
     await tester.pumpAndSettle();
     expect(find.byType(NoteDrawer), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -106,7 +104,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Show note'));
+    controller.selectNode('constitution');
     await tester.pumpAndSettle();
     expect(find.byType(NoteDrawer), findsOneWidget);
     expect(tester.getSize(find.byType(NoteDrawer)).width, 740);

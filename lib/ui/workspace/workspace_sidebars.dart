@@ -85,65 +85,72 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
                 bottom: BorderSide(color: subtleBorder, width: 0.75),
               ),
             ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  if (_enabled('files'))
-                    _SidebarTab(
-                      icon: LucideIcons.folderClosed,
-                      label: l10n.sidebarFiles,
-                      touch: widget.showMobileNavigation,
-                      selected:
-                          activeExtra == null &&
-                          section == WorkspaceLeftSection.files,
-                      onTap: () {
-                        setState(() => _activeExtraPanelId = null);
-                        widget.session.setLeftSection(
-                          WorkspaceLeftSection.files,
-                        );
-                      },
-                    ),
-                  if (_enabled('search'))
-                    _SidebarTab(
-                      icon: LucideIcons.search,
-                      label: l10n.sidebarSearch,
-                      touch: widget.showMobileNavigation,
-                      selected:
-                          activeExtra == null &&
-                          section == WorkspaceLeftSection.search,
-                      onTap: () {
-                        setState(() => _activeExtraPanelId = null);
-                        widget.session.setLeftSection(
-                          WorkspaceLeftSection.search,
-                        );
-                      },
-                    ),
-                  if (_enabled('bookmarks'))
-                    _SidebarTab(
-                      icon: LucideIcons.bookmark,
-                      label: l10n.sidebarBookmarks,
-                      touch: widget.showMobileNavigation,
-                      selected:
-                          activeExtra == null &&
-                          section == WorkspaceLeftSection.bookmarks,
-                      onTap: () {
-                        setState(() => _activeExtraPanelId = null);
-                        widget.session.setLeftSection(
-                          WorkspaceLeftSection.bookmarks,
-                        );
-                      },
-                    ),
-                  for (final panel in widget.extraPanels)
-                    _SidebarTab(
-                      icon: panel.icon,
-                      label: panel.labelBuilder(l10n),
-                      touch: widget.showMobileNavigation,
-                      selected: activeExtra?.id == panel.id,
-                      onTap: () =>
-                          setState(() => _activeExtraPanelId = panel.id),
-                    ),
-                ],
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: box.maxWidth),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (_enabled('files'))
+                        _SidebarTab(
+                          icon: LucideIcons.folderClosed,
+                          label: l10n.sidebarFiles,
+                          touch: widget.showMobileNavigation,
+                          selected:
+                              activeExtra == null &&
+                              section == WorkspaceLeftSection.files,
+                          onTap: () {
+                            setState(() => _activeExtraPanelId = null);
+                            widget.session.setLeftSection(
+                              WorkspaceLeftSection.files,
+                            );
+                          },
+                        ),
+                      if (_enabled('search'))
+                        _SidebarTab(
+                          icon: LucideIcons.search,
+                          label: l10n.sidebarSearch,
+                          touch: widget.showMobileNavigation,
+                          selected:
+                              activeExtra == null &&
+                              section == WorkspaceLeftSection.search,
+                          onTap: () {
+                            setState(() => _activeExtraPanelId = null);
+                            widget.session.setLeftSection(
+                              WorkspaceLeftSection.search,
+                            );
+                          },
+                        ),
+                      if (_enabled('bookmarks'))
+                        _SidebarTab(
+                          icon: LucideIcons.bookmark,
+                          label: l10n.sidebarBookmarks,
+                          touch: widget.showMobileNavigation,
+                          selected:
+                              activeExtra == null &&
+                              section == WorkspaceLeftSection.bookmarks,
+                          onTap: () {
+                            setState(() => _activeExtraPanelId = null);
+                            widget.session.setLeftSection(
+                              WorkspaceLeftSection.bookmarks,
+                            );
+                          },
+                        ),
+                      for (final panel in widget.extraPanels)
+                        _SidebarTab(
+                          icon: panel.icon,
+                          label: panel.labelBuilder(l10n),
+                          touch: widget.showMobileNavigation,
+                          selected: activeExtra?.id == panel.id,
+                          onTap: () =>
+                              setState(() => _activeExtraPanelId = panel.id),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -155,7 +162,94 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
                 : _buildContent(context, section),
           ),
           if (widget.showMobileNavigation && widget.onOpenOverlay != null)
-            _buildMobileUtilityFooter(l10n, subtleBorder),
+            _buildMobileUtilityFooter(l10n, subtleBorder)
+          else if (!widget.showMobileNavigation)
+            _buildDesktopVaultFooter(l10n, subtleBorder),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDesktopVaultFooter(AppLocalizations l10n, Color subtleBorder) {
+    final vaultLabel = widget.controller.snapshot.isSample
+        ? 'Locus'
+        : p.basename(widget.controller.snapshot.rootPath);
+    void openOverlay(WorkspaceOverlay overlay) {
+      if (widget.onOpenOverlay != null) {
+        widget.onOpenOverlay!(overlay);
+      } else if (overlay == WorkspaceOverlay.vaultManager) {
+        widget.onOpenVault();
+      }
+    }
+
+    return Container(
+      height: 38,
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: subtleBorder, width: 0.75)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Tooltip(
+              message: l10n.vaultManagerTitle,
+              child: InkWell(
+                onTap: () => openOverlay(WorkspaceOverlay.vaultManager),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                hoverColor: AppTokens.hoverBg,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space2,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.folderGit2,
+                        size: AppTokens.iconXs,
+                        color: AppTokens.inkSecondary,
+                      ),
+                      const SizedBox(width: AppTokens.space2),
+                      Expanded(
+                        child: Text(
+                          vaultLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
+                            weight: FontWeight.w500,
+                            color: AppTokens.inkSecondary,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        LucideIcons.chevronsUpDown,
+                        size: AppTokens.iconXs,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Tooltip(
+            message: l10n.settingsTitle,
+            child: InkWell(
+              onTap: () => openOverlay(WorkspaceOverlay.settings),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              hoverColor: AppTokens.hoverBg,
+              child: SizedBox(
+                width: 30,
+                height: 30,
+                child: Icon(
+                  LucideIcons.settings,
+                  size: AppTokens.iconXs,
+                  color: AppTokens.inkSecondary,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -186,11 +280,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         icon: LucideIcons.layoutDashboard,
         label: 'Canvas',
       ),
-      (
-        kind: WorkspaceViewKind.base,
-        icon: LucideIcons.table2,
-        label: 'Bases',
-      ),
+      (kind: WorkspaceViewKind.base, icon: LucideIcons.table2, label: 'Bases'),
     ];
     return Container(
       height: AppTokens.mobileTopBarHeight,
@@ -264,9 +354,8 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         children: [
           Expanded(
             child: InkWell(
-              onTap: () => widget.onOpenOverlay?.call(
-                WorkspaceOverlay.vaultManager,
-              ),
+              onTap: () =>
+                  widget.onOpenOverlay?.call(WorkspaceOverlay.vaultManager),
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               hoverColor: AppTokens.hoverBg,
               child: Padding(
@@ -440,7 +529,8 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
   final TextEditingController _query = TextEditingController();
   Timer? _debounce;
   int _requestId = 0;
-  List<({String path, String title, String snippet, int line})> _results = const [];
+  List<({String path, String title, String snippet, int line})> _results =
+      const [];
   bool _searching = false;
   bool _matchCase = false;
   bool _regex = false;
@@ -546,10 +636,12 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
     }
   }
 
-  List<({String path, String title, String snippet, int line})> _sortedResults() {
-    final results = List<({String path, String title, String snippet, int line})>.of(
-      _results,
-    );
+  List<({String path, String title, String snippet, int line})>
+  _sortedResults() {
+    final results =
+        List<({String path, String title, String snippet, int line})>.of(
+          _results,
+        );
     if (_sort == _SearchSort.relevance) return results;
     final modifiedByPath =
         (_sort == _SearchSort.modifiedNew || _sort == _SearchSort.modifiedOld)
@@ -581,7 +673,10 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
   Map<String, List<({String path, String title, String snippet, int line})>>
   _groupedResults() {
     final grouped =
-        <String, List<({String path, String title, String snippet, int line})>>{};
+        <
+          String,
+          List<({String path, String title, String snippet, int line})>
+        >{};
     for (final result in _sortedResults()) {
       grouped.putIfAbsent(result.path, () => []).add(result);
     }
@@ -799,17 +894,14 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                         CheckedPopupMenuItem<_SearchSort>(
                           value: option,
                           checked: _sort == option,
-                          child: Text(
-                            switch (option) {
-                              _SearchSort.relevance => l10n.searchSortRelevance,
-                              _SearchSort.fileName => l10n.searchSortFileName,
-                              _SearchSort.modifiedNew =>
-                                l10n.searchSortModifiedNew,
-                              _SearchSort.modifiedOld =>
-                                l10n.searchSortModifiedOld,
-                            },
-                            style: AppTheme.ui(size: AppTokens.textMeta),
-                          ),
+                          child: Text(switch (option) {
+                            _SearchSort.relevance => l10n.searchSortRelevance,
+                            _SearchSort.fileName => l10n.searchSortFileName,
+                            _SearchSort.modifiedNew =>
+                              l10n.searchSortModifiedNew,
+                            _SearchSort.modifiedOld =>
+                              l10n.searchSortModifiedOld,
+                          }, style: AppTheme.ui(size: AppTokens.textMeta)),
                         ),
                     ],
                   ),
@@ -856,10 +948,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                   padding: const EdgeInsets.all(AppTokens.space3),
                   decoration: BoxDecoration(
                     color: AppTokens.canvas,
-                    border: Border.all(
-                      color: AppTokens.borderSubtle,
-                      width: 1,
-                    ),
+                    border: Border.all(color: AppTokens.borderSubtle, width: 1),
                     borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                   ),
                   child: Column(
@@ -1242,7 +1331,9 @@ class _SearchFileHeader extends StatelessWidget {
                 hoverColor: AppTokens.hoverBg,
                 onTap: onTap,
                 child: Icon(
-                  collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
+                  collapsed
+                      ? LucideIcons.chevronRight
+                      : LucideIcons.chevronDown,
                   size: AppTokens.iconXs,
                   color: AppTokens.inkMuted,
                 ),
@@ -1542,10 +1633,10 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
           if (pinnedNote != null)
             Divider(height: 1, color: AppTokens.borderSubtle),
           Container(
-            height: touch ? AppTokens.mobileTopBarHeight : AppTokens.topBarHeight,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space1,
-            ),
+            height: touch
+                ? AppTokens.mobileTopBarHeight
+                : AppTokens.topBarHeight,
+            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space1),
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
@@ -2120,7 +2211,9 @@ class _BacklinksPanelState extends State<_BacklinksPanel> {
             })
             .catchError((_) {
               if (!mounted || seq != _requestSeq) return;
-              setState(() => _unlinked = _computeUnlinkedFallback(controller, node));
+              setState(
+                () => _unlinked = _computeUnlinkedFallback(controller, node),
+              );
             }),
       );
       return;

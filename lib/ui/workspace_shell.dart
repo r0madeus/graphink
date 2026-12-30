@@ -14,6 +14,7 @@ import '../core/deep_link_service.dart';
 import '../core/file_viewer_registry.dart';
 import '../core/media_service.dart';
 import '../core/module.dart';
+import '../core/platform_window_chrome.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/relation_labels.dart';
 import '../modules/builtin_modules.dart';
@@ -56,31 +57,6 @@ part 'workspace_shell_graph_chrome.dart';
 
 /// Responsive form-factor tier for Locus's workspace shell.
 enum _LayoutTier { phone, tablet, desktop }
-
-enum _VaultMenuAction {
-  openVault,
-  reloadVault,
-  loadDemo,
-  languageSystem,
-  languageTurkish,
-  languageEnglish,
-  checkUpdates,
-  toggleFiles,
-  quickSwitcher,
-  globalSearch,
-  commandPalette,
-  contextPanel,
-  workspace,
-  settings,
-  plugins,
-  relationQuery,
-  vaultManager,
-}
-
-class _OpenRecentVault {
-  const _OpenRecentVault(this.path);
-  final String path;
-}
 
 /// Calm, full-bleed Obsidian-inspired workspace shell in Monochrome + REC.
 ///
@@ -147,6 +123,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   double _swipeDy = 0;
   bool _isResizingLeft = false;
   bool _isResizingRight = false;
+  bool _windowMaximized = false;
   String? _cachedWordBody;
   int _cachedWordCount = 0;
 
@@ -198,6 +175,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       for (final uri in pending) {
         unawaited(widget.controller.handleDeepLink(uri));
       }
+      unawaited(_refreshWindowMaximized());
     });
     _initModules();
   }
@@ -419,11 +397,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         );
         next = current.replaceRange(start, end, text);
       } else {
-        final offset =
-            ((decoded['offset'] as num?)?.toInt() ?? current.length).clamp(
-              0,
-              current.length,
-            );
+        final offset = ((decoded['offset'] as num?)?.toInt() ?? current.length)
+            .clamp(0, current.length);
         next = current.replaceRange(offset, offset, text);
       }
       if (next != current) {
@@ -939,6 +914,233 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     }
   }
 
+  Future<void> _refreshWindowMaximized() async {
+    if (!PlatformWindowChrome.usesCustomTitleBar) return;
+    final maximized = await PlatformWindowChrome.isMaximized();
+    if (mounted && maximized != _windowMaximized) {
+      setState(() => _windowMaximized = maximized);
+    }
+  }
+
+  Future<void> _toggleWindowMaximize() async {
+    final next = !_windowMaximized;
+    await PlatformWindowChrome.toggleMaximize();
+    if (mounted) setState(() => _windowMaximized = next);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    await _refreshWindowMaximized();
+  }
+
+  Widget _buildWindowDragHandle() {
+    if (!PlatformWindowChrome.usesCustomTitleBar) {
+      return const SizedBox.shrink();
+    }
+    return MouseRegion(
+      key: const ValueKey('window-drag-handle'),
+      cursor: SystemMouseCursors.move,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanStart: (_) => unawaited(PlatformWindowChrome.startDrag()),
+        onDoubleTap: () => unawaited(_toggleWindowMaximize()),
+        child: const SizedBox(width: 56, height: AppTokens.topBarHeight),
+      ),
+    );
+  }
+
+  List<Widget> _buildFramelessResizeHandles() {
+    if (!Platform.isLinux || !PlatformWindowChrome.usesCustomTitleBar) {
+      return const <Widget>[];
+    }
+    const thickness = 6.0;
+    const corner = 10.0;
+    Widget edge({
+      required WindowResizeEdge edge,
+      required MouseCursor cursor,
+      double? left,
+      double? right,
+      double? top,
+      double? bottom,
+      double? width,
+      double? height,
+    }) {
+      return Positioned(
+        left: left,
+        right: right,
+        top: top,
+        bottom: bottom,
+        width: width,
+        height: height,
+        child: MouseRegion(
+          cursor: cursor,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onPanStart: (_) =>
+                unawaited(PlatformWindowChrome.startResize(edge)),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+    }
+
+    return <Widget>[
+      edge(
+        edge: WindowResizeEdge.left,
+        cursor: SystemMouseCursors.resizeLeftRight,
+        left: 0,
+        top: corner,
+        bottom: corner,
+        width: thickness,
+      ),
+      edge(
+        edge: WindowResizeEdge.right,
+        cursor: SystemMouseCursors.resizeLeftRight,
+        right: 0,
+        top: corner,
+        bottom: corner,
+        width: thickness,
+      ),
+      edge(
+        edge: WindowResizeEdge.top,
+        cursor: SystemMouseCursors.resizeUpDown,
+        top: 0,
+        left: corner,
+        right: corner,
+        height: thickness,
+      ),
+      edge(
+        edge: WindowResizeEdge.bottom,
+        cursor: SystemMouseCursors.resizeUpDown,
+        bottom: 0,
+        left: corner,
+        right: corner,
+        height: thickness,
+      ),
+      edge(
+        edge: WindowResizeEdge.topLeft,
+        cursor: SystemMouseCursors.resizeUpLeftDownRight,
+        left: 0,
+        top: 0,
+        width: corner,
+        height: corner,
+      ),
+      edge(
+        edge: WindowResizeEdge.topRight,
+        cursor: SystemMouseCursors.resizeUpRightDownLeft,
+        right: 0,
+        top: 0,
+        width: corner,
+        height: corner,
+      ),
+      edge(
+        edge: WindowResizeEdge.bottomLeft,
+        cursor: SystemMouseCursors.resizeUpRightDownLeft,
+        left: 0,
+        bottom: 0,
+        width: corner,
+        height: corner,
+      ),
+      edge(
+        edge: WindowResizeEdge.bottomRight,
+        cursor: SystemMouseCursors.resizeUpLeftDownRight,
+        right: 0,
+        bottom: 0,
+        width: corner,
+        height: corner,
+      ),
+    ];
+  }
+
+  Widget _buildWindowControls(AppLocalizations l10n) {
+    if (!PlatformWindowChrome.usesCustomTitleBar) {
+      return const SizedBox.shrink();
+    }
+    Widget button({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback onTap,
+      bool destructive = false,
+    }) {
+      return Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: onTap,
+          hoverColor: destructive
+              ? AppTokens.signalRec.withValues(alpha: 0.16)
+              : AppTokens.hoverBg,
+          child: SizedBox(
+            width: 44,
+            height: AppTokens.topBarHeight,
+            child: Icon(
+              icon,
+              size: AppTokens.iconXs,
+              color: destructive ? AppTokens.inkSecondary : AppTokens.inkMuted,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        button(
+          icon: LucideIcons.minus,
+          tooltip: l10n.windowMinimize,
+          onTap: () => unawaited(PlatformWindowChrome.minimize()),
+        ),
+        button(
+          icon: _windowMaximized ? LucideIcons.copy : LucideIcons.square,
+          tooltip: _windowMaximized ? l10n.windowRestore : l10n.windowMaximize,
+          onTap: () => unawaited(_toggleWindowMaximize()),
+        ),
+        button(
+          icon: LucideIcons.x,
+          tooltip: l10n.close,
+          destructive: true,
+          onTap: () => unawaited(PlatformWindowChrome.close()),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDesktopTabActions(
+    WorkspaceController controller,
+    AppLocalizations l10n,
+  ) {
+    final state = _session.state;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tooltip(
+          message: l10n.toggleRightSidebar,
+          child: InkWell(
+            onTap: () => _session.toggleRightSidebar(),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            hoverColor: AppTokens.hoverBg,
+            child: Container(
+              width: 32,
+              height: 30,
+              decoration: BoxDecoration(
+                color: state.rightSidebarVisible
+                    ? AppTokens.activeBg
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              ),
+              child: Icon(
+                LucideIcons.panelRight,
+                size: AppTokens.iconXs,
+                color: state.rightSidebarVisible
+                    ? AppTokens.accentPrimary
+                    : AppTokens.inkSecondary,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 2),
+        _buildWindowControls(l10n),
+      ],
+    );
+  }
+
   Widget _buildDesktopWorkspace(
     WorkspaceController controller, {
     required AppLocalizations l10n,
@@ -949,9 +1151,14 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final isNoteTab =
         activeTab?.kind == WorkspaceViewKind.note &&
         (activeTab?.notePath ?? '').isNotEmpty;
-    final main = Column(
+    final statusItems = _modules.statusBarItems;
+    final hasStatusItems = statusItems.any(
+      (item) => item.textBuilder(l10n).trim().isNotEmpty,
+    );
+    final showStatusPill = isNoteTab || hasStatusItems;
+    final main = Stack(
       children: [
-        Expanded(
+        Positioned.fill(
           child: WorkspacePaneTree(
             session: _session,
             node: state.root,
@@ -959,31 +1166,35 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 _buildWorkspacePane(controller, l10n, tier, leaf, isActive),
           ),
         ),
-        WorkspaceStatusBar(
-          l10n: l10n,
-          vaultLabel: controller.snapshot.name.split('·').first.trim(),
-          noteLabel: isNoteTab ? controller.selectedNode?.label : null,
-          showNoteMetrics: isNoteTab && controller.selectedNode != null,
-          rightSidebarVisible: state.rightSidebarVisible,
-          backlinks: controller.selectedNode == null
-              ? 0
-              : (controller
-                        .graph
-                        .incoming[controller.selectedNode!.id]
-                        ?.length ??
-                    0),
-          words: isNoteTab
-              ? _wordCount(controller.selectedNode?.note?.body ?? '')
-              : 0,
-          modeLabel: controller.isEditing
-              ? l10n.statusEditing
-              : l10n.statusReading,
-          onTapBacklinks: () =>
-              _session.setRightPanel(WorkspaceRightPanel.backlinks),
-          onTapMode: () => controller.toggleEditing(),
-          onToggleRightSidebar: () => _session.toggleRightSidebar(),
-          extraItems: _modules.statusBarItems,
-        ),
+        if (showStatusPill)
+          Positioned(
+            right: AppTokens.space2,
+            bottom: AppTokens.space2,
+            child: WorkspaceStatusBar(
+              l10n: l10n,
+              vaultLabel: controller.snapshot.name.split('·').first.trim(),
+              noteLabel: isNoteTab ? controller.selectedNode?.label : null,
+              showNoteMetrics: isNoteTab && controller.selectedNode != null,
+              rightSidebarVisible: state.rightSidebarVisible,
+              backlinks: controller.selectedNode == null
+                  ? 0
+                  : (controller
+                            .graph
+                            .incoming[controller.selectedNode!.id]
+                            ?.length ??
+                        0),
+              words: isNoteTab
+                  ? _wordCount(controller.selectedNode?.note?.body ?? '')
+                  : 0,
+              modeLabel: controller.isEditing
+                  ? l10n.statusEditing
+                  : l10n.statusReading,
+              onTapBacklinks: () =>
+                  _session.setRightPanel(WorkspaceRightPanel.backlinks),
+              onTapMode: () => controller.toggleEditing(),
+              extraItems: statusItems,
+            ),
+          ),
       ],
     );
 
@@ -997,6 +1208,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             activeLeftSection: state.leftSidebarSection,
             activeViewKind: activeTab?.kind,
             isModuleEnabled: _isModuleVisible,
+            hasUpdate: _availableUpdate?.hasUpdate == true,
             extraActions: <RibbonActionContribution>[
               RibbonActionContribution(
                 id: 'builtin.canvas',
@@ -1015,19 +1227,6 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 order: 11,
                 isActive: () => activeTab?.kind == WorkspaceViewKind.base,
                 onTap: () => _session.openOrFocusView(WorkspaceViewKind.base),
-              ),
-              RibbonActionContribution(
-                id: 'builtin.popout',
-                moduleId: 'popout',
-                icon: LucideIcons.pictureInPicture2,
-                tooltipBuilder: (_) => 'Pop-out active note',
-                order: 12,
-                onTap: () {
-                  final path = controller.selectedNode?.note?.relativePath;
-                  if (path != null && path.isNotEmpty) {
-                    setState(() => _popoutNotePath = path);
-                  }
-                },
               ),
               ..._modules.ribbonActions,
             ],
@@ -1077,6 +1276,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             onOpenVault: _pickVaultFolder,
             onOpenInNewTab: (path) => _openNoteInNewTab(path),
             onOpenToRight: (path) => _openNoteToRight(path),
+            onOpenView: (kind) => _session.openOrFocusView(kind),
+            onOpenOverlay: (overlay) => controller.openOverlay(overlay),
             isModuleEnabled: _isModuleVisible,
             extraPanels: _modules.sidebarPanelsFor(SidebarSide.left),
           ),
@@ -1088,28 +1289,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             onDrag: (dx) => _session.setLeftWidth(state.leftSidebarWidth + dx),
             onDoubleTap: () => _session.setLeftWidth(260),
           ),
-        Expanded(
-          child: Stack(
-            children: [
-              Positioned.fill(child: main),
-              Positioned(
-                right: AppTokens.space3,
-                top: AppTokens.topBarHeight + 6,
-                child: AnimatedPopoverCard(
-                  visible: _isFiltersOpen,
-                  reducedMotion: controller.reducedMotion,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 292,
-                      maxHeight: 520,
-                    ),
-                    child: _buildFiltersPopover(controller, l10n: l10n),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        Expanded(child: main),
         if (state.rightSidebarVisible)
           WorkspaceResizeHandle(
             onDragStart: () => setState(() => _isResizingRight = true),
@@ -1243,21 +1423,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 onActivate: (tab) => _activateWorkspaceTab(leaf, tab),
                 onClose: (tab) => _closeWorkspaceTab(leaf, tab),
                 onNewTab: _openNoteTab,
-                onBack: _historyIndex > 0 ? () => _historyMove(-1) : null,
-                onForward:
-                    _historyIndex >= 0 &&
-                        _historyIndex < _historyPaths.length - 1
-                    ? () => _historyMove(1)
-                    : null,
+                dragHandle: isActivePane ? _buildWindowDragHandle() : null,
                 trailing: isActivePane
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _buildTopLeftPill(controller, l10n: l10n, tier: tier),
-                          const SizedBox(width: 4),
-                          _buildTopRightPill(controller, l10n: l10n),
-                        ],
-                      )
+                    ? _buildDesktopTabActions(controller, l10n)
                     : null,
               ),
               Expanded(
@@ -1558,6 +1726,19 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           tabId: tab.id,
           tabStateStore: _tabStates,
           editorToolbarItems: _modules.editorToolbarItems,
+          onNavigateBack: _historyIndex > 0 ? () => _historyMove(-1) : null,
+          onNavigateForward:
+              _historyIndex >= 0 && _historyIndex < _historyPaths.length - 1
+              ? () => _historyMove(1)
+              : null,
+          onRevealInExplorer: () {
+            if (!_session.state.leftSidebarVisible) {
+              _session.toggleLeftSidebar(visible: true);
+              _lastControllerSidebarOpen = true;
+              controller.setSidebarOpen(true);
+            }
+            _session.setLeftSection(WorkspaceLeftSection.files);
+          },
         );
       case WorkspaceViewKind.search:
         return WorkspaceSearchSidebar(controller: controller, l10n: l10n);
@@ -1819,10 +2000,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         final size = MediaQuery.sizeOf(context);
         final tier = _tierForWidth(size.width, size.height);
         final activeTabKind = _session.state.activeLeaf.activeTab?.kind;
-        final isGraphActive =
-            tier != _LayoutTier.desktop
-                ? !controller.isDrawerOpen
-                : activeTabKind == WorkspaceViewKind.graph;
+        final isGraphActive = tier != _LayoutTier.desktop
+            ? !controller.isDrawerOpen
+            : activeTabKind == WorkspaceViewKind.graph;
         final canFireGraphSingleKey =
             isGraphActive &&
             controller.overlay == WorkspaceOverlay.none &&
@@ -1959,6 +2139,14 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         final baseBody = tier == _LayoutTier.desktop
             ? SafeArea(child: content)
             : content;
+        final framedBody = tier == _LayoutTier.desktop
+            ? Stack(
+                children: [
+                  Positioned.fill(child: baseBody),
+                  ..._buildFramelessResizeHandles(),
+                ],
+              )
+            : baseBody;
         return MediaQuery(
           data: parentMedia.copyWith(
             textScaler: AppTextScaler(
@@ -1980,7 +2168,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 child: Scaffold(
                   backgroundColor: AppTokens.canvas,
                   body: _buildOverlayStack(
-                    baseBody,
+                    framedBody,
                     controller: controller,
                     l10n: l10n,
                   ),
@@ -2110,8 +2298,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final popoutNote = _popoutNotePath == null
         ? null
         : controller.snapshot.notes
-            .where((n) => n.relativePath == _popoutNotePath)
-            .firstOrNull;
+              .where((n) => n.relativePath == _popoutNotePath)
+              .firstOrNull;
     return Stack(
       children: [
         Positioned.fill(child: base),
@@ -2168,7 +2356,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           return canvasStage;
         case WorkspaceViewKind.canvas:
           return CanvasBoardView(
-            key: ValueKey('mobile-canvas-${activeTab.id}-${activeTab.notePath}'),
+            key: ValueKey(
+              'mobile-canvas-${activeTab.id}-${activeTab.notePath}',
+            ),
             controller: controller,
             canvasRelativePath: (activeTab.notePath ?? '').isNotEmpty
                 ? activeTab.notePath!
@@ -2237,7 +2427,6 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     }
     return buildNonNoteTabView();
   }
-
 
   void _updateState(VoidCallback fn) => setState(fn);
 }

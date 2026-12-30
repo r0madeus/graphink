@@ -264,6 +264,18 @@ class AppLocalizationsTr extends AppLocalizations {
       'Henüz içerik yok. Yazmaya başlamak için Düzenle\'ye bas.';
 
   @override
+  String get editorEmptyHint => 'Yazmaya başlayın…';
+
+  @override
+  String get windowMinimize => 'Küçült';
+
+  @override
+  String get windowMaximize => 'Ekranı büyüt';
+
+  @override
+  String get windowRestore => 'Geri yükle';
+
+  @override
   String get linkSuggestionsPrefix => 'Bağ →';
 
   @override

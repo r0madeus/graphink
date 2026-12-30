@@ -165,7 +165,7 @@ void main() {
       await tester.pumpAndSettle();
       controller.selectNode('constitution');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Edit'));
+      await tester.tap(find.byTooltip('Edit'));
       await tester.pumpAndSettle();
       expect(find.byType(LiveMarkdownEditor), findsOneWidget);
 

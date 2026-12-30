@@ -11,6 +11,7 @@ extension _NoteDrawerReader on NoteDrawerState {
         _connectionsExpanded ?? controller.snapshot.isSample;
 
     final horizontalPad = _paperHorizontalPadding(context);
+    final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
     return ListView(
       controller: _readerScrollController,
       cacheExtent: 600,
@@ -21,6 +22,16 @@ extension _NoteDrawerReader on NoteDrawerState {
         AppTokens.space6,
       ),
       children: [
+        // Obsidian-style H1 + tags scroll together with the document.
+        if (isFullTab)
+          Padding(
+            key: const ValueKey('note-reader-title'),
+            padding: const EdgeInsets.only(
+              top: AppTokens.space3,
+              bottom: AppTokens.space2,
+            ),
+            child: _buildDocumentTitleBlock(node, controller),
+          ),
         // Obsidian-style structured properties at the top of the note.
         if (!node.isGhost)
           NotePropertiesPanel(controller: controller, node: node),
@@ -43,10 +54,7 @@ extension _NoteDrawerReader on NoteDrawerState {
           padding: const EdgeInsets.only(top: AppTokens.space2),
           decoration: BoxDecoration(
             border: Border(
-              top: BorderSide(
-                color: AppTokens.borderSubtle,
-                width: 1,
-              ),
+              top: BorderSide(color: AppTokens.borderSubtle, width: 1),
             ),
           ),
           child: Row(
@@ -157,45 +165,45 @@ extension _NoteDrawerReader on NoteDrawerState {
               ),
               child: Column(
                 children: [
-                for (final edge in outgoing)
-                  _RelationRow(
-                    directionIcon: LucideIcons.arrowUpRight,
-                    relationLabel: controller.isEdgeLabelHidden(edge.id)
-                        ? '[ ??? ]'
-                        : (edge.rawType != null
-                              ? localizedRelationLabel(l10n, edge.rawType!)
-                              : edge.displayLabel),
-                    targetLabel: controller.isNodeLabelHidden(edge.targetId)
-                        ? '••••••'
-                        : (controller.graph.nodes[edge.targetId]?.label ??
-                              edge.targetId),
-                    qualificationNote: controller.isEdgeLabelHidden(edge.id)
-                        ? null
-                        : edge.note,
-                    isSignal: edge.category.isSignal,
-                    onTap: () => controller.selectNode(edge.targetId),
-                    onRetype: (newType) =>
-                        controller.retypeRelation(edge, newType),
-                    onRemove: () => controller.removeRelation(edge),
-                  ),
-                for (final edge in incoming)
-                  _RelationRow(
-                    directionIcon: LucideIcons.arrowDownLeft,
-                    relationLabel: controller.isEdgeLabelHidden(edge.id)
-                        ? '[ ??? ]'
-                        : (edge.rawType != null
-                              ? localizedRelationLabel(l10n, edge.rawType!)
-                              : edge.inverseDisplayLabel),
-                    targetLabel: controller.isNodeLabelHidden(edge.sourceId)
-                        ? '••••••'
-                        : (controller.graph.nodes[edge.sourceId]?.label ??
-                              edge.sourceId),
-                    qualificationNote: controller.isEdgeLabelHidden(edge.id)
-                        ? null
-                        : edge.note,
-                    isSignal: edge.category.isSignal,
-                    onTap: () => controller.selectNode(edge.sourceId),
-                  ),
+                  for (final edge in outgoing)
+                    _RelationRow(
+                      directionIcon: LucideIcons.arrowUpRight,
+                      relationLabel: controller.isEdgeLabelHidden(edge.id)
+                          ? '[ ??? ]'
+                          : (edge.rawType != null
+                                ? localizedRelationLabel(l10n, edge.rawType!)
+                                : edge.displayLabel),
+                      targetLabel: controller.isNodeLabelHidden(edge.targetId)
+                          ? '••••••'
+                          : (controller.graph.nodes[edge.targetId]?.label ??
+                                edge.targetId),
+                      qualificationNote: controller.isEdgeLabelHidden(edge.id)
+                          ? null
+                          : edge.note,
+                      isSignal: edge.category.isSignal,
+                      onTap: () => controller.selectNode(edge.targetId),
+                      onRetype: (newType) =>
+                          controller.retypeRelation(edge, newType),
+                      onRemove: () => controller.removeRelation(edge),
+                    ),
+                  for (final edge in incoming)
+                    _RelationRow(
+                      directionIcon: LucideIcons.arrowDownLeft,
+                      relationLabel: controller.isEdgeLabelHidden(edge.id)
+                          ? '[ ??? ]'
+                          : (edge.rawType != null
+                                ? localizedRelationLabel(l10n, edge.rawType!)
+                                : edge.inverseDisplayLabel),
+                      targetLabel: controller.isNodeLabelHidden(edge.sourceId)
+                          ? '••••••'
+                          : (controller.graph.nodes[edge.sourceId]?.label ??
+                                edge.sourceId),
+                      qualificationNote: controller.isEdgeLabelHidden(edge.id)
+                          ? null
+                          : edge.note,
+                      isSignal: edge.category.isSignal,
+                      onTap: () => controller.selectNode(edge.sourceId),
+                    ),
                 ],
               ),
             ),
@@ -771,7 +779,9 @@ extension _NoteDrawerReader on NoteDrawerState {
             if (embedded != null) {
               widgets.add(
                 Container(
-                  margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
+                  margin: const EdgeInsets.symmetric(
+                    vertical: AppTokens.space3,
+                  ),
                   padding: const EdgeInsets.all(AppTokens.space4),
                   decoration: BoxDecoration(
                     color: AppTokens.surface,
@@ -804,7 +814,9 @@ extension _NoteDrawerReader on NoteDrawerState {
             } else {
               widgets.add(
                 Container(
-                  margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
+                  margin: const EdgeInsets.symmetric(
+                    vertical: AppTokens.space3,
+                  ),
                   padding: const EdgeInsets.all(AppTokens.space3),
                   decoration: BoxDecoration(
                     color: AppTokens.surface,

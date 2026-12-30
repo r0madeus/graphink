@@ -46,6 +46,9 @@ class NoteDrawer extends StatefulWidget {
     this.tabId,
     this.tabStateStore,
     this.editorToolbarItems = const <EditorToolbarContribution>[],
+    this.onNavigateBack,
+    this.onNavigateForward,
+    this.onRevealInExplorer,
     super.key,
   });
 
@@ -58,6 +61,9 @@ class NoteDrawer extends StatefulWidget {
   final String? tabId;
   final NoteTabStateStore? tabStateStore;
   final List<EditorToolbarContribution> editorToolbarItems;
+  final VoidCallback? onNavigateBack;
+  final VoidCallback? onNavigateForward;
+  final VoidCallback? onRevealInExplorer;
 
   @override
   State<NoteDrawer> createState() => NoteDrawerState();
@@ -70,6 +76,10 @@ class NoteDrawerState extends State<NoteDrawer> {
   late LiveMarkdownController _liveController;
   final ScrollController _readerScrollController = ScrollController();
   final ScrollController _editorScrollController = ScrollController();
+  final ValueNotifier<double> _editorScrollNotifier = ValueNotifier<double>(0);
+  final GlobalKey _titleBlockKey = GlobalKey();
+  double _titleBlockHeight = 0;
+  String? _lastTitleMeasureSignature;
   final FocusNode _editorFocusNode = FocusNode();
   final TextEditingController _inlineTitleController = TextEditingController();
   final FocusNode _inlineTitleFocusNode = FocusNode();
@@ -145,8 +155,10 @@ class NoteDrawerState extends State<NoteDrawer> {
       ..liveMode = _liveMode
       ..showRawFrontmatter = _showRawFrontmatter
       ..selection = _activeSelection;
-    if (_editorScrollController.hasClients) {
-      state.scrollOffset = _editorScrollController.offset;
+    if (widget.controller.isEditing) {
+      state.scrollOffset = _editorScrollController.hasClients
+          ? _editorScrollController.offset
+          : _editorScrollNotifier.value;
     } else if (_readerScrollController.hasClients) {
       state.scrollOffset = _readerScrollController.offset;
     }
@@ -187,6 +199,7 @@ class NoteDrawerState extends State<NoteDrawer> {
     _liveController.dispose();
     _readerScrollController.dispose();
     _editorScrollController.dispose();
+    _editorScrollNotifier.dispose();
     _editorFocusNode.dispose();
     _inlineTitleController.dispose();
     _inlineTitleFocusNode.dispose();
@@ -251,7 +264,7 @@ class NoteDrawerState extends State<NoteDrawer> {
     final currentSelection = _activeSelection;
     final currentScroll = _editorScrollController.hasClients
         ? _editorScrollController.offset
-        : 0.0;
+        : _editorScrollNotifier.value;
     final clampedSelection = currentSelection.isValid
         ? TextSelection(
             baseOffset: currentSelection.baseOffset.clamp(
@@ -289,10 +302,12 @@ class NoteDrawerState extends State<NoteDrawer> {
       _isSyncingControllers = false;
     }
 
+    _editorScrollNotifier.value = currentScroll;
     setState(() => _liveMode = nextLiveMode);
     if (currentScroll > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _editorScrollController.hasClients) {
+        if (!mounted) return;
+        if (!nextLiveMode && _editorScrollController.hasClients) {
           _editorScrollController.jumpTo(
             currentScroll.clamp(
               0.0,
@@ -324,8 +339,10 @@ class NoteDrawerState extends State<NoteDrawer> {
     final exitingEdit = !widget.controller.isEditing && _wasEditing;
     final prevScrollOffset = enteringEdit && _readerScrollController.hasClients
         ? _readerScrollController.offset
-        : exitingEdit && _editorScrollController.hasClients
-        ? _editorScrollController.offset
+        : exitingEdit
+        ? (_editorScrollController.hasClients
+              ? _editorScrollController.offset
+              : _editorScrollNotifier.value)
         : 0.0;
     _wasEditing = widget.controller.isEditing;
     if (noteChanged || !widget.controller.isEditing || enteringEdit) {
@@ -377,6 +394,9 @@ class NoteDrawerState extends State<NoteDrawer> {
       final targetOffset = noteChanged
           ? (savedState?.scrollOffset ?? 0.0)
           : prevScrollOffset;
+      if (noteChanged || enteringEdit) {
+        _editorScrollNotifier.value = targetOffset;
+      }
       if (targetOffset > 0 || enteringEdit) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
@@ -385,7 +405,9 @@ class NoteDrawerState extends State<NoteDrawer> {
                 ? _editorScrollController
                 : _readerScrollController;
             if (ctrl.hasClients) {
-              ctrl.jumpTo(targetOffset.clamp(0.0, ctrl.position.maxScrollExtent));
+              ctrl.jumpTo(
+                targetOffset.clamp(0.0, ctrl.position.maxScrollExtent),
+              );
             }
           }
           if (enteringEdit && !_inlineTitleFocusNode.hasFocus) {
@@ -425,9 +447,8 @@ class NoteDrawerState extends State<NoteDrawer> {
     } else if (targetHeading != null && targetHeading.isNotEmpty) {
       final needle = targetHeading.trim().toLowerCase();
       for (var i = 0; i < lines.length; i++) {
-        final match = RegExp(
-          r'^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$',
-        ).firstMatch(lines[i]);
+        final match = RegExp(r'^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$')
+            .firstMatch(lines[i]);
         if (match != null && match.group(1)!.trim().toLowerCase() == needle) {
           resolvedLineIndex = i;
           break;
@@ -558,8 +579,14 @@ class NoteDrawerState extends State<NoteDrawer> {
             ? Uri.parse(raw).toFilePath()
             : raw.replaceAll('"', '');
         final ext = p.extension(cleaned).toLowerCase();
-        if (const <String>{'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'}
-                .contains(ext) &&
+        if (const <String>{
+              '.png',
+              '.jpg',
+              '.jpeg',
+              '.webp',
+              '.gif',
+              '.bmp',
+            }.contains(ext) &&
             File(cleaned).existsSync()) {
           return await insertImageFromPath(cleaned);
         }
@@ -581,14 +608,13 @@ class NoteDrawerState extends State<NoteDrawer> {
   Future<void> _commitInlineTitleRename(GraphNode node) async {
     if (_isRenamingTitle) return;
     final note = node.note;
-    if (note == null ||
-        node.isGhost ||
-        widget.controller.snapshot.isSample) {
+    if (note == null || node.isGhost || widget.controller.snapshot.isSample) {
       return;
     }
-    final cleaned = _inlineTitleController.text
-        .trim()
-        .replaceAll(RegExp(r'[/\\:*?"<>|]'), '');
+    final cleaned = _inlineTitleController.text.trim().replaceAll(
+      RegExp(r'[/\\:*?"<>|]'),
+      '',
+    );
     if (cleaned.isEmpty || cleaned == note.title) {
       _inlineTitleController.text = note.title;
       return;
@@ -673,9 +699,8 @@ class NoteDrawerState extends State<NoteDrawer> {
         }
       }
       if (nextStart == null) {
-        final slashMatch = RegExp(
-          r'(?:^|\n|\s)/([a-zA-Z0-9_\u00C0-\u024F-]*)$',
-        ).firstMatch(before);
+        final slashMatch = RegExp(r'(?:^|\n|\s)/([a-zA-Z0-9_\u00C0-\u024F-]*)$')
+            .firstMatch(before);
         if (slashMatch != null) {
           nextSlashQuery = slashMatch.group(1) ?? '';
           nextSlashStart = cursor - nextSlashQuery.length - 1;
@@ -763,7 +788,8 @@ class NoteDrawerState extends State<NoteDrawer> {
     final text = _activeText;
     final cursor = sel.baseOffset.clamp(start, text.length);
     final end =
-        (cursor + 2 <= text.length && text.substring(cursor, cursor + 2) == ']]')
+        (cursor + 2 <= text.length &&
+            text.substring(cursor, cursor + 2) == ']]')
         ? cursor + 2
         : cursor;
     final replacement = '[[${target.insert}]]';
@@ -905,13 +931,11 @@ class NoteDrawerState extends State<NoteDrawer> {
 
   void dismissKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
 
-  bool get canUndo => _liveMode
-      ? _liveController.canUndo
-      : _sourceUndoController.value.canUndo;
+  bool get canUndo =>
+      _liveMode ? _liveController.canUndo : _sourceUndoController.value.canUndo;
 
-  bool get canRedo => _liveMode
-      ? _liveController.canRedo
-      : _sourceUndoController.value.canRedo;
+  bool get canRedo =>
+      _liveMode ? _liveController.canRedo : _sourceUndoController.value.canRedo;
 
   void toolbarUndo() {
     if (_liveMode) {
@@ -1100,7 +1124,11 @@ class NoteDrawerState extends State<NoteDrawer> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       ),
-      leading: Icon(icon, size: AppTokens.iconSm, color: AppTokens.inkSecondary),
+      leading: Icon(
+        icon,
+        size: AppTokens.iconSm,
+        color: AppTokens.inkSecondary,
+      ),
       title: Text(label, style: AppTheme.ui(size: AppTokens.textBody)),
       onTap: onTap,
     );
@@ -1140,7 +1168,10 @@ class NoteDrawerState extends State<NoteDrawer> {
       final next = text.replaceRange(start, end, unwrapped);
       _setActiveValue(
         next,
-        TextSelection(baseOffset: start, extentOffset: start + unwrapped.length),
+        TextSelection(
+          baseOffset: start,
+          extentOffset: start + unwrapped.length,
+        ),
       );
       return;
     }
@@ -1198,7 +1229,8 @@ class NoteDrawerState extends State<NoteDrawer> {
     );
     final lineStart = offset == 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1;
     if (delta > 0) {
-      final next = '${text.substring(0, lineStart)}  ${text.substring(lineStart)}';
+      final next =
+          '${text.substring(0, lineStart)}  ${text.substring(lineStart)}';
       _setActiveValue(next, TextSelection.collapsed(offset: offset + 2));
     } else {
       final rest = text.substring(lineStart);
@@ -1243,25 +1275,79 @@ class NoteDrawerState extends State<NoteDrawer> {
   _slashCommands(AppLocalizations l10n) {
     final all =
         <({String label, String snippet, String keywords, int cursorBack})>[
-          (label: l10n.slashHeading1, snippet: '# ', keywords: 'h1 heading1 title', cursorBack: 0),
-          (label: l10n.slashHeading2, snippet: '## ', keywords: 'h2 heading2', cursorBack: 0),
-          (label: l10n.slashBulletList, snippet: '- ', keywords: 'bullet list ul', cursorBack: 0),
-          (label: l10n.slashNumberedList, snippet: '1. ', keywords: 'number ordered ol', cursorBack: 0),
-          (label: l10n.slashTaskList, snippet: '- [ ] ', keywords: 'todo task checkbox check', cursorBack: 0),
-          (label: l10n.slashQuote, snippet: '> ', keywords: 'quote blockquote', cursorBack: 0),
-          (label: l10n.slashCallout, snippet: '> [!note] ', keywords: 'callout note info tip', cursorBack: 0),
-          (label: l10n.slashCodeBlock, snippet: '```\n\n```', keywords: 'code fence snippet', cursorBack: 4),
-          (label: l10n.slashTable, snippet: '| A | B |\n| --- | --- |\n|  |  |', keywords: 'table grid', cursorBack: 0),
-          (label: l10n.slashDivider, snippet: '---\n', keywords: 'divider hr line rule', cursorBack: 0),
-          (label: l10n.slashInternalLink, snippet: '[[', keywords: 'link wikilink note', cursorBack: 0),
+          (
+            label: l10n.slashHeading1,
+            snippet: '# ',
+            keywords: 'h1 heading1 title',
+            cursorBack: 0,
+          ),
+          (
+            label: l10n.slashHeading2,
+            snippet: '## ',
+            keywords: 'h2 heading2',
+            cursorBack: 0,
+          ),
+          (
+            label: l10n.slashBulletList,
+            snippet: '- ',
+            keywords: 'bullet list ul',
+            cursorBack: 0,
+          ),
+          (
+            label: l10n.slashNumberedList,
+            snippet: '1. ',
+            keywords: 'number ordered ol',
+            cursorBack: 0,
+          ),
+          (
+            label: l10n.slashTaskList,
+            snippet: '- [ ] ',
+            keywords: 'todo task checkbox check',
+            cursorBack: 0,
+          ),
+          (
+            label: l10n.slashQuote,
+            snippet: '> ',
+            keywords: 'quote blockquote',
+            cursorBack: 0,
+          ),
+          (
+            label: l10n.slashCallout,
+            snippet: '> [!note] ',
+            keywords: 'callout note info tip',
+            cursorBack: 0,
+          ),
+          (
+            label: l10n.slashCodeBlock,
+            snippet: '```\n\n```',
+            keywords: 'code fence snippet',
+            cursorBack: 4,
+          ),
+          (
+            label: l10n.slashTable,
+            snippet: '| A | B |\n| --- | --- |\n|  |  |',
+            keywords: 'table grid',
+            cursorBack: 0,
+          ),
+          (
+            label: l10n.slashDivider,
+            snippet: '---\n',
+            keywords: 'divider hr line rule',
+            cursorBack: 0,
+          ),
+          (
+            label: l10n.slashInternalLink,
+            snippet: '[[',
+            keywords: 'link wikilink note',
+            cursorBack: 0,
+          ),
         ];
     final q = _slashQuery.trim().toLowerCase();
     if (q.isEmpty) return all;
     return all
         .where(
           (item) =>
-              item.label.toLowerCase().contains(q) ||
-              item.keywords.contains(q),
+              item.label.toLowerCase().contains(q) || item.keywords.contains(q),
         )
         .toList(growable: false);
   }
@@ -1277,7 +1363,10 @@ class NoteDrawerState extends State<NoteDrawer> {
       _preservedFrontmatter = fm;
       _showRawFrontmatter = !_showRawFrontmatter;
       final nextText = _showRawFrontmatter ? fullDoc : body;
-      _loadBothControllers(nextText, selection: const TextSelection.collapsed(offset: 0));
+      _loadBothControllers(
+        nextText,
+        selection: const TextSelection.collapsed(offset: 0),
+      );
     });
   }
 
@@ -1318,7 +1407,9 @@ class NoteDrawerState extends State<NoteDrawer> {
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
-        if (_editRevision != savedRevision && _hasUnsavedChanges && !exitEditMode) {
+        if (_editRevision != savedRevision &&
+            _hasUnsavedChanges &&
+            !exitEditMode) {
           unawaited(_saveEdit(exitEditMode: false));
         }
       }
@@ -1562,7 +1653,9 @@ class NoteDrawerState extends State<NoteDrawer> {
     if (isFullTab) {
       return touch ? AppTokens.space5 : AppTokens.space8;
     }
-    return widget.hideChromeHeader || touch ? AppTokens.space5 : AppTokens.space4;
+    return widget.hideChromeHeader || touch
+        ? AppTokens.space5
+        : AppTokens.space4;
   }
 
   @override
@@ -1577,14 +1670,15 @@ class NoteDrawerState extends State<NoteDrawer> {
       _inlineTitleController.text = node.label;
     }
 
+    final showViewHeader = isFullTab && !widget.hideChromeHeader;
     Widget body = node == null
         ? _buildEmptySelection()
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (widget.hideChromeHeader)
-                _buildInlineDocumentTitle(node, controller)
-              else ...[
+              if (showViewHeader)
+                _buildViewHeader(node, controller)
+              else if (!widget.hideChromeHeader) ...[
                 _buildHeader(node, controller, isFullTab: isFullTab),
                 if (!isFullTab)
                   Divider(height: 1, color: AppTokens.borderSubtle),
@@ -1659,54 +1753,321 @@ class NoteDrawerState extends State<NoteDrawer> {
   }
 
   /// Obsidian-style borderless inline H1 document title (editable to rename
-  /// the note file on real vaults).
-  Widget _buildInlineDocumentTitle(
+  /// the note file on real vaults) with its tag strip underneath.
+  Widget _buildDocumentTitleBlock(
     GraphNode node,
     WorkspaceController controller,
   ) {
     final hidden = controller.isNodeLabelHidden(node.id);
     final canRename =
-        !hidden && node.note != null && !node.isGhost && !controller.snapshot.isSample;
+        !hidden &&
+        node.note != null &&
+        !node.isGhost &&
+        !controller.snapshot.isSample;
     final titleStyle = AppTheme.heading(size: AppTokens.textDocumentTitle);
-    final horizontalPad = _paperHorizontalPadding(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        horizontalPad,
-        AppTokens.space6,
-        horizontalPad,
-        AppTokens.space2,
-      ),
-      child: canRename
-          ? Focus(
-              onFocusChange: (focused) {
-                if (!focused) {
-                  unawaited(_commitInlineTitleRename(node));
-                }
-              },
-              child: TextField(
-                controller: _inlineTitleController,
-                focusNode: _inlineTitleFocusNode,
-                style: titleStyle,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        canRename
+            ? Focus(
+                onFocusChange: (focused) {
+                  if (!focused) {
+                    unawaited(_commitInlineTitleRename(node));
+                  }
+                },
+                child: TextField(
+                  controller: _inlineTitleController,
+                  focusNode: _inlineTitleFocusNode,
+                  style: titleStyle,
+                  maxLines: 2,
+                  minLines: 1,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _commitInlineTitleRename(node),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                  ),
+                ),
+              )
+            : Text(
+                hidden ? '••••••' : node.label,
                 maxLines: 2,
-                minLines: 1,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _commitInlineTitleRename(node),
-                decoration: const InputDecoration(
-                  isDense: true,
-                  contentPadding: EdgeInsets.zero,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: false,
+                overflow: TextOverflow.ellipsis,
+                style: titleStyle,
+              ),
+        if (node.tags.isNotEmpty) ...[
+          const SizedBox(height: AppTokens.space2),
+          Wrap(
+            spacing: AppTokens.space1,
+            runSpacing: AppTokens.space1,
+            children: [
+              for (final tag in node.tags)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space2,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTokens.elevated.withValues(alpha: 0.75),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                  ),
+                  child: Text(
+                    '#$tag',
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkSecondary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  void _maybeScheduleTitleMeasure(BuildContext context, GraphNode node) {
+    final width = MediaQuery.sizeOf(context).width.toStringAsFixed(1);
+    final scale = MediaQuery.textScalerOf(context).scale(1).toStringAsFixed(2);
+    final signature =
+        '${node.id}|${node.label}|${node.tags.join(',')}|$width|$scale';
+    if (_lastTitleMeasureSignature == signature) return;
+    _lastTitleMeasureSignature = signature;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final render = _titleBlockKey.currentContext?.findRenderObject();
+      if (render is! RenderBox || !render.hasSize) return;
+      final height = render.size.height;
+      if (height <= 0 || (height - _titleBlockHeight).abs() <= 0.5) return;
+      setState(() => _titleBlockHeight = height);
+    });
+  }
+
+  /// Fixed 36px Obsidian-style View Header: back/forward + clickable breadcrumb
+  /// + calm reading/edit toggle and overflow menu.
+  Widget _buildViewHeader(GraphNode node, WorkspaceController controller) {
+    final l10n = AppLocalizations.of(context)!;
+    final hidden = controller.isNodeLabelHidden(node.id);
+    final displayTitle = hidden ? '••••••' : node.label;
+    final folder = node.note?.folder ?? '';
+    final crumbs = <String>[
+      if (folder.trim().isNotEmpty)
+        ...folder.split('/').where((part) => part.isNotEmpty),
+      displayTitle,
+    ];
+
+    Widget navButton({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback? onTap,
+    }) {
+      return Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          hoverColor: AppTokens.hoverBg,
+          child: SizedBox(
+            width: 26,
+            height: 26,
+            child: Icon(
+              icon,
+              size: AppTokens.iconXs,
+              color: onTap == null
+                  ? AppTokens.inkMuted.withValues(alpha: 0.35)
+                  : AppTokens.inkSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final modeTooltip = controller.isEditing ? l10n.statusReading : l10n.edit;
+    final modeIcon = controller.isEditing
+        ? LucideIcons.bookOpen
+        : LucideIcons.pencil;
+    return Container(
+      key: const ValueKey('note-view-header'),
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+      decoration: BoxDecoration(
+        color: AppTokens.canvas,
+        border: Border(
+          bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+        ),
+      ),
+      child: Row(
+        children: [
+          navButton(
+            icon: LucideIcons.arrowLeft,
+            tooltip: l10n.mobileBack,
+            onTap: widget.onNavigateBack,
+          ),
+          const SizedBox(width: 2),
+          navButton(
+            icon: LucideIcons.arrowRight,
+            tooltip: l10n.mobileForward,
+            onTap: widget.onNavigateForward,
+          ),
+          const SizedBox(width: AppTokens.space2),
+          Expanded(
+            child: Tooltip(
+              message: displayTitle,
+              child: InkWell(
+                onTap: widget.onRevealInExplorer,
+                borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                hoverColor: AppTokens.hoverBg,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    crumbs.join(' / '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w500,
+                      color: AppTokens.inkSecondary,
+                    ),
+                  ),
                 ),
               ),
-            )
-          : Text(
-              hidden ? '••••••' : node.label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: titleStyle,
             ),
+          ),
+          const SizedBox(width: AppTokens.space2),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Tooltip(
+                message: modeTooltip,
+                child: InkWell(
+                  onTap: _isSaving
+                      ? null
+                      : () {
+                          if (controller.isEditing) {
+                            unawaited(_saveEdit(exitEditMode: true));
+                          } else {
+                            _enterEditMode(node);
+                          }
+                        },
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  hoverColor: AppTokens.hoverBg,
+                  child: SizedBox(
+                    width: 30,
+                    height: 30,
+                    child: Icon(
+                      modeIcon,
+                      size: AppTokens.iconSm,
+                      color: controller.isEditing
+                          ? AppTokens.accentPrimary
+                          : AppTokens.inkSecondary,
+                    ),
+                  ),
+                ),
+              ),
+              if (_hasUnsavedChanges)
+                Positioned(
+                  right: 5,
+                  top: 5,
+                  child: Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppTokens.accentPrimary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 2),
+          PopupMenuButton<String>(
+            tooltip: l10n.mobileMore,
+            padding: EdgeInsets.zero,
+            iconSize: AppTokens.iconSm,
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+            style: IconButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              ),
+              hoverColor: AppTokens.hoverBg,
+            ),
+            onSelected: (action) {
+              switch (action) {
+                case 'focus':
+                  controller.focusNodeInLens(node.id);
+                case 'bookmark':
+                  controller.toggleBookmark();
+                case 'mode':
+                  _setLiveMode(!_liveMode);
+                case 'find':
+                  setState(() => _isFindOpen = !_isFindOpen);
+                case 'insert':
+                  unawaited(showInsertSheet(context));
+                case 'yaml':
+                  _toggleRawFrontmatter();
+                case 'history':
+                  unawaited(_openHistory());
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem<String>(
+                value: 'focus',
+                height: 36,
+                child: Text(l10n.focusNoteTooltip),
+              ),
+              if (node.note != null)
+                PopupMenuItem<String>(
+                  value: 'bookmark',
+                  height: 36,
+                  child: Text(l10n.toggleBookmarkCommand),
+                ),
+              if (controller.isEditing) ...[
+                const PopupMenuDivider(height: 1),
+                PopupMenuItem<String>(
+                  value: 'mode',
+                  height: 36,
+                  child: Text(
+                    _liveMode ? l10n.editorModeSource : l10n.editorModeLive,
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'find',
+                  height: 36,
+                  child: Text(l10n.editorFindHint),
+                ),
+                PopupMenuItem<String>(
+                  value: 'insert',
+                  height: 36,
+                  child: Text(l10n.mobileInsert),
+                ),
+                PopupMenuItem<String>(
+                  value: 'yaml',
+                  height: 36,
+                  child: Text(l10n.advancedFrontmatterTooltip),
+                ),
+              ],
+              const PopupMenuDivider(height: 1),
+              PopupMenuItem<String>(
+                value: 'history',
+                height: 36,
+                child: Text(l10n.editorHistoryTooltip),
+              ),
+            ],
+            icon: Icon(
+              LucideIcons.ellipsisVertical,
+              size: AppTokens.iconSm,
+              color: AppTokens.inkMuted,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1764,7 +2125,8 @@ class NoteDrawerState extends State<NoteDrawer> {
               child: Icon(
                 icon,
                 size: AppTokens.iconSm,
-                color: color ??
+                color:
+                    color ??
                     (active ? AppTokens.accentPrimary : AppTokens.inkMuted),
               ),
             ),
@@ -1783,7 +2145,8 @@ class NoteDrawerState extends State<NoteDrawer> {
     final touch = isTouchLayout(context);
     final hidden = controller.isNodeLabelHidden(node.id);
     final displayTitle = hidden ? '••••••' : node.label;
-    final canRename = isFullTab &&
+    final canRename =
+        isFullTab &&
         !hidden &&
         node.note != null &&
         !node.isGhost &&
@@ -1977,7 +2340,9 @@ class NoteDrawerState extends State<NoteDrawer> {
                         value: 'mode',
                         height: 36,
                         child: Text(
-                          _liveMode ? l10n.editorModeSource : l10n.editorModeLive,
+                          _liveMode
+                              ? l10n.editorModeSource
+                              : l10n.editorModeLive,
                         ),
                       ),
                       PopupMenuItem<String>(
@@ -2079,7 +2444,9 @@ class NoteDrawerState extends State<NoteDrawer> {
         : const <({String label, String insert})>[];
     final slashCommands = _slashStartOffset != null
         ? _slashCommands(l10n)
-        : const <({String label, String snippet, String keywords, int cursorBack})>[];
+        : const <
+            ({String label, String snippet, String keywords, int cursorBack})
+          >[];
     final clampedSlash = slashCommands.isEmpty
         ? 0
         : _activeSlashIndex.clamp(0, slashCommands.length - 1);
@@ -2093,15 +2460,34 @@ class NoteDrawerState extends State<NoteDrawer> {
         ? AppTokens.textEditorMobile
         : AppTokens.textEditorDesktop;
     final horizontalPad = _paperHorizontalPadding(context);
-    final editorPadding = EdgeInsets.fromLTRB(
+    final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
+    final node = widget.controller.selectedNode;
+    final showTitle = isFullTab && node != null;
+    if (showTitle) _maybeScheduleTitleMeasure(context, node);
+    final titleReserve = showTitle
+        ? (_titleBlockHeight > 0 ? _titleBlockHeight : 80.0) + AppTokens.space3
+        : 0.0;
+    // LiveMarkdownEditor wraps `padding` OUTSIDE its scroll view, so keep the
+    // outer padding horizontal-only and put vertical breathing room inside the
+    // scrollable content padding (fixes the old 96px bottom clip).
+    final editorPadding = EdgeInsets.symmetric(horizontal: horizontalPad);
+    final editorContentPadding = EdgeInsets.fromLTRB(
+      0,
+      AppTokens.space2 + titleReserve,
+      0,
+      120,
+    );
+    final sourceContentPadding = EdgeInsets.fromLTRB(
       horizontalPad,
-      AppTokens.space2,
+      AppTokens.space2 + titleReserve,
       horizontalPad,
-      96,
+      120,
     );
     final touch = isTouchLayout(context);
     final findBtnSize = touch ? kMinTouchTarget : 32.0;
-    final matchCount = _isFindOpen ? _countFindMatches(_findController.text) : 0;
+    final matchCount = _isFindOpen
+        ? _countFindMatches(_findController.text)
+        : 0;
 
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
@@ -2121,12 +2507,14 @@ class NoteDrawerState extends State<NoteDrawer> {
           LogicalKeyboardKey.keyH,
           control: true,
           shift: true,
-        ): () => toolbarWrapSelection('=='),
+        ): () =>
+            toolbarWrapSelection('=='),
         const SingleActivator(
           LogicalKeyboardKey.keyX,
           control: true,
           shift: true,
-        ): () => toolbarWrapSelection('~~'),
+        ): () =>
+            toolbarWrapSelection('~~'),
         const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
             setState(() => _isFindOpen = !_isFindOpen),
         const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () =>
@@ -2135,12 +2523,14 @@ class NoteDrawerState extends State<NoteDrawer> {
           LogicalKeyboardKey.keyV,
           control: true,
           shift: true,
-        ): () => unawaited(pasteImageFromClipboard()),
+        ): () =>
+            unawaited(pasteImageFromClipboard()),
         const SingleActivator(
           LogicalKeyboardKey.keyV,
           meta: true,
           shift: true,
-        ): () => unawaited(pasteImageFromClipboard()),
+        ): () =>
+            unawaited(pasteImageFromClipboard()),
         if (suggestions.isNotEmpty) ...{
           const SingleActivator(LogicalKeyboardKey.tab): () {
             _applyWikilinkSuggestion(suggestions[clampedIndex]);
@@ -2261,10 +2651,7 @@ class NoteDrawerState extends State<NoteDrawer> {
               decoration: BoxDecoration(
                 color: AppTokens.overlay,
                 borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                border: Border.all(
-                  color: AppTokens.borderSubtle,
-                  width: 1,
-                ),
+                border: Border.all(color: AppTokens.borderSubtle, width: 1),
                 boxShadow: AppTheme.floatingShadow(),
               ),
               child: Column(
@@ -2411,151 +2798,219 @@ class NoteDrawerState extends State<NoteDrawer> {
                         color: candidates.isNotEmpty
                             ? AppTokens.activeBg
                             : Colors.transparent,
-                        child: _liveMode
-                            ? LiveMarkdownEditor(
-                                controller: _liveController,
-                                padding: editorPadding,
-                                autofocus: true,
-                                editorDecoration: InputDecoration(
-                                  hintText: l10n.emptyNoteBody,
-                                  hintStyle: AppTheme.ui(
-                                    size: editorFontSize,
-                                    color: AppTokens.inkMuted,
-                                    height: AppTokens.editorLineHeight,
-                                  ),
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  filled: false,
-                                ),
-                                onLinkTap: (destination, label) {
-                                  if (destination.startsWith('http://') ||
-                                      destination.startsWith('https://')) {
-                                    unawaited(_openExternalUrl(destination));
-                                  } else if (destination.isNotEmpty) {
-                                    widget.controller.navigateToWikilink(
-                                      destination,
-                                    );
-                                  }
-                                },
-                                onWikiLinkTap: (target, alias) {
-                                  final baseTarget =
-                                      target.split('#').first.trim();
-                                  if (FileViewerRegistry.instance.canOpen(
-                                        baseTarget,
-                                      ) ||
-                                      target.contains('#')) {
-                                    unawaited(
-                                      widget.controller.openNoteByPath(target),
-                                    );
-                                  } else {
-                                    widget.controller.navigateToWikilink(
-                                      baseTarget,
-                                    );
-                                  }
-                                },
-                                imageResolver: (destination) {
-                                  final notePath =
-                                      widget
-                                          .controller
-                                          .selectedNode
-                                          ?.note
-                                          ?.absolutePath ??
-                                      '';
-                                  final file = _resolveLocalImage(
-                                    destination,
-                                    widget.controller.snapshot.rootPath,
-                                    notePath,
-                                  );
-                                  if (file != null) return FileImage(file);
-                                  return defaultLiveMarkdownImageResolver(
-                                    destination,
-                                  );
-                                },
-                                theme: LiveMarkdownThemeData(
-                                  bodyStyle: AppTheme.ui(
-                                    size: editorFontSize,
-                                    color: AppTokens.inkPrimary,
-                                    height: AppTokens.editorLineHeight,
-                                  ),
-                                  h1Style: AppTheme.heading(size: 26),
-                                  h2Style: AppTheme.heading(size: 21),
-                                  h3Style: AppTheme.heading(size: 17.5),
-                                  h4Style: AppTheme.ui(
-                                    size: 15.5,
-                                    weight: FontWeight.w700,
-                                    color: AppTokens.inkPrimary,
-                                  ),
-                                  h5Style: AppTheme.ui(
-                                    size: 14.5,
-                                    weight: FontWeight.w600,
-                                    color: AppTokens.inkPrimary,
-                                  ),
-                                  h6Style: AppTheme.ui(
-                                    size: 13.5,
-                                    weight: FontWeight.w600,
-                                    color: AppTokens.inkSecondary,
-                                  ),
-                                  linkStyle:
-                                      AppTheme.ui(
-                                        size: editorFontSize,
-                                        color: AppTokens.accentPrimary,
-                                        height: AppTokens.editorLineHeight,
-                                      ).copyWith(
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: AppTokens.accentPrimary
-                                            .withValues(alpha: 0.45),
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: (notification) {
+                            if (notification.metrics.axis == Axis.vertical) {
+                              _editorScrollNotifier.value =
+                                  notification.metrics.pixels;
+                            }
+                            return false;
+                          },
+                          child: Stack(
+                            clipBehavior: Clip.hardEdge,
+                            children: [
+                              Positioned.fill(
+                                child: _liveMode
+                                    ? LiveMarkdownEditor(
+                                        controller: _liveController,
+                                        padding: editorPadding,
+                                        autofocus: true,
+                                        editorDecoration: InputDecoration(
+                                          hintText: l10n.editorEmptyHint,
+                                          contentPadding: editorContentPadding,
+                                          hintStyle: AppTheme.ui(
+                                            size: editorFontSize,
+                                            color: AppTokens.inkMuted,
+                                            height: AppTokens.editorLineHeight,
+                                          ),
+                                          border: InputBorder.none,
+                                          enabledBorder: InputBorder.none,
+                                          focusedBorder: InputBorder.none,
+                                          filled: false,
+                                        ),
+                                        onLinkTap: (destination, label) {
+                                          if (destination.startsWith(
+                                                'http://',
+                                              ) ||
+                                              destination.startsWith(
+                                                'https://',
+                                              )) {
+                                            unawaited(
+                                              _openExternalUrl(destination),
+                                            );
+                                          } else if (destination.isNotEmpty) {
+                                            widget.controller
+                                                .navigateToWikilink(
+                                                  destination,
+                                                );
+                                          }
+                                        },
+                                        onWikiLinkTap: (target, alias) {
+                                          final baseTarget = target
+                                              .split('#')
+                                              .first
+                                              .trim();
+                                          if (FileViewerRegistry.instance
+                                                  .canOpen(baseTarget) ||
+                                              target.contains('#')) {
+                                            unawaited(
+                                              widget.controller.openNoteByPath(
+                                                target,
+                                              ),
+                                            );
+                                          } else {
+                                            widget.controller
+                                                .navigateToWikilink(baseTarget);
+                                          }
+                                        },
+                                        imageResolver: (destination) {
+                                          final notePath =
+                                              widget
+                                                  .controller
+                                                  .selectedNode
+                                                  ?.note
+                                                  ?.absolutePath ??
+                                              '';
+                                          final file = _resolveLocalImage(
+                                            destination,
+                                            widget.controller.snapshot.rootPath,
+                                            notePath,
+                                          );
+                                          if (file != null)
+                                            return FileImage(file);
+                                          return defaultLiveMarkdownImageResolver(
+                                            destination,
+                                          );
+                                        },
+                                        theme: LiveMarkdownThemeData(
+                                          bodyStyle: AppTheme.ui(
+                                            size: editorFontSize,
+                                            color: AppTokens.inkPrimary,
+                                            height: AppTokens.editorLineHeight,
+                                          ),
+                                          h1Style: AppTheme.heading(size: 26),
+                                          h2Style: AppTheme.heading(size: 21),
+                                          h3Style: AppTheme.heading(size: 17.5),
+                                          h4Style: AppTheme.ui(
+                                            size: 15.5,
+                                            weight: FontWeight.w700,
+                                            color: AppTokens.inkPrimary,
+                                          ),
+                                          h5Style: AppTheme.ui(
+                                            size: 14.5,
+                                            weight: FontWeight.w600,
+                                            color: AppTokens.inkPrimary,
+                                          ),
+                                          h6Style: AppTheme.ui(
+                                            size: 13.5,
+                                            weight: FontWeight.w600,
+                                            color: AppTokens.inkSecondary,
+                                          ),
+                                          linkStyle:
+                                              AppTheme.ui(
+                                                size: editorFontSize,
+                                                color: AppTokens.accentPrimary,
+                                                height:
+                                                    AppTokens.editorLineHeight,
+                                              ).copyWith(
+                                                decoration:
+                                                    TextDecoration.underline,
+                                                decorationColor: AppTokens
+                                                    .accentPrimary
+                                                    .withValues(alpha: 0.45),
+                                              ),
+                                          codeStyle:
+                                              AppTheme.mono(
+                                                size: AppTokens.textMeta + 1,
+                                                color: AppTokens.inkPrimary,
+                                              ).copyWith(
+                                                backgroundColor:
+                                                    AppTokens.codeBg,
+                                              ),
+                                          codeBlockDecoration: BoxDecoration(
+                                            color: AppTokens.codeBg,
+                                            borderRadius: BorderRadius.circular(
+                                              AppTokens.radiusMd,
+                                            ),
+                                            border: Border.all(
+                                              color: AppTokens.borderSubtle,
+                                              width: 1,
+                                            ),
+                                          ),
+                                          appearance: LiveMarkdownAppearance(
+                                            syntaxColor: AppTokens.inkMuted,
+                                            highlightColor:
+                                                AppTokens.highlightBg,
+                                            quoteColor: AppTokens.borderStrong,
+                                            taskColor: AppTokens.accentPrimary,
+                                            calloutAccentColor:
+                                                AppTokens.accentPrimary,
+                                            calloutBackgroundColor:
+                                                AppTokens.surface,
+                                            calloutBorderRadius:
+                                                const BorderRadius.all(
+                                                  Radius.circular(
+                                                    AppTokens.radiusMd,
+                                                  ),
+                                                ),
+                                          ),
+                                        ),
+                                      )
+                                    : TextField(
+                                        controller: _editorController,
+                                        scrollController:
+                                            _editorScrollController,
+                                        focusNode: _editorFocusNode,
+                                        undoController: _sourceUndoController,
+                                        maxLines: null,
+                                        expands: true,
+                                        textAlignVertical:
+                                            TextAlignVertical.top,
+                                        style: AppTheme.ui(
+                                          size: editorFontSize,
+                                          color: AppTokens.inkPrimary,
+                                          height: AppTokens.editorLineHeight,
+                                        ),
+                                        decoration: InputDecoration(
+                                          hintText: l10n.editorEmptyHint,
+                                          border: InputBorder.none,
+                                          enabledBorder: InputBorder.none,
+                                          focusedBorder: InputBorder.none,
+                                          fillColor: Colors.transparent,
+                                          filled: false,
+                                          contentPadding: sourceContentPadding,
+                                        ),
                                       ),
-                                  codeStyle: AppTheme.mono(
-                                    size: AppTokens.textMeta + 1,
-                                    color: AppTokens.inkPrimary,
-                                  ).copyWith(backgroundColor: AppTokens.codeBg),
-                                  codeBlockDecoration: BoxDecoration(
-                                    color: AppTokens.codeBg,
-                                    borderRadius: BorderRadius.circular(
-                                      AppTokens.radiusMd,
-                                    ),
-                                    border: Border.all(
-                                      color: AppTokens.borderSubtle,
-                                      width: 1,
-                                    ),
-                                  ),
-                                  appearance: LiveMarkdownAppearance(
-                                    syntaxColor: AppTokens.inkMuted,
-                                    highlightColor: AppTokens.highlightBg,
-                                    quoteColor: AppTokens.borderStrong,
-                                    taskColor: AppTokens.accentPrimary,
-                                    calloutAccentColor: AppTokens.accentPrimary,
-                                    calloutBackgroundColor: AppTokens.surface,
-                                    calloutBorderRadius: const BorderRadius.all(
-                                      Radius.circular(AppTokens.radiusMd),
-                                    ),
-                                  ),
-                                ),
-                              )
-                            : TextField(
-                                controller: _editorController,
-                                scrollController: _editorScrollController,
-                                focusNode: _editorFocusNode,
-                                undoController: _sourceUndoController,
-                                maxLines: null,
-                                expands: true,
-                                textAlignVertical: TextAlignVertical.top,
-                                style: AppTheme.ui(
-                                  size: editorFontSize,
-                                  color: AppTokens.inkPrimary,
-                                  height: AppTokens.editorLineHeight,
-                                ),
-                                decoration: InputDecoration(
-                                  hintText: l10n.emptyNoteBody,
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  fillColor: Colors.transparent,
-                                  filled: false,
-                                  contentPadding: editorPadding,
-                                ),
                               ),
+                              if (showTitle)
+                                Positioned(
+                                  key: const ValueKey('note-editor-title'),
+                                  left: horizontalPad,
+                                  right: horizontalPad,
+                                  top: AppTokens.space2,
+                                  child: AnimatedBuilder(
+                                    animation: _editorScrollNotifier,
+                                    builder: (context, child) {
+                                      return Transform.translate(
+                                        offset: Offset(
+                                          0,
+                                          -_editorScrollNotifier.value,
+                                        ),
+                                        child: child,
+                                      );
+                                    },
+                                    child: KeyedSubtree(
+                                      key: _titleBlockKey,
+                                      child: _buildDocumentTitleBlock(
+                                        node,
+                                        widget.controller,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -2588,12 +3043,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                12,
-                                8,
-                                12,
-                                6,
-                              ),
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
                               child: Text(
                                 'Link →',
                                 style: AppTheme.ui(
@@ -2774,7 +3224,6 @@ class NoteDrawerState extends State<NoteDrawer> {
       ),
     );
   }
-
 
   void _updateState(VoidCallback fn) => setState(fn);
 }

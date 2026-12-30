@@ -1,10 +1,28 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/locus_palette.dart';
 
+/// Edges used by the frameless desktop window for native resize drags.
+enum WindowResizeEdge {
+  left,
+  right,
+  top,
+  bottom,
+  topLeft,
+  topRight,
+  bottomLeft,
+  bottomRight,
+}
+
 /// Syncs native window chrome (title bar, status/navigation bars) with the
 /// active Locus theme on Linux (GTK header bar), Windows (DWM) and Android.
+///
+/// On Linux and Windows Locus draws its own Obsidian-style unified top bar,
+/// so these helpers also move, resize, minimize, maximize and close the native
+/// window through the same `window_chrome` channel.
 class PlatformWindowChrome {
   PlatformWindowChrome._();
 
@@ -13,6 +31,12 @@ class PlatformWindowChrome {
   );
 
   static String? _lastKey;
+
+  /// Whether the current desktop runner draws a custom unified title bar.
+  static bool get usesCustomTitleBar {
+    if (kIsWeb) return false;
+    return Platform.isLinux || Platform.isWindows;
+  }
 
   /// Payload sent to the desktop runners. Colors are 0xRRGGBB integers.
   static Map<String, Object> payloadFor(LocusPalette palette) => {
@@ -61,6 +85,40 @@ class PlatformWindowChrome {
         }
       default:
         break;
+    }
+  }
+
+  /// Starts a native window move drag from the custom title bar.
+  static Future<void> startDrag() => _invoke('startDrag');
+
+  /// Starts a native window resize drag from a frameless edge/corner.
+  static Future<void> startResize(WindowResizeEdge edge) =>
+      _invoke('startResize', {'edge': edge.name});
+
+  static Future<void> minimize() => _invoke('minimize');
+
+  static Future<void> toggleMaximize() => _invoke('toggleMaximize');
+
+  static Future<void> close() => _invoke('close');
+
+  static Future<bool> isMaximized() async {
+    try {
+      final result = await channel.invokeMethod<bool>('isMaximized');
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  static Future<void> _invoke(String method, [Object? arguments]) async {
+    try {
+      await channel.invokeMethod<void>(method, arguments);
+    } on MissingPluginException {
+      // Native bridge unavailable (tests, older builds).
+    } on PlatformException {
+      // Native side rejected the request; leave window chrome unchanged.
     }
   }
 

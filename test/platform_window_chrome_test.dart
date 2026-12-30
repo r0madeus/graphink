@@ -33,9 +33,7 @@ void main() {
     final dark = PlatformWindowChrome.overlayStyleFor(
       LocusPalette.neomodernDark,
     );
-    final light = PlatformWindowChrome.overlayStyleFor(
-      LocusPalette.paperLight,
-    );
+    final light = PlatformWindowChrome.overlayStyleFor(LocusPalette.paperLight);
     expect(dark.statusBarIconBrightness, Brightness.light);
     expect(light.statusBarIconBrightness, Brightness.dark);
     expect(dark.systemNavigationBarColor, const Color(0x00000000));
@@ -61,5 +59,36 @@ void main() {
   test('missing native bridge does not throw', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     await PlatformWindowChrome.apply(LocusPalette.paperLight);
+  });
+
+  test('frameless title-bar commands call the native channel', () async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(PlatformWindowChrome.channel, (call) async {
+          calls.add(call);
+          if (call.method == 'isMaximized') return true;
+          return null;
+        });
+    await PlatformWindowChrome.startDrag();
+    await PlatformWindowChrome.startResize(WindowResizeEdge.topLeft);
+    await PlatformWindowChrome.minimize();
+    await PlatformWindowChrome.toggleMaximize();
+    await PlatformWindowChrome.close();
+    expect(await PlatformWindowChrome.isMaximized(), isTrue);
+    expect(calls.map((c) => c.method), [
+      'startDrag',
+      'startResize',
+      'minimize',
+      'toggleMaximize',
+      'close',
+      'isMaximized',
+    ]);
+    expect((calls[1].arguments as Map)['edge'], 'topLeft');
+  });
+
+  test('usesCustomTitleBar is true on desktop Linux/Windows hosts', () {
+    // Tests run on a Linux host; Android/tablet layouts never show window keys.
+    expect(PlatformWindowChrome.usesCustomTitleBar, isTrue);
+    expect(WindowResizeEdge.values.map((e) => e.name), contains('bottomRight'));
   });
 }

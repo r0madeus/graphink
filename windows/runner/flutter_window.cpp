@@ -3,14 +3,53 @@
 #include <dwmapi.h>
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
+#include <windowsx.h>
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <variant>
 
 #include "flutter/generated_plugin_registrant.h"
 
 namespace {
+
+// Win32 hit-test helpers for the custom frameless title bar.
+#ifndef HTMAXBUTTON
+#define HTMAXBUTTON 9
+#endif
+
+int HitTestResizeEdge(HWND hwnd, LPARAM lparam) {
+  POINT cursor = {GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
+  RECT rect;
+  ::GetWindowRect(hwnd, &rect);
+  constexpr int kBorder = 6;
+  const bool left = cursor.x < rect.left + kBorder;
+  const bool right = cursor.x >= rect.right - kBorder;
+  const bool top = cursor.y < rect.top + kBorder;
+  const bool bottom = cursor.y >= rect.bottom - kBorder;
+  if (!left && !right && !top && !bottom) return HTCLIENT;
+  if (left && top) return HTTOPLEFT;
+  if (right && top) return HTTOPRIGHT;
+  if (left && bottom) return HTBOTTOMLEFT;
+  if (right && bottom) return HTBOTTOMRIGHT;
+  if (left) return HTLEFT;
+  if (right) return HTRIGHT;
+  if (top) return HTTOP;
+  return HTBOTTOM;
+}
+
+int ResizeHitTestForName(const std::string& edge) {
+  if (edge == "left") return HTLEFT;
+  if (edge == "right") return HTRIGHT;
+  if (edge == "top") return HTTOP;
+  if (edge == "bottom") return HTBOTTOM;
+  if (edge == "topLeft") return HTTOPLEFT;
+  if (edge == "topRight") return HTTOPRIGHT;
+  if (edge == "bottomLeft") return HTBOTTOMLEFT;
+  if (edge == "bottomRight") return HTBOTTOMRIGHT;
+  return HTTOPLEFT;
+}
 
 // DWM attributes (defined here so older SDKs still compile).
 constexpr DWORD kDwmwaUseImmersiveDarkModeOld = 19;  // Win10 1809-1903
@@ -100,11 +139,46 @@ bool FlutterWindow::OnCreate() {
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
                  result) {
-        if (call.method_name() == "setChrome") {
+        HWND hwnd = GetHandle();
+        const std::string& method = call.method_name();
+        if (method == "setChrome") {
           if (const auto* map =
                   std::get_if<flutter::EncodableMap>(call.arguments())) {
-            ApplyChrome(GetHandle(), *map);
+            ApplyChrome(hwnd, *map);
           }
+          result->Success();
+        } else if (method == "startDrag") {
+          ::ReleaseCapture();
+          ::SendMessage(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+          result->Success();
+        } else if (method == "startResize") {
+          std::string edge;
+          if (const auto* map =
+                  std::get_if<flutter::EncodableMap>(call.arguments())) {
+            auto it = map->find(flutter::EncodableValue("edge"));
+            if (it != map->end()) {
+              if (const auto* value = std::get_if<std::string>(&it->second)) {
+                edge = *value;
+              }
+            }
+          }
+          ::ReleaseCapture();
+          ::SendMessage(hwnd, WM_NCLBUTTONDOWN, ResizeHitTestForName(edge), 0);
+          result->Success();
+        } else if (method == "minimize") {
+          ::ShowWindow(hwnd, SW_MINIMIZE);
+          result->Success();
+        } else if (method == "toggleMaximize") {
+          if (::IsZoomed(hwnd)) {
+            ::ShowWindow(hwnd, SW_RESTORE);
+          } else {
+            ::ShowWindow(hwnd, SW_MAXIMIZE);
+          }
+          result->Success();
+        } else if (method == "isMaximized") {
+          result->Success(flutter::EncodableValue(::IsZoomed(hwnd) != 0));
+        } else if (method == "close") {
+          ::PostMessage(hwnd, WM_CLOSE, 0, 0);
           result->Success();
         } else {
           result->NotImplemented();
@@ -137,6 +211,29 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Frameless custom title bar: drop the native caption while keeping the
+  // Windows 10/11 shadow and edge resize behaviour.
+  if (message == WM_NCCALCSIZE) {
+    if (wparam == TRUE) {
+      if (::IsZoomed(hwnd)) {
+        auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam);
+        const int frame_x = ::GetSystemMetrics(SM_CXSIZEFRAME) +
+                            ::GetSystemMetrics(SM_CXPADDEDBORDER);
+        const int frame_y = ::GetSystemMetrics(SM_CYSIZEFRAME) +
+                            ::GetSystemMetrics(SM_CXPADDEDBORDER);
+        params->rgrc[0].left += frame_x;
+        params->rgrc[0].right -= frame_x;
+        params->rgrc[0].top += frame_y;
+        params->rgrc[0].bottom -= frame_y;
+      }
+      return 0;
+    }
+  }
+  if (message == WM_NCHITTEST) {
+    const int hit = HitTestResizeEdge(hwnd, lparam);
+    if (hit != HTCLIENT) return hit;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

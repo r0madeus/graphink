@@ -61,59 +61,135 @@ static void deep_link_method_call_cb(FlMethodChannel* channel,
   }
 }
 
-// Applies theme colors to the GTK header bar and Flutter background.
+static GtkWindow* chrome_window(MyApplication* self) {
+  if (self->view == nullptr) return nullptr;
+  return GTK_WINDOW(gtk_widget_get_toplevel(GTK_WIDGET(self->view)));
+}
+
+static gboolean pointer_root_position(gint* root_x, gint* root_y) {
+  GdkDisplay* display = gdk_display_get_default();
+  if (display == nullptr) return FALSE;
+  GdkSeat* seat = gdk_display_get_default_seat(display);
+  if (seat == nullptr) return FALSE;
+  GdkDevice* pointer = gdk_seat_get_pointer(seat);
+  if (pointer == nullptr) return FALSE;
+  gdk_device_get_position(pointer, nullptr, root_x, root_y);
+  return TRUE;
+}
+
+static GdkWindowEdge resize_edge_for_name(const gchar* name) {
+  if (g_strcmp0(name, "left") == 0) return GDK_WINDOW_EDGE_WEST;
+  if (g_strcmp0(name, "right") == 0) return GDK_WINDOW_EDGE_EAST;
+  if (g_strcmp0(name, "top") == 0) return GDK_WINDOW_EDGE_NORTH;
+  if (g_strcmp0(name, "bottom") == 0) return GDK_WINDOW_EDGE_SOUTH;
+  if (g_strcmp0(name, "topLeft") == 0) return GDK_WINDOW_EDGE_NORTH_WEST;
+  if (g_strcmp0(name, "topRight") == 0) return GDK_WINDOW_EDGE_NORTH_EAST;
+  if (g_strcmp0(name, "bottomLeft") == 0) return GDK_WINDOW_EDGE_SOUTH_WEST;
+  if (g_strcmp0(name, "bottomRight") == 0) return GDK_WINDOW_EDGE_SOUTH_EAST;
+  return GDK_WINDOW_EDGE_NORTH_WEST;
+}
+
+// Applies theme colors and handles the custom frameless desktop title bar.
 static void chrome_method_call_cb(FlMethodChannel* channel,
                                   FlMethodCall* method_call,
                                   gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
-  if (g_strcmp0(fl_method_call_get_name(method_call), "setChrome") != 0) {
-    fl_method_call_respond_not_implemented(method_call, nullptr);
-    return;
-  }
-  FlValue* args = fl_method_call_get_args(method_call);
-  if (fl_value_get_type(args) != FL_VALUE_TYPE_MAP) {
+  const gchar* method = fl_method_call_get_name(method_call);
+
+  if (g_strcmp0(method, "setChrome") == 0) {
+    FlValue* args = fl_method_call_get_args(method_call);
+    if (fl_value_get_type(args) != FL_VALUE_TYPE_MAP) {
+      fl_method_call_respond_success(method_call, nullptr, nullptr);
+      return;
+    }
+    FlValue* dark_v = fl_value_lookup_string(args, "dark");
+    FlValue* surface_v = fl_value_lookup_string(args, "surface");
+    if (dark_v == nullptr || surface_v == nullptr) {
+      fl_method_call_respond_success(method_call, nullptr, nullptr);
+      return;
+    }
+    gboolean dark = fl_value_get_bool(dark_v);
+    gint64 surface = fl_value_get_int(surface_v);
+
+    GtkSettings* settings = gtk_settings_get_default();
+    if (settings != nullptr) {
+      g_object_set(settings, "gtk-application-prefer-dark-theme", dark, nullptr);
+    }
+
+    if (self->view != nullptr) {
+      GdkRGBA bg;
+      bg.red = ((surface >> 16) & 0xFF) / 255.0;
+      bg.green = ((surface >> 8) & 0xFF) / 255.0;
+      bg.blue = (surface & 0xFF) / 255.0;
+      bg.alpha = 1.0;
+      fl_view_set_background_color(self->view, &bg);
+    }
     fl_method_call_respond_success(method_call, nullptr, nullptr);
     return;
   }
-  FlValue* dark_v = fl_value_lookup_string(args, "dark");
-  FlValue* surface_v = fl_value_lookup_string(args, "surface");
-  FlValue* ink_v = fl_value_lookup_string(args, "ink");
-  FlValue* border_v = fl_value_lookup_string(args, "border");
-  if (dark_v == nullptr || surface_v == nullptr || ink_v == nullptr ||
-      border_v == nullptr) {
+
+  GtkWindow* window = chrome_window(self);
+  if (window == nullptr) {
     fl_method_call_respond_success(method_call, nullptr, nullptr);
     return;
   }
-  gboolean dark = fl_value_get_bool(dark_v);
-  gint64 surface = fl_value_get_int(surface_v);
-  gint64 ink = fl_value_get_int(ink_v);
-  gint64 border = fl_value_get_int(border_v);
 
-  GtkSettings* settings = gtk_settings_get_default();
-  if (settings != nullptr) {
-    g_object_set(settings, "gtk-application-prefer-dark-theme", dark, nullptr);
+  if (g_strcmp0(method, "startDrag") == 0) {
+    gint root_x = 0;
+    gint root_y = 0;
+    if (pointer_root_position(&root_x, &root_y)) {
+      gtk_window_begin_move_drag(window, 1, root_x, root_y,
+                                 gtk_get_current_event_time());
+    }
+    fl_method_call_respond_success(method_call, nullptr, nullptr);
+    return;
+  }
+  if (g_strcmp0(method, "startResize") == 0) {
+    const gchar* edge_name = nullptr;
+    FlValue* args = fl_method_call_get_args(method_call);
+    if (fl_value_get_type(args) == FL_VALUE_TYPE_MAP) {
+      FlValue* edge_v = fl_value_lookup_string(args, "edge");
+      if (edge_v != nullptr && fl_value_get_type(edge_v) == FL_VALUE_TYPE_STRING) {
+        edge_name = fl_value_get_string(edge_v);
+      }
+    }
+    gint root_x = 0;
+    gint root_y = 0;
+    if (pointer_root_position(&root_x, &root_y)) {
+      gtk_window_begin_resize_drag(window, resize_edge_for_name(edge_name), 1,
+                                   root_x, root_y,
+                                   gtk_get_current_event_time());
+    }
+    fl_method_call_respond_success(method_call, nullptr, nullptr);
+    return;
+  }
+  if (g_strcmp0(method, "minimize") == 0) {
+    gtk_window_iconify(window);
+    fl_method_call_respond_success(method_call, nullptr, nullptr);
+    return;
+  }
+  if (g_strcmp0(method, "toggleMaximize") == 0) {
+    if (gtk_window_is_maximized(window)) {
+      gtk_window_unmaximize(window);
+    } else {
+      gtk_window_maximize(window);
+    }
+    fl_method_call_respond_success(method_call, nullptr, nullptr);
+    return;
+  }
+  if (g_strcmp0(method, "isMaximized") == 0) {
+    g_autoptr(FlValue) result =
+        fl_value_new_bool(gtk_window_is_maximized(window));
+    fl_method_call_respond_success(method_call, result, nullptr);
+    return;
+  }
+  if (g_strcmp0(method, "close") == 0) {
+    gtk_window_close(window);
+    fl_method_call_respond_success(method_call, nullptr, nullptr);
+    return;
   }
 
-  if (self->view != nullptr) {
-    GdkRGBA bg;
-    bg.red = ((surface >> 16) & 0xFF) / 255.0;
-    bg.green = ((surface >> 8) & 0xFF) / 255.0;
-    bg.blue = (surface & 0xFF) / 255.0;
-    bg.alpha = 1.0;
-    fl_view_set_background_color(self->view, &bg);
-  }
-
-  if (self->css_provider != nullptr) {
-    g_autofree gchar* css = g_strdup_printf(
-        "headerbar.locus-chrome, headerbar.locus-chrome:backdrop {"
-        " background: #%06x; color: #%06x; border-bottom: 1px solid #%06x;"
-        " box-shadow: none; }"
-        "headerbar.locus-chrome label, headerbar.locus-chrome button {"
-        " color: #%06x; }",
-        (guint)surface, (guint)ink, (guint)border, (guint)ink);
-    gtk_css_provider_load_from_data(self->css_provider, css, -1, nullptr);
-  }
-  fl_method_call_respond_success(method_call, nullptr, nullptr);
+  fl_method_call_respond_not_implemented(method_call, nullptr);
 }
 
 // Implements GApplication::activate.
@@ -133,32 +209,14 @@ static void my_application_activate(GApplication* application) {
   gtk_window_set_default_size(window, 1280, 720);
   gtk_window_set_title(window, "Locus");
 
-  // Client-side header bar: native GNOME look that follows the app theme.
-  GtkWidget* header_bar = gtk_header_bar_new();
-  gtk_header_bar_set_show_close_button(GTK_HEADER_BAR(header_bar), TRUE);
-  gtk_header_bar_set_title(GTK_HEADER_BAR(header_bar), "Locus");
-  gtk_style_context_add_class(gtk_widget_get_style_context(header_bar),
-                              "locus-chrome");
-  gtk_widget_show(header_bar);
-  gtk_window_set_titlebar(window, header_bar);
-  self->header_bar = header_bar;
+  // Frameless window: Flutter draws the unified Obsidian-style top bar and
+  // window controls through the window_chrome channel.
+  gtk_window_set_decorated(window, FALSE);
 
   // Start dark to avoid a light flash before the first theme sync.
   GtkSettings* settings = gtk_settings_get_default();
   if (settings != nullptr) {
     g_object_set(settings, "gtk-application-prefer-dark-theme", TRUE, nullptr);
-  }
-  self->css_provider = gtk_css_provider_new();
-  gtk_css_provider_load_from_data(
-      self->css_provider,
-      "headerbar.locus-chrome { background: #09090B; color: #FAFAFA;"
-      " box-shadow: none; }",
-      -1, nullptr);
-  GdkScreen* screen = gdk_screen_get_default();
-  if (screen != nullptr) {
-    gtk_style_context_add_provider_for_screen(
-        screen, GTK_STYLE_PROVIDER(self->css_provider),
-        GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
   }
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();

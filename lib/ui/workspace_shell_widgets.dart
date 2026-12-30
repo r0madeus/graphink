@@ -6,7 +6,6 @@ class _FloatingIconAction extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.isActive = false,
-    this.isHighlighted = false,
     this.showSignalDot = false,
   });
 
@@ -14,14 +13,13 @@ class _FloatingIconAction extends StatelessWidget {
   final String tooltip;
   final VoidCallback? onPressed;
   final bool isActive;
-  final bool isHighlighted;
   final bool showSignalDot;
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = isHighlighted
-        ? AppTokens.signalRec
-        : (isActive ? AppTokens.accentPrimary : AppTokens.inkSecondary);
+    final iconColor = isActive
+        ? AppTokens.accentPrimary
+        : AppTokens.inkSecondary;
     final touch = isMobileShellLayout(context);
 
     return Tooltip(
@@ -238,15 +236,16 @@ class _FolderFilterChip extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text(
                     folder,
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      weight: isScoped ? FontWeight.w600 : FontWeight.w500,
-                      color: textColor,
-                    ).copyWith(
-                      decoration: isExcluded
-                          ? TextDecoration.lineThrough
-                          : TextDecoration.none,
-                    ),
+                    style:
+                        AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          weight: isScoped ? FontWeight.w600 : FontWeight.w500,
+                          color: textColor,
+                        ).copyWith(
+                          decoration: isExcluded
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
                   ),
                 ],
               ),
@@ -548,10 +547,7 @@ class _StackedTabsPageView extends StatelessWidget {
                   AppTokens.motionMicro,
                   reducedMotion: reduced,
                 ),
-                child: KeyedSubtree(
-                  key: ValueKey<int>(i),
-                  child: children[i],
-                ),
+                child: KeyedSubtree(key: ValueKey<int>(i), child: children[i]),
               ),
             )
           else
@@ -568,11 +564,7 @@ class _StackedTabsPageView extends StatelessWidget {
 }
 
 class _StackedTabSpine extends StatefulWidget {
-  const _StackedTabSpine({
-    required this.title,
-    required this.onTap,
-    this.icon,
-  });
+  const _StackedTabSpine({required this.title, required this.onTap, this.icon});
 
   final String title;
   final VoidCallback onTap;
@@ -640,4 +632,3 @@ class _StackedTabSpineState extends State<_StackedTabSpine> {
     );
   }
 }
-
