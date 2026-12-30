@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Locus
+Comment=Local-first Markdown notes and knowledge graph
+Exec=locus %U
+Icon=locus
+Terminal=false
+Categories=Office;
+StartupWMClass=com.r0madeus.locus
+MimeType=x-scheme-handler/locus;

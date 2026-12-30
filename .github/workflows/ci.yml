@@ -76,32 +76,6 @@ jobs:
   # Platform release builds run on pushes to main, PRs and manual dispatch so
   # direct pushes cannot bypass AOT verification; tag releases compile the same
   # targets in release.yml.
-  flutter-windows:
-    name: Flutter Windows (release build)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.1
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust -> target
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: flutter pub get
-        run: flutter pub get
-
-      - name: flutter build windows
-        run: flutter build windows --release
-
   flutter-linux:
     name: Flutter Linux (release build)
     runs-on: ubuntu-24.04

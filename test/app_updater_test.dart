@@ -36,7 +36,7 @@ void main() {
     test('selectPlatformAsset picks the right asset per platform', () {
       const assets = <Object?>[
         {'name': 'Locus-0.2.0-windows-x64.zip'},
-        {'name': 'Locus-0.2.0-linux-x64.tar.gz'},
+        {'name': 'Locus-0.2.0-linux-x64.AppImage'},
         {'name': 'Locus-0.2.0-android-arm64.apk'},
         {'name': 'SHA256SUMS.txt'},
       ];
@@ -61,7 +61,7 @@ void main() {
       );
       expect(
         AppUpdater.selectPlatformAsset(assets, 'linux')?['name'],
-        'Locus-0.2.0-linux-x64.tar.gz',
+        'Locus-0.2.0-linux-x64.AppImage',
       );
     });
   });
@@ -135,7 +135,7 @@ void main() {
         requested.add(request.url.toString());
         if (request.url.path.endsWith('SHA256SUMS.txt')) {
           final body =
-              '${serveBadChecksum ? badHash : goodHash}  Locus-0.2.0-linux-x64.tar.gz\n';
+              '${serveBadChecksum ? badHash : goodHash}  Locus-0.2.0-linux-x64.AppImage\n';
           final bytes = utf8.encode(body);
           return http.StreamedResponse(Stream.value(bytes), 200);
         }
@@ -169,8 +169,8 @@ void main() {
         version: '0.2.0',
         releaseNotes: '',
         htmlUrl: tagUrl,
-        assetName: 'Locus-0.2.0-linux-x64.tar.gz',
-        assetDownloadUrl: '$downloadBase/Locus-0.2.0-linux-x64.tar.gz',
+        assetName: 'Locus-0.2.0-linux-x64.AppImage',
+        assetDownloadUrl: '$downloadBase/Locus-0.2.0-linux-x64.AppImage',
         checksumsUrl: '$downloadBase/SHA256SUMS.txt',
         checksumsSignatureUrl: '$downloadBase/SHA256SUMS.txt.minisig',
       );
@@ -187,7 +187,7 @@ void main() {
       expect(await ok.file.exists(), isTrue);
       expect(progressLog.last, 1.0);
       expect(verifiedSig, 'fake-signature');
-      expect(verifiedSums, contains('Locus-0.2.0-linux-x64.tar.gz'));
+      expect(verifiedSums, contains('Locus-0.2.0-linux-x64.AppImage'));
 
       // 2. Corrupted checksum throws FormatException and removes file.
       serveBadChecksum = true;
@@ -211,7 +211,7 @@ void main() {
           return http.Response('bad-signature', 200);
         }
         if (request.url.path.endsWith('SHA256SUMS.txt')) {
-          return http.Response('${'a' * 64}  Locus-0.2.0-linux-x64.tar.gz\n', 200);
+          return http.Response('${'a' * 64}  Locus-0.2.0-linux-x64.AppImage\n', 200);
         }
         return http.Response('payload', 200);
       });
@@ -227,8 +227,8 @@ void main() {
         version: '0.2.0',
         releaseNotes: '',
         htmlUrl: tagUrl,
-        assetName: 'Locus-0.2.0-linux-x64.tar.gz',
-        assetDownloadUrl: '$downloadBase/Locus-0.2.0-linux-x64.tar.gz',
+        assetName: 'Locus-0.2.0-linux-x64.AppImage',
+        assetDownloadUrl: '$downloadBase/Locus-0.2.0-linux-x64.AppImage',
         checksumsUrl: '$downloadBase/SHA256SUMS.txt',
         checksumsSignatureUrl: '$downloadBase/SHA256SUMS.txt.minisig',
       );
@@ -237,7 +237,7 @@ void main() {
         throwsA(isA<UpdateSignatureException>()),
       );
       expect(
-        requested.any((u) => u.endsWith('Locus-0.2.0-linux-x64.tar.gz')),
+        requested.any((u) => u.endsWith('Locus-0.2.0-linux-x64.AppImage')),
         isFalse,
       );
     });

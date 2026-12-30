@@ -4,112 +4,118 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:locus/update/linux_update_installer.dart';
 import 'package:path/path.dart' as p;
 
-Future<void> _writeBundle(
-  Directory bundle, {
-  required String exeContent,
-  required String libContent,
-}) async {
-  await Directory(p.join(bundle.path, 'lib')).create(recursive: true);
-  await File(p.join(bundle.path, 'locus')).writeAsString(exeContent);
-  await File(p.join(bundle.path, 'lib', 'libapp.so')).writeAsString(
-    libContent,
-  );
-}
+const List<int> _elfHeader = <int>[0x7F, 0x45, 0x4C, 0x46];
 
 void main() {
-  test('detects writable release bundle vs dev layout', () async {
+  test('resolves APPIMAGE env and detects writable AppImage', () async {
     if (!Platform.isLinux) return;
-    final root = await Directory.systemTemp.createTemp('locus_linux_detect_');
+    final root = await Directory.systemTemp.createTemp('locus_appimage_det_');
     addTearDown(() async {
       if (await root.exists()) await root.delete(recursive: true);
     });
 
-    final release = Directory(p.join(root.path, 'locus-release'));
-    await _writeBundle(release, exeContent: 'old-exe', libContent: 'old-lib');
     expect(
-      LinuxUpdateInstaller.canSelfUpdateSync(
-        p.join(release.path, 'locus'),
-      ),
-      isTrue,
+      LinuxUpdateInstaller.resolveAppImagePath(const <String, String>{}),
+      isNull,
+    );
+    expect(
+      LinuxUpdateInstaller.resolveAppImagePath(const <String, String>{
+        'APPIMAGE': '   ',
+      }),
+      isNull,
     );
 
-    final dev = Directory(p.join(root.path, 'dev-bundle'));
-    await dev.create();
-    final devExe = File(p.join(dev.path, 'locus'));
-    await devExe.writeAsString('dev');
-    expect(LinuxUpdateInstaller.canSelfUpdateSync(devExe.path), isFalse);
+    final appImage = File(p.join(root.path, 'Locus-0.16.0-linux-x64.AppImage'));
+    await appImage.writeAsBytes(<int>[..._elfHeader, 1, 2, 3]);
+
+    final resolved = LinuxUpdateInstaller.resolveAppImagePath(<String, String>{
+      'APPIMAGE': appImage.path,
+    });
+    expect(resolved, appImage.resolveSymbolicLinksSync());
+    expect(LinuxUpdateInstaller.canSelfUpdateSync(resolved), isTrue);
+
+    final missing = p.join(root.path, 'missing.AppImage');
+    expect(LinuxUpdateInstaller.canSelfUpdateSync(missing), isFalse);
+  });
+
+  test('rejects non-ELF downloads before staging', () async {
+    if (!Platform.isLinux) return;
+    final root = await Directory.systemTemp.createTemp('locus_appimage_bad_');
+    addTearDown(() async {
+      if (await root.exists()) await root.delete(recursive: true);
+    });
+
+    final target = File(p.join(root.path, 'Locus.AppImage'));
+    await target.writeAsBytes(<int>[..._elfHeader, 0]);
+    final badDownload = File(p.join(root.path, 'download.AppImage'));
+    await badDownload.writeAsString('<html>not an elf</html>');
+
+    await expectLater(
+      () => LinuxUpdateInstaller.stageAppImage(
+        downloadedPath: badDownload.path,
+        targetAppImagePath: target.path,
+      ),
+      throwsFormatException,
+    );
   });
 
   test(
-    'stages tar.gz release and swaps it into the running bundle atomically',
+    'stages AppImage release and swaps it atomically in place',
     () async {
       if (!Platform.isLinux) return;
-      final root = await Directory.systemTemp.createTemp('locus_linux_swap_');
+      final root = await Directory.systemTemp.createTemp('locus_appimage_swp_');
       addTearDown(() async {
         if (await root.exists()) await root.delete(recursive: true);
       });
 
-      final oldBundle = Directory(p.join(root.path, 'bundle'));
-      await _writeBundle(
-        oldBundle,
-        exeContent: '#!/bin/sh\necho old\n',
-        libContent: 'old-lib',
-      );
+      final installDir = Directory(p.join(root.path, 'apps'));
+      final cacheDir = Directory(p.join(root.path, 'cache'));
+      await installDir.create();
+      await cacheDir.create();
 
-      final newSource = Directory(p.join(root.path, 'new-source'));
-      await _writeBundle(
-        newSource,
-        exeContent: '#!/bin/sh\necho new\n',
-        libContent: 'new-lib',
-      );
-      final archive = p.join(root.path, 'Locus-0.12.0-linux-x64.tar.gz');
-      final tarCreate = await Process.run('tar', <String>[
-        '-czf',
-        archive,
-        '-C',
-        newSource.path,
-        '.',
+      final runningAppImage = File(p.join(installDir.path, 'Locus.AppImage'));
+      await runningAppImage.writeAsBytes(<int>[
+        ..._elfHeader,
+        ...'old-version'.codeUnits,
       ]);
-      expect(tarCreate.exitCode, 0, reason: tarCreate.stderr.toString());
 
-      final staging = await LinuxUpdateInstaller.stageArchive(
-        archivePath: archive,
-        executablePath: p.join(oldBundle.path, 'locus'),
+      final downloadedAppImage = File(
+        p.join(cacheDir.path, 'Locus-0.17.0-linux-x64.AppImage'),
+      );
+      await downloadedAppImage.writeAsBytes(<int>[
+        ..._elfHeader,
+        ...'new-version'.codeUnits,
+      ]);
+
+      final staged = await LinuxUpdateInstaller.stageAppImage(
+        downloadedPath: downloadedAppImage.path,
+        targetAppImagePath: runningAppImage.path,
       );
       addTearDown(() async {
-        if (await staging.exists()) await staging.delete(recursive: true);
+        if (await staged.exists()) await staged.delete();
       });
-      expect(p.dirname(staging.path), root.path);
-      expect(
-        await File(p.join(staging.path, 'locus')).readAsString(),
-        contains('echo new'),
-      );
-      expect(
-        await File(p.join(staging.path, 'lib', 'libapp.so')).readAsString(),
-        'new-lib',
-      );
+
+      expect(p.dirname(staged.path), installDir.path);
+      final stat = await staged.stat();
+      expect(stat.mode & 0x49, isNot(0)); // executable bit set
 
       final swapped = await LinuxUpdateInstaller.swapForTesting(
-        bundleDir: oldBundle.path,
-        stagingDir: staging.path,
+        targetAppImagePath: runningAppImage.path,
+        stagedAppImagePath: staged.path,
       );
       expect(
         swapped.exitCode,
         0,
         reason: '${swapped.stdout} ${swapped.stderr}',
       );
+
+      final updatedBytes = await runningAppImage.readAsBytes();
       expect(
-        await File(p.join(oldBundle.path, 'locus')).readAsString(),
-        contains('echo new'),
+        String.fromCharCodes(updatedBytes.skip(4)),
+        'new-version',
       );
-      expect(
-        await File(
-          p.join(oldBundle.path, 'lib', 'libapp.so'),
-        ).readAsString(),
-        'new-lib',
-      );
-      expect(await staging.exists(), isFalse);
-      final leftovers = root
+      expect(await staged.exists(), isFalse);
+      final leftovers = installDir
           .listSync()
           .map((e) => p.basename(e.path))
           .where((name) => name.contains('.bak'))

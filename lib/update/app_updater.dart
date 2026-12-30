@@ -256,7 +256,7 @@ class AppUpdater {
         ],
       ),
       'linux' => findBySuffix(
-        const <String>['-linux-x64.tar.gz', '.tar.gz'],
+        const <String>['-linux-x64.appimage', '.appimage'],
       ),
       _ => null,
     };
@@ -536,17 +536,18 @@ class AppUpdater {
 
     if (Platform.isLinux) {
       final lower = file.path.toLowerCase();
-      if (lower.endsWith('.tar.gz') || lower.endsWith('.tgz')) {
-        final executablePath = LinuxUpdateInstaller.resolveExecutablePath();
-        if (LinuxUpdateInstaller.canSelfUpdateSync(executablePath)) {
+      if (lower.endsWith('.appimage')) {
+        final appImagePath = LinuxUpdateInstaller.resolveAppImagePath();
+        if (appImagePath != null &&
+            LinuxUpdateInstaller.canSelfUpdateSync(appImagePath)) {
           try {
-            final staging = await LinuxUpdateInstaller.stageArchive(
-              archivePath: file.path,
-              executablePath: executablePath,
+            final staged = await LinuxUpdateInstaller.stageAppImage(
+              downloadedPath: file.path,
+              targetAppImagePath: appImagePath,
             );
             await LinuxUpdateInstaller.spawnSwapAndRelaunch(
-              executablePath: executablePath,
-              stagingDir: staging.path,
+              targetAppImagePath: appImagePath,
+              stagedAppImagePath: staged.path,
             );
             _scheduleExit();
             return UpdateInstallOutcome.restarting;

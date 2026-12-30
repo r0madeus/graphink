@@ -76,103 +76,8 @@ jobs:
           echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
 
-  windows:
-    name: Windows Release (x64 setup exe + portable zip)
-    needs: prepare
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.1
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust -> target
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build Windows release
-        shell: pwsh
-        env:
-          BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
-          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          flutter build windows --release --build-name="$env:BUILD_NAME" --build-number="$env:BUILD_NUMBER"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Package Windows setup exe, portable zip, and SHA-256
-        shell: pwsh
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $releaseDir = (Resolve-Path 'build\windows\x64\runner\Release').Path
-          if (-not (Test-Path (Join-Path $releaseDir 'locus.exe'))) {
-            throw "locus.exe not found in $releaseDir"
-          }
-          $outDir = Join-Path $env:RUNNER_TEMP 'windows-dist'
-          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-
-          # 1. Portable ZIP
-          $zipName = "Locus-$env:VERSION-windows-x64.zip"
-          $zipPath = Join-Path $outDir $zipName
-          Compress-Archive -Path "$releaseDir\*" -DestinationPath $zipPath -Force
-          $zipHash = (Get-FileHash -Algorithm SHA256 -Path $zipPath).Hash.ToLowerInvariant()
-
-          # 2. Inno Setup Installer (.exe)
-          $iscc = Get-Command iscc -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
-          if (-not $iscc) {
-            $candidates = @(
-              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
-            )
-            $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-          }
-          if (-not $iscc) {
-            choco install innosetup -y --no-progress
-            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          }
-          if (-not (Test-Path $iscc)) {
-            throw "Inno Setup compiler (ISCC.exe) not found"
-          }
-
-          $exeBaseName = "Locus-$env:VERSION-windows-x64-setup"
-          $exeName = "$exeBaseName.exe"
-          $exePath = Join-Path $outDir $exeName
-          & $iscc `
-            "/DMyAppVersion=$env:VERSION" `
-            "/DMySourceDir=$releaseDir" `
-            "/DMyOutputDir=$outDir" `
-            "/DMyOutputBaseFilename=$exeBaseName" `
-            "windows\installer\locus.iss"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not (Test-Path $exePath)) {
-            throw "Installer exe not found at $exePath"
-          }
-          $exeHash = (Get-FileHash -Algorithm SHA256 -Path $exePath).Hash.ToLowerInvariant()
-
-          # 3. Combined SHA-256 sums for Windows assets
-          $sumsPath = Join-Path $outDir 'SHA256SUMS-windows.txt'
-          "$exeHash  $exeName`n$zipHash  $zipName`n" | Out-File -FilePath $sumsPath -Encoding ascii -NoNewline
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-windows
-          path: ${{ runner.temp }}/windows-dist/*
-          if-no-files-found: error
-
   linux:
-    name: Linux Release (x64 tar.gz)
+    name: Linux Release (x64 AppImage)
     needs: prepare
     runs-on: ubuntu-24.04
     steps:
@@ -207,16 +112,16 @@ jobs:
         run: |
           flutter build linux --release --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
 
-      - name: Package Linux tar.gz and SHA-256
+      - name: Package Linux AppImage and SHA-256
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
           out_dir="$RUNNER_TEMP/linux-dist"
           mkdir -p "$out_dir"
-          tar_name="Locus-${VERSION}-linux-x64.tar.gz"
-          tar -C build/linux/x64/release/bundle -czf "$out_dir/$tar_name" .
-          (cd "$out_dir" && sha256sum "$tar_name" > SHA256SUMS-linux.txt)
+          bash tool/build_appimage.sh "$VERSION" "$out_dir"
+          appimage_name="Locus-${VERSION}-linux-x64.AppImage"
+          (cd "$out_dir" && sha256sum "$appimage_name" > SHA256SUMS-linux.txt)
 
       - uses: actions/upload-artifact@v4
         with:
@@ -338,7 +243,7 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    needs: [prepare, windows, linux, android]
+    needs: [prepare, linux, android]
     runs-on: ubuntu-24.04
     steps:
       - name: Download build artifacts
