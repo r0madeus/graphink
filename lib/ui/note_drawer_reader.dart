@@ -10,16 +10,13 @@ extension _NoteDrawerReader on NoteDrawerState {
     final showConnections =
         _connectionsExpanded ?? controller.snapshot.isSample;
 
-    final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
-    final horizontalPad = widget.hideChromeHeader
-        ? AppTokens.space5
-        : (isFullTab ? AppTokens.space6 : AppTokens.space4);
+    final horizontalPad = _paperHorizontalPadding(context);
     return ListView(
       controller: _readerScrollController,
       cacheExtent: 600,
       padding: EdgeInsets.fromLTRB(
         horizontalPad,
-        AppTokens.space2,
+        AppTokens.space1,
         horizontalPad,
         AppTokens.space6,
       ),
@@ -38,16 +35,16 @@ extension _NoteDrawerReader on NoteDrawerState {
           GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () => _enterEditMode(node),
-            child: const SizedBox(height: 28),
+            child: const SizedBox(height: 16),
           ),
 
         // 2. Quiet collapsible Connections & Local Graph footer.
         Container(
-          padding: const EdgeInsets.only(top: AppTokens.space3),
+          padding: const EdgeInsets.only(top: AppTokens.space2),
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(
-                color: AppTokens.border.withValues(alpha: 0.6),
+                color: AppTokens.borderSubtle,
                 width: 1,
               ),
             ),
@@ -59,19 +56,23 @@ extension _NoteDrawerReader on NoteDrawerState {
                   onTap: () => _updateState(
                     () => _connectionsExpanded = !showConnections,
                   ),
-                  borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  hoverColor: AppTokens.hoverBg,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space1,
+                      vertical: 4,
+                    ),
                     child: Row(
                       children: [
                         Icon(
                           showConnections
                               ? LucideIcons.chevronDown
                               : LucideIcons.chevronRight,
-                          size: 14,
+                          size: AppTokens.iconXs,
                           color: AppTokens.inkMuted,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppTokens.space1 + 2),
                         Expanded(
                           child: Text(
                             l10n.connectionsTitle(totalConnections),
@@ -81,6 +82,7 @@ extension _NoteDrawerReader on NoteDrawerState {
                               size: AppTokens.textMeta,
                               weight: FontWeight.w600,
                               color: AppTokens.inkSecondary,
+                              tabular: true,
                             ),
                           ),
                         ),
@@ -96,21 +98,22 @@ extension _NoteDrawerReader on NoteDrawerState {
                     _isAddingRelation = !_isAddingRelation;
                     if (_isAddingRelation) _connectionsExpanded = true;
                   }),
-                  borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  hoverColor: AppTokens.hoverBg,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppTokens.space2,
-                      vertical: 3,
+                      vertical: 4,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           _isAddingRelation ? LucideIcons.x : LucideIcons.plus,
-                          size: 13,
+                          size: AppTokens.iconXs,
                           color: AppTokens.inkSecondary,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppTokens.space1),
                         Text(
                           _isAddingRelation ? l10n.close : l10n.addLink,
                           style: AppTheme.ui(
@@ -146,10 +149,11 @@ extension _NoteDrawerReader on NoteDrawerState {
             )
           else
             Container(
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: AppTokens.canvas,
-                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                border: Border.all(color: AppTokens.border, width: 1),
+                color: AppTokens.surface,
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                border: Border.all(color: AppTokens.borderSubtle, width: 1),
               ),
               child: Column(
                 children: [
@@ -209,9 +213,9 @@ extension _NoteDrawerReader on NoteDrawerState {
     return Container(
       padding: const EdgeInsets.all(AppTokens.space3),
       decoration: BoxDecoration(
-        color: AppTokens.canvas,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: AppTokens.borderStrong, width: 1),
+        color: AppTokens.surface,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderSubtle, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -224,33 +228,29 @@ extension _NoteDrawerReader on NoteDrawerState {
                   final selected =
                       _relationTypeController.text.trim() == preset;
                   return InkWell(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    hoverColor: AppTokens.hoverBg,
                     onTap: () {
                       _updateState(() => _relationTypeController.text = preset);
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
+                        horizontal: AppTokens.space2 + 2,
+                        vertical: AppTokens.space1 + 1,
                       ),
                       decoration: BoxDecoration(
                         color: selected
-                            ? AppTokens.accentPrimary
-                            : AppTokens.surface,
-                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                        border: Border.all(
-                          color: selected
-                              ? AppTokens.accentPrimary
-                              : AppTokens.border,
-                          width: 1,
-                        ),
+                            ? AppTokens.activeBg
+                            : AppTokens.elevated.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                       ),
                       child: Text(
                         localizedRelationLabel(l10n, preset),
                         style: AppTheme.ui(
                           size: AppTokens.textKicker,
-                          weight: selected ? FontWeight.w500 : FontWeight.w400,
+                          weight: selected ? FontWeight.w600 : FontWeight.w500,
                           color: selected
-                              ? AppTokens.accentOnPrimary
+                              ? AppTokens.accentPrimary
                               : AppTokens.inkSecondary,
                         ),
                       ),
@@ -280,7 +280,7 @@ extension _NoteDrawerReader on NoteDrawerState {
                   ),
                   minimumSize: const Size(36, 34),
                 ),
-                child: const Icon(LucideIcons.check, size: 14),
+                child: const Icon(LucideIcons.check, size: AppTokens.iconXs),
               ),
             ],
           ),
@@ -299,21 +299,22 @@ extension _NoteDrawerReader on NoteDrawerState {
               children: targetSuggestions
                   .map(
                     (candidate) => InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
                       onTap: () {
                         _relationTargetController.text = candidate.label;
                         _submitQuickRelation(node);
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
+                          horizontal: AppTokens.space2 + 2,
+                          vertical: AppTokens.space1 + 1,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTokens.surface,
+                          color: AppTokens.elevated.withValues(alpha: 0.65),
                           borderRadius: BorderRadius.circular(
-                            AppTokens.radiusXs,
+                            AppTokens.radiusSm,
                           ),
-                          border: Border.all(color: AppTokens.border, width: 1),
                         ),
                         child: Text(
                           candidate.label,
@@ -339,11 +340,12 @@ extension _NoteDrawerReader on NoteDrawerState {
     AppLocalizations l10n,
   ) {
     return Container(
+      margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
       padding: const EdgeInsets.all(AppTokens.space4),
       decoration: BoxDecoration(
-        color: AppTokens.canvas,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: AppTokens.border, width: 1),
+        color: AppTokens.surface,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderSubtle, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,7 +362,7 @@ extension _NoteDrawerReader on NoteDrawerState {
             const SizedBox(height: AppTokens.space3),
             FilledButton.icon(
               onPressed: () => controller.createNoteForGhost(node.id),
-              icon: const Icon(LucideIcons.filePlus, size: 14),
+              icon: const Icon(LucideIcons.filePlus, size: AppTokens.iconXs),
               label: Text(l10n.createNoteButton),
             ),
           ],
@@ -547,8 +549,9 @@ extension _NoteDrawerReader on NoteDrawerState {
       child: InkWell(
         onTap: onToggle,
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+          padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 4),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -561,11 +564,11 @@ extension _NoteDrawerReader on NoteDrawerState {
                 curve: AppTokens.curveStandard,
                 child: Icon(
                   LucideIcons.chevronDown,
-                  size: 13,
+                  size: AppTokens.iconXs,
                   color: AppTokens.inkMuted,
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppTokens.space1 + 2),
               Expanded(
                 child: Text(
                   title,
@@ -578,9 +581,10 @@ extension _NoteDrawerReader on NoteDrawerState {
               if (folded)
                 Text(
                   '···',
-                  style: AppTheme.mono(
+                  style: AppTheme.ui(
                     size: AppTokens.textKicker,
                     color: AppTokens.inkMuted,
+                    tabular: true,
                   ),
                 ),
             ],
@@ -767,12 +771,12 @@ extension _NoteDrawerReader on NoteDrawerState {
             if (embedded != null) {
               widgets.add(
                 Container(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  padding: const EdgeInsets.all(AppTokens.space3),
+                  margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
+                  padding: const EdgeInsets.all(AppTokens.space4),
                   decoration: BoxDecoration(
-                    color: AppTokens.canvas,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                    border: Border.all(color: AppTokens.border, width: 1),
+                    color: AppTokens.surface,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    border: Border.all(color: AppTokens.borderSubtle, width: 1),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -800,12 +804,12 @@ extension _NoteDrawerReader on NoteDrawerState {
             } else {
               widgets.add(
                 Container(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  padding: const EdgeInsets.all(AppTokens.space2),
+                  margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
+                  padding: const EdgeInsets.all(AppTokens.space3),
                   decoration: BoxDecoration(
-                    color: AppTokens.canvas,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                    border: Border.all(color: AppTokens.border, width: 1),
+                    color: AppTokens.surface,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    border: Border.all(color: AppTokens.borderSubtle, width: 1),
                   ),
                   child: Text(
                     '![[${embedMatch.group(1)}]]',
@@ -974,13 +978,13 @@ extension _NoteDrawerReader on NoteDrawerState {
         final rawUri = uri.toString();
         if (rawUri.startsWith('http://') || rawUri.startsWith('https://')) {
           return Container(
-            margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
+            margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
             decoration: BoxDecoration(
-              border: Border.all(color: AppTokens.border, width: 1),
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              border: Border.all(color: AppTokens.borderSubtle, width: 1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
               child: Image.network(
                 rawUri,
                 fit: BoxFit.contain,
@@ -991,7 +995,7 @@ extension _NoteDrawerReader on NoteDrawerState {
                     children: [
                       Icon(
                         LucideIcons.imageOff,
-                        size: 14,
+                        size: AppTokens.iconXs,
                         color: AppTokens.inkMuted,
                       ),
                       const SizedBox(width: AppTokens.space2),
@@ -1020,19 +1024,19 @@ extension _NoteDrawerReader on NoteDrawerState {
         );
         if (file == null) {
           return Container(
-            margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
+            margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
             padding: const EdgeInsets.all(AppTokens.space3),
             decoration: BoxDecoration(
               color: AppTokens.surface,
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              border: Border.all(color: AppTokens.border, width: 1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              border: Border.all(color: AppTokens.borderSubtle, width: 1),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   LucideIcons.imageOff,
-                  size: 14,
+                  size: AppTokens.iconXs,
                   color: AppTokens.inkMuted,
                 ),
                 const SizedBox(width: AppTokens.space2),
@@ -1055,13 +1059,13 @@ extension _NoteDrawerReader on NoteDrawerState {
         final logicalMax = (widget.width ?? 420.0).clamp(280.0, 720.0);
         final targetCacheWidth = (logicalMax * dpr).round().clamp(320, 1600);
         return Container(
-          margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
+          margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
           decoration: BoxDecoration(
-            border: Border.all(color: AppTokens.border, width: 1),
-            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            border: Border.all(color: AppTokens.borderSubtle, width: 1),
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
             child: Image.file(
               file,
               fit: BoxFit.contain,
@@ -1100,22 +1104,27 @@ extension _NoteDrawerReader on NoteDrawerState {
         ).copyWith(backgroundColor: AppTokens.codeBg),
         codeblockDecoration: BoxDecoration(
           color: AppTokens.codeBg,
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          border: Border.all(color: AppTokens.border, width: 1),
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          border: Border.all(color: AppTokens.borderSubtle, width: 1),
         ),
         blockquoteDecoration: BoxDecoration(
+          color: AppTokens.surface.withValues(alpha: 0.55),
           border: Border(
-            left: BorderSide(color: AppTokens.borderStrong, width: 2.5),
+            left: BorderSide(
+              color: AppTokens.accentPrimary.withValues(alpha: 0.6),
+              width: 3,
+            ),
           ),
         ),
-        blockquotePadding: const EdgeInsets.only(
-          left: AppTokens.space3,
-          top: AppTokens.space1,
-          bottom: AppTokens.space1,
+        blockquotePadding: const EdgeInsets.fromLTRB(
+          AppTokens.space4,
+          AppTokens.space2,
+          AppTokens.space3,
+          AppTokens.space2,
         ),
         horizontalRuleDecoration: BoxDecoration(
           border: Border(
-            top: BorderSide(color: AppTokens.border, width: 1),
+            top: BorderSide(color: AppTokens.borderSubtle, width: 1),
           ),
         ),
         tableHead: AppTheme.ui(
@@ -1127,10 +1136,14 @@ extension _NoteDrawerReader on NoteDrawerState {
           size: AppTokens.textMeta,
           color: AppTokens.inkPrimary,
         ),
-        tableBorder: TableBorder.all(color: AppTokens.border, width: 1),
+        tableBorder: TableBorder.all(
+          color: AppTokens.borderSubtle,
+          width: 1,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        ),
         tableCellsPadding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space2,
-          vertical: AppTokens.space1 + 2,
+          horizontal: AppTokens.space3,
+          vertical: AppTokens.space2,
         ),
         listBullet: AppTheme.ui(
           size: AppTokens.textEditorDesktop,
@@ -1208,15 +1221,15 @@ class _MathBlockCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
+      margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
       padding: const EdgeInsets.symmetric(
         horizontal: AppTokens.space4,
-        vertical: AppTokens.space3,
+        vertical: AppTokens.space4,
       ),
       decoration: BoxDecoration(
         color: AppTokens.surface,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: AppTokens.border),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderSubtle),
       ),
       child: SelectableText(
         prettifyLatex(expression),
@@ -1238,7 +1251,9 @@ class _FootnotesSection extends StatelessWidget {
       margin: const EdgeInsets.only(top: AppTokens.space4),
       padding: const EdgeInsets.only(top: AppTokens.space3),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
+        border: Border(
+          top: BorderSide(color: AppTokens.borderSubtle, width: 1),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1251,9 +1266,11 @@ class _FootnotesSection extends StatelessWidget {
                 children: [
                   Text(
                     '[${fn.id}] ',
-                    style: AppTheme.mono(
+                    style: AppTheme.ui(
                       size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
                       color: AppTokens.inkMuted,
+                      tabular: true,
                     ),
                   ),
                   Expanded(

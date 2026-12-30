@@ -13,6 +13,8 @@ import '../theme/app_tokens.dart';
 import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
 import '../vault/note_editor_ops.dart';
+import 'locus_ui.dart';
+import 'responsive_utils.dart';
 
 /// Google Keep-style fast card board backed by plain Markdown files (default
 /// `Inbox/` folder) with color labels, pinning, inline checklist toggling,
@@ -46,15 +48,6 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
   bool _composerPinned = false;
   String _composerColor = 'default';
   String _query = '';
-
-  static const Map<String, Color> _cardColors = <String, Color>{
-    'default': Colors.transparent,
-    'amber': Color(0x28F59E0B),
-    'teal': Color(0x2814B8A6),
-    'rose': Color(0x28F43F5E),
-    'indigo': Color(0x286366F1),
-    'sage': Color(0x2822C55E),
-  };
 
   static const List<String> _colorKeys = <String>[
     'default',
@@ -105,7 +98,7 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
 
   String _cardColorKey(NoteDocument note) {
     final raw = note.frontmatter['color']?.toString().trim().toLowerCase();
-    if (raw != null && _cardColors.containsKey(raw)) return raw;
+    if (raw != null && _colorKeys.contains(raw)) return raw;
     return 'default';
   }
 
@@ -256,6 +249,7 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final touch = isTouchLayout(context);
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
@@ -267,54 +261,72 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
           color: AppTokens.canvas,
           child: Column(
             children: [
-              // Top search + filter bar
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTokens.space4,
-                  AppTokens.space3,
-                  AppTokens.space4,
-                  AppTokens.space2,
+              // Unified top search + filter bar
+              Container(
+                height: touch
+                    ? AppTokens.mobileTopBarHeight
+                    : AppTokens.topBarHeight,
+                padding: EdgeInsets.symmetric(
+                  horizontal: touch ? AppTokens.space3 : AppTokens.space4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTokens.surface,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: AppTokens.borderSubtle,
+                      width: 0.75,
+                    ),
+                  ),
                 ),
                 child: Row(
                   children: [
                     Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: (v) => setState(() => _query = v),
-                        style: AppTheme.ui(size: AppTokens.textMeta),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          prefixIcon: Icon(
-                            LucideIcons.search,
-                            size: 15,
-                            color: AppTokens.inkMuted,
-                          ),
-                          hintText: l10n.quickNotesTitle,
-                          filled: true,
-                          fillColor: AppTokens.surface,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppTokens.radiusFull,
+                      child: SizedBox(
+                        height: touch ? 36 : 30,
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (v) => setState(() => _query = v),
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            prefixIcon: Icon(
+                              LucideIcons.search,
+                              size: AppTokens.iconXs,
+                              color: AppTokens.inkMuted,
                             ),
-                            borderSide: BorderSide(color: AppTokens.border),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppTokens.radiusFull,
+                            hintText: l10n.quickNotesTitle,
+                            filled: true,
+                            fillColor: AppTokens.canvas,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppTokens.space3,
+                              vertical: 6,
                             ),
-                            borderSide: BorderSide(color: AppTokens.border),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusSm,
+                              ),
+                              borderSide: BorderSide(
+                                color: AppTokens.borderSubtle,
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusSm,
+                              ),
+                              borderSide: BorderSide(
+                                color: AppTokens.borderSubtle,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(width: AppTokens.space2),
-                    FilterChip(
-                      label: Text(
-                        _showAllVault ? l10n.filesTitle : widget.folder,
-                        style: AppTheme.ui(size: AppTokens.textKicker),
-                      ),
+                    LocusPillChip(
+                      label: _showAllVault ? l10n.filesTitle : widget.folder,
                       selected: _showAllVault,
-                      onSelected: (v) => setState(() => _showAllVault = v),
+                      onTap: () =>
+                          setState(() => _showAllVault = !_showAllVault),
                     ),
                   ],
                 ),
@@ -335,9 +347,9 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
                     return ListView(
                       padding: const EdgeInsets.fromLTRB(
                         AppTokens.space4,
-                        AppTokens.space2,
                         AppTokens.space4,
-                        AppTokens.space6,
+                        AppTokens.space4,
+                        AppTokens.space4,
                       ),
                       children: [
                         if (pinned.isNotEmpty) ...[
@@ -402,11 +414,11 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
 
   Widget _sectionHeader(String title) {
     return Text(
-      title.toUpperCase(),
+      title,
       style: AppTheme.ui(
-        size: 11,
-        weight: FontWeight.w700,
-        color: AppTokens.inkMuted,
+        size: AppTokens.textMeta,
+        weight: FontWeight.w600,
+        color: AppTokens.inkSecondary,
       ),
     );
   }
@@ -450,7 +462,7 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
   Widget _buildNoteCard(NoteDocument note) {
     final pinned = _isPinned(note);
     final colorKey = _cardColorKey(note);
-    final tint = _cardColors[colorKey] ?? Colors.transparent;
+    final tint = AppTokens.cardTint(colorKey);
     final (_, rawBody) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
     final bodyLines = rawBody.split('\n');
 
@@ -468,7 +480,8 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
         previewWidgets.add(
           InkWell(
             onTap: () => unawaited(_toggleTaskLine(note, i)),
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            hoverColor: AppTokens.hoverBg,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Row(
@@ -476,12 +489,12 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
                 children: [
                   Icon(
                     isChecked ? LucideIcons.squareCheck : LucideIcons.square,
-                    size: 14,
+                    size: AppTokens.iconXs,
                     color: isChecked
                         ? AppTokens.accentPrimary
                         : AppTokens.inkMuted,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppTokens.space2),
                   Expanded(
                     child: Text(
                       text,
@@ -515,6 +528,7 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
               style: AppTheme.ui(
                 size: AppTokens.textMeta,
                 color: AppTokens.inkSecondary,
+                height: 1.4,
               ),
             ),
           ),
@@ -529,13 +543,16 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
       child: InkWell(
         onTap: () => widget.onOpenNote(note.relativePath),
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        hoverColor: AppTokens.hoverBg,
         child: Container(
-          padding: const EdgeInsets.all(AppTokens.space3),
+          padding: const EdgeInsets.all(AppTokens.space4),
           decoration: BoxDecoration(
             color: tint,
             borderRadius: BorderRadius.circular(AppTokens.radiusMd),
             border: Border.all(
-              color: pinned ? AppTokens.accentPrimary : AppTokens.border,
+              color: pinned
+                  ? AppTokens.accentPrimary.withValues(alpha: 0.65)
+                  : AppTokens.borderSubtle,
               width: pinned ? 1.2 : 1,
             ),
           ),
@@ -568,12 +585,13 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
                         }),
                       );
                     },
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                    hoverColor: AppTokens.hoverBg,
                     child: Padding(
-                      padding: const EdgeInsets.all(4),
+                      padding: const EdgeInsets.all(AppTokens.space1),
                       child: Icon(
                         LucideIcons.palette,
-                        size: 13,
+                        size: AppTokens.iconXs,
                         color: AppTokens.inkMuted,
                       ),
                     ),
@@ -584,12 +602,13 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
                         'pinned': pinned ? null : 'true',
                       }),
                     ),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                    hoverColor: AppTokens.hoverBg,
                     child: Padding(
-                      padding: const EdgeInsets.all(4),
+                      padding: const EdgeInsets.all(AppTokens.space1),
                       child: Icon(
                         pinned ? LucideIcons.pinOff : LucideIcons.pin,
-                        size: 13,
+                        size: AppTokens.iconXs,
                         color: pinned
                             ? AppTokens.accentPrimary
                             : AppTokens.inkMuted,
@@ -605,13 +624,13 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
               if (note.tags.isNotEmpty) ...[
                 const SizedBox(height: AppTokens.space2),
                 Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
+                  spacing: AppTokens.space1,
+                  runSpacing: AppTokens.space1,
                   children: [
                     for (final tag in note.tags.take(3))
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
+                          horizontal: AppTokens.space2,
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
@@ -622,8 +641,8 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
                         ),
                         child: Text(
                           '#$tag',
-                          style: AppTheme.mono(
-                            size: 10.5,
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
                             color: AppTokens.inkMuted,
                           ),
                         ),
@@ -639,175 +658,185 @@ class _QuickNotesBoardViewState extends State<QuickNotesBoardView> {
   }
 
   Widget _buildComposerBar(AppLocalizations l10n) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTokens.surface,
-        border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppTokens.space4,
+        AppTokens.space2,
+        AppTokens.space4,
+        AppTokens.space3,
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTokens.space4,
-        vertical: AppTokens.space2,
-      ),
-      child: _composerExpanded
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CallbackShortcuts(
-                  bindings: <ShortcutActivator, VoidCallback>{
-                    const SingleActivator(
-                      LogicalKeyboardKey.enter,
-                      control: true,
-                    ): () => unawaited(_createQuickNote()),
-                    const SingleActivator(
-                      LogicalKeyboardKey.enter,
-                      meta: true,
-                    ): () => unawaited(_createQuickNote()),
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        controller: _titleController,
-                        style: AppTheme.ui(
-                          size: AppTokens.textBody,
-                          weight: FontWeight.w600,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTokens.surface,
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          border: Border.all(color: AppTokens.borderSubtle),
+          boxShadow: AppTheme.floatingShadow(),
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space3,
+          vertical: AppTokens.space2,
+        ),
+        child: _composerExpanded
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CallbackShortcuts(
+                    bindings: <ShortcutActivator, VoidCallback>{
+                      const SingleActivator(
+                        LogicalKeyboardKey.enter,
+                        control: true,
+                      ): () => unawaited(_createQuickNote()),
+                      const SingleActivator(
+                        LogicalKeyboardKey.enter,
+                        meta: true,
+                      ): () => unawaited(_createQuickNote()),
+                    },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: _titleController,
+                          style: AppTheme.ui(
+                            size: AppTokens.textBody,
+                            weight: FontWeight.w600,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: l10n.newNoteDialogTitle,
+                            isDense: true,
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                          ),
                         ),
-                        decoration: InputDecoration(
-                          hintText: l10n.newNoteDialogTitle,
-                          isDense: true,
-                          border: InputBorder.none,
+                        TextField(
+                          controller: _bodyController,
+                          autofocus: true,
+                          maxLines: 5,
+                          minLines: 2,
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                          decoration: InputDecoration(
+                            hintText: l10n.quickNotesPlaceholder,
+                            isDense: true,
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                          ),
                         ),
-                      ),
-                      TextField(
-                        controller: _bodyController,
-                        autofocus: true,
-                        maxLines: 5,
-                        minLines: 2,
-                        style: AppTheme.ui(size: AppTokens.textMeta),
-                        decoration: InputDecoration(
-                          hintText: l10n.quickNotesPlaceholder,
-                          isDense: true,
-                          border: InputBorder.none,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppTokens.space2),
-                Row(
-                  children: [
-                    for (final key in _colorKeys)
-                      GestureDetector(
-                        onTap: () => setState(() => _composerColor = key),
-                        child: Container(
-                          width: 20,
-                          height: 20,
-                          margin: const EdgeInsets.only(right: 6),
-                          decoration: BoxDecoration(
-                            color: key == 'default'
-                                ? AppTokens.canvas
-                                : _cardColors[key]!.withValues(alpha: 0.75),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: _composerColor == key
-                                  ? AppTokens.accentPrimary
-                                  : AppTokens.border,
-                              width: _composerColor == key ? 2 : 1,
+                  const SizedBox(height: AppTokens.space2),
+                  Row(
+                    children: [
+                      for (final key in _colorKeys)
+                        GestureDetector(
+                          onTap: () => setState(() => _composerColor = key),
+                          child: Container(
+                            width: 20,
+                            height: 20,
+                            margin: const EdgeInsets.only(right: 6),
+                            decoration: BoxDecoration(
+                              color: key == 'default'
+                                  ? AppTokens.canvas
+                                  : AppTokens.cardTint(key).withValues(
+                                      alpha: 0.75,
+                                    ),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: _composerColor == key
+                                    ? AppTokens.accentPrimary
+                                    : AppTokens.borderSubtle,
+                                width: _composerColor == key ? 2 : 1,
+                              ),
                             ),
                           ),
                         ),
+                      LocusIconButton(
+                        tooltip: l10n.quickNotesPinned,
+                        icon: _composerPinned
+                            ? LucideIcons.pinOff
+                            : LucideIcons.pin,
+                        active: _composerPinned,
+                        onPressed: () =>
+                            setState(() => _composerPinned = !_composerPinned),
                       ),
-                    IconButton(
-                      tooltip: l10n.quickNotesPinned,
-                      iconSize: 16,
-                      onPressed: () =>
-                          setState(() => _composerPinned = !_composerPinned),
-                      icon: Icon(
-                        _composerPinned ? LucideIcons.pinOff : LucideIcons.pin,
-                        color: _composerPinned
-                            ? AppTokens.accentPrimary
-                            : AppTokens.inkMuted,
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () =>
+                            setState(() => _composerExpanded = false),
+                        child: Text(l10n.cancel),
                       ),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () =>
-                          setState(() => _composerExpanded = false),
-                      child: Text(l10n.cancel),
-                    ),
-                    const SizedBox(width: AppTokens.space1),
-                    FilledButton(
-                      onPressed: () => unawaited(_createQuickNote()),
-                      child: Text(l10n.save),
-                    ),
-                  ],
-                ),
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: () => setState(() => _composerExpanded = true),
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppTokens.space2,
-                        vertical: AppTokens.space2,
+                      const SizedBox(width: AppTokens.space1),
+                      FilledButton(
+                        onPressed: () => unawaited(_createQuickNote()),
+                        child: Text(l10n.save),
                       ),
-                      child: Text(
-                        l10n.quickNotesPlaceholder,
-                        style: AppTheme.ui(
-                          size: AppTokens.textBody,
-                          color: AppTokens.inkMuted,
+                    ],
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => setState(() => _composerExpanded = true),
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.space2,
+                          vertical: AppTokens.space2,
+                        ),
+                        child: Text(
+                          l10n.quickNotesPlaceholder,
+                          style: AppTheme.ui(
+                            size: AppTokens.textBody,
+                            color: AppTokens.inkMuted,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: l10n.quickNotesChecklist,
-                  iconSize: 19,
-                  onPressed: _createChecklistNote,
-                  icon: const Icon(LucideIcons.listChecks),
-                ),
-                if (!widget.controller.snapshot.isSample) ...[
-                  if (widget.showVoiceCapture)
-                    ListenableBuilder(
-                      listenable: MediaService.instance,
-                      builder: (context, _) {
-                        final rec = MediaService.instance.isRecording;
-                        return IconButton(
-                          tooltip: rec
-                              ? l10n.mediaStopRecording
-                              : l10n.mediaRecordVoice,
-                          iconSize: 19,
-                          onPressed: () => unawaited(_toggleVoiceNote()),
-                          icon: Icon(
-                            rec ? LucideIcons.square : LucideIcons.mic,
-                            color: rec ? AppTokens.signalRec : null,
-                          ),
-                        );
-                      },
-                    ),
-                  if (widget.showCameraCapture)
-                    IconButton(
-                      tooltip: l10n.mediaCapturePhoto,
-                      iconSize: 19,
-                      onPressed: () => unawaited(_captureCameraCard()),
-                      icon: const Icon(LucideIcons.camera),
-                    ),
-                  IconButton(
-                    tooltip: l10n.quickNotesPhoto,
-                    iconSize: 19,
-                    onPressed: () => unawaited(_createPhotoNote()),
-                    icon: const Icon(LucideIcons.imagePlus),
+                  LocusIconButton(
+                    tooltip: l10n.quickNotesChecklist,
+                    icon: LucideIcons.listChecks,
+                    onPressed: _createChecklistNote,
                   ),
+                  if (!widget.controller.snapshot.isSample) ...[
+                    if (widget.showVoiceCapture)
+                      ListenableBuilder(
+                        listenable: MediaService.instance,
+                        builder: (context, _) {
+                          final rec = MediaService.instance.isRecording;
+                          return LocusIconButton(
+                            tooltip: rec
+                                ? l10n.mediaStopRecording
+                                : l10n.mediaRecordVoice,
+                            icon: rec ? LucideIcons.square : LucideIcons.mic,
+                            destructive: rec,
+                            onPressed: () => unawaited(_toggleVoiceNote()),
+                          );
+                        },
+                      ),
+                    if (widget.showCameraCapture)
+                      LocusIconButton(
+                        tooltip: l10n.mediaCapturePhoto,
+                        icon: LucideIcons.camera,
+                        onPressed: () => unawaited(_captureCameraCard()),
+                      ),
+                    LocusIconButton(
+                      tooltip: l10n.quickNotesPhoto,
+                      icon: LucideIcons.imagePlus,
+                      onPressed: () => unawaited(_createPhotoNote()),
+                    ),
+                  ],
                 ],
-              ],
-            ),
+              ),
+      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../state/workspace_controller.dart';
 import '../../theme/app_theme.dart';
@@ -117,35 +118,56 @@ class _NoteHoverPreviewState extends State<NoteHoverPreview> {
             color: Colors.transparent,
             child: Container(
               constraints: BoxConstraints(maxHeight: cardMaxHeight),
-              padding: const EdgeInsets.all(AppTokens.space3),
+              padding: const EdgeInsets.all(AppTokens.space4),
               decoration: BoxDecoration(
                 color: AppTokens.overlay,
-                border: Border.all(color: AppTokens.borderStrong, width: 1),
+                border: Border.all(color: AppTokens.borderSubtle, width: 1),
                 borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTokens.shadowColor,
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                boxShadow: AppTheme.elevatedShadow(),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    note.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(
-                      size: AppTokens.textBody,
-                      weight: FontWeight.w700,
-                      color: AppTokens.inkPrimary,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        LucideIcons.fileText,
+                        size: AppTokens.iconSm,
+                        color: AppTokens.inkMuted,
+                      ),
+                      const SizedBox(width: AppTokens.space2),
+                      Expanded(
+                        child: Text(
+                          note.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.ui(
+                            size: AppTokens.textBody,
+                            weight: FontWeight.w700,
+                            color: AppTokens.inkPrimary,
+                          ),
+                        ),
+                      ),
+                      if (note.folder.isNotEmpty) ...[
+                        const SizedBox(width: AppTokens.space2),
+                        Flexible(
+                          child: Text(
+                            note.folder,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.inkMuted,
+                              tabular: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(height: AppTokens.space1),
-                  Divider(height: 1, color: AppTokens.border),
+                  const SizedBox(height: AppTokens.space2),
+                  Divider(height: 1, color: AppTokens.borderSubtle),
                   const SizedBox(height: AppTokens.space2),
                   Flexible(
                     child: SingleChildScrollView(

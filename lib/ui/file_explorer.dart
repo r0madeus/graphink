@@ -68,7 +68,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
 
   void _scrollToIndex(int index) {
     if (!_treeScrollController.hasClients) return;
-    final rowExtent = isTouchLayout(context) ? 46.0 : 30.0;
+    final rowExtent = isTouchLayout(context) ? 46.0 : 32.0;
     final viewport = _treeScrollController.position.viewportDimension;
     final currentOffset = _treeScrollController.offset;
     final itemTop = index * rowExtent;
@@ -676,17 +676,26 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         color: AppTokens.surface,
         border: widget.embedded
             ? null
-            : Border(right: BorderSide(color: AppTokens.border, width: 1)),
+            : Border(
+                right: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+              ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Obsidian-style centered compact icon action bar.
           Container(
-            height: isTouch ? 48 : 36,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space2,
+              vertical: AppTokens.space1 + 2,
+            ),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+              ),
+            ),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -724,30 +733,46 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     CheckedPopupMenuItem<String>(
                       value: 'nameAsc',
                       checked: _sort == _ExplorerSort.nameAsc,
-                      child: Text(l10n.explorerSortNameAsc),
+                      child: Text(
+                        l10n.explorerSortNameAsc,
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      ),
                     ),
                     CheckedPopupMenuItem<String>(
                       value: 'nameDesc',
                       checked: _sort == _ExplorerSort.nameDesc,
-                      child: Text(l10n.explorerSortNameDesc),
+                      child: Text(
+                        l10n.explorerSortNameDesc,
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      ),
                     ),
                     CheckedPopupMenuItem<String>(
                       value: 'modifiedNew',
                       checked: _sort == _ExplorerSort.modifiedNew,
-                      child: Text(l10n.explorerSortModifiedNew),
+                      child: Text(
+                        l10n.explorerSortModifiedNew,
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      ),
                     ),
                     CheckedPopupMenuItem<String>(
                       value: 'modifiedOld',
                       checked: _sort == _ExplorerSort.modifiedOld,
-                      child: Text(l10n.explorerSortModifiedOld),
+                      child: Text(
+                        l10n.explorerSortModifiedOld,
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      ),
                     ),
                   ],
-                  child: SizedBox(
-                    width: isTouch ? 44 : 28,
-                    height: isTouch ? 44 : 26,
+                  child: Container(
+                    width: isTouch ? 44 : 30,
+                    height: isTouch ? 44 : 30,
+                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    ),
                     child: Icon(
                       LucideIcons.arrowUpDown,
-                      size: isTouch ? 17 : 14,
+                      size: AppTokens.iconSm,
                       color: AppTokens.inkSecondary,
                     ),
                   ),
@@ -801,14 +826,14 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
           if (_selectedPaths.isNotEmpty && !_showTrash)
             Container(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppTokens.space2,
-                vertical: AppTokens.space1,
+                horizontal: AppTokens.space3,
+                vertical: AppTokens.space1 + 2,
               ),
               decoration: BoxDecoration(
                 color: AppTokens.elevated,
                 border: Border(
-                  top: BorderSide(color: AppTokens.border, width: 1),
-                  bottom: BorderSide(color: AppTokens.border, width: 1),
+                  top: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+                  bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
                 ),
               ),
               child: Row(
@@ -819,18 +844,21 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                       style: AppTheme.ui(
                         size: AppTokens.textKicker,
                         color: AppTokens.inkSecondary,
+                        tabular: true,
                       ),
                     ),
                   ),
                   Tooltip(
                     message: l10n.toggleBookmarkCommand,
                     child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
                       onTap: _bookmarkSelected,
                       child: Padding(
-                        padding: EdgeInsets.all(isTouch ? 16 : 3),
+                        padding: EdgeInsets.all(isTouch ? 15 : 4),
                         child: Icon(
                           LucideIcons.bookmark,
-                          size: 13,
+                          size: AppTokens.iconXs,
                           color: AppTokens.inkSecondary,
                         ),
                       ),
@@ -840,12 +868,14 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   Tooltip(
                     message: l10n.moveSelected,
                     child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
                       onTap: _moveSelected,
                       child: Padding(
-                        padding: EdgeInsets.all(isTouch ? 16 : 3),
+                        padding: EdgeInsets.all(isTouch ? 15 : 4),
                         child: Icon(
                           LucideIcons.folderOpen,
-                          size: 13,
+                          size: AppTokens.iconXs,
                           color: AppTokens.inkSecondary,
                         ),
                       ),
@@ -855,12 +885,14 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   Tooltip(
                     message: l10n.trashSelected,
                     child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
                       onTap: _trashSelected,
                       child: Padding(
-                        padding: EdgeInsets.all(isTouch ? 16 : 3),
+                        padding: EdgeInsets.all(isTouch ? 15 : 4),
                         child: Icon(
                           LucideIcons.trash2,
-                          size: 13,
+                          size: AppTokens.iconXs,
                           color: AppTokens.signalRec,
                         ),
                       ),
@@ -868,12 +900,14 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   ),
                   const SizedBox(width: AppTokens.space1),
                   InkWell(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    hoverColor: AppTokens.hoverBg,
                     onTap: () => setState(_selectedPaths.clear),
                     child: Padding(
-                      padding: const EdgeInsets.all(3),
+                      padding: const EdgeInsets.all(AppTokens.space1),
                       child: Icon(
                         LucideIcons.x,
-                        size: 13,
+                        size: AppTokens.iconXs,
                         color: AppTokens.inkMuted,
                       ),
                     ),
@@ -886,7 +920,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                 ? _buildTrash(l10n)
                 : controller.snapshot.isSample
                 ? Padding(
-                    padding: const EdgeInsets.all(AppTokens.space3),
+                    padding: const EdgeInsets.all(AppTokens.space4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -970,12 +1004,12 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                           ));
                         }
                         _visibleItems = visible;
-                        final rowExtent = isTouch ? 46.0 : 30.0;
+                        final rowExtent = isTouch ? 46.0 : 32.0;
                         return ListView.builder(
                           controller: _treeScrollController,
                           padding: const EdgeInsets.fromLTRB(
                             0,
-                            2,
+                            AppTokens.space1,
                             0,
                             AppTokens.space3,
                           ),
@@ -1007,14 +1041,15 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
           // Obsidian-style bottom vault switcher bar.
           if (widget.onOpenVault != null)
             Container(
-              height: 36,
+              height: isTouch ? 48 : 40,
               decoration: BoxDecoration(
                 color: AppTokens.surface,
                 border: Border(
-                  top: BorderSide(color: AppTokens.border, width: 1),
+                  top: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
                 ),
               ),
               child: InkWell(
+                hoverColor: AppTokens.hoverBg,
                 onTap: widget.onOpenVault,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -1024,7 +1059,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                     children: [
                       Icon(
                         LucideIcons.folderKanban,
-                        size: 14,
+                        size: AppTokens.iconSm,
                         color: AppTokens.inkMuted,
                       ),
                       const SizedBox(width: AppTokens.space2),
@@ -1042,7 +1077,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                       ),
                       Icon(
                         LucideIcons.chevronsUpDown,
-                        size: 13,
+                        size: AppTokens.iconXs,
                         color: AppTokens.inkMuted,
                       ),
                     ],
@@ -1072,25 +1107,38 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       items: <PopupMenuEntry<String>>[
         PopupMenuItem<String>(
           value: 'newNote',
-          height: 32,
-          child: Text(l10n.newNoteDialogTitle),
+          height: 36,
+          child: Text(
+            l10n.newNoteDialogTitle,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         PopupMenuItem<String>(
           value: 'search',
-          height: 32,
-          child: Text(l10n.searchInFolder),
+          height: 36,
+          child: Text(
+            l10n.searchInFolder,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         PopupMenuItem<String>(
           value: 'rename',
-          height: 32,
-          child: Text(l10n.renameCommand),
+          height: 36,
+          child: Text(
+            l10n.renameCommand,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         const PopupMenuDivider(height: 1),
         PopupMenuItem<String>(
           value: 'trash',
-          height: 32,
+          height: 36,
           child: Text(
             isPermanent ? l10n.deletePermanently : l10n.deleteToTrashCommand,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              color: AppTokens.signalRec,
+            ),
           ),
         ),
       ],
@@ -1126,61 +1174,95 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       items: <PopupMenuEntry<String>>[
         PopupMenuItem<String>(
           value: 'openNewTab',
-          height: 32,
-          child: Text(l10n.openInNewTab),
+          height: 36,
+          child: Text(
+            l10n.openInNewTab,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         PopupMenuItem<String>(
           value: 'openToRight',
-          height: 32,
-          child: Text(l10n.openToRight),
+          height: 36,
+          child: Text(
+            l10n.openToRight,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         const PopupMenuDivider(height: 1),
         PopupMenuItem<String>(
           value: 'rename',
-          height: 32,
-          child: Text(l10n.renameCommand),
+          height: 36,
+          child: Text(
+            l10n.renameCommand,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         PopupMenuItem<String>(
           value: 'move',
-          height: 32,
-          child: Text(l10n.moveCommand),
+          height: 36,
+          child: Text(
+            l10n.moveCommand,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         PopupMenuItem<String>(
           value: 'duplicate',
-          height: 32,
-          child: Text(l10n.duplicateCommand),
+          height: 36,
+          child: Text(
+            l10n.duplicateCommand,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         PopupMenuItem<String>(
           value: 'copyPath',
-          height: 32,
-          child: Text(l10n.copyPathCommand),
+          height: 36,
+          child: Text(
+            l10n.copyPathCommand,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         PopupMenuItem<String>(
           value: 'copyUrl',
-          height: 32,
-          child: Text(l10n.copyLocusUrlCommand),
+          height: 36,
+          child: Text(
+            l10n.copyLocusUrlCommand,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         PopupMenuItem<String>(
           value: 'bookmark',
-          height: 32,
-          child: Text(l10n.toggleBookmarkCommand),
+          height: 36,
+          child: Text(
+            l10n.toggleBookmarkCommand,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         PopupMenuItem<String>(
           value: 'reveal',
-          height: 32,
-          child: Text(l10n.revealInFilesystem),
+          height: 36,
+          child: Text(
+            l10n.revealInFilesystem,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         PopupMenuItem<String>(
           value: 'openDefault',
-          height: 32,
-          child: Text(l10n.openInDefaultApp),
+          height: 36,
+          child: Text(
+            l10n.openInDefaultApp,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
         ),
         const PopupMenuDivider(height: 1),
         PopupMenuItem<String>(
           value: 'trash',
-          height: 32,
+          height: 36,
           child: Text(
             isPermanent ? l10n.deletePermanently : l10n.deleteToTrashCommand,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              color: AppTokens.signalRec,
+            ),
           ),
         ),
       ],
@@ -1222,11 +1304,12 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
   }) {
     final collapsed = !_expanded.contains(folder);
     final folderKey = 'f:$folder';
+    final selected = _focusedKey == folderKey;
     final row = _ObsidianTreeRow(
       depth: depth,
       isFolder: true,
       isTouch: isTouch,
-      selected: _focusedKey == folderKey,
+      selected: selected,
       leading: AnimatedRotation(
         turns: collapsed ? -0.25 : 0.0,
         duration: AppTokens.duration(
@@ -1236,9 +1319,14 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         curve: AppTokens.curveStandard,
         child: Icon(
           LucideIcons.chevronDown,
-          size: isTouch ? 15 : 12,
+          size: AppTokens.iconXs,
           color: AppTokens.inkMuted,
         ),
+      ),
+      icon: Icon(
+        collapsed ? LucideIcons.folderClosed : LucideIcons.folderOpen,
+        size: AppTokens.iconSm,
+        color: selected ? AppTokens.accentPrimary : AppTokens.inkMuted,
       ),
       label: p.basename(folder),
       onTap: () {
@@ -1263,7 +1351,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
           ? row
           : DecoratedBox(
               decoration: BoxDecoration(
-                color: AppTokens.borderStrong.withValues(alpha: 0.35),
+                color: AppTokens.activeBg,
                 borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               ),
               child: row,
@@ -1288,15 +1376,23 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       isTouch: isTouch,
       selected: selected,
       multiSelected: multiSelected,
-      leading: multiSelected
-          ? Icon(LucideIcons.check, size: 13, color: AppTokens.inkPrimary)
-          : null,
+      icon: multiSelected
+          ? Icon(
+              LucideIcons.check,
+              size: AppTokens.iconXs,
+              color: AppTokens.accentPrimary,
+            )
+          : Icon(
+              LucideIcons.fileText,
+              size: AppTokens.iconSm,
+              color: selected ? AppTokens.accentPrimary : AppTokens.inkMuted,
+            ),
       trailing: bookmarked
           ? Padding(
-              padding: const EdgeInsets.only(left: 4),
+              padding: const EdgeInsets.only(left: AppTokens.space1),
               child: Icon(
                 LucideIcons.bookmark,
-                size: 11,
+                size: AppTokens.iconXs,
                 color: AppTokens.inkMuted,
               ),
             )
@@ -1320,11 +1416,15 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
       feedback: Material(
         color: Colors.transparent,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space3,
+            vertical: 6,
+          ),
           decoration: BoxDecoration(
             color: AppTokens.overlay,
-            border: Border.all(color: AppTokens.borderStrong, width: 1),
+            border: Border.all(color: AppTokens.borderSubtle, width: 1),
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            boxShadow: AppTheme.floatingShadow(),
           ),
           child: Text(note.title, style: AppTheme.ui(size: AppTokens.textMeta)),
         ),
@@ -1351,7 +1451,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     final entries = controller.trashEntries;
     if (entries.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.all(AppTokens.space3),
+        padding: const EdgeInsets.all(AppTokens.space4),
         child: Text(
           l10n.trashEmpty,
           style: AppTheme.ui(
@@ -1367,6 +1467,7 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
         children: [
           for (final path in entries)
             InkWell(
+              hoverColor: AppTokens.hoverBg,
               onTap: () async {
                 await controller.restoreTrashEntry(path);
                 await _reloadTrash();
@@ -1378,14 +1479,17 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                 ),
                 decoration: BoxDecoration(
                   border: Border(
-                    bottom: BorderSide(color: AppTokens.border, width: 1),
+                    bottom: BorderSide(
+                      color: AppTokens.borderSubtle,
+                      width: 0.75,
+                    ),
                   ),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       LucideIcons.fileText,
-                      size: 14,
+                      size: AppTokens.iconSm,
                       color: AppTokens.inkMuted,
                     ),
                     const SizedBox(width: AppTokens.space2),
@@ -1473,21 +1577,23 @@ class _ExplorerActionIconState extends State<_ExplorerActionIcon> {
               AppTokens.motionMicro,
               reducedMotion: MediaQuery.disableAnimationsOf(context),
             ),
-            width: widget.isTouch ? 44 : 28,
-            height: widget.isTouch ? 44 : 26,
+            width: widget.isTouch ? 44 : 30,
+            height: widget.isTouch ? 44 : 30,
             margin: const EdgeInsets.symmetric(horizontal: 1),
             decoration: BoxDecoration(
               color: widget.active
-                  ? AppTokens.elevated
+                  ? AppTokens.activeBg
                   : _hovered
-                  ? AppTokens.elevated.withValues(alpha: 0.65)
+                  ? AppTokens.hoverBg
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             ),
             child: Icon(
               widget.icon,
-              size: widget.isTouch ? 17 : 14,
-              color: (widget.active || _hovered)
+              size: AppTokens.iconSm,
+              color: widget.active
+                  ? AppTokens.accentPrimary
+                  : _hovered
                   ? AppTokens.inkPrimary
                   : AppTokens.inkSecondary,
             ),
@@ -1498,7 +1604,7 @@ class _ExplorerActionIconState extends State<_ExplorerActionIcon> {
   }
 }
 
-/// Obsidian-style compact 28px file/folder tree row with vertical indent guides,
+/// Obsidian-style compact 30px file/folder tree row with vertical indent guides,
 /// rounded pill selection/hover, right-click menu and hover-only actions button.
 class _ObsidianTreeRow extends StatefulWidget {
   const _ObsidianTreeRow({
@@ -1509,6 +1615,7 @@ class _ObsidianTreeRow extends StatefulWidget {
     required this.onContextMenu,
     required this.actionsTooltip,
     this.leading,
+    this.icon,
     this.trailing,
     this.selected = false,
     this.multiSelected = false,
@@ -1518,6 +1625,7 @@ class _ObsidianTreeRow extends StatefulWidget {
   final int depth;
   final bool isFolder;
   final Widget? leading;
+  final Widget? icon;
   final Widget? trailing;
   final String label;
   final VoidCallback onTap;
@@ -1535,25 +1643,24 @@ class _ObsidianTreeRowState extends State<_ObsidianTreeRow> {
   bool _hovered = false;
 
   static const double _indentStep = 16.0;
-  static const double _baseLeft = 10.0;
+  static const double _baseLeft = 8.0;
 
   @override
   Widget build(BuildContext context) {
     final bgColor = widget.multiSelected
-        ? AppTokens.borderStrong.withValues(alpha: 0.45)
+        ? AppTokens.activeBg
         : widget.selected
-        ? AppTokens.elevated
+        ? AppTokens.activeBg
         : _hovered
-        ? AppTokens.elevated.withValues(alpha: 0.55)
+        ? AppTokens.hoverBg
         : Colors.transparent;
 
     final textColor = widget.selected || widget.multiSelected || _hovered
         ? AppTokens.inkPrimary
         : AppTokens.inkSecondary;
 
-    final leftPad =
-        _baseLeft + widget.depth * _indentStep + (widget.isFolder ? 0.0 : 16.0);
-    final rowHeight = widget.isTouch ? 44.0 : 28.0;
+    final leftPad = _baseLeft + widget.depth * _indentStep;
+    final rowHeight = widget.isTouch ? 44.0 : 30.0;
 
     final body = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1567,36 +1674,38 @@ class _ObsidianTreeRowState extends State<_ObsidianTreeRow> {
         painter: widget.depth > 0
             ? _TreeGuidesPainter(
                 depth: widget.depth,
-                baseLeft: _baseLeft + 6.0,
+                baseLeft: AppTokens.space2 + _baseLeft + 7.0,
                 indentStep: _indentStep,
-                color: AppTokens.border.withValues(alpha: 0.85),
+                color: AppTokens.borderSubtle,
               )
             : null,
         child: Container(
           height: rowHeight,
-          margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-          padding: EdgeInsets.only(left: leftPad - 6, right: 6),
+          margin: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space2,
+            vertical: 1,
+          ),
+          padding: EdgeInsets.only(left: leftPad, right: AppTokens.space2),
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           ),
           child: Row(
             children: [
-              if (widget.isFolder)
+              SizedBox(
+                width: widget.isTouch ? 20 : 16,
+                height: widget.isTouch ? 20 : 16,
+                child: Center(child: widget.leading),
+              ),
+              if (widget.icon != null) ...[
+                const SizedBox(width: AppTokens.space1),
                 SizedBox(
                   width: widget.isTouch ? 20 : 16,
                   height: widget.isTouch ? 20 : 16,
-                  child: Center(child: widget.leading),
-                )
-              else if (widget.leading != null) ...[
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: Center(child: widget.leading),
+                  child: Center(child: widget.icon),
                 ),
-                const SizedBox(width: 4),
               ],
-              if (widget.isFolder) const SizedBox(width: 4),
+              const SizedBox(width: AppTokens.space1 + 2),
               Expanded(
                 child: Text(
                   widget.label,
@@ -1622,11 +1731,11 @@ class _ObsidianTreeRowState extends State<_ObsidianTreeRow> {
                     onTapDown: (details) =>
                         widget.onContextMenu(details.globalPosition),
                     child: SizedBox(
-                      width: 22,
-                      height: 22,
+                      width: 24,
+                      height: 24,
                       child: Icon(
                         LucideIcons.moreHorizontal,
-                        size: 13,
+                        size: AppTokens.iconXs,
                         color: AppTokens.inkMuted,
                       ),
                     ),

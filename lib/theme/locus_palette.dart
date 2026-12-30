@@ -46,27 +46,87 @@ class LocusPalette {
   final Color statusWarn;
   final bool isBuiltIn;
 
+  /// Subtle hairline divider color for panes, toolbars, and list separators.
+  Color get borderSubtle => border.withValues(
+    alpha: brightness == Brightness.light ? 0.65 : 0.55,
+  );
+
   /// Warm, readable highlight background for search matches (never error red).
   Color get highlightBg => brightness == Brightness.light
-      ? statusWarn.withValues(alpha: 0.24)
-      : statusWarn.withValues(alpha: 0.22);
+      ? statusWarn.withValues(alpha: 0.22)
+      : statusWarn.withValues(alpha: 0.20);
 
   /// Distinct surface for inline and fenced code blocks that always contrasts
   /// with [canvas] in both full-tab and drawer modes.
   Color get codeBg => brightness == Brightness.light ? surface : elevated;
 
-  /// Subtle hover tint for rows, tabs, and icon buttons.
-  Color get hoverBg => elevated.withValues(alpha: 0.72);
+  /// Optical neutral hover tint that reads cleanly on canvas, surface, and overlay.
+  Color get hoverBg => inkPrimary.withValues(
+    alpha: brightness == Brightness.light ? 0.045 : 0.06,
+  );
 
   /// Subtle active/selected surface tint.
   Color get activeBg => accentPrimary.withValues(
-    alpha: brightness == Brightness.light ? 0.12 : 0.16,
+    alpha: brightness == Brightness.light ? 0.11 : 0.15,
   );
 
   /// Subtle elevation shadow for floating popovers and modals.
   Color get shadowColor => Colors.black.withValues(
-    alpha: brightness == Brightness.light ? 0.10 : 0.34,
+    alpha: brightness == Brightness.light ? 0.08 : 0.36,
   );
+
+  /// Scrim backdrop color behind modals and mobile drawers.
+  Color get scrimColor => Colors.black.withValues(
+    alpha: brightness == Brightness.light ? 0.24 : 0.50,
+  );
+
+  /// Theme-aware subtle tint for Quick Notes / Canvas cards (no raw hex in UI).
+  Color cardTint(String key) {
+    final alpha = brightness == Brightness.light ? 0.11 : 0.15;
+    switch (key) {
+      case 'amber':
+      case '3':
+        return statusWarn.withValues(alpha: alpha);
+      case 'teal':
+      case '5':
+        return const Color(0xFF14B8A6).withValues(alpha: alpha);
+      case 'rose':
+      case '1':
+        return signalRec.withValues(alpha: alpha);
+      case 'indigo':
+      case '6':
+        return accentPrimary.withValues(alpha: alpha);
+      case 'sage':
+      case '4':
+        return statusOk.withValues(alpha: alpha);
+      default:
+        return Colors.transparent;
+    }
+  }
+
+  /// Theme-aware accent swatch color for Canvas node/edge borders (Obsidian 1..6).
+  Color canvasSwatch(String key) {
+    switch (key) {
+      case '1':
+        return signalRec;
+      case '2':
+        return statusWarn;
+      case '3':
+        return brightness == Brightness.light
+            ? const Color(0xFFB48A18)
+            : const Color(0xFFD4A72C);
+      case '4':
+        return statusOk;
+      case '5':
+        return brightness == Brightness.light
+            ? const Color(0xFF0E8A98)
+            : const Color(0xFF39A7B5);
+      case '6':
+        return accentPrimary;
+      default:
+        return borderStrong;
+    }
+  }
 
   static const String systemThemeId = 'system';
 

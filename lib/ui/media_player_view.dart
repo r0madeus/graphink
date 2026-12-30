@@ -12,6 +12,7 @@ import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'locus_ui.dart';
 import 'responsive_utils.dart';
 
 const Set<String> kAudioExtensions = <String>{
@@ -173,7 +174,10 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppTokens.overlay,
-          content: Text(tag, style: AppTheme.mono(size: AppTokens.textMeta)),
+          content: Text(
+            tag,
+            style: AppTheme.ui(size: AppTokens.textMeta, tabular: true),
+          ),
         ),
       );
     }
@@ -251,8 +255,9 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                     padding: const EdgeInsets.all(AppTokens.space6),
                     decoration: BoxDecoration(
                       color: AppTokens.surface,
-                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                      border: Border.all(color: AppTokens.border),
+                      borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+                      border: Border.all(color: AppTokens.borderSubtle),
+                      boxShadow: AppTheme.floatingShadow(),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -270,7 +275,7 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                             widget.isVideo
                                 ? LucideIcons.video
                                 : LucideIcons.music,
-                            size: 28,
+                            size: AppTokens.iconLg,
                             color: AppTokens.accentPrimary,
                           ),
                         ),
@@ -287,12 +292,12 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                           widget.relativePath,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTheme.mono(
+                          style: AppTheme.ui(
                             size: AppTokens.textKicker,
                             color: AppTokens.inkMuted,
                           ),
                         ),
-                        const SizedBox(height: AppTokens.space4),
+                        const SizedBox(height: AppTokens.space5),
                         if (widget.isVideo) ...[
                           Text(
                             l10n.mediaVideoExternalHint,
@@ -300,6 +305,7 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                             style: AppTheme.ui(
                               size: AppTokens.textMeta,
                               color: AppTokens.inkSecondary,
+                              height: 1.5,
                             ),
                           ),
                           const SizedBox(height: AppTokens.space4),
@@ -307,7 +313,7 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                             onPressed: () => unawaited(_openExternally()),
                             icon: const Icon(
                               LucideIcons.externalLink,
-                              size: 16,
+                              size: AppTokens.iconSm,
                             ),
                             label: Text(l10n.mediaOpenExternal),
                           ),
@@ -329,33 +335,43 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                                   }
                                 : null,
                           ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                MediaService.formatTimestamp(displayedPos),
-                                style: AppTheme.mono(
-                                  size: AppTokens.textKicker,
-                                  color: AppTokens.inkSecondary,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppTokens.space1,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  MediaService.formatTimestamp(displayedPos),
+                                  style: AppTheme.ui(
+                                    size: AppTokens.textKicker,
+                                    weight: FontWeight.w600,
+                                    color: AppTokens.inkSecondary,
+                                    tabular: true,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                dur > Duration.zero
-                                    ? MediaService.formatTimestamp(dur)
-                                    : '--:--',
-                                style: AppTheme.mono(
-                                  size: AppTokens.textKicker,
-                                  color: AppTokens.inkMuted,
+                                Text(
+                                  dur > Duration.zero
+                                      ? MediaService.formatTimestamp(dur)
+                                      : '--:--',
+                                  style: AppTheme.ui(
+                                    size: AppTokens.textKicker,
+                                    weight: FontWeight.w500,
+                                    color: AppTokens.inkMuted,
+                                    tabular: true,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: AppTokens.space3),
+                          const SizedBox(height: AppTokens.space4),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              IconButton(
+                              LocusIconButton(
                                 tooltip: '-10s',
+                                icon: LucideIcons.rotateCcw,
                                 onPressed: isActive
                                     ? () => unawaited(
                                         media.seek(
@@ -363,34 +379,51 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                                         ),
                                       )
                                     : null,
-                                icon: const Icon(
-                                  LucideIcons.rotateCcw,
-                                  size: 18,
-                                ),
                               ),
-                              const SizedBox(width: AppTokens.space2),
-                              FilledButton.icon(
-                                onPressed: () => unawaited(
-                                  media.togglePlayPause(
-                                    abs,
-                                    relativePath: widget.relativePath,
-                                  ),
-                                ),
-                                icon: Icon(
-                                  isPlaying
-                                      ? LucideIcons.pause
-                                      : LucideIcons.play,
-                                  size: 16,
-                                ),
-                                label: Text(
-                                  isPlaying
+                              const SizedBox(width: AppTokens.space4),
+                              Semantics(
+                                button: true,
+                                label: isPlaying
+                                    ? l10n.mediaPause
+                                    : l10n.mediaPlay,
+                                child: Tooltip(
+                                  message: isPlaying
                                       ? l10n.mediaPause
                                       : l10n.mediaPlay,
+                                  child: Material(
+                                    color: AppTokens.accentPrimary,
+                                    borderRadius: BorderRadius.circular(
+                                      AppTokens.radiusFull,
+                                    ),
+                                    child: InkWell(
+                                      onTap: () => unawaited(
+                                        media.togglePlayPause(
+                                          abs,
+                                          relativePath: widget.relativePath,
+                                        ),
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        AppTokens.radiusFull,
+                                      ),
+                                      child: SizedBox(
+                                        width: 48,
+                                        height: 48,
+                                        child: Icon(
+                                          isPlaying
+                                              ? LucideIcons.pause
+                                              : LucideIcons.play,
+                                          size: AppTokens.iconMd,
+                                          color: AppTokens.accentOnPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: AppTokens.space2),
-                              IconButton(
+                              const SizedBox(width: AppTokens.space4),
+                              LocusIconButton(
                                 tooltip: '+10s',
+                                icon: LucideIcons.rotateCw,
                                 onPressed: isActive
                                     ? () => unawaited(
                                         media.seek(
@@ -398,14 +431,10 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                                         ),
                                       )
                                     : null,
-                                icon: const Icon(
-                                  LucideIcons.rotateCw,
-                                  size: 18,
-                                ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: AppTokens.space4),
+                          const SizedBox(height: AppTokens.space5),
                           Wrap(
                             spacing: AppTokens.space2,
                             runSpacing: AppTokens.space2,
@@ -415,11 +444,20 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                                 onPressed: _cycleSpeed,
                                 child: Text(
                                   '${l10n.mediaSpeedLabel}: ${media.playbackSpeed}×',
+                                  style: AppTheme.ui(
+                                    size: AppTokens.textMeta,
+                                    weight: FontWeight.w500,
+                                    color: AppTokens.inkPrimary,
+                                    tabular: true,
+                                  ),
                                 ),
                               ),
                               OutlinedButton.icon(
                                 onPressed: () => unawaited(_insertTimestamp()),
-                                icon: const Icon(LucideIcons.clock, size: 14),
+                                icon: const Icon(
+                                  LucideIcons.clock,
+                                  size: AppTokens.iconXs,
+                                ),
                                 label: Text(l10n.mediaInsertTimestamp),
                               ),
                               if (Platform.isLinux ||
@@ -429,7 +467,7 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                                   onPressed: () => unawaited(_openExternally()),
                                   icon: const Icon(
                                     LucideIcons.externalLink,
-                                    size: 14,
+                                    size: AppTokens.iconXs,
                                   ),
                                   label: Text(l10n.pdfOpenExternal),
                                 ),
@@ -470,6 +508,7 @@ class InlineMediaPlayerCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final media = MediaService.instance;
     final name = p.basename(relativePath);
+    final touch = isTouchLayout(context);
 
     return ListenableBuilder(
       listenable: media,
@@ -488,19 +527,21 @@ class InlineMediaPlayerCard extends StatelessWidget {
             color: AppTokens.surface,
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             border: Border.all(
-              color: isPlaying ? AppTokens.accentPrimary : AppTokens.border,
+              color: isPlaying
+                  ? AppTokens.accentPrimary
+                  : AppTokens.borderSubtle,
             ),
           ),
           child: Row(
             children: [
               IconButton(
                 tooltip: isPlaying ? l10n.mediaPause : l10n.mediaPlay,
-                iconSize: 18,
+                iconSize: AppTokens.iconMd,
                 padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(
-                      minWidth: isTouchLayout(context) ? 44 : 34,
-                      minHeight: isTouchLayout(context) ? 44 : 34,
-                    ),
+                constraints: BoxConstraints(
+                  minWidth: touch ? kMinTouchTarget : 34,
+                  minHeight: touch ? kMinTouchTarget : 34,
+                ),
                 onPressed: () => unawaited(
                   media.togglePlayPause(
                     absolutePath,
@@ -514,7 +555,7 @@ class InlineMediaPlayerCard extends StatelessWidget {
               ),
               Icon(
                 isVideo ? LucideIcons.video : LucideIcons.volume2,
-                size: 14,
+                size: AppTokens.iconXs,
                 color: AppTokens.inkMuted,
               ),
               const SizedBox(width: AppTokens.space2),
@@ -531,20 +572,18 @@ class InlineMediaPlayerCard extends StatelessWidget {
               ),
               Text(
                 MediaService.formatTimestamp(pos),
-                style: AppTheme.mono(
+                style: AppTheme.ui(
                   size: AppTokens.textKicker,
+                  weight: FontWeight.w600,
                   color: AppTokens.inkMuted,
+                  tabular: true,
                 ),
               ),
               const SizedBox(width: AppTokens.space1),
-              IconButton(
+              LocusIconButton(
                 tooltip: l10n.mediaInsertTimestamp,
-                iconSize: 14,
-                padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(
-                      minWidth: isTouchLayout(context) ? 44 : 34,
-                      minHeight: isTouchLayout(context) ? 44 : 34,
-                    ),
+                icon: LucideIcons.clock,
+                compact: true,
                 onPressed: () {
                   final tag = '[${MediaService.formatTimestamp(pos)}]';
                   unawaited(Clipboard.setData(ClipboardData(text: tag)));
@@ -553,23 +592,20 @@ class InlineMediaPlayerCard extends StatelessWidget {
                       backgroundColor: AppTokens.overlay,
                       content: Text(
                         tag,
-                        style: AppTheme.mono(size: AppTokens.textMeta),
+                        style: AppTheme.ui(
+                          size: AppTokens.textMeta,
+                          tabular: true,
+                        ),
                       ),
                     ),
                   );
                 },
-                icon: const Icon(LucideIcons.clock),
               ),
-              IconButton(
+              LocusIconButton(
                 tooltip: name,
-                iconSize: 14,
-                padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(
-                      minWidth: isTouchLayout(context) ? 44 : 34,
-                      minHeight: isTouchLayout(context) ? 44 : 34,
-                    ),
+                icon: LucideIcons.maximize2,
+                compact: true,
                 onPressed: () => controller.requestOpenFile(relativePath),
-                icon: const Icon(LucideIcons.maximize2),
               ),
             ],
           ),

@@ -422,15 +422,10 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
 
   Color? _parseCanvasColor(String? raw) {
     if (raw == null || raw.isEmpty) return null;
-    return switch (raw) {
-      '1' => AppTokens.signalRec,
-      '2' => AppTokens.statusWarn,
-      '3' => const Color(0xFFD4A72C),
-      '4' => AppTokens.statusOk,
-      '5' => const Color(0xFF39A7B5),
-      '6' => AppTokens.accentPrimary,
-      _ => null,
-    };
+    if (const <String>{'1', '2', '3', '4', '5', '6'}.contains(raw)) {
+      return AppTokens.canvasSwatch(raw);
+    }
+    return null;
   }
 
   @override
@@ -455,11 +450,16 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
         child: Column(
           children: [
             Container(
-              height: 40,
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+              height: AppTokens.topBarHeight,
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),
               decoration: BoxDecoration(
                 color: AppTokens.surface,
-                border: Border(bottom: BorderSide(color: AppTokens.border)),
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppTokens.borderSubtle,
+                    width: 0.75,
+                  ),
+                ),
               ),
               child: Row(
                 children: [
@@ -470,10 +470,10 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
                         children: [
                           Icon(
                             LucideIcons.layoutDashboard,
-                            size: 14,
+                            size: AppTokens.iconSm,
                             color: AppTokens.inkMuted,
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: AppTokens.space2),
                           Text(
                             p.basenameWithoutExtension(
                               widget.canvasRelativePath,
@@ -528,9 +528,11 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
                   const SizedBox(width: AppTokens.space2),
                   Text(
                     '${_doc.nodes.length} · ${_doc.edges.length}',
-                    style: AppTheme.mono(
+                    style: AppTheme.ui(
                       size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
                       color: AppTokens.inkMuted,
+                      tabular: true,
                     ),
                   ),
                 ],
@@ -601,7 +603,7 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
     final tint = _parseCanvasColor(node.color);
     final borderColor = isSelected
         ? AppTokens.accentPrimary
-        : (tint ?? AppTokens.borderStrong);
+        : (tint ?? AppTokens.borderSubtle);
 
     return Positioned(
       left: _originX + node.x,
@@ -648,6 +650,7 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
                     color: borderColor,
                     width: isSelected ? 1.6 : 1,
                   ),
+                  boxShadow: isGroup ? null : AppTheme.floatingShadow(),
                 ),
                 child: isGroup
                     ? Align(
@@ -669,10 +672,10 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
                             children: [
                               Icon(
                                 LucideIcons.fileText,
-                                size: 13,
+                                size: AppTokens.iconXs,
                                 color: AppTokens.inkMuted,
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: AppTokens.space1 + 2),
                               Expanded(
                                 child: Text(
                                   p.basenameWithoutExtension(node.file ?? ''),
@@ -686,12 +689,12 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppTokens.space1 + 2),
                           Text(
                             node.file ?? '',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTheme.mono(
+                            style: AppTheme.ui(
                               size: AppTokens.textKicker,
                               color: AppTokens.inkMuted,
                             ),
@@ -741,7 +744,7 @@ class _CanvasBoardViewState extends State<CanvasBoardView> {
                     padding: const EdgeInsets.all(3),
                     child: Icon(
                       LucideIcons.moveDiagonal2,
-                      size: 11,
+                      size: AppTokens.iconXs,
                       color: AppTokens.accentPrimary,
                     ),
                   ),
@@ -769,27 +772,36 @@ class _CanvasToolbarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fg = active ? AppTokens.accentPrimary : AppTokens.inkSecondary;
     return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: InkWell(
-        onTap: onTap,
+      padding: const EdgeInsets.only(right: AppTokens.space1),
+      child: Material(
+        color: active ? AppTokens.activeBg : Colors.transparent,
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: active ? AppTokens.elevated : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-            border: Border.all(
-              color: active ? AppTokens.accentPrimary : AppTokens.border,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          hoverColor: AppTokens.hoverBg,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space2,
+              vertical: AppTokens.space1 + 1,
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 12, color: AppTokens.inkSecondary),
-              const SizedBox(width: 5),
-              Text(label, style: AppTheme.ui(size: AppTokens.textKicker)),
-            ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: AppTokens.iconSm, color: fg),
+                const SizedBox(width: AppTokens.space1 + 2),
+                Text(
+                  label,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    weight: active ? FontWeight.w600 : FontWeight.w500,
+                    color: fg,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

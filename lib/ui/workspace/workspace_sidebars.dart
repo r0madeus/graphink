@@ -67,7 +67,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         : widget.extraPanels
               .where((panel) => panel.id == _activeExtraPanelId)
               .firstOrNull;
-    final subtleBorder = AppTokens.border.withValues(alpha: 0.55);
+    final subtleBorder = AppTokens.borderSubtle;
     return Container(
       decoration: BoxDecoration(
         color: AppTokens.surface,
@@ -76,7 +76,9 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
       child: Column(
         children: [
           Container(
-            height: widget.showMobileNavigation ? 48 : 40,
+            height: widget.showMobileNavigation
+                ? AppTokens.mobileTopBarHeight
+                : AppTokens.topBarHeight,
             padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
             decoration: BoxDecoration(
               border: Border(
@@ -191,7 +193,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
       ),
     ];
     return Container(
-      height: 48,
+      height: AppTokens.mobileTopBarHeight,
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: subtleBorder, width: 0.75)),
       ),
@@ -199,10 +201,10 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space2,
-          vertical: 2,
+          vertical: AppTokens.space1,
         ),
         itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 4),
+        separatorBuilder: (_, _) => const SizedBox(width: AppTokens.space1),
         itemBuilder: (context, index) {
           final item = items[index];
           final selected =
@@ -210,11 +212,12 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
           return InkWell(
             onTap: () => widget.onOpenView?.call(item.kind),
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            hoverColor: AppTokens.hoverBg,
             child: Container(
               constraints: const BoxConstraints(minHeight: kMinTouchTarget),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
               decoration: BoxDecoration(
-                color: selected ? AppTokens.elevated : Colors.transparent,
+                color: selected ? AppTokens.activeBg : Colors.transparent,
                 borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               ),
               child: Row(
@@ -222,16 +225,16 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
                 children: [
                   Icon(
                     item.icon,
-                    size: 13.5,
+                    size: AppTokens.iconSm,
                     color: selected
-                        ? AppTokens.inkPrimary
+                        ? AppTokens.accentPrimary
                         : AppTokens.inkSecondary,
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: AppTokens.space1 + 2),
                   Text(
                     item.label,
                     style: AppTheme.ui(
-                      size: AppTokens.textKicker + 0.5,
+                      size: AppTokens.textMeta,
                       weight: selected ? FontWeight.w600 : FontWeight.w500,
                       color: selected
                           ? AppTokens.inkPrimary
@@ -252,7 +255,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         ? 'Locus'
         : p.basename(widget.controller.snapshot.rootPath);
     return Container(
-      height: 48,
+      height: AppTokens.mobileTopBarHeight,
       padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: subtleBorder, width: 0.75)),
@@ -265,16 +268,20 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
                 WorkspaceOverlay.vaultManager,
               ),
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              hoverColor: AppTokens.hoverBg,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space2,
+                  vertical: 8,
+                ),
                 child: Row(
                   children: [
                     Icon(
                       LucideIcons.folderGit2,
-                      size: 15,
+                      size: AppTokens.iconSm,
                       color: AppTokens.inkSecondary,
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppTokens.space2),
                     Expanded(
                       child: Text(
                         vaultLabel,
@@ -294,7 +301,13 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
           ),
           IconButton(
             tooltip: l10n.pluginsTitle,
-            iconSize: 18,
+            iconSize: AppTokens.iconMd,
+            style: IconButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              ),
+              hoverColor: AppTokens.hoverBg,
+            ),
             constraints: const BoxConstraints(
               minWidth: kMinTouchTarget,
               minHeight: kMinTouchTarget,
@@ -306,7 +319,13 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
           ),
           IconButton(
             tooltip: l10n.settingsTitle,
-            iconSize: 18,
+            iconSize: AppTokens.iconMd,
+            style: IconButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              ),
+              hoverColor: AppTokens.hoverBg,
+            ),
             constraints: const BoxConstraints(
               minWidth: kMinTouchTarget,
               minHeight: kMinTouchTarget,
@@ -376,6 +395,7 @@ class _SidebarTab extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          hoverColor: AppTokens.hoverBg,
           child: AnimatedContainer(
             duration: AppTokens.duration(
               AppTokens.motionMicro,
@@ -383,15 +403,15 @@ class _SidebarTab extends StatelessWidget {
             ),
             curve: AppTokens.curveStandard,
             width: touch ? kMinTouchTarget : 34,
-            height: touch ? kMinTouchTarget : 28,
+            height: touch ? kMinTouchTarget : 30,
             decoration: BoxDecoration(
-              color: selected ? AppTokens.elevated : Colors.transparent,
+              color: selected ? AppTokens.activeBg : Colors.transparent,
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             ),
             child: Icon(
               icon,
-              size: 15,
-              color: selected ? AppTokens.inkPrimary : AppTokens.inkMuted,
+              size: AppTokens.iconSm,
+              color: selected ? AppTokens.accentPrimary : AppTokens.inkMuted,
             ),
           ),
         ),
@@ -701,14 +721,17 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: l10n.searchSidebarHint,
-                  prefixIcon: const Icon(LucideIcons.search, size: 14),
+                  prefixIcon: const Icon(
+                    LucideIcons.search,
+                    size: AppTokens.iconXs,
+                  ),
                   prefixIconConstraints: const BoxConstraints(
                     minWidth: 30,
                     minHeight: 30,
                   ),
                 ),
               ),
-              const SizedBox(height: AppTokens.space1),
+              const SizedBox(height: AppTokens.space1 + 2),
               Row(
                 children: [
                   _SearchToggle(
@@ -753,7 +776,19 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                   PopupMenuButton<_SearchSort>(
                     tooltip: l10n.explorerSortTooltip,
                     padding: EdgeInsets.zero,
-                    iconSize: 14,
+                    iconSize: AppTokens.iconSm,
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: const Size(28, 28),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      ),
+                      hoverColor: AppTokens.hoverBg,
+                    ),
+                    constraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
                     icon: Icon(
                       LucideIcons.slidersHorizontal,
                       color: AppTokens.inkMuted,
@@ -764,14 +799,17 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                         CheckedPopupMenuItem<_SearchSort>(
                           value: option,
                           checked: _sort == option,
-                          child: Text(switch (option) {
-                            _SearchSort.relevance => l10n.searchSortRelevance,
-                            _SearchSort.fileName => l10n.searchSortFileName,
-                            _SearchSort.modifiedNew =>
-                              l10n.searchSortModifiedNew,
-                            _SearchSort.modifiedOld =>
-                              l10n.searchSortModifiedOld,
-                          }),
+                          child: Text(
+                            switch (option) {
+                              _SearchSort.relevance => l10n.searchSortRelevance,
+                              _SearchSort.fileName => l10n.searchSortFileName,
+                              _SearchSort.modifiedNew =>
+                                l10n.searchSortModifiedNew,
+                              _SearchSort.modifiedOld =>
+                                l10n.searchSortModifiedOld,
+                            },
+                            style: AppTheme.ui(size: AppTokens.textMeta),
+                          ),
                         ),
                     ],
                   ),
@@ -779,30 +817,31 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                     message: l10n.searchSave,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
                       onTap: queryText.isEmpty
                           ? null
                           : () => widget.controller.saveSearch(queryText),
                       child: Padding(
-                        padding: const EdgeInsets.all(3),
+                        padding: const EdgeInsets.all(5),
                         child: Icon(
                           LucideIcons.bookmark,
-                          size: 13,
+                          size: AppTokens.iconXs,
                           color: AppTokens.inkMuted,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: AppTokens.space1),
                   Tooltip(
                     message: l10n.searchCopy,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
                       onTap: _results.isEmpty ? null : _copyResults,
                       child: Padding(
-                        padding: const EdgeInsets.all(3),
+                        padding: const EdgeInsets.all(5),
                         child: Icon(
                           LucideIcons.files,
-                          size: 13,
+                          size: AppTokens.iconXs,
                           color: AppTokens.inkMuted,
                         ),
                       ),
@@ -811,14 +850,17 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                 ],
               ),
               if (_showExplain && _lastRunQuery.isNotEmpty) ...[
-                const SizedBox(height: AppTokens.space1),
+                const SizedBox(height: AppTokens.space2),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(AppTokens.space2),
+                  padding: const EdgeInsets.all(AppTokens.space3),
                   decoration: BoxDecoration(
                     color: AppTokens.canvas,
-                    border: Border.all(color: AppTokens.border, width: 1),
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    border: Border.all(
+                      color: AppTokens.borderSubtle,
+                      width: 1,
+                    ),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -850,7 +892,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
             ],
           ),
         ),
-        const Divider(height: 1),
+        Divider(height: 1, color: AppTokens.borderSubtle),
         Expanded(
           child: queryText.isEmpty
               ? _buildHistory(l10n)
@@ -872,7 +914,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppTokens.space3,
-                        vertical: AppTokens.space1,
+                        vertical: AppTokens.space1 + 2,
                       ),
                       child: Text(
                         l10n.searchResultsCount(
@@ -882,6 +924,7 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                         style: AppTheme.ui(
                           size: AppTokens.textKicker,
                           color: AppTokens.inkMuted,
+                          tabular: true,
                         ),
                       ),
                     ),
@@ -910,34 +953,42 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
                           NoteHoverPreview(
                             controller: widget.controller,
                             notePath: hit.path,
-                            child: InkWell(
-                              onTap: () {
-                                widget.controller.addSearchHistory(queryText);
-                                widget.controller.openNoteByPath(
-                                  hit.path,
-                                  openDrawer: true,
-                                  line: hit.line,
-                                );
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  AppTokens.space3,
-                                  3,
-                                  AppTokens.space3,
-                                  3,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppTokens.space2,
+                                vertical: 1,
+                              ),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(
+                                  AppTokens.radiusSm,
                                 ),
-                                child: RichText(
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  text: TextSpan(
-                                    children: _highlightSnippet(
-                                      hit.snippet.isEmpty
-                                          ? entry.key
-                                          : hit.snippet,
-                                      queryText,
-                                      AppTheme.ui(
-                                        size: AppTokens.textMeta,
-                                        color: AppTokens.inkSecondary,
+                                hoverColor: AppTokens.hoverBg,
+                                onTap: () {
+                                  widget.controller.addSearchHistory(queryText);
+                                  widget.controller.openNoteByPath(
+                                    hit.path,
+                                    openDrawer: true,
+                                    line: hit.line,
+                                  );
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppTokens.space2 + 2,
+                                    vertical: 7,
+                                  ),
+                                  child: RichText(
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    text: TextSpan(
+                                      children: _highlightSnippet(
+                                        hit.snippet.isEmpty
+                                            ? entry.key
+                                            : hit.snippet,
+                                        queryText,
+                                        AppTheme.ui(
+                                          size: AppTokens.textMeta,
+                                          color: AppTokens.inkSecondary,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -960,85 +1011,130 @@ class _WorkspaceSearchSidebarState extends State<WorkspaceSearchSidebar> {
       return _SidebarMessage(text: l10n.searchEmptyHint);
     }
     return ListView(
-      padding: const EdgeInsets.all(AppTokens.space2),
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space2),
       children: [
         if (saved.isNotEmpty) ...[
-          Text(
-            l10n.searchSaved,
-            style: AppTheme.ui(
-              size: AppTokens.textKicker,
-              weight: FontWeight.w600,
-              color: AppTokens.inkSecondary,
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space3,
+              vertical: AppTokens.space1,
+            ),
+            child: Text(
+              l10n.searchSaved,
+              style: AppTheme.ui(
+                size: AppTokens.textKicker,
+                weight: FontWeight.w600,
+                color: AppTokens.inkSecondary,
+              ),
             ),
           ),
-          const SizedBox(height: AppTokens.space1),
           for (final query in saved)
-            Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: () => _useQuery(query),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(
-                        query,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.ui(size: AppTokens.textMeta),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space2,
+                vertical: 1,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
+                      onTap: () => _useQuery(query),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.space2 + 2,
+                          vertical: 7,
+                        ),
+                        child: Text(
+                          query,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                InkWell(
-                  onTap: () => widget.controller.removeSavedSearch(query),
-                  child: Icon(
-                    LucideIcons.x,
-                    size: 12,
-                    color: AppTokens.inkMuted,
+                  InkWell(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    hoverColor: AppTokens.hoverBg,
+                    onTap: () => widget.controller.removeSavedSearch(query),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Icon(
+                        LucideIcons.x,
+                        size: AppTokens.iconXs,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           const SizedBox(height: AppTokens.space3),
         ],
         if (history.isNotEmpty) ...[
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.searchHistory,
-                  style: AppTheme.ui(
-                    size: AppTokens.textKicker,
-                    weight: FontWeight.w600,
-                    color: AppTokens.inkSecondary,
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space3,
+              vertical: AppTokens.space1,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.searchHistory,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
+                      color: AppTokens.inkSecondary,
+                    ),
                   ),
                 ),
-              ),
-              InkWell(
-                onTap: widget.controller.clearSearchHistory,
-                child: Text(
-                  l10n.clearHistory,
-                  style: AppTheme.ui(
-                    size: AppTokens.textKicker,
-                    color: AppTokens.inkMuted,
+                InkWell(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  hoverColor: AppTokens.hoverBg,
+                  onTap: widget.controller.clearSearchHistory,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space1 + 2,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      l10n.clearHistory,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: AppTokens.space1),
           for (final query in history)
-            InkWell(
-              onTap: () => _useQuery(query),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(
-                  query,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.ui(
-                    size: AppTokens.textMeta,
-                    color: AppTokens.inkSecondary,
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space2,
+                vertical: 1,
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                hoverColor: AppTokens.hoverBg,
+                onTap: () => _useQuery(query),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space2 + 2,
+                    vertical: 7,
+                  ),
+                  child: Text(
+                    query,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      color: AppTokens.inkSecondary,
+                    ),
                   ),
                 ),
               ),
@@ -1068,33 +1164,38 @@ class _SearchToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        onTap: onTap,
-        child: Container(
-          margin: const EdgeInsets.only(right: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-          decoration: BoxDecoration(
-            color: active ? AppTokens.elevated : Colors.transparent,
-            border: Border.all(
-              color: active ? AppTokens.borderStrong : AppTokens.border,
-              width: 1,
+      child: Padding(
+        padding: const EdgeInsets.only(right: AppTokens.space1),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          hoverColor: AppTokens.hoverBg,
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+            decoration: BoxDecoration(
+              color: active ? AppTokens.activeBg : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             ),
-            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          ),
-          child: icon != null
-              ? Icon(
-                  icon,
-                  size: 12,
-                  color: active ? AppTokens.inkPrimary : AppTokens.inkMuted,
-                )
-              : Text(
-                  label ?? '',
-                  style: AppTheme.mono(
-                    size: AppTokens.textKicker,
-                    color: active ? AppTokens.inkPrimary : AppTokens.inkMuted,
+            child: icon != null
+                ? Icon(
+                    icon,
+                    size: AppTokens.iconXs,
+                    color: active
+                        ? AppTokens.accentPrimary
+                        : AppTokens.inkMuted,
+                  )
+                : Text(
+                    label ?? '',
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
+                      color: active
+                          ? AppTokens.accentPrimary
+                          : AppTokens.inkMuted,
+                      tabular: true,
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -1118,46 +1219,58 @@ class _SearchFileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onOpen,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          AppTokens.space2,
-          AppTokens.space2,
-          AppTokens.space2,
-          AppTokens.space1,
-        ),
-        color: AppTokens.surface,
-        child: Row(
-          children: [
-            InkWell(
-              onTap: onTap,
-              child: Icon(
-                collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
-                size: 12,
-                color: AppTokens.inkMuted,
-              ),
-            ),
-            const SizedBox(width: AppTokens.space1),
-            Expanded(
-              child: Text(
-                p.basenameWithoutExtension(path),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.ui(
-                  size: AppTokens.textMeta,
-                  weight: FontWeight.w600,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppTokens.space2,
+        AppTokens.space2,
+        AppTokens.space2,
+        1,
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space2 + 2,
+            vertical: 6,
+          ),
+          child: Row(
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                hoverColor: AppTokens.hoverBg,
+                onTap: onTap,
+                child: Icon(
+                  collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
+                  size: AppTokens.iconXs,
+                  color: AppTokens.inkMuted,
                 ),
               ),
-            ),
-            Text(
-              '$count',
-              style: AppTheme.mono(
-                size: AppTokens.textKicker,
-                color: AppTokens.inkMuted,
+              const SizedBox(width: AppTokens.space1 + 2),
+              Expanded(
+                child: Text(
+                  p.basenameWithoutExtension(path),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    weight: FontWeight.w600,
+                  ),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: AppTokens.space2),
+              Text(
+                '$count',
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  weight: FontWeight.w600,
+                  color: AppTokens.inkMuted,
+                  tabular: true,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1187,39 +1300,48 @@ class WorkspaceBookmarksSidebar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
       children: [
         for (final path in paths)
-          InkWell(
-            onTap: () => controller.openNoteByPath(path, openDrawer: true),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTokens.space3,
-                vertical: AppTokens.space2,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    LucideIcons.bookmark,
-                    size: 13,
-                    color: AppTokens.inkMuted,
-                  ),
-                  const SizedBox(width: AppTokens.space2),
-                  Expanded(
-                    child: Text(
-                      p.basenameWithoutExtension(path),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.ui(size: AppTokens.textMeta),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space2,
+              vertical: 1,
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              hoverColor: AppTokens.hoverBg,
+              onTap: () => controller.openNoteByPath(path, openDrawer: true),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space2 + 2,
+                  vertical: 7,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.bookmark,
+                      size: AppTokens.iconXs,
+                      color: AppTokens.inkMuted,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: AppTokens.space2),
+                    Expanded(
+                      child: Text(
+                        p.basenameWithoutExtension(path),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         if (searches.isNotEmpty) ...[
-          if (paths.isNotEmpty) Divider(height: 1, color: AppTokens.border),
+          if (paths.isNotEmpty)
+            Divider(height: 1, color: AppTokens.borderSubtle),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppTokens.space3,
-              AppTokens.space2,
+              AppTokens.space3,
               AppTokens.space3,
               AppTokens.space1,
             ),
@@ -1233,37 +1355,45 @@ class WorkspaceBookmarksSidebar extends StatelessWidget {
             ),
           ),
           for (final query in searches)
-            InkWell(
-              onTap: () {
-                if (onSelectSearch != null) {
-                  onSelectSearch!(query);
-                } else {
-                  controller.addSearchHistory(query);
-                  controller.openSearchOverlay(query: query);
-                }
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space3,
-                  vertical: AppTokens.space2,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.search,
-                      size: 13,
-                      color: AppTokens.inkMuted,
-                    ),
-                    const SizedBox(width: AppTokens.space2),
-                    Expanded(
-                      child: Text(
-                        query,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.mono(size: AppTokens.textMeta),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space2,
+                vertical: 1,
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                hoverColor: AppTokens.hoverBg,
+                onTap: () {
+                  if (onSelectSearch != null) {
+                    onSelectSearch!(query);
+                  } else {
+                    controller.addSearchHistory(query);
+                    controller.openSearchOverlay(query: query);
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space2 + 2,
+                    vertical: 7,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.search,
+                        size: AppTokens.iconXs,
+                        color: AppTokens.inkMuted,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: AppTokens.space2),
+                      Expanded(
+                        child: Text(
+                          query,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1315,10 +1445,13 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
               .where((note) => note.relativePath == pinnedPath)
               .cast<dynamic>()
               .firstOrNull;
+    final touch = isTouchLayout(context);
     return Container(
       decoration: BoxDecoration(
         color: AppTokens.surface,
-        border: Border(left: BorderSide(color: AppTokens.border, width: 1)),
+        border: Border(
+          left: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+        ),
       ),
       child: Column(
         children: [
@@ -1328,24 +1461,27 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
               child: Column(
                 children: [
                   Container(
-                    height: 30,
+                    height: 32,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppTokens.space2,
+                      horizontal: AppTokens.space3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTokens.elevated,
+                      color: AppTokens.elevated.withValues(alpha: 0.7),
                       border: Border(
-                        bottom: BorderSide(color: AppTokens.border, width: 1),
+                        bottom: BorderSide(
+                          color: AppTokens.borderSubtle,
+                          width: 0.75,
+                        ),
                       ),
                     ),
                     child: Row(
                       children: [
                         Icon(
                           LucideIcons.bookmark,
-                          size: 12,
+                          size: AppTokens.iconXs,
                           color: AppTokens.inkSecondary,
                         ),
-                        const SizedBox(width: AppTokens.space1),
+                        const SizedBox(width: AppTokens.space1 + 2),
                         Expanded(
                           child: Text(
                             l10n.pinnedNoteTitle,
@@ -1357,11 +1493,18 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                           ),
                         ),
                         InkWell(
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusSm,
+                          ),
+                          hoverColor: AppTokens.hoverBg,
                           onTap: session.closePinnedSidebarNote,
-                          child: Icon(
-                            LucideIcons.x,
-                            size: 12,
-                            color: AppTokens.inkMuted,
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppTokens.space1),
+                            child: Icon(
+                              LucideIcons.x,
+                              size: AppTokens.iconXs,
+                              color: AppTokens.inkMuted,
+                            ),
                           ),
                         ),
                       ],
@@ -1396,12 +1539,16 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                 ],
               ),
             ),
-          if (pinnedNote != null) const Divider(height: 1),
+          if (pinnedNote != null)
+            Divider(height: 1, color: AppTokens.borderSubtle),
           Container(
-            height: AppTokens.topBarHeight,
+            height: touch ? AppTokens.mobileTopBarHeight : AppTokens.topBarHeight,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space1,
+            ),
             decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: AppTokens.border, width: 1),
+                bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
               ),
             ),
             child: SingleChildScrollView(
@@ -1411,6 +1558,7 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                   _RightPanelTab(
                     icon: LucideIcons.link2,
                     tooltip: l10n.panelBacklinks,
+                    touch: touch,
                     selected:
                         activeExtra == null &&
                         panel == WorkspaceRightPanel.backlinks,
@@ -1422,6 +1570,7 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                   _RightPanelTab(
                     icon: LucideIcons.arrowUpRight,
                     tooltip: l10n.panelOutgoing,
+                    touch: touch,
                     selected:
                         activeExtra == null &&
                         panel == WorkspaceRightPanel.outgoing,
@@ -1433,6 +1582,7 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                   _RightPanelTab(
                     icon: LucideIcons.listTree,
                     tooltip: l10n.panelOutline,
+                    touch: touch,
                     selected:
                         activeExtra == null &&
                         panel == WorkspaceRightPanel.outline,
@@ -1444,6 +1594,7 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                   _RightPanelTab(
                     icon: LucideIcons.hash,
                     tooltip: l10n.panelTags,
+                    touch: touch,
                     selected:
                         activeExtra == null &&
                         panel == WorkspaceRightPanel.tags,
@@ -1455,6 +1606,7 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                   _RightPanelTab(
                     icon: LucideIcons.slidersHorizontal,
                     tooltip: l10n.panelProperties,
+                    touch: touch,
                     selected:
                         activeExtra == null &&
                         panel == WorkspaceRightPanel.properties,
@@ -1467,6 +1619,7 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                     _RightPanelTab(
                       icon: extra.icon,
                       tooltip: extra.labelBuilder(l10n),
+                      touch: touch,
                       selected: activeExtra?.id == extra.id,
                       onTap: () =>
                           setState(() => _activeExtraPanelId = extra.id),
@@ -1709,28 +1862,36 @@ class _OutlinePanelState extends State<_OutlinePanel> {
       padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
       children: [
         for (final heading in _headings)
-          InkWell(
-            onTap: () {
-              widget.controller.selectNode(widget.node.id, openDrawer: true);
-              widget.controller.requestJumpToHeading(heading.text);
-            },
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: AppTokens.space2 + (heading.level - 1) * 12.0,
-                right: AppTokens.space2,
-                top: 5,
-                bottom: 5,
-              ),
-              child: Text(
-                heading.text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.ui(
-                  size: AppTokens.textMeta,
-                  weight: heading.level == 1
-                      ? FontWeight.w600
-                      : FontWeight.w400,
-                  color: AppTokens.inkSecondary,
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space2,
+              vertical: 1,
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              hoverColor: AppTokens.hoverBg,
+              onTap: () {
+                widget.controller.selectNode(widget.node.id, openDrawer: true);
+                widget.controller.requestJumpToHeading(heading.text);
+              },
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: AppTokens.space2 + 2 + (heading.level - 1) * 12.0,
+                  right: AppTokens.space2 + 2,
+                  top: 7,
+                  bottom: 7,
+                ),
+                child: Text(
+                  heading.text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    weight: heading.level == 1
+                        ? FontWeight.w600
+                        : FontWeight.w400,
+                    color: AppTokens.inkSecondary,
+                  ),
                 ),
               ),
             ),
@@ -1812,60 +1973,68 @@ class _TagsPanelState extends State<_TagsPanel> {
       padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
       children: [
         for (final entry in _tags)
-          InkWell(
-            onTap: () => widget.controller.toggleTagFilter(entry.tag),
-            child: Container(
-              margin: const EdgeInsets.symmetric(
-                horizontal: AppTokens.space2,
-                vertical: 1,
-              ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTokens.space2,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: activeTag == entry.tag
-                    ? AppTokens.activeBg
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '#${entry.tag}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.ui(
-                        size: AppTokens.textMeta,
-                        weight: activeTag == entry.tag
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                        color: activeTag == entry.tag
-                            ? AppTokens.accentPrimary
-                            : AppTokens.inkPrimary,
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space2,
+              vertical: 1,
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              hoverColor: AppTokens.hoverBg,
+              onTap: () => widget.controller.toggleTagFilter(entry.tag),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space2 + 2,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: activeTag == entry.tag
+                      ? AppTokens.activeBg
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '#${entry.tag}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.ui(
+                          size: AppTokens.textMeta,
+                          weight: activeTag == entry.tag
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: activeTag == entry.tag
+                              ? AppTokens.accentPrimary
+                              : AppTokens.inkPrimary,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppTokens.space2),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTokens.elevated,
-                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                    ),
-                    child: Text(
-                      '${entry.count}',
-                      style: AppTheme.mono(
-                        size: AppTokens.textKicker,
-                        color: AppTokens.inkMuted,
+                    const SizedBox(width: AppTokens.space2),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTokens.elevated.withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusFull,
+                        ),
+                      ),
+                      child: Text(
+                        '${entry.count}',
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          weight: FontWeight.w600,
+                          color: AppTokens.inkMuted,
+                          tabular: true,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -2031,10 +2200,13 @@ class _BacklinksPanelState extends State<_BacklinksPanel> {
             decoration: InputDecoration(
               isDense: true,
               hintText: l10n.relationQueryFilterHint,
-              prefixIcon: const Icon(LucideIcons.search, size: 12),
+              prefixIcon: const Icon(
+                LucideIcons.search,
+                size: AppTokens.iconXs,
+              ),
               prefixIconConstraints: const BoxConstraints(
-                minWidth: 26,
-                minHeight: 26,
+                minWidth: 28,
+                minHeight: 28,
               ),
             ),
           ),
@@ -2056,6 +2228,7 @@ class _BacklinksPanelState extends State<_BacklinksPanel> {
                     size: AppTokens.textKicker,
                     weight: FontWeight.w600,
                     color: AppTokens.inkSecondary,
+                    tabular: true,
                   ),
                 ),
               ),
@@ -2073,7 +2246,7 @@ class _BacklinksPanelState extends State<_BacklinksPanel> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppTokens.space3,
-                    AppTokens.space2,
+                    AppTokens.space3,
                     AppTokens.space3,
                     AppTokens.space1,
                   ),
@@ -2083,6 +2256,7 @@ class _BacklinksPanelState extends State<_BacklinksPanel> {
                       size: AppTokens.textKicker,
                       weight: FontWeight.w600,
                       color: AppTokens.inkSecondary,
+                      tabular: true,
                     ),
                   ),
                 ),
@@ -2107,34 +2281,42 @@ class _RightPanelTab extends StatelessWidget {
     required this.tooltip,
     required this.selected,
     required this.onTap,
+    this.touch = false,
   });
 
   final IconData icon;
   final String tooltip;
   final bool selected;
   final VoidCallback onTap;
+  final bool touch;
 
   @override
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          width: 38,
-          height: AppTokens.topBarHeight,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: selected ? AppTokens.accentPrimary : Colors.transparent,
-                width: 2,
-              ),
+      child: Padding(
+        padding: const EdgeInsets.only(right: 1),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          hoverColor: AppTokens.hoverBg,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: AppTokens.duration(
+              AppTokens.motionMicro,
+              reducedMotion: MediaQuery.disableAnimationsOf(context),
             ),
-          ),
-          child: Icon(
-            icon,
-            size: 15,
-            color: selected ? AppTokens.inkPrimary : AppTokens.inkMuted,
+            curve: AppTokens.curveStandard,
+            width: touch ? 36 : 32,
+            height: touch ? kMinTouchTarget : 32,
+            decoration: BoxDecoration(
+              color: selected ? AppTokens.activeBg : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            ),
+            child: Icon(
+              icon,
+              size: AppTokens.iconSm,
+              color: selected ? AppTokens.accentPrimary : AppTokens.inkMuted,
+            ),
           ),
         ),
       ),
@@ -2151,35 +2333,43 @@ class _PanelRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space3,
-          vertical: AppTokens.space2,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.ui(size: AppTokens.textMeta),
-            ),
-            if (subtitle != null && subtitle!.isNotEmpty) ...[
-              const SizedBox(height: 2),
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space2,
+        vertical: 1,
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space2 + 2,
+            vertical: 7,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                subtitle!,
-                maxLines: 2,
+                title,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTheme.ui(
-                  size: AppTokens.textKicker,
-                  color: AppTokens.inkMuted,
-                ),
+                style: AppTheme.ui(size: AppTokens.textMeta),
               ),
+              if (subtitle != null && subtitle!.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    color: AppTokens.inkMuted,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -53,11 +53,12 @@ class _ReadingQueryEmbedState extends State<_ReadingQueryEmbed> {
     if (widget.query.isEmpty || _future == null) return const SizedBox.shrink();
     final l10n = widget.l10n;
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
+      margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
       padding: const EdgeInsets.all(AppTokens.space3),
       decoration: BoxDecoration(
-        color: AppTokens.canvas,
-        border: Border.all(color: AppTokens.border, width: 1),
+        color: AppTokens.surface,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderSubtle, width: 1),
       ),
       child: FutureBuilder(
         future: _future,
@@ -91,9 +92,14 @@ class _ReadingQueryEmbedState extends State<_ReadingQueryEmbed> {
               else
                 for (final hit in results.hits.take(8))
                   InkWell(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    hoverColor: AppTokens.hoverBg,
                     onTap: () => widget.onOpen(hit.path),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space2,
+                        vertical: 5,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -184,11 +190,12 @@ class _ReadingPluginCodeBlockState extends State<_ReadingPluginCodeBlock> {
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return Container(
-            margin: const EdgeInsets.symmetric(vertical: 6),
+            margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
             padding: const EdgeInsets.all(AppTokens.space3),
             decoration: BoxDecoration(
-              color: AppTokens.canvas,
-              border: Border.all(color: AppTokens.border, width: 1),
+              color: AppTokens.surface,
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              border: Border.all(color: AppTokens.borderSubtle, width: 1),
             ),
             child: const SizedBox(
               width: 14,
@@ -206,7 +213,7 @@ class _ReadingPluginCodeBlockState extends State<_ReadingPluginCodeBlock> {
           );
         }
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: AppTokens.space3),
           child: PluginViewPanel(
             pluginId: rendered.pluginId,
             viewId: 'codeblock:${widget.language}',
@@ -239,22 +246,25 @@ class _ReadingCodeBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
+      margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
       decoration: BoxDecoration(
         color: AppTokens.codeBg,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: AppTokens.border, width: 1),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderSubtle, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space3,
+              vertical: AppTokens.space1 + 2,
+            ),
             decoration: BoxDecoration(
               color: AppTokens.surface,
               border: Border(
-                bottom: BorderSide(color: AppTokens.border, width: 1),
+                bottom: BorderSide(color: AppTokens.borderSubtle, width: 1),
               ),
             ),
             child: Row(
@@ -274,7 +284,7 @@ class _ReadingCodeBlock extends StatelessWidget {
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.all(AppTokens.space3),
+            padding: const EdgeInsets.all(AppTokens.space4),
             child: SelectableText.rich(
               TextSpan(
                 style: AppTheme.mono(
@@ -331,34 +341,41 @@ class _ReadingCodeBlock extends StatelessWidget {
         spans.add(
           TextSpan(
             text: raw,
-            style: TextStyle(
+            style: AppTheme.mono(
+              size: AppTokens.textMeta,
               color: AppTokens.inkMuted,
-              fontStyle: FontStyle.italic,
-            ),
+            ).copyWith(fontStyle: FontStyle.italic, height: 1.55),
           ),
         );
       } else if (match.group(2) != null) {
         spans.add(
           TextSpan(
             text: raw,
-            style: TextStyle(color: AppTokens.statusOk),
+            style: AppTheme.mono(
+              size: AppTokens.textMeta,
+              color: AppTokens.statusOk,
+            ).copyWith(height: 1.55),
           ),
         );
       } else if (match.group(3) != null) {
         spans.add(
           TextSpan(
             text: raw,
-            style: TextStyle(color: AppTokens.statusWarn),
+            style: AppTheme.mono(
+              size: AppTokens.textMeta,
+              color: AppTokens.statusWarn,
+            ).copyWith(height: 1.55),
           ),
         );
       } else {
         spans.add(
           TextSpan(
             text: raw,
-            style: TextStyle(
+            style: AppTheme.mono(
+              size: AppTokens.textMeta,
+              weight: FontWeight.w600,
               color: AppTokens.accentPrimary,
-              fontWeight: FontWeight.w600,
-            ),
+            ).copyWith(height: 1.55),
           ),
         );
       }
@@ -482,7 +499,7 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
     final foldable = widget.foldMarker.isNotEmpty;
     final header = Row(
       children: [
-        Icon(_icon(), size: 14, color: accent),
+        Icon(_icon(), size: AppTokens.iconXs, color: accent),
         const SizedBox(width: AppTokens.space2),
         Expanded(
           child: Text(
@@ -497,23 +514,21 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
         if (foldable)
           Icon(
             _collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
-            size: 13,
+            size: AppTokens.iconXs,
             color: AppTokens.inkMuted,
           ),
       ],
     );
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.fromLTRB(
-        AppTokens.space3,
-        AppTokens.space2 + 2,
-        AppTokens.space3,
-        AppTokens.space2 + 2,
+      margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space4,
+        vertical: AppTokens.space3,
       ),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: accent.withValues(alpha: 0.25), width: 1),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: accent.withValues(alpha: 0.22), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -521,13 +536,17 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
           if (foldable)
             InkWell(
               onTap: () => setState(() => _collapsed = !_collapsed),
-              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-              child: header,
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              hoverColor: AppTokens.hoverBg,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: header,
+              ),
             )
           else
             header,
           if (!_collapsed) ...[
-            const SizedBox(height: AppTokens.space1 + 2),
+            const SizedBox(height: AppTokens.space2),
             widget.child,
           ],
         ],
@@ -571,13 +590,13 @@ class _CopyCodeButtonState extends State<_CopyCodeButton> {
       message: widget.copyLabel,
       child: InkWell(
         onTap: _copy,
-        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         hoverColor: AppTokens.hoverBg,
         child: Padding(
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.all(AppTokens.space1),
           child: Icon(
             _copied ? LucideIcons.check : LucideIcons.copy,
-            size: 12,
+            size: AppTokens.iconXs,
             color: _copied ? AppTokens.statusOk : AppTokens.inkMuted,
           ),
         ),
@@ -622,31 +641,39 @@ class _InlineBacklinksSectionState extends State<_InlineBacklinksSection> {
       margin: const EdgeInsets.only(top: AppTokens.space4),
       padding: const EdgeInsets.only(top: AppTokens.space3),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
+        border: Border(
+          top: BorderSide(color: AppTokens.borderSubtle, width: 1),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            hoverColor: AppTokens.hoverBg,
             onTap: () => setState(() => _expanded = !_expanded),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space1,
+                vertical: 5,
+              ),
               child: Row(
                 children: [
                   Icon(
                     _expanded
                         ? LucideIcons.chevronDown
                         : LucideIcons.chevronRight,
-                    size: 13,
+                    size: AppTokens.iconXs,
                     color: AppTokens.inkMuted,
                   ),
-                  const SizedBox(width: AppTokens.space1),
+                  const SizedBox(width: AppTokens.space1 + 2),
                   Text(
                     '${widget.l10n.panelBacklinks} (${uniqueSources.length})',
                     style: AppTheme.ui(
                       size: AppTokens.textKicker,
                       weight: FontWeight.w600,
                       color: AppTokens.inkMuted,
+                      tabular: true,
                     ),
                   ),
                 ],
@@ -656,18 +683,20 @@ class _InlineBacklinksSectionState extends State<_InlineBacklinksSection> {
           if (_expanded)
             for (final source in uniqueSources.values)
               InkWell(
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                hoverColor: AppTokens.hoverBg,
                 onTap: () =>
                     widget.controller.selectNode(source.id, openDrawer: true),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    vertical: 4,
+                    vertical: 5,
                     horizontal: AppTokens.space2,
                   ),
                   child: Row(
                     children: [
                       Icon(
                         LucideIcons.cornerDownRight,
-                        size: 12,
+                        size: AppTokens.iconXs,
                         color: AppTokens.inkMuted,
                       ),
                       const SizedBox(width: AppTokens.space2),
@@ -712,7 +741,7 @@ class _ReadingTaskRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(left: indent * 6.0, top: 2, bottom: 2),
+      padding: EdgeInsets.only(left: indent * 6.0, top: 3, bottom: 3),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -720,26 +749,27 @@ class _ReadingTaskRow extends StatelessWidget {
             key: checkboxKey,
             onTap: onToggle,
             borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            hoverColor: AppTokens.hoverBg,
             child: Padding(
               padding: const EdgeInsets.only(top: 2, right: AppTokens.space2),
               child: Container(
-                width: 15,
-                height: 15,
+                width: 18,
+                height: 18,
                 decoration: BoxDecoration(
-                  color: checked ? AppTokens.elevated : Colors.transparent,
+                  color: checked ? AppTokens.accentPrimary : Colors.transparent,
                   borderRadius: BorderRadius.circular(AppTokens.radiusXs),
                   border: Border.all(
                     color: checked
-                        ? AppTokens.inkSecondary
+                        ? AppTokens.accentPrimary
                         : AppTokens.borderStrong,
-                    width: 1,
+                    width: 1.25,
                   ),
                 ),
                 child: checked
                     ? Icon(
                         LucideIcons.check,
-                        size: 10,
-                        color: AppTokens.inkPrimary,
+                        size: AppTokens.iconXs,
+                        color: AppTokens.accentOnPrimary,
                       )
                     : null,
               ),
@@ -789,13 +819,16 @@ class _RelationRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return InkWell(
       onTap: onTap,
+      hoverColor: AppTokens.hoverBg,
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space3,
-          vertical: AppTokens.space2,
+          vertical: AppTokens.space2 + 1,
         ),
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppTokens.border, width: 1)),
+          border: Border(
+            bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -804,7 +837,7 @@ class _RelationRow extends StatelessWidget {
               children: [
                 Icon(
                   directionIcon,
-                  size: 13,
+                  size: AppTokens.iconXs,
                   color: isSignal ? AppTokens.signalRec : AppTokens.inkMuted,
                 ),
                 const SizedBox(width: AppTokens.space2),
@@ -839,9 +872,9 @@ class _RelationRow extends StatelessWidget {
                     color: AppTokens.overlay,
                     padding: EdgeInsets.zero,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                       side: BorderSide(
-                        color: AppTokens.borderStrong,
+                        color: AppTokens.borderSubtle,
                         width: 1,
                       ),
                     ),
@@ -857,11 +890,11 @@ class _RelationRow extends StatelessWidget {
                         for (final type in _retypeChoices)
                           PopupMenuItem<String>(
                             value: type,
-                            height: 30,
+                            height: 36,
                             child: Text(
                               localizedRelationLabel(l10n, type),
                               style: AppTheme.ui(
-                                size: AppTokens.textKicker,
+                                size: AppTokens.textMeta,
                                 color: AppTokens.inkPrimary,
                               ),
                             ),
@@ -871,21 +904,21 @@ class _RelationRow extends StatelessWidget {
                       if (onRemove != null)
                         PopupMenuItem<String>(
                           value: '__remove__',
-                          height: 30,
+                          height: 36,
                           child: Text(
                             l10n.removeLinkTooltip,
                             style: AppTheme.ui(
-                              size: AppTokens.textKicker,
+                              size: AppTokens.textMeta,
                               color: AppTokens.signalRec,
                             ),
                           ),
                         ),
                     ],
                     child: Padding(
-                      padding: EdgeInsets.all(2),
+                      padding: const EdgeInsets.all(AppTokens.space1),
                       child: Icon(
                         LucideIcons.ellipsisVertical,
-                        size: 13,
+                        size: AppTokens.iconXs,
                         color: AppTokens.inkMuted,
                       ),
                     ),
@@ -897,7 +930,7 @@ class _RelationRow extends StatelessWidget {
                 qualificationNote!.trim().isNotEmpty) ...[
               const SizedBox(height: 3),
               Padding(
-                padding: const EdgeInsets.only(left: 21),
+                padding: const EdgeInsets.only(left: 22),
                 child: Text(
                   '— $qualificationNote',
                   maxLines: 1,

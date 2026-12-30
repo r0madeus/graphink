@@ -12,7 +12,7 @@ class AnimatedOverlayTransition extends StatefulWidget {
     required this.child,
     required this.onDismiss,
     this.reducedMotion = false,
-    this.backdropAlpha = 0.48,
+    this.backdropAlpha,
     super.key,
   });
 
@@ -20,7 +20,7 @@ class AnimatedOverlayTransition extends StatefulWidget {
   final Widget? child;
   final VoidCallback onDismiss;
   final bool reducedMotion;
-  final double backdropAlpha;
+  final double? backdropAlpha;
 
   @override
   State<AnimatedOverlayTransition> createState() =>
@@ -116,9 +116,11 @@ class _AnimatedOverlayTransitionState extends State<AnimatedOverlayTransition>
                     behavior: HitTestBehavior.opaque,
                     onTap: widget.onDismiss,
                     child: ColoredBox(
-                      color: Colors.black.withValues(
-                        alpha: widget.backdropAlpha,
-                      ),
+                      color: widget.backdropAlpha != null
+                          ? AppTokens.scrimColor.withValues(
+                              alpha: widget.backdropAlpha!,
+                            )
+                          : AppTokens.scrimColor,
                     ),
                   ),
                 ),
@@ -248,7 +250,7 @@ class AnimatedEdgeDrawer extends StatefulWidget {
     required this.onDismiss,
     required this.child,
     this.reducedMotion = false,
-    this.backdropAlpha = 0.45,
+    this.backdropAlpha,
     super.key,
   });
 
@@ -258,7 +260,7 @@ class AnimatedEdgeDrawer extends StatefulWidget {
   final VoidCallback onDismiss;
   final Widget child;
   final bool reducedMotion;
-  final double backdropAlpha;
+  final double? backdropAlpha;
 
   @override
   State<AnimatedEdgeDrawer> createState() => _AnimatedEdgeDrawerState();
@@ -338,9 +340,11 @@ class _AnimatedEdgeDrawerState extends State<AnimatedEdgeDrawer>
                     behavior: HitTestBehavior.opaque,
                     onTap: widget.onDismiss,
                     child: ColoredBox(
-                      color: Colors.black.withValues(
-                        alpha: widget.backdropAlpha,
-                      ),
+                      color: widget.backdropAlpha != null
+                          ? AppTokens.scrimColor.withValues(
+                              alpha: widget.backdropAlpha!,
+                            )
+                          : AppTokens.scrimColor,
                     ),
                   ),
                 ),

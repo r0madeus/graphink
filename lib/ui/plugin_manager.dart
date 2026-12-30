@@ -118,11 +118,11 @@ class _PluginViewPanelState extends State<PluginViewPanel> {
       case 'code':
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(AppTokens.space2),
+          padding: const EdgeInsets.all(AppTokens.space3),
           decoration: BoxDecoration(
             color: AppTokens.codeBg,
-            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-            border: Border.all(color: AppTokens.border),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            border: Border.all(color: AppTokens.borderSubtle),
           ),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -325,11 +325,11 @@ class _PluginViewPanelState extends State<PluginViewPanel> {
     }
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppTokens.space3),
+      padding: const EdgeInsets.all(AppTokens.space4),
       decoration: BoxDecoration(
         color: AppTokens.surface,
-        border: Border.all(color: AppTokens.border),
-        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+        border: Border.all(color: AppTokens.borderSubtle),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
       ),
       child: schema.isEmpty
           ? Text(
@@ -465,12 +465,13 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                     const SizedBox(height: AppTokens.space2),
                     for (final permission in plugin.permissions)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 3),
+                        padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
                           '• $permission',
-                          style: AppTheme.mono(
+                          style: AppTheme.ui(
                             size: AppTokens.textMeta,
                             color: AppTokens.inkSecondary,
+                            tabular: true,
                           ),
                         ),
                       ),
@@ -524,7 +525,10 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
             backgroundColor: AppTokens.overlay,
             content: Text(
               result,
-              style: AppTheme.mono(size: AppTokens.textKicker),
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                tabular: true,
+              ),
             ),
           ),
         );
@@ -634,20 +638,35 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
 
   Widget _tabButton(String label, _PluginManagerTab tab, int count) {
     final active = _tab == tab;
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
     return InkWell(
-      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm - 1),
+      hoverColor: AppTokens.hoverBg,
       onTap: () => setState(() => _tab = tab),
-      child: Container(
+      child: AnimatedContainer(
+        duration: AppTokens.duration(
+          AppTokens.motionMicro,
+          reducedMotion: reducedMotion,
+        ),
+        curve: AppTokens.curveStandard,
         padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space2 + 2,
+          horizontal: AppTokens.space3,
           vertical: AppTokens.space1 + 2,
         ),
         decoration: BoxDecoration(
-          color: active ? AppTokens.elevated : Colors.transparent,
-          border: Border.all(
-            color: active ? AppTokens.borderStrong : AppTokens.border,
-          ),
-          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+          color: active ? AppTokens.canvas : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm - 1),
+          boxShadow: active
+              ? <BoxShadow>[
+                  BoxShadow(
+                    color: AppTokens.shadowColor.withValues(
+                      alpha: AppTokens.shadowColor.a * 0.45,
+                    ),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -656,16 +675,18 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
               label,
               style: AppTheme.ui(
                 size: AppTokens.textMeta,
-                weight: active ? FontWeight.w600 : FontWeight.w400,
+                weight: active ? FontWeight.w600 : FontWeight.w500,
                 color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
               ),
             ),
             const SizedBox(width: 6),
             Text(
               '$count',
-              style: AppTheme.mono(
+              style: AppTheme.ui(
                 size: AppTokens.textKicker,
-                color: AppTokens.inkMuted,
+                weight: FontWeight.w600,
+                color: active ? AppTokens.inkSecondary : AppTokens.inkMuted,
+                tabular: true,
               ),
             ),
           ],
@@ -683,51 +704,51 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
     final headerActions = <Widget>[
       IconButton(
         tooltip: l10n.pluginInstallFolder,
-        iconSize: 16,
+        iconSize: AppTokens.iconSm,
         padding: EdgeInsets.zero,
         constraints: BoxConstraints(
-          minWidth: touch ? kMinTouchTarget : 34,
-          minHeight: touch ? kMinTouchTarget : 34,
+          minWidth: touch ? kMinTouchTarget : 32,
+          minHeight: touch ? kMinTouchTarget : 32,
         ),
         onPressed: _installFromFolder,
-        icon: Icon(LucideIcons.folderPlus, color: AppTokens.inkMuted),
+        icon: Icon(LucideIcons.folderPlus, color: AppTokens.inkSecondary),
       ),
       IconButton(
         tooltip: l10n.pluginInstallZip,
-        iconSize: 16,
+        iconSize: AppTokens.iconSm,
         padding: EdgeInsets.zero,
         constraints: BoxConstraints(
-          minWidth: touch ? kMinTouchTarget : 34,
-          minHeight: touch ? kMinTouchTarget : 34,
+          minWidth: touch ? kMinTouchTarget : 32,
+          minHeight: touch ? kMinTouchTarget : 32,
         ),
         onPressed: _installFromZip,
-        icon: Icon(LucideIcons.fileArchive, color: AppTokens.inkMuted),
+        icon: Icon(LucideIcons.fileArchive, color: AppTokens.inkSecondary),
       ),
       IconButton(
         tooltip: l10n.pluginsReload,
-        iconSize: 16,
+        iconSize: AppTokens.iconSm,
         padding: EdgeInsets.zero,
         constraints: BoxConstraints(
-          minWidth: touch ? kMinTouchTarget : 34,
-          minHeight: touch ? kMinTouchTarget : 34,
+          minWidth: touch ? kMinTouchTarget : 32,
+          minHeight: touch ? kMinTouchTarget : 32,
         ),
         onPressed: () async {
           await _load(reload: true);
           widget.onPluginsChanged?.call();
         },
-        icon: Icon(LucideIcons.refreshCw, color: AppTokens.inkMuted),
+        icon: Icon(LucideIcons.refreshCw, color: AppTokens.inkSecondary),
       ),
       if (!widget.embedded)
         IconButton(
           tooltip: l10n.close,
-          iconSize: 16,
+          iconSize: touch ? AppTokens.iconMd : AppTokens.iconSm,
           padding: EdgeInsets.zero,
           constraints: BoxConstraints(
-            minWidth: touch ? kMinTouchTarget : 34,
-            minHeight: touch ? kMinTouchTarget : 34,
+            minWidth: touch ? kMinTouchTarget : 32,
+            minHeight: touch ? kMinTouchTarget : 32,
           ),
           onPressed: widget.onClose,
-          icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
+          icon: Icon(LucideIcons.x, color: AppTokens.inkSecondary),
         ),
     ];
 
@@ -735,12 +756,21 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
       mainAxisSize: widget.embedded ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppTokens.space3,
-            AppTokens.space2,
-            AppTokens.space1,
-            AppTokens.space2,
+        Container(
+          height: widget.embedded
+              ? null
+              : (touch
+                    ? AppTokens.mobileTopBarHeight
+                    : AppTokens.modalHeaderHeight),
+          padding: EdgeInsets.symmetric(
+            horizontal: AppTokens.space5,
+            vertical: widget.embedded ? AppTokens.space3 : 0,
+          ),
+          decoration: BoxDecoration(
+            color: widget.embedded ? AppTokens.canvas : AppTokens.surface,
+            border: Border(
+              bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+            ),
           ),
           child: Row(
             children: [
@@ -748,8 +778,13 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                 child: Text(
                   l10n.pluginsTitle,
                   style: AppTheme.ui(
-                    size: AppTokens.textMeta,
+                    size: widget.embedded
+                        ? AppTokens.textMeta
+                        : AppTokens.textSection,
                     weight: FontWeight.w600,
+                    color: widget.embedded
+                        ? AppTokens.inkSecondary
+                        : AppTokens.inkPrimary,
                   ),
                 ),
               ),
@@ -757,32 +792,43 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
             ],
           ),
         ),
-        Divider(height: 1, color: AppTokens.border),
         Padding(
           padding: const EdgeInsets.fromLTRB(
+            AppTokens.space5,
             AppTokens.space3,
-            AppTokens.space2,
+            AppTokens.space5,
             AppTokens.space3,
-            AppTokens.space2,
           ),
           child: Wrap(
-            spacing: AppTokens.space2,
+            spacing: AppTokens.space3,
             runSpacing: AppTokens.space2,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _tabButton(
-                l10n.pluginsTabInstalled,
-                _PluginManagerTab.installed,
-                _plugins.length,
-              ),
-              if (canInstallBundled)
-                _tabButton(
-                  l10n.pluginsTabCatalog,
-                  _PluginManagerTab.catalog,
-                  BundledPlugins.catalog.length,
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: AppTokens.elevated.withValues(alpha: 0.72),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm + 2),
                 ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _tabButton(
+                      l10n.pluginsTabInstalled,
+                      _PluginManagerTab.installed,
+                      _plugins.length,
+                    ),
+                    if (canInstallBundled)
+                      _tabButton(
+                        l10n.pluginsTabCatalog,
+                        _PluginManagerTab.catalog,
+                        BundledPlugins.catalog.length,
+                      ),
+                  ],
+                ),
+              ),
               SizedBox(
-                width: 210,
+                width: 220,
                 child: TextField(
                   controller: _searchController,
                   onChanged: (v) => setState(() => _searchQuery = v),
@@ -790,7 +836,10 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                   decoration: InputDecoration(
                     isDense: true,
                     hintText: l10n.pluginsSearchHint,
-                    prefixIcon: const Icon(LucideIcons.search, size: 13),
+                    prefixIcon: const Icon(
+                      LucideIcons.search,
+                      size: AppTokens.iconXs,
+                    ),
                     prefixIconConstraints: const BoxConstraints(
                       minWidth: 28,
                       minHeight: 28,
@@ -798,7 +847,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                     suffixIcon: _searchQuery.isEmpty
                         ? null
                         : IconButton(
-                            iconSize: 12,
+                            iconSize: AppTokens.iconXs,
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(
                               minWidth: 24,
@@ -819,19 +868,21 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
         if (_error != null)
           Container(
             margin: const EdgeInsets.fromLTRB(
-              AppTokens.space3,
+              AppTokens.space5,
               0,
+              AppTokens.space5,
               AppTokens.space3,
-              AppTokens.space2,
             ),
             padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space3,
-              vertical: AppTokens.space2,
+              horizontal: AppTokens.space3 + 2,
+              vertical: AppTokens.space2 + 2,
             ),
             decoration: BoxDecoration(
-              color: AppTokens.canvas,
-              border: Border.all(color: AppTokens.signalRec),
-              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+              color: AppTokens.signalRec.withValues(alpha: 0.12),
+              border: Border.all(
+                color: AppTokens.signalRec.withValues(alpha: 0.35),
+              ),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             ),
             child: Row(
               children: [
@@ -839,14 +890,14 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                   child: Text(
                     _error!,
                     style: AppTheme.ui(
-                      size: AppTokens.textKicker,
+                      size: AppTokens.textMeta,
                       color: AppTokens.signalRec,
                     ),
                   ),
                 ),
                 IconButton(
                   tooltip: l10n.close,
-                  iconSize: 14,
+                  iconSize: AppTokens.iconXs,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
                     minWidth: 24,
@@ -858,7 +909,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
               ],
             ),
           ),
-        Divider(height: 1, color: AppTokens.border),
+        Divider(height: 1, color: AppTokens.borderSubtle),
         if (widget.embedded)
           Expanded(child: _buildBody(l10n))
         else
@@ -877,9 +928,11 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
         constraints: const BoxConstraints(maxHeight: 660),
         decoration: BoxDecoration(
           color: AppTokens.overlay,
-          border: Border.all(color: AppTokens.borderStrong, width: 1),
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          border: Border.all(color: AppTokens.borderSubtle, width: 1),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          boxShadow: AppTheme.elevatedShadow(),
         ),
+        clipBehavior: Clip.antiAlias,
         child: content,
       ),
     );
@@ -901,11 +954,11 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
     if (fields.isEmpty) return const SizedBox.shrink();
     final data = _pluginData.putIfAbsent(plugin.id, () => <String, dynamic>{});
     return Padding(
-      padding: const EdgeInsets.only(top: AppTokens.space2),
+      padding: const EdgeInsets.only(top: AppTokens.space3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Divider(height: 1, color: AppTokens.border),
+          Divider(height: 1, color: AppTokens.borderSubtle),
           const SizedBox(height: AppTokens.space2),
           Text(
             l10n.settingsTitle,
@@ -1068,17 +1121,20 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
 
       return ListView(
         shrinkWrap: !widget.embedded,
-        padding: const EdgeInsets.all(AppTokens.space3),
+        padding: const EdgeInsets.all(AppTokens.space4),
         children: [
           for (final item in catalogItems)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space2),
+              padding: const EdgeInsets.only(bottom: AppTokens.space2 + 2),
               child: Container(
-                padding: const EdgeInsets.all(AppTokens.space2 + 2),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space4,
+                  vertical: AppTokens.space3,
+                ),
                 decoration: BoxDecoration(
                   color: AppTokens.surface,
-                  border: Border.all(color: AppTokens.border),
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  border: Border.all(color: AppTokens.borderSubtle),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                 ),
                 child: Row(
                   children: [
@@ -1092,38 +1148,54 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                                 child: Text(
                                   item.name,
                                   style: AppTheme.ui(
-                                    size: AppTokens.textMeta,
+                                    size: AppTokens.textBody,
                                     weight: FontWeight.w600,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                item.category,
-                                style: AppTheme.mono(
-                                  size: AppTokens.textKicker,
-                                  color: AppTokens.inkMuted,
+                              const SizedBox(width: AppTokens.space2),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTokens.elevated.withValues(
+                                    alpha: 0.85,
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    AppTokens.radiusFull,
+                                  ),
+                                ),
+                                child: Text(
+                                  item.category,
+                                  style: AppTheme.ui(
+                                    size: AppTokens.textKicker,
+                                    weight: FontWeight.w500,
+                                    color: AppTokens.inkMuted,
+                                    tabular: true,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 4),
                           Text(
                             item.description,
                             style: AppTheme.ui(
-                              size: AppTokens.textKicker,
+                              size: AppTokens.textMeta,
                               color: AppTokens.inkSecondary,
-                              height: 1.35,
+                              height: 1.4,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: AppTokens.space2),
+                    const SizedBox(width: AppTokens.space3),
                     if (installedIds.contains(item.id))
                       Icon(
                         LucideIcons.check,
-                        size: 15,
+                        size: AppTokens.iconSm,
                         color: AppTokens.statusOk,
                       )
                     else
@@ -1164,7 +1236,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
 
     return ListView(
       shrinkWrap: !widget.embedded,
-      padding: const EdgeInsets.all(AppTokens.space3),
+      padding: const EdgeInsets.all(AppTokens.space4),
       children: [
         if (filteredPlugins.isEmpty)
           Padding(
@@ -1179,7 +1251,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
           ),
         for (final plugin in filteredPlugins)
           Padding(
-            padding: const EdgeInsets.only(bottom: AppTokens.space2),
+            padding: const EdgeInsets.only(bottom: AppTokens.space2 + 2),
             child: _buildPluginCard(plugin, l10n),
           ),
       ],
@@ -1195,10 +1267,13 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
     final touch = isTouchLayout(context);
 
     return Container(
-      padding: const EdgeInsets.all(AppTokens.space3),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space4,
+        vertical: AppTokens.space3,
+      ),
       decoration: BoxDecoration(
-        border: Border.all(color: AppTokens.border),
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        border: Border.all(color: AppTokens.borderSubtle),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
         color: AppTokens.surface,
       ),
       child: Column(
@@ -1223,22 +1298,39 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'v${plugin.version}',
-                          style: AppTheme.mono(
-                            size: AppTokens.textKicker,
-                            color: AppTokens.inkMuted,
+                        const SizedBox(width: AppTokens.space2),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTokens.elevated.withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusFull,
+                            ),
+                          ),
+                          child: Text(
+                            'v${plugin.version}',
+                            style: AppTheme.ui(
+                              size: AppTokens.textKicker,
+                              weight: FontWeight.w500,
+                              color: AppTokens.inkMuted,
+                              tabular: true,
+                            ),
                           ),
                         ),
                       ],
                     ),
                     if (plugin.author.isNotEmpty)
-                      Text(
-                        plugin.author,
-                        style: AppTheme.ui(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.inkMuted,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          plugin.author,
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.inkMuted,
+                          ),
                         ),
                       ),
                   ],
@@ -1247,11 +1339,11 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
               if (hasSettings)
                 IconButton(
                   tooltip: l10n.pluginSettingsToggle,
-                  iconSize: 15,
+                  iconSize: AppTokens.iconSm,
                   padding: EdgeInsets.zero,
                   constraints: BoxConstraints(
-                    minWidth: touch ? kMinTouchTarget : 34,
-                    minHeight: touch ? kMinTouchTarget : 34,
+                    minWidth: touch ? kMinTouchTarget : 32,
+                    minHeight: touch ? kMinTouchTarget : 32,
                   ),
                   onPressed: () {
                     setState(() {
@@ -1266,7 +1358,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                     LucideIcons.settings,
                     color: settingsExpanded
                         ? AppTokens.accentPrimary
-                        : AppTokens.inkMuted,
+                        : AppTokens.inkSecondary,
                   ),
                 ),
               Switch(
@@ -1275,11 +1367,11 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
               ),
               IconButton(
                 tooltip: l10n.pluginUninstall,
-                iconSize: 15,
+                iconSize: AppTokens.iconSm,
                 padding: EdgeInsets.zero,
                 constraints: BoxConstraints(
-                  minWidth: touch ? kMinTouchTarget : 34,
-                  minHeight: touch ? kMinTouchTarget : 34,
+                  minWidth: touch ? kMinTouchTarget : 32,
+                  minHeight: touch ? kMinTouchTarget : 32,
                 ),
                 onPressed: () => _uninstallPlugin(plugin),
                 icon: Icon(LucideIcons.trash2, color: AppTokens.inkMuted),
@@ -1287,38 +1379,45 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
             ],
           ),
           if (plugin.description.isNotEmpty) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: AppTokens.space1),
             Text(
               plugin.description,
               style: AppTheme.ui(
                 size: AppTokens.textMeta,
                 color: AppTokens.inkSecondary,
+                height: 1.4,
               ),
             ),
           ],
           if (plugin.permissions.isNotEmpty) ...[
-            const SizedBox(height: AppTokens.space1),
+            const SizedBox(height: AppTokens.space2),
             Wrap(
-              spacing: AppTokens.space1,
-              runSpacing: AppTokens.space1,
+              spacing: AppTokens.space1 + 2,
+              runSpacing: AppTokens.space1 + 2,
               children: [
                 for (final permission in plugin.permissions)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
+                      horizontal: 8,
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      border: Border.all(color: AppTokens.borderStrong),
-                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                      color: plugin.approvedPermissions.contains(permission)
+                          ? AppTokens.activeBg
+                          : AppTokens.elevated.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(
+                        AppTokens.radiusFull,
+                      ),
                     ),
                     child: Text(
                       permission,
-                      style: AppTheme.mono(
+                      style: AppTheme.ui(
                         size: AppTokens.textKicker,
+                        weight: FontWeight.w500,
                         color: plugin.approvedPermissions.contains(permission)
-                            ? AppTokens.inkPrimary
+                            ? AppTokens.accentPrimary
                             : AppTokens.inkMuted,
+                        tabular: true,
                       ),
                     ),
                   ),
@@ -1327,12 +1426,13 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
           ],
           if (plugin.statusText.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: AppTokens.space1),
+              padding: const EdgeInsets.only(top: AppTokens.space2),
               child: Text(
                 plugin.statusText,
-                style: AppTheme.mono(
+                style: AppTheme.ui(
                   size: AppTokens.textKicker,
                   color: AppTokens.inkSecondary,
+                  tabular: true,
                 ),
               ),
             ),
@@ -1340,11 +1440,25 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
             _buildPluginSettings(plugin, l10n),
           if (plugin.error != null) ...[
             const SizedBox(height: AppTokens.space2),
-            Text(
-              '${l10n.errorTitle}: ${plugin.error}',
-              style: AppTheme.ui(
-                size: AppTokens.textMeta,
-                color: AppTokens.signalRec,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space3,
+                vertical: AppTokens.space2,
+              ),
+              decoration: BoxDecoration(
+                color: AppTokens.signalRec.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                border: Border.all(
+                  color: AppTokens.signalRec.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Text(
+                '${l10n.errorTitle}: ${plugin.error}',
+                style: AppTheme.ui(
+                  size: AppTokens.textMeta,
+                  color: AppTokens.signalRec,
+                ),
               ),
             ),
           ],
@@ -1354,6 +1468,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
               l10n.pluginCommands,
               style: AppTheme.ui(
                 size: AppTokens.textKicker,
+                weight: FontWeight.w600,
                 color: AppTokens.inkMuted,
               ),
             ),
@@ -1384,6 +1499,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
               l10n.pluginViews,
               style: AppTheme.ui(
                 size: AppTokens.textKicker,
+                weight: FontWeight.w600,
                 color: AppTokens.inkMuted,
               ),
             ),
@@ -1432,6 +1548,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
               l10n.pluginLogs,
               style: AppTheme.ui(
                 size: AppTokens.textKicker,
+                weight: FontWeight.w600,
                 color: AppTokens.inkMuted,
               ),
             ),

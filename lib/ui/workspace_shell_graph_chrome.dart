@@ -152,22 +152,23 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     final currentLocaleCode = controller.locale?.languageCode;
 
     return Container(
-      height: touch ? 46 : 38,
+      height: touch ? 48 : 40,
       decoration: BoxDecoration(
         color: AppTokens.surface.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: AppTokens.border, width: 1),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderSubtle, width: 1),
+        boxShadow: AppTheme.floatingShadow(),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           PopupMenuButton<Object>(
             tooltip: l10n.menuTooltip,
-            offset: const Offset(0, 42),
+            offset: const Offset(0, 44),
             color: AppTokens.overlay,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              side: BorderSide(color: AppTokens.borderStrong, width: 1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              side: BorderSide(color: AppTokens.borderSubtle, width: 1),
             ),
             onSelected: (action) {
               if (action is _OpenRecentVault) {
@@ -218,7 +219,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
               return <PopupMenuEntry<Object>>[
                 PopupMenuItem<Object>(
                   enabled: false,
-                  height: 30,
+                  height: 36,
                   child: Text(
                     controller.snapshot.name,
                     maxLines: 1,
@@ -238,10 +239,10 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                     children: [
                       Icon(
                         LucideIcons.folderOpen,
-                        size: 14,
+                        size: AppTokens.iconSm,
                         color: AppTokens.inkPrimary,
                       ),
-                      const SizedBox(width: AppTokens.space2),
+                      const SizedBox(width: AppTokens.space2 + 2),
                       Text(
                         l10n.openFolder,
                         style: AppTheme.ui(size: AppTokens.textMeta),
@@ -253,7 +254,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                   const PopupMenuDivider(height: 1),
                   PopupMenuItem<Object>(
                     enabled: false,
-                    height: 26,
+                    height: 36,
                     child: Text(
                       l10n.recentFolders,
                       style: AppTheme.ui(
@@ -265,15 +266,15 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                   for (final recent in recentPaths)
                     PopupMenuItem<Object>(
                       value: _OpenRecentVault(recent),
-                      height: 34,
+                      height: 36,
                       child: Row(
                         children: [
                           Icon(
                             LucideIcons.history,
-                            size: 13,
+                            size: AppTokens.iconSm,
                             color: AppTokens.inkMuted,
                           ),
-                          const SizedBox(width: AppTokens.space2),
+                          const SizedBox(width: AppTokens.space2 + 2),
                           Expanded(
                             child: Text(
                               p.basename(recent).isEmpty
@@ -299,10 +300,10 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                       children: [
                         Icon(
                           LucideIcons.refreshCw,
-                          size: 14,
+                          size: AppTokens.iconSm,
                           color: AppTokens.inkSecondary,
                         ),
-                        const SizedBox(width: AppTokens.space2),
+                        const SizedBox(width: AppTokens.space2 + 2),
                         Text(
                           l10n.reloadFolder,
                           style: AppTheme.ui(size: AppTokens.textMeta),
@@ -317,10 +318,10 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                       children: [
                         Icon(
                           LucideIcons.bookOpen,
-                          size: 14,
+                          size: AppTokens.iconSm,
                           color: AppTokens.inkSecondary,
                         ),
-                        const SizedBox(width: AppTokens.space2),
+                        const SizedBox(width: AppTokens.space2 + 2),
                         Text(
                           l10n.loadDemoNotes,
                           style: AppTheme.ui(size: AppTokens.textMeta),
@@ -383,7 +384,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                 const PopupMenuDivider(height: 1),
                 PopupMenuItem<Object>(
                   enabled: false,
-                  height: 26,
+                  height: 36,
                   child: Text(
                     l10n.language,
                     style: AppTheme.ui(
@@ -415,12 +416,12 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                     children: [
                       Icon(
                         LucideIcons.download,
-                        size: 14,
+                        size: AppTokens.iconSm,
                         color: hasUpdate
                             ? AppTokens.signalRec
                             : AppTokens.inkSecondary,
                       ),
-                      const SizedBox(width: AppTokens.space2),
+                      const SizedBox(width: AppTokens.space2 + 2),
                       Text(
                         hasUpdate
                             ? l10n.updateAvailableTag(
@@ -464,14 +465,18 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                   const SizedBox(width: 4),
                   Icon(
                     LucideIcons.chevronDown,
-                    size: 12,
+                    size: AppTokens.iconXs,
                     color: AppTokens.inkMuted,
                   ),
                 ],
               ),
             ),
           ),
-          Container(width: 1, height: touch ? 26 : 22, color: AppTokens.border),
+          Container(
+            width: 0.75,
+            height: touch ? 26 : 22,
+            color: AppTokens.borderSubtle,
+          ),
           if (isPhone)
             _FloatingIconAction(
               icon: LucideIcons.search,
@@ -507,7 +512,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                   focusedBorder: InputBorder.none,
                   prefixIcon: Icon(
                     LucideIcons.search,
-                    size: 13,
+                    size: AppTokens.iconXs,
                     color: AppTokens.inkMuted,
                   ),
                   prefixIconConstraints: const BoxConstraints(
@@ -523,7 +528,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                           },
                           child: Icon(
                             LucideIcons.x,
-                            size: 13,
+                            size: AppTokens.iconXs,
                             color: AppTokens.inkMuted,
                           ),
                         ),
@@ -549,8 +554,8 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
       height: 36,
       child: Row(
         children: [
-          Icon(icon, size: 14, color: AppTokens.inkSecondary),
-          const SizedBox(width: AppTokens.space2),
+          Icon(icon, size: AppTokens.iconSm, color: AppTokens.inkSecondary),
+          const SizedBox(width: AppTokens.space2 + 2),
           Text(label, style: AppTheme.ui(size: AppTokens.textMeta)),
         ],
       ),
@@ -564,20 +569,20 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
   }) {
     return PopupMenuItem<Object>(
       value: value,
-      height: 32,
+      height: 36,
       child: Row(
         children: [
           SizedBox(
-            width: 14,
+            width: AppTokens.iconSm,
             child: selected
                 ? Icon(
                     LucideIcons.check,
-                    size: 13,
+                    size: AppTokens.iconSm,
                     color: AppTokens.inkPrimary,
                   )
                 : null,
           ),
-          const SizedBox(width: AppTokens.space2),
+          const SizedBox(width: AppTokens.space2 + 2),
           Text(
             label,
             style: AppTheme.ui(
@@ -596,16 +601,21 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     required AppLocalizations l10n,
   }) {
     return Container(
-      height: 46,
+      height: 48,
       decoration: BoxDecoration(
         color: AppTokens.surface.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: AppTokens.borderStrong, width: 1),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderSubtle, width: 1),
+        boxShadow: AppTheme.floatingShadow(),
       ),
       padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
       child: Row(
         children: [
-          Icon(LucideIcons.search, size: 14, color: AppTokens.inkMuted),
+          Icon(
+            LucideIcons.search,
+            size: AppTokens.iconSm,
+            color: AppTokens.inkMuted,
+          ),
           const SizedBox(width: AppTokens.space2),
           Expanded(
             child: TextField(
@@ -646,18 +656,12 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     final touch = isMobileShellLayout(context);
 
     return Container(
-      height: touch ? 46 : 38,
+      height: touch ? 48 : 40,
       decoration: BoxDecoration(
         color: AppTokens.surface.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        border: Border.all(color: AppTokens.border, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        border: Border.all(color: AppTokens.borderSubtle, width: 1),
+        boxShadow: AppTheme.floatingShadow(),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -667,7 +671,11 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
             tooltip: l10n.newNoteTooltip,
             onPressed: controller.isLoading ? null : _showNewNoteDialog,
           ),
-          Container(width: 1, height: touch ? 26 : 22, color: AppTokens.border),
+          Container(
+            width: 0.75,
+            height: touch ? 26 : 22,
+            color: AppTokens.borderSubtle,
+          ),
           _FloatingIconAction(
             icon: LucideIcons.slidersHorizontal,
             tooltip: l10n.viewAndFiltersTooltip,
@@ -675,7 +683,11 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
             showSignalDot: hasActiveFilters,
             onPressed: () => _updateState(() => _isFiltersOpen = !_isFiltersOpen),
           ),
-          Container(width: 1, height: 22, color: AppTokens.border),
+          Container(
+            width: 0.75,
+            height: touch ? 26 : 22,
+            color: AppTokens.borderSubtle,
+          ),
           _FloatingIconAction(
             icon: LucideIcons.panelRight,
             tooltip: controller.isDrawerOpen
@@ -702,12 +714,13 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AppTokens.space3,
-              vertical: 5,
+              vertical: 6,
             ),
             decoration: BoxDecoration(
               color: AppTokens.surface.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              border: Border.all(color: AppTokens.borderStrong, width: 1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+              border: Border.all(color: AppTokens.borderSubtle, width: 1),
+              boxShadow: AppTheme.floatingShadow(),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -735,22 +748,22 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                 ),
                 const SizedBox(width: AppTokens.space2),
                 InkWell(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                  hoverColor: AppTokens.hoverBg,
                   onTap: controller.toggleLensDepth,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
+                      horizontal: AppTokens.space2,
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
                       color: controller.lensDepth == 2
-                          ? AppTokens.accentPrimary
-                          : AppTokens.canvas,
-                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                          ? AppTokens.activeBg
+                          : AppTokens.elevated.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(AppTokens.radiusFull),
                       border: Border.all(
-                        color: controller.lensDepth == 2
-                            ? AppTokens.accentPrimary
-                            : AppTokens.borderStrong,
-                        width: 1,
+                        color: AppTokens.borderSubtle,
+                        width: 0.75,
                       ),
                     ),
                     child: Text(
@@ -758,10 +771,10 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                           ? l10n.focusDepthWide
                           : l10n.focusDepthNear,
                       style: AppTheme.ui(
-                        size: 11,
+                        size: AppTokens.textKicker,
                         weight: FontWeight.w500,
                         color: controller.lensDepth == 2
-                            ? AppTokens.accentOnPrimary
+                            ? AppTokens.accentPrimary
                             : AppTokens.inkSecondary,
                       ),
                     ),
@@ -769,10 +782,12 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                 ),
                 const SizedBox(width: AppTokens.space2),
                 InkWell(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                  hoverColor: AppTokens.hoverBg,
                   onTap: () => controller.setViewMode(GraphViewMode.network),
                   child: Icon(
                     LucideIcons.x,
-                    size: 12,
+                    size: AppTokens.iconXs,
                     color: AppTokens.inkMuted,
                   ),
                 ),
@@ -783,19 +798,20 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AppTokens.space3,
-              vertical: 5,
+              vertical: 6,
             ),
             decoration: BoxDecoration(
               color: AppTokens.surface.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              border: Border.all(color: AppTokens.borderStrong, width: 1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+              border: Border.all(color: AppTokens.borderSubtle, width: 1),
+              boxShadow: AppTheme.floatingShadow(),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   LucideIcons.folder,
-                  size: 12,
+                  size: AppTokens.iconXs,
                   color: AppTokens.inkSecondary,
                 ),
                 const SizedBox(width: AppTokens.space2),
@@ -813,10 +829,12 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                 ),
                 const SizedBox(width: AppTokens.space2),
                 InkWell(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                  hoverColor: AppTokens.hoverBg,
                   onTap: controller.clearFolderFilter,
                   child: Icon(
                     LucideIcons.x,
-                    size: 12,
+                    size: AppTokens.iconXs,
                     color: AppTokens.inkMuted,
                   ),
                 ),
@@ -827,12 +845,16 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AppTokens.space3,
-              vertical: 5,
+              vertical: 6,
             ),
             decoration: BoxDecoration(
               color: AppTokens.surface.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              border: Border.all(color: AppTokens.signalRec, width: 1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+              border: Border.all(
+                color: AppTokens.signalRec.withValues(alpha: 0.5),
+                width: 1,
+              ),
+              boxShadow: AppTheme.floatingShadow(),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -847,10 +869,12 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                 ),
                 const SizedBox(width: AppTokens.space2),
                 InkWell(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                  hoverColor: AppTokens.hoverBg,
                   onTap: controller.toggleLinkMode,
                   child: Icon(
                     LucideIcons.x,
-                    size: 12,
+                    size: AppTokens.iconXs,
                     color: AppTokens.signalRec,
                   ),
                 ),
@@ -872,8 +896,9 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     return Container(
       decoration: BoxDecoration(
         color: AppTokens.overlay.withValues(alpha: 0.97),
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: AppTokens.borderStrong, width: 1),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderSubtle, width: 1),
+        boxShadow: AppTheme.elevatedShadow(),
       ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTokens.space4),
@@ -893,23 +918,29 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                 ),
                 const Spacer(),
                 InkWell(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                  hoverColor: AppTokens.hoverBg,
                   onTap: () => _updateState(() => _isFiltersOpen = false),
-                  child: Icon(
-                    LucideIcons.x,
-                    size: 14,
-                    color: AppTokens.inkMuted,
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(
+                      LucideIcons.x,
+                      size: AppTokens.iconXs,
+                      color: AppTokens.inkMuted,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: AppTokens.space3),
+            const SizedBox(height: AppTokens.space4),
 
             // View mode segment: All vs Focus
             Container(
+              padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: AppTokens.canvas,
-                borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                border: Border.all(color: AppTokens.border, width: 1),
+                color: AppTokens.elevated.withValues(alpha: 0.7),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm + 2),
+                border: Border.all(color: AppTokens.borderSubtle, width: 0.75),
               ),
               child: Row(
                 children: [
@@ -922,7 +953,11 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                           controller.setViewMode(GraphViewMode.network),
                     ),
                   ),
-                  Container(width: 1, height: 28, color: AppTokens.border),
+                  Container(
+                    width: 0.75,
+                    height: 24,
+                    color: AppTokens.borderSubtle,
+                  ),
                   Expanded(
                     child: _ModeSegment(
                       label: l10n.viewFocus,
@@ -935,7 +970,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
               ),
             ),
 
-            const SizedBox(height: AppTokens.space3),
+            const SizedBox(height: AppTokens.space4),
 
             // Study mode & Connect tools
             Row(
@@ -945,13 +980,13 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                     onPressed: controller.cycleOcclusionMode,
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: AppTokens.space2,
+                        horizontal: AppTokens.space3,
                         vertical: AppTokens.space2,
                       ),
                       side: BorderSide(
                         color: isRecallActive
-                            ? AppTokens.signalRec
-                            : AppTokens.border,
+                            ? AppTokens.signalRec.withValues(alpha: 0.6)
+                            : AppTokens.borderSubtle,
                         width: 1,
                       ),
                       foregroundColor: isRecallActive
@@ -960,7 +995,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                     ),
                     icon: Icon(
                       isRecallActive ? LucideIcons.eyeOff : LucideIcons.eye,
-                      size: 13,
+                      size: AppTokens.iconXs,
                     ),
                     label: Text(
                       _studyModeLabel(l10n, controller.occlusionMode),
@@ -982,7 +1017,10 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
                         ),
                         minimumSize: const Size(34, 34),
                       ),
-                      child: const Icon(LucideIcons.sparkles, size: 13),
+                      child: const Icon(
+                        LucideIcons.sparkles,
+                        size: AppTokens.iconXs,
+                      ),
                     ),
                   ),
                 ],
@@ -995,20 +1033,20 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
               onPressed: controller.toggleLinkMode,
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space2,
+                  horizontal: AppTokens.space3,
                   vertical: AppTokens.space2,
                 ),
                 side: BorderSide(
                   color: controller.isLinkMode
-                      ? AppTokens.signalRec
-                      : AppTokens.border,
+                      ? AppTokens.signalRec.withValues(alpha: 0.6)
+                      : AppTokens.borderSubtle,
                   width: 1,
                 ),
                 foregroundColor: controller.isLinkMode
                     ? AppTokens.signalRec
                     : AppTokens.inkPrimary,
               ),
-              icon: const Icon(LucideIcons.link2, size: 13),
+              icon: const Icon(LucideIcons.link2, size: AppTokens.iconXs),
               label: Text(
                 controller.isLinkMode
                     ? l10n.exitConnectNotesAction
@@ -1123,22 +1161,25 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
   }) {
     final visibleEdgeCount = controller.visibleEdges.length;
     final hasUpdate = _availableUpdate?.hasUpdate == true;
+    final touch = isMobileShellLayout(context);
 
     return InkWell(
       onTap: _openUpdateDialog,
-      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+      hoverColor: AppTokens.hoverBg,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space3,
-          vertical: 6,
-        ),
+        height: touch ? 48 : 40,
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
         decoration: BoxDecoration(
-          color: AppTokens.surface.withValues(alpha: 0.90),
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          color: AppTokens.surface.withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           border: Border.all(
-            color: hasUpdate ? AppTokens.signalRec : AppTokens.border,
+            color: hasUpdate
+                ? AppTokens.signalRec.withValues(alpha: 0.5)
+                : AppTokens.borderSubtle,
             width: 1,
           ),
+          boxShadow: AppTheme.floatingShadow(),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1148,6 +1189,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
               style: AppTheme.ui(
                 size: AppTokens.textKicker,
                 color: AppTokens.inkMuted,
+                tabular: true,
               ),
             ),
             if (hasUpdate) ...[
@@ -1163,9 +1205,11 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
               const SizedBox(width: 5),
               Text(
                 _availableUpdate!.release!.tagName,
-                style: AppTheme.mono(
+                style: AppTheme.ui(
                   size: AppTokens.textKicker,
+                  weight: FontWeight.w600,
                   color: AppTokens.signalRec,
+                  tabular: true,
                 ),
               ),
             ],
@@ -1183,42 +1227,50 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     String? actionLabel,
     VoidCallback? onAction,
   }) {
+    final tint = isError ? AppTokens.signalRec : AppTokens.inkMuted;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(AppTokens.space4),
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 420),
-          padding: const EdgeInsets.all(AppTokens.space6),
-          decoration: BoxDecoration(
-            color: AppTokens.surface,
-            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-            border: Border.all(
-              color: isError ? AppTokens.signalRec : AppTokens.border,
-              width: 1,
-            ),
-          ),
+        padding: const EdgeInsets.all(AppTokens.space8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                icon,
-                size: 20,
-                color: isError ? AppTokens.signalRec : AppTokens.inkSecondary,
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: isError
+                      ? AppTokens.signalRec.withValues(alpha: 0.12)
+                      : AppTokens.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: AppTokens.iconLg, color: tint),
               ),
-              const SizedBox(height: AppTokens.space3),
-              Text(title, style: AppTheme.heading(size: AppTokens.textSection)),
-              const SizedBox(height: AppTokens.space2),
+              const SizedBox(height: AppTokens.space4),
               Text(
-                detail,
+                title,
+                textAlign: TextAlign.center,
                 style: AppTheme.ui(
-                  size: AppTokens.textMeta,
-                  color: AppTokens.inkSecondary,
-                  height: 1.45,
+                  size: AppTokens.textSection,
+                  weight: FontWeight.w600,
+                  color: AppTokens.inkPrimary,
                 ),
               ),
+              if (detail.isNotEmpty) ...[
+                const SizedBox(height: AppTokens.space2),
+                Text(
+                  detail,
+                  textAlign: TextAlign.center,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    color: AppTokens.inkSecondary,
+                    height: 1.5,
+                  ),
+                ),
+              ],
               if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: AppTokens.space4),
+                const SizedBox(height: AppTokens.space5),
                 OutlinedButton(onPressed: onAction, child: Text(actionLabel)),
               ],
             ],

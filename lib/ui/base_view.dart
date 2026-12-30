@@ -242,11 +242,16 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
         return Column(
           children: [
             Container(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+              height: AppTokens.topBarHeight,
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),
               decoration: BoxDecoration(
                 color: AppTokens.surface,
-                border: Border(bottom: BorderSide(color: AppTokens.border)),
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppTokens.borderSubtle,
+                    width: 0.75,
+                  ),
+                ),
               ),
               child: Row(
                 children: [
@@ -257,10 +262,10 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
                         children: [
                           Icon(
                             LucideIcons.database,
-                            size: 14,
+                            size: AppTokens.iconSm,
                             color: AppTokens.inkMuted,
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: AppTokens.space2),
                           Text(
                             _config.name,
                             style: AppTheme.ui(
@@ -351,9 +356,11 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
                   const SizedBox(width: AppTokens.space2),
                   Text(
                     '${notes.length}',
-                    style: AppTheme.mono(
+                    style: AppTheme.ui(
                       size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
                       color: AppTokens.inkMuted,
+                      tabular: true,
                     ),
                   ),
                   const SizedBox(width: AppTokens.space2),
@@ -366,7 +373,7 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
                       _scheduleSave();
                     },
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppTokens.space1),
                   _ModeToggleChip(
                     icon: LucideIcons.kanban,
                     label: 'Kanban',
@@ -396,8 +403,9 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
       flex: flex,
       child: InkWell(
         onTap: () => _toggleSort(sortKey),
+        hoverColor: AppTokens.hoverBg,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
               Flexible(
@@ -413,12 +421,12 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
                 ),
               ),
               if (active) ...[
-                const SizedBox(width: 3),
+                const SizedBox(width: AppTokens.space1),
                 Icon(
                   _sortAscending
                       ? LucideIcons.arrowUp
                       : LucideIcons.arrowDown,
-                  size: 11,
+                  size: AppTokens.iconXs,
                   color: AppTokens.inkPrimary,
                 ),
               ],
@@ -452,12 +460,12 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
             ],
           ),
         ),
-        Divider(height: 1, color: AppTokens.border),
+        Divider(height: 1, color: AppTokens.borderSubtle),
         Expanded(
           child: ListView.separated(
             itemCount: notes.length,
             separatorBuilder: (_, _) =>
-                Divider(height: 1, color: AppTokens.border),
+                Divider(height: 1, color: AppTokens.borderSubtle),
             itemBuilder: (context, index) {
               final note = notes[index];
               return InkWell(
@@ -465,43 +473,47 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
                   note.relativePath,
                   openDrawer: true,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
+                hoverColor: AppTokens.hoverBg,
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        child: Text(
+                          note.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.ui(
+                            size: AppTokens.textMeta,
+                            weight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                    for (final col in _config.columns)
                       Expanded(
-                        flex: 3,
+                        flex: 2,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
                           child: Text(
-                            note.title,
+                            BaseConfig.propertyValue(note, col),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTheme.ui(
-                              size: AppTokens.textMeta,
-                              weight: FontWeight.w500,
+                              size: AppTokens.textKicker,
+                              color: AppTokens.inkSecondary,
                             ),
                           ),
                         ),
                       ),
-                      for (final col in _config.columns)
-                        Expanded(
-                          flex: 2,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Text(
-                              BaseConfig.propertyValue(note, col),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTheme.ui(
-                                size: AppTokens.textKicker,
-                                color: AppTokens.inkSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
               );
             },
@@ -529,7 +541,7 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
     final columnNames = buckets.keys.toList();
     return ListView.separated(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.all(AppTokens.space3),
+      padding: const EdgeInsets.all(AppTokens.space4),
       itemCount: columnNames.length,
       separatorBuilder: (_, _) => const SizedBox(width: AppTokens.space3),
       itemBuilder: (context, idx) {
@@ -539,15 +551,15 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
           onAcceptWithDetails: (details) =>
               _moveCardToColumn(details.data, col, unassigned),
           builder: (context, hover, _) => Container(
-            width: 248,
-            padding: const EdgeInsets.all(AppTokens.space2),
+            width: 256,
+            padding: const EdgeInsets.all(AppTokens.space3),
             decoration: BoxDecoration(
               color: AppTokens.surface,
               borderRadius: BorderRadius.circular(AppTokens.radiusMd),
               border: Border.all(
                 color: hover.isNotEmpty
                     ? AppTokens.accentPrimary
-                    : AppTokens.border,
+                    : AppTokens.borderSubtle,
               ),
             ),
             child: Column(
@@ -555,8 +567,8 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 6,
+                    horizontal: AppTokens.space1,
+                    vertical: AppTokens.space1 + 2,
                   ),
                   child: Row(
                     children: [
@@ -571,66 +583,88 @@ class _BasesWorkspaceViewState extends State<BasesWorkspaceView> {
                       ),
                       Text(
                         '${items.length}',
-                        style: AppTheme.mono(
+                        style: AppTheme.ui(
                           size: AppTokens.textKicker,
+                          weight: FontWeight.w600,
                           color: AppTokens.inkMuted,
+                          tabular: true,
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: AppTokens.space1),
                 Expanded(
                   child: ListView.separated(
                     itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: AppTokens.space2),
                     itemBuilder: (context, i) {
                       final note = items[i];
-                      final card = InkWell(
-                        onTap: () => widget.controller.openNoteByPath(
-                          note.relativePath,
-                          openDrawer: true,
-                        ),
+                      final card = Material(
+                        color: AppTokens.elevated,
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: AppTokens.elevated,
-                            borderRadius: BorderRadius.circular(
-                              AppTokens.radiusSm,
-                            ),
-                            border: Border.all(color: AppTokens.border),
+                        child: InkWell(
+                          onTap: () => widget.controller.openNoteByPath(
+                            note.relativePath,
+                            openDrawer: true,
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                note.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.ui(
-                                  size: AppTokens.textMeta,
-                                  weight: FontWeight.w500,
-                                ),
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusSm,
+                          ),
+                          hoverColor: AppTokens.hoverBg,
+                          child: Container(
+                            padding: const EdgeInsets.all(AppTokens.space3),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusSm,
                               ),
-                              if (note.tags.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  note.tags.take(3).map((t) => '#$t').join(' '),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.mono(
-                                    size: AppTokens.textKicker,
-                                    color: AppTokens.inkMuted,
+                              border: Border.all(color: AppTokens.borderSubtle),
+                              boxShadow: <BoxShadow>[
+                                BoxShadow(
+                                  color: AppTokens.shadowColor.withValues(
+                                    alpha: AppTokens.shadowColor.a * 0.4,
                                   ),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
                                 ),
                               ],
-                            ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  note.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.ui(
+                                    size: AppTokens.textMeta,
+                                    weight: FontWeight.w500,
+                                  ),
+                                ),
+                                if (note.tags.isNotEmpty) ...[
+                                  const SizedBox(height: AppTokens.space1),
+                                  Text(
+                                    note.tags
+                                        .take(3)
+                                        .map((t) => '#$t')
+                                        .join(' '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTheme.ui(
+                                      size: AppTokens.textKicker,
+                                      color: AppTokens.inkMuted,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
                       );
                       final feedback = Material(
                         color: Colors.transparent,
-                        child: SizedBox(width: 224, child: card),
+                        child: SizedBox(width: 232, child: card),
                       );
                       final whenDragging = Opacity(opacity: 0.4, child: card);
                       if (touch) {
@@ -674,25 +708,36 @@ class _ModeToggleChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
+    final fg = selected ? AppTokens.accentPrimary : AppTokens.inkSecondary;
+    return Material(
+      color: selected
+          ? AppTokens.activeBg
+          : AppTokens.elevated.withValues(alpha: 0.7),
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: selected ? AppTokens.elevated : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          border: Border.all(
-            color: selected ? AppTokens.accentPrimary : AppTokens.border,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space2 + 2,
+            vertical: AppTokens.space1 + 1,
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 12, color: AppTokens.inkSecondary),
-            const SizedBox(width: 4),
-            Text(label, style: AppTheme.ui(size: AppTokens.textKicker)),
-          ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: AppTokens.iconXs, color: fg),
+              const SizedBox(width: AppTokens.space1 + 2),
+              Text(
+                label,
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  weight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

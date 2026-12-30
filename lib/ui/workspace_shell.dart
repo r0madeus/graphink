@@ -1289,6 +1289,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                                       for (final t in leaf.tabs)
                                         workspaceViewTitle(l10n, t),
                                     ],
+                                    icons: [
+                                      for (final t in leaf.tabs)
+                                        workspaceViewIcon(t),
+                                    ],
                                     onPageChanged: (index) {
                                       if (index < 0 ||
                                           index >= leaf.tabs.length) {
@@ -1430,7 +1434,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 15, color: AppTokens.inkMuted),
+              Icon(icon, size: AppTokens.iconSm, color: AppTokens.inkMuted),
               const SizedBox(width: 10),
               Text(
                 label,
@@ -1444,9 +1448,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 const SizedBox(width: 12),
                 Text(
                   shortcut,
-                  style: AppTheme.mono(
+                  style: AppTheme.ui(
                     size: AppTokens.textKicker,
+                    weight: FontWeight.w500,
                     color: AppTokens.inkMuted,
+                    tabular: true,
                   ),
                 ),
               ],
@@ -1460,10 +1466,18 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            LucideIcons.fileText,
-            size: 28,
-            color: AppTokens.inkMuted.withValues(alpha: 0.5),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppTokens.surface,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              LucideIcons.fileText,
+              size: AppTokens.iconLg,
+              color: AppTokens.inkMuted,
+            ),
           ),
           const SizedBox(height: AppTokens.space3),
           Text(

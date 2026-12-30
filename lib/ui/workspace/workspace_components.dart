@@ -127,13 +127,13 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
     final activeId = widget.leaf.activeTab?.id;
     return Container(
       height: AppTokens.topBarHeight,
-      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space1),
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
       decoration: BoxDecoration(
         color: AppTokens.surface,
         border: Border(
           bottom: BorderSide(
-            color: AppTokens.border,
-            width: 1,
+            color: AppTokens.borderSubtle,
+            width: 0.75,
           ),
         ),
       ),
@@ -195,11 +195,11 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               hoverColor: AppTokens.hoverBg,
               child: SizedBox(
-                width: 28,
-                height: 28,
+                width: 30,
+                height: 30,
                 child: Icon(
                   LucideIcons.plus,
-                  size: 14,
+                  size: AppTokens.iconXs,
                   color: AppTokens.inkSecondary,
                 ),
               ),
@@ -209,11 +209,11 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
             PopupMenuButton<String>(
               tooltip: widget.l10n.tabMenuStack,
               padding: EdgeInsets.zero,
-              iconSize: 14,
-              constraints: const BoxConstraints(minWidth: 26, minHeight: 28),
+              iconSize: AppTokens.iconXs,
+              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
               icon: Icon(
                 LucideIcons.chevronDown,
-                size: 14,
+                size: AppTokens.iconXs,
                 color: AppTokens.inkMuted,
               ),
               onSelected: (tabId) {
@@ -226,17 +226,17 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
                 for (final t in widget.leaf.tabs)
                   PopupMenuItem<String>(
                     value: t.id,
-                    height: 34,
+                    height: 36,
                     child: Row(
                       children: [
                         Icon(
                           workspaceViewIcon(t),
-                          size: 13,
+                          size: AppTokens.iconSm,
                           color: t.id == activeId
                               ? AppTokens.accentPrimary
                               : AppTokens.inkSecondary,
                         ),
-                        const SizedBox(width: AppTokens.space2),
+                        const SizedBox(width: AppTokens.space2 + 2),
                         Expanded(
                           child: Text(
                             workspaceViewTitle(widget.l10n, t),
@@ -253,7 +253,7 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
                         if (t.pinned)
                           Icon(
                             LucideIcons.pin,
-                            size: 11,
+                            size: AppTokens.iconXs,
                             color: AppTokens.inkMuted,
                           ),
                       ],
@@ -289,11 +289,11 @@ class _TabNavButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         hoverColor: AppTokens.hoverBg,
         child: SizedBox(
-          width: 26,
-          height: 26,
+          width: 30,
+          height: 30,
           child: Icon(
             icon,
-            size: 13,
+            size: AppTokens.iconXs,
             color: enabled
                 ? AppTokens.inkSecondary
                 : AppTokens.inkMuted.withValues(alpha: 0.35),
@@ -399,11 +399,11 @@ class _WorkspaceTabItemState extends State<_WorkspaceTabItem> {
   PopupMenuItem<String> _menuItem(String value, IconData icon, String label) {
     return PopupMenuItem<String>(
       value: value,
-      height: 34,
+      height: 36,
       child: Row(
         children: [
-          Icon(icon, size: 14, color: AppTokens.inkSecondary),
-          const SizedBox(width: AppTokens.space2),
+          Icon(icon, size: AppTokens.iconSm, color: AppTokens.inkSecondary),
+          const SizedBox(width: AppTokens.space2 + 2),
           Text(label, style: AppTheme.ui(size: AppTokens.textMeta)),
         ],
       ),
@@ -465,9 +465,12 @@ class _WorkspaceTabItemState extends State<_WorkspaceTabItem> {
                         minWidth: 92,
                         maxWidth: 204,
                       ),
-                      margin: const EdgeInsets.only(left: 2, right: 2, top: 4),
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: 5,
+                      ),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: AppTokens.space2 + 2,
+                        horizontal: AppTokens.space3,
                       ),
                       decoration: BoxDecoration(
                         color: selected
@@ -477,16 +480,23 @@ class _WorkspaceTabItemState extends State<_WorkspaceTabItem> {
                             : _hovered
                             ? AppTokens.hoverBg
                             : Colors.transparent,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(AppTokens.radiusSm),
-                        ),
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                         border: selected
                             ? Border.all(
-                                color: widget.isActivePane
-                                    ? AppTokens.borderStrong
-                                    : AppTokens.border,
-                                width: 1,
+                                color: AppTokens.borderSubtle,
+                                width: 0.75,
                               )
+                            : null,
+                        boxShadow: selected
+                            ? <BoxShadow>[
+                                BoxShadow(
+                                  color: AppTokens.shadowColor.withValues(
+                                    alpha: AppTokens.shadowColor.a * 0.4,
+                                  ),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ]
                             : null,
                       ),
                       alignment: Alignment.centerLeft,
@@ -495,7 +505,7 @@ class _WorkspaceTabItemState extends State<_WorkspaceTabItem> {
                         children: [
                           Icon(
                             workspaceViewIcon(tab),
-                            size: 13,
+                            size: AppTokens.iconXs,
                             color: selected && widget.isActivePane
                                 ? AppTokens.accentPrimary
                                 : selected
@@ -533,7 +543,7 @@ class _WorkspaceTabItemState extends State<_WorkspaceTabItem> {
                                   padding: const EdgeInsets.all(2),
                                   child: Icon(
                                     LucideIcons.pin,
-                                    size: 11,
+                                    size: AppTokens.iconXs,
                                     color: AppTokens.accentPrimary,
                                   ),
                                 ),
@@ -554,7 +564,7 @@ class _WorkspaceTabItemState extends State<_WorkspaceTabItem> {
                                     padding: const EdgeInsets.all(2),
                                     child: Icon(
                                       LucideIcons.x,
-                                      size: 11,
+                                      size: AppTokens.iconXs,
                                       color: AppTokens.inkMuted,
                                     ),
                                   ),
@@ -568,12 +578,14 @@ class _WorkspaceTabItemState extends State<_WorkspaceTabItem> {
                       Positioned(
                         left: 0,
                         top: 6,
-                        bottom: 2,
+                        bottom: 6,
                         child: Container(
                           width: 2,
                           decoration: BoxDecoration(
                             color: AppTokens.accentPrimary,
-                            borderRadius: BorderRadius.circular(1),
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusXs,
+                            ),
                           ),
                         ),
                       ),
@@ -590,25 +602,22 @@ class _WorkspaceTabItemState extends State<_WorkspaceTabItem> {
       feedback: Material(
         color: Colors.transparent,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space3,
+            vertical: 6,
+          ),
           decoration: BoxDecoration(
             color: AppTokens.overlay,
-            border: Border.all(color: AppTokens.borderStrong, width: 1),
+            border: Border.all(color: AppTokens.borderSubtle, width: 1),
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-            boxShadow: [
-              BoxShadow(
-                color: AppTokens.shadowColor,
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            boxShadow: AppTheme.floatingShadow(),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 workspaceViewIcon(tab),
-                size: 13,
+                size: AppTokens.iconXs,
                 color: AppTokens.accentPrimary,
               ),
               const SizedBox(width: AppTokens.space1 + 2),
@@ -720,8 +729,8 @@ class _ObsidianSplitDividerState extends State<_ObsidianSplitDivider> {
   @override
   Widget build(BuildContext context) {
     final active = _hovered || _dragging;
-    final lineThickness = active ? 2.0 : 1.0;
-    final lineColor = active ? AppTokens.accentPrimary : AppTokens.border;
+    final lineThickness = active ? 2.0 : 0.75;
+    final lineColor = active ? AppTokens.accentPrimary : AppTokens.borderSubtle;
     return MouseRegion(
       cursor: widget.isVerticalLine
           ? SystemMouseCursors.resizeColumn
@@ -848,10 +857,12 @@ class WorkspaceRibbon extends StatelessWidget {
       ..sort((a, b) => a.order.compareTo(b.order));
 
     return Container(
-      width: 40,
+      width: AppTokens.ribbonWidth,
       decoration: BoxDecoration(
         color: AppTokens.surface,
-        border: Border(right: BorderSide(color: AppTokens.border, width: 1)),
+        border: Border(
+          right: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+        ),
       ),
       child: Column(
         children: [
@@ -999,16 +1010,16 @@ class _RibbonButton extends StatelessWidget {
               reducedMotion: MediaQuery.disableAnimationsOf(context),
             ),
             curve: AppTokens.curveStandard,
-            width: 32,
-            height: 32,
-            margin: const EdgeInsets.symmetric(vertical: 2),
+            width: 36,
+            height: 36,
+            margin: const EdgeInsets.symmetric(vertical: 3),
             decoration: BoxDecoration(
               color: active ? AppTokens.activeBg : Colors.transparent,
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             ),
             child: Icon(
               icon,
-              size: 16,
+              size: AppTokens.iconMd,
               color: active ? AppTokens.accentPrimary : AppTokens.inkSecondary,
             ),
           ),
@@ -1056,16 +1067,22 @@ class WorkspaceStatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 24,
-      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+      height: AppTokens.statusBarHeight,
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
       decoration: BoxDecoration(
         color: AppTokens.surface,
-        border: Border(top: BorderSide(color: AppTokens.border, width: 1)),
+        border: Border(
+          top: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+        ),
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.bookOpen, size: 12, color: AppTokens.inkMuted),
-          const SizedBox(width: AppTokens.space1),
+          Icon(
+            LucideIcons.bookOpen,
+            size: AppTokens.iconXs,
+            color: AppTokens.inkMuted,
+          ),
+          const SizedBox(width: AppTokens.space1 + 2),
           Flexible(
             flex: 2,
             child: Text(
@@ -1129,6 +1146,7 @@ class WorkspaceStatusBar extends StatelessWidget {
                   style: AppTheme.ui(
                     size: AppTokens.textKicker,
                     color: AppTokens.inkMuted,
+                    tabular: true,
                   ),
                 ),
               ),
@@ -1152,9 +1170,10 @@ class WorkspaceStatusBar extends StatelessWidget {
             const SizedBox(width: AppTokens.space2),
             Text(
               l10n.wordCountOnly(words),
-              style: AppTheme.mono(
+              style: AppTheme.ui(
                 size: AppTokens.textKicker,
                 color: AppTokens.inkMuted,
+                tabular: true,
               ),
             ),
           ],
@@ -1170,7 +1189,7 @@ class WorkspaceStatusBar extends StatelessWidget {
                   padding: const EdgeInsets.all(2),
                   child: Icon(
                     LucideIcons.panelRight,
-                    size: 12,
+                    size: AppTokens.iconXs,
                     color: rightSidebarVisible
                         ? AppTokens.accentPrimary
                         : AppTokens.inkMuted,

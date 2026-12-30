@@ -11,6 +11,8 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 
+import 'responsive_utils.dart';
+
 /// Vault-wide full-text search overlay backed by the Rust FTS5 index.
 class GlobalSearchOverlay extends StatefulWidget {
   const GlobalSearchOverlay({
@@ -236,6 +238,7 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
     final l10n = AppLocalizations.of(context)!;
     final query = _queryController.text;
     final history = widget.controller.searchHistory;
+    final touch = isTouchLayout(context);
     return Material(
       color: Colors.transparent,
       child: Container(
@@ -243,59 +246,78 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
         constraints: const BoxConstraints(maxHeight: 560),
         decoration: BoxDecoration(
           color: AppTokens.overlay,
-          border: Border.all(color: AppTokens.borderStrong, width: 1),
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          boxShadow: [
-            BoxShadow(
-              color: AppTokens.shadowColor,
-              blurRadius: 24,
-              offset: const Offset(0, 10),
-            ),
-          ],
+          border: Border.all(color: AppTokens.borderSubtle, width: 1),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          boxShadow: AppTheme.elevatedShadow(),
         ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppTokens.space3,
-                AppTokens.space2,
-                AppTokens.space2,
-                AppTokens.space2,
+            Container(
+              height: touch
+                  ? AppTokens.mobileTopBarHeight
+                  : AppTokens.modalHeaderHeight,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space5,
+              ),
+              decoration: BoxDecoration(
+                color: AppTokens.surface,
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppTokens.borderSubtle,
+                    width: 0.75,
+                  ),
+                ),
               ),
               child: Row(
                 children: [
+                  Icon(
+                    LucideIcons.search,
+                    size: AppTokens.iconSm,
+                    color: AppTokens.inkSecondary,
+                  ),
+                  const SizedBox(width: AppTokens.space2 + 2),
                   Expanded(
                     child: Text(
                       l10n.globalSearchTitle,
                       style: AppTheme.ui(
-                        size: AppTokens.textMeta,
+                        size: AppTokens.textSection,
                         weight: FontWeight.w600,
+                        color: AppTokens.inkPrimary,
                       ),
                     ),
                   ),
                   IconButton(
                     tooltip: l10n.close,
-                    iconSize: 15,
+                    iconSize: touch ? AppTokens.iconMd : AppTokens.iconSm,
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
+                    constraints: BoxConstraints(
+                      minWidth: touch ? kMinTouchTarget : 32,
+                      minHeight: touch ? kMinTouchTarget : 32,
                     ),
                     onPressed: widget.onClose,
-                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                    icon: Icon(LucideIcons.x, color: AppTokens.inkSecondary),
                   ),
                 ],
               ),
             ),
-            Divider(height: 1, color: AppTokens.border),
             Padding(
-              padding: const EdgeInsets.all(AppTokens.space3),
+              padding: const EdgeInsets.fromLTRB(
+                AppTokens.space5,
+                AppTokens.space3,
+                AppTokens.space5,
+                AppTokens.space2,
+              ),
               child: Row(
                 children: [
-                  Icon(LucideIcons.search, size: 15, color: AppTokens.inkMuted),
-                  const SizedBox(width: AppTokens.space2),
+                  Icon(
+                    LucideIcons.search,
+                    size: AppTokens.iconSm,
+                    color: AppTokens.inkMuted,
+                  ),
+                  const SizedBox(width: AppTokens.space3),
                   Expanded(
                     child: TextField(
                       controller: _queryController,
@@ -319,11 +341,12 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
                         _onChanged('');
                       },
                       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
                       child: Padding(
-                        padding: const EdgeInsets.all(4),
+                        padding: const EdgeInsets.all(AppTokens.space1),
                         child: Icon(
                           LucideIcons.x,
-                          size: 13,
+                          size: AppTokens.iconXs,
                           color: AppTokens.inkMuted,
                         ),
                       ),
@@ -333,10 +356,10 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppTokens.space3,
+                AppTokens.space5,
                 0,
+                AppTokens.space5,
                 AppTokens.space3,
-                AppTokens.space2,
               ),
               child: Text(
                 l10n.searchOperatorsHint,
@@ -346,7 +369,7 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
                 ),
               ),
             ),
-            Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: AppTokens.borderSubtle),
             Flexible(child: _buildBody(l10n, query, history)),
           ],
         ),
@@ -357,12 +380,22 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
   Widget _buildBody(AppLocalizations l10n, String query, List<String> history) {
     if (_error != null) {
       return Padding(
-        padding: const EdgeInsets.all(AppTokens.space4),
-        child: Text(
-          _error!,
-          style: AppTheme.ui(
-            size: AppTokens.textMeta,
-            color: AppTokens.signalRec,
+        padding: const EdgeInsets.all(AppTokens.space5),
+        child: Container(
+          padding: const EdgeInsets.all(AppTokens.space3 + 2),
+          decoration: BoxDecoration(
+            color: AppTokens.signalRec.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+            border: Border.all(
+              color: AppTokens.signalRec.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Text(
+            _error!,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              color: AppTokens.signalRec,
+            ),
           ),
         ),
       );
@@ -370,7 +403,7 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
     if (query.trim().isEmpty) {
       if (history.isEmpty) {
         return Padding(
-          padding: const EdgeInsets.all(AppTokens.space4),
+          padding: const EdgeInsets.all(AppTokens.space5),
           child: Text(
             l10n.searchEmptyHint,
             style: AppTheme.ui(
@@ -381,7 +414,7 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
         );
       }
       return SingleChildScrollView(
-        padding: const EdgeInsets.all(AppTokens.space3),
+        padding: const EdgeInsets.all(AppTokens.space5),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -392,6 +425,7 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
                     l10n.searchHistory,
                     style: AppTheme.ui(
                       size: AppTokens.textMeta,
+                      weight: FontWeight.w600,
                       color: AppTokens.inkSecondary,
                     ),
                   ),
@@ -414,30 +448,31 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
               runSpacing: AppTokens.space2,
               children: [
                 for (final item in history)
-                  InkWell(
+                  Material(
+                    color: AppTokens.elevated.withValues(alpha: 0.65),
                     borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                    onTap: () {
-                      _queryController.text = item;
-                      _queryController.selection = TextSelection.collapsed(
-                        offset: item.length,
-                      );
-                      _run(item);
-                      setState(() {});
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppTokens.space2,
-                        vertical: AppTokens.space1,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppTokens.border),
-                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                      ),
-                      child: Text(
-                        item,
-                        style: AppTheme.ui(
-                          size: AppTokens.textMeta,
-                          color: AppTokens.inkSecondary,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
+                      onTap: () {
+                        _queryController.text = item;
+                        _queryController.selection = TextSelection.collapsed(
+                          offset: item.length,
+                        );
+                        _run(item);
+                        setState(() {});
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.space3,
+                          vertical: AppTokens.space1 + 2,
+                        ),
+                        child: Text(
+                          item,
+                          style: AppTheme.ui(
+                            size: AppTokens.textMeta,
+                            color: AppTokens.inkSecondary,
+                          ),
                         ),
                       ),
                     ),
@@ -452,7 +487,7 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
     if (results == null) {
       if (_loading) {
         return Padding(
-          padding: const EdgeInsets.all(AppTokens.space4),
+          padding: const EdgeInsets.all(AppTokens.space5),
           child: Text(
             l10n.searchingLabel,
             style: AppTheme.ui(
@@ -463,7 +498,7 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
         );
       }
       return Padding(
-        padding: const EdgeInsets.all(AppTokens.space4),
+        padding: const EdgeInsets.all(AppTokens.space5),
         child: Text(
           l10n.searchNoResults,
           style: AppTheme.ui(
@@ -475,7 +510,7 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
     }
     if (results.hits.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.all(AppTokens.space4),
+        padding: const EdgeInsets.all(AppTokens.space5),
         child: Text(
           l10n.searchNoResults,
           style: AppTheme.ui(
@@ -490,96 +525,116 @@ class _GlobalSearchOverlayState extends State<GlobalSearchOverlay> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
+            AppTokens.space5,
             AppTokens.space3,
+            AppTokens.space5,
             AppTokens.space2,
-            AppTokens.space3,
-            AppTokens.space1,
           ),
           child: Text(
             l10n.searchResultCount(results.total),
-            style: AppTheme.mono(
+            style: AppTheme.ui(
               size: AppTokens.textKicker,
+              weight: FontWeight.w500,
               color: AppTokens.inkMuted,
+              tabular: true,
             ),
           ),
         ),
         Flexible(
-          child: ListView.builder(
+          child: ListView.separated(
             controller: _scrollController,
             shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: AppTokens.space2),
             itemCount: results.hits.length,
+            separatorBuilder: (_, _) => Divider(
+              height: 1,
+              indent: AppTokens.space5,
+              endIndent: AppTokens.space5,
+              color: AppTokens.borderSubtle,
+            ),
             itemBuilder: (context, index) {
               final hit = results.hits[index];
               final selected = index == _selected;
-              return InkWell(
-                onTap: () => _openHit(hit),
-                onHover: (hovered) {
-                  if (hovered && _selected != index) {
-                    setState(() => _selected = index);
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space3,
-                    vertical: AppTokens.space2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected ? AppTokens.elevated : Colors.transparent,
-                    border: Border(
-                      bottom: BorderSide(color: AppTokens.border, width: 1),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space3,
+                  vertical: 2,
+                ),
+                child: Material(
+                  color: selected ? AppTokens.activeBg : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    hoverColor: AppTokens.hoverBg,
+                    onTap: () => _openHit(hit),
+                    onHover: (hovered) {
+                      if (hovered && _selected != index) {
+                        setState(() => _selected = index);
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space3,
+                        vertical: AppTokens.space2 + 2,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              hit.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTheme.ui(
-                                size: AppTokens.textBody,
-                                weight: FontWeight.w600,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  hit.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.ui(
+                                    size: AppTokens.textBody,
+                                    weight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: AppTokens.space2),
+                              Text(
+                                'L${hit.line}',
+                                style: AppTheme.ui(
+                                  size: AppTokens.textKicker,
+                                  weight: FontWeight.w500,
+                                  color: selected
+                                      ? AppTokens.accentPrimary
+                                      : AppTokens.inkMuted,
+                                  tabular: true,
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 2),
                           Text(
-                            'L${hit.line}',
-                            style: AppTheme.mono(
+                            hit.path,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
                               size: AppTokens.textKicker,
                               color: AppTokens.inkMuted,
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        hit.path,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.ui(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.inkMuted,
-                        ),
-                      ),
-                      const SizedBox(height: AppTokens.space1),
-                      RichText(
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        text: TextSpan(
-                          children: _highlight(
-                            hit.lineText.trim(),
-                            query,
-                            AppTheme.ui(
-                              size: AppTokens.textMeta,
-                              color: AppTokens.inkSecondary,
+                          const SizedBox(height: AppTokens.space1),
+                          RichText(
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            text: TextSpan(
+                              children: _highlight(
+                                hit.lineText.trim(),
+                                query,
+                                AppTheme.ui(
+                                  size: AppTokens.textMeta,
+                                  color: AppTokens.inkSecondary,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               );

@@ -50,15 +50,9 @@ class LocusModalShell extends StatelessWidget {
           constraints: BoxConstraints(maxHeight: resolvedMaxHeight),
           decoration: BoxDecoration(
             color: AppTokens.overlay,
-            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-            border: Border.all(color: AppTokens.border, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: AppTokens.shadowColor,
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+            border: Border.all(color: AppTokens.borderSubtle, width: 1),
+            boxShadow: AppTheme.elevatedShadow(),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -66,14 +60,17 @@ class LocusModalShell extends StatelessWidget {
             children: [
               if (showHeader && (title != null || onClose != null))
                 Container(
-                  height: touch ? kMinTouchTarget : AppTokens.topBarHeight,
+                  height: touch ? AppTokens.mobileTopBarHeight : AppTokens.modalHeaderHeight,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space3,
+                    horizontal: AppTokens.space5,
                   ),
                   decoration: BoxDecoration(
                     color: AppTokens.surface,
                     border: Border(
-                      bottom: BorderSide(color: AppTokens.border, width: 1),
+                      bottom: BorderSide(
+                        color: AppTokens.borderSubtle,
+                        width: 0.75,
+                      ),
                     ),
                   ),
                   child: Row(
@@ -81,10 +78,10 @@ class LocusModalShell extends StatelessWidget {
                       if (titleIcon != null) ...[
                         Icon(
                           titleIcon,
-                          size: 15,
+                          size: AppTokens.iconMd,
                           color: AppTokens.inkSecondary,
                         ),
-                        const SizedBox(width: AppTokens.space2),
+                        const SizedBox(width: AppTokens.space2 + 2),
                       ],
                       if (title != null)
                         Expanded(
@@ -93,7 +90,7 @@ class LocusModalShell extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTheme.ui(
-                              size: AppTokens.textBody,
+                              size: AppTokens.textSection,
                               weight: FontWeight.w600,
                               color: AppTokens.inkPrimary,
                             ),
@@ -102,11 +99,13 @@ class LocusModalShell extends StatelessWidget {
                       else
                         const Spacer(),
                       ...trailingActions,
-                      if (onClose != null)
+                      if (onClose != null) ...[
+                        const SizedBox(width: AppTokens.space2),
                         LocusModalCloseButton(
                           onPressed: onClose!,
                           tooltip: closeTooltip,
                         ),
+                      ],
                     ],
                   ),
                 ),
@@ -119,7 +118,7 @@ class LocusModalShell extends StatelessWidget {
   }
 }
 
-/// Consistent modal close button (28x28 on desktop, 44x44 on touch).
+/// Consistent modal close button (32x32 on desktop, 44x44 on touch).
 class LocusModalCloseButton extends StatelessWidget {
   const LocusModalCloseButton({
     required this.onPressed,
@@ -133,7 +132,7 @@ class LocusModalCloseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final touch = isTouchLayout(context);
-    final size = touch ? kMinTouchTarget : 28.0;
+    final size = touch ? kMinTouchTarget : 32.0;
     final button = SizedBox(
       width: size,
       height: size,
@@ -144,7 +143,7 @@ class LocusModalCloseButton extends StatelessWidget {
         child: Center(
           child: Icon(
             LucideIcons.x,
-            size: touch ? 18 : 15,
+            size: touch ? AppTokens.iconMd : AppTokens.iconSm,
             color: AppTokens.inkSecondary,
           ),
         ),

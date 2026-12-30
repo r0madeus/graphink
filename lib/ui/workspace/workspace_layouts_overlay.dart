@@ -64,6 +64,7 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final names = _layouts.keys.toList()..sort();
+    final touch = isTouchLayout(context);
     return Material(
       color: Colors.transparent,
       child: Container(
@@ -71,18 +72,30 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
         constraints: const BoxConstraints(maxHeight: 560),
         decoration: BoxDecoration(
           color: AppTokens.overlay,
-          border: Border.all(color: AppTokens.borderStrong, width: 1),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          border: Border.all(color: AppTokens.borderSubtle, width: 1),
+          boxShadow: AppTheme.elevatedShadow(),
         ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppTokens.space4,
-                AppTokens.space2,
-                AppTokens.space2,
-                AppTokens.space2,
+            Container(
+              height: touch
+                  ? AppTokens.mobileTopBarHeight
+                  : AppTokens.modalHeaderHeight,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space5,
+              ),
+              decoration: BoxDecoration(
+                color: AppTokens.surface,
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppTokens.borderSubtle,
+                    width: 0.75,
+                  ),
+                ),
               ),
               child: Row(
                 children: [
@@ -91,27 +104,27 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
                       l10n.workspaceLayoutsTitle,
                       style: AppTheme.ui(
                         size: AppTokens.textSection,
-                        weight: FontWeight.w700,
+                        weight: FontWeight.w600,
+                        color: AppTokens.inkPrimary,
                       ),
                     ),
                   ),
                   IconButton(
                     tooltip: l10n.close,
-                    iconSize: 15,
+                    iconSize: touch ? AppTokens.iconMd : AppTokens.iconSm,
                     padding: EdgeInsets.zero,
                     constraints: BoxConstraints(
-                      minWidth: isTouchLayout(context) ? 44 : 34,
-                      minHeight: isTouchLayout(context) ? 44 : 34,
+                      minWidth: touch ? kMinTouchTarget : 32,
+                      minHeight: touch ? kMinTouchTarget : 32,
                     ),
                     onPressed: widget.onClose,
-                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                    icon: Icon(LucideIcons.x, color: AppTokens.inkSecondary),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1),
             Padding(
-              padding: const EdgeInsets.all(AppTokens.space3),
+              padding: const EdgeInsets.all(AppTokens.space4),
               child: Row(
                 children: [
                   Expanded(
@@ -125,17 +138,17 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
                       onSubmitted: (_) => _save(),
                     ),
                   ),
-                  const SizedBox(width: AppTokens.space2),
+                  const SizedBox(width: AppTokens.space3),
                   FilledButton(onPressed: _save, child: Text(l10n.saveLayout)),
                 ],
               ),
             ),
-            const Divider(height: 1),
+            Divider(height: 1, color: AppTokens.borderSubtle),
             Flexible(
               child: _loading
                   ? const Center(
                       child: Padding(
-                        padding: EdgeInsets.all(AppTokens.space4),
+                        padding: EdgeInsets.all(AppTokens.space5),
                         child: SizedBox(
                           width: 16,
                           height: 16,
@@ -145,7 +158,7 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
                     )
                   : names.isEmpty
                   ? Padding(
-                      padding: const EdgeInsets.all(AppTokens.space4),
+                      padding: const EdgeInsets.all(AppTokens.space5),
                       child: Text(
                         l10n.noSavedLayouts,
                         style: AppTheme.ui(
@@ -156,36 +169,43 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
                     )
                   : ListView(
                       shrinkWrap: true,
+                      padding: const EdgeInsets.all(AppTokens.space4),
                       children: [
                         for (final name in names)
                           Container(
+                            margin: const EdgeInsets.only(
+                              bottom: AppTokens.space2,
+                            ),
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppTokens.space3,
-                              vertical: AppTokens.space2,
+                              vertical: AppTokens.space2 + 2,
                             ),
                             decoration: BoxDecoration(
-                              border: Border(
-                                bottom: BorderSide(
-                                  color: AppTokens.border,
-                                  width: 1,
-                                ),
+                              color: AppTokens.surface,
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusSm,
+                              ),
+                              border: Border.all(
+                                color: AppTokens.borderSubtle,
+                                width: 1,
                               ),
                             ),
                             child: Row(
                               children: [
                                 Icon(
                                   LucideIcons.layoutPanelLeft,
-                                  size: 14,
+                                  size: AppTokens.iconSm,
                                   color: AppTokens.inkMuted,
                                 ),
-                                const SizedBox(width: AppTokens.space2),
+                                const SizedBox(width: AppTokens.space3),
                                 Expanded(
                                   child: Text(
                                     name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTheme.ui(
-                                      size: AppTokens.textMeta,
+                                      size: AppTokens.textBody,
+                                      weight: FontWeight.w500,
                                     ),
                                   ),
                                 ),
@@ -202,12 +222,12 @@ class _WorkspaceLayoutsOverlayState extends State<WorkspaceLayoutsOverlay> {
                                 ),
                                 IconButton(
                                   tooltip: l10n.deleteLayout,
-                                  iconSize: 13,
+                                  iconSize: AppTokens.iconSm,
                                   padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(
-                      minWidth: isTouchLayout(context) ? 44 : 34,
-                      minHeight: isTouchLayout(context) ? 44 : 34,
-                    ),
+                                  constraints: BoxConstraints(
+                                    minWidth: touch ? kMinTouchTarget : 32,
+                                    minHeight: touch ? kMinTouchTarget : 32,
+                                  ),
                                   onPressed: () async {
                                     await widget.session.deleteNamedLayout(
                                       name,

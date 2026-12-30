@@ -15,6 +15,7 @@ import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'locus_ui.dart';
 import 'media_player_view.dart';
 import 'responsive_utils.dart';
 
@@ -594,7 +595,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
       color: AppTokens.accentPrimary.withValues(alpha: draft ? 0.7 : 0.9),
       width: 1.2,
     ),
-    borderRadius: BorderRadius.circular(2),
+    borderRadius: BorderRadius.circular(AppTokens.radiusXs - 2),
   );
 
   Widget _buildPageCanvas(
@@ -609,50 +610,58 @@ class _PdfViewerViewState extends State<PdfViewerView> {
         .where((h) => h.page == _currentPage)
         .toList(growable: false);
 
-    Widget pageStack = SizedBox(
+    Widget pageStack = Container(
       width: width,
       height: height,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: Image.memory(
-              _renderedPageBytes!,
-              fit: BoxFit.fill,
-              gaplessPlayback: true,
-            ),
-          ),
-          for (final highlight in pageHighlights)
-            Positioned(
-              left: highlight.x * width,
-              top: highlight.y * height,
-              width: math.max(4, highlight.width * width),
-              height: math.max(4, highlight.height * height),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _highlightMode
-                    ? null
-                    : () => unawaited(
-                        _showHighlightEditor(existing: highlight),
-                      ),
-                child: DecoratedBox(
-                  decoration: _highlightDecoration(draft: false),
-                ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderSubtle),
+        boxShadow: AppTheme.floatingShadow(),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: Image.memory(
+                _renderedPageBytes!,
+                fit: BoxFit.fill,
+                gaplessPlayback: true,
               ),
             ),
-          if (_draftRect != null)
-            Positioned(
-              left: _draftRect!.left * width,
-              top: _draftRect!.top * height,
-              width: math.max(2, _draftRect!.width * width),
-              height: math.max(2, _draftRect!.height * height),
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: _highlightDecoration(draft: true),
+            for (final highlight in pageHighlights)
+              Positioned(
+                left: highlight.x * width,
+                top: highlight.y * height,
+                width: math.max(4, highlight.width * width),
+                height: math.max(4, highlight.height * height),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _highlightMode
+                      ? null
+                      : () => unawaited(
+                          _showHighlightEditor(existing: highlight),
+                        ),
+                  child: DecoratedBox(
+                    decoration: _highlightDecoration(draft: false),
+                  ),
                 ),
               ),
-            ),
-        ],
+            if (_draftRect != null)
+              Positioned(
+                left: _draftRect!.left * width,
+                top: _draftRect!.top * height,
+                width: math.max(2, _draftRect!.width * width),
+                height: math.max(2, _draftRect!.height * height),
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: _highlightDecoration(draft: true),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
 
@@ -709,89 +718,71 @@ class _PdfViewerViewState extends State<PdfViewerView> {
         return a.y.compareTo(b.y);
       });
     if (highlights.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppTokens.space6),
-          child: Text(
-            l10n.pdfNoHighlights,
-            textAlign: TextAlign.center,
-            style: AppTheme.ui(
-              size: AppTokens.textBody,
-              color: AppTokens.inkSecondary,
-              height: 1.5,
-            ),
-          ),
-        ),
+      return LocusEmptyState(
+        icon: LucideIcons.highlighter,
+        title: l10n.pdfNoHighlights,
       );
     }
     return ListView.separated(
       padding: const EdgeInsets.all(AppTokens.space4),
       itemCount: highlights.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppTokens.space2),
+      separatorBuilder: (_, _) => const SizedBox(height: AppTokens.space3),
       itemBuilder: (context, index) {
         final highlight = highlights[index];
         final quote = highlight.quote.trim();
         final note = highlight.note.trim();
-        final actionSize = touch ? kMinTouchTarget : 34.0;
         return Container(
           padding: const EdgeInsets.all(AppTokens.space3),
           decoration: BoxDecoration(
             color: AppTokens.surface,
             borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-            border: Border.all(color: AppTokens.border),
+            border: Border.all(color: AppTokens.borderSubtle),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  InkWell(
+                  Material(
+                    color: AppTokens.signalRec.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                    onTap: () {
-                      setState(() => _showAnnotationsPanel = false);
-                      unawaited(_goToPage(highlight.page));
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTokens.signalRec.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(
-                          AppTokens.radiusXs,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
+                      onTap: () {
+                        setState(() => _showAnnotationsPanel = false);
+                        unawaited(_goToPage(highlight.page));
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.space2,
+                          vertical: AppTokens.space1,
                         ),
-                        border: Border.all(
-                          color: AppTokens.signalRec.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      child: Text(
-                        l10n.pdfHighlightGoToPage(highlight.page),
-                        style: AppTheme.mono(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.signalRec,
+                        child: Text(
+                          l10n.pdfHighlightGoToPage(highlight.page),
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
+                            weight: FontWeight.w600,
+                            color: AppTokens.signalRec,
+                            tabular: true,
+                          ),
                         ),
                       ),
                     ),
                   ),
                   const Spacer(),
-                  IconButton(
+                  LocusIconButton(
                     tooltip: l10n.pdfHighlightDelete,
-                    iconSize: 15,
-                    padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(
-                      minWidth: actionSize,
-                      minHeight: actionSize,
-                    ),
+                    icon: LucideIcons.trash2,
+                    compact: true,
                     onPressed: () => unawaited(
                       _deleteHighlight(highlight),
                     ),
-                    icon: Icon(LucideIcons.trash2, color: AppTokens.inkMuted),
                   ),
                 ],
               ),
               if (quote.isNotEmpty) ...[
-                const SizedBox(height: AppTokens.space1),
+                const SizedBox(height: AppTokens.space2),
                 Text(
                   quote,
                   style: AppTheme.ui(
@@ -811,21 +802,27 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                   ),
                 ),
               ],
-              const SizedBox(height: AppTokens.space1),
+              const SizedBox(height: AppTokens.space2),
               Row(
                 children: [
                   TextButton.icon(
                     onPressed: () => unawaited(
                       _sendHighlightToNote(highlight),
                     ),
-                    icon: const Icon(LucideIcons.upload, size: 13),
+                    icon: const Icon(
+                      LucideIcons.upload,
+                      size: AppTokens.iconXs,
+                    ),
                     label: Text(l10n.pdfHighlightSendToNote),
                   ),
                   TextButton.icon(
                     onPressed: () => unawaited(
                       _showHighlightEditor(existing: highlight),
                     ),
-                    icon: const Icon(LucideIcons.pencil, size: 13),
+                    icon: const Icon(
+                      LucideIcons.pencil,
+                      size: AppTokens.iconXs,
+                    ),
                     label: Text(l10n.edit),
                   ),
                 ],
@@ -842,7 +839,6 @@ class _PdfViewerViewState extends State<PdfViewerView> {
     final l10n = AppLocalizations.of(context)!;
     final fileName = p.basename(widget.relativePath);
     final touch = isTouchLayout(context);
-    final toolbarSize = touch ? kMinTouchTarget : 36.0;
 
     Widget toolbarAction({
       required IconData icon,
@@ -850,19 +846,11 @@ class _PdfViewerViewState extends State<PdfViewerView> {
       VoidCallback? onPressed,
       bool active = false,
     }) {
-      return IconButton(
+      return LocusIconButton(
+        icon: icon,
         tooltip: tooltip,
-        iconSize: 16,
-        padding: EdgeInsets.zero,
-        constraints: BoxConstraints(
-          minWidth: toolbarSize,
-          minHeight: toolbarSize,
-        ),
         onPressed: onPressed,
-        icon: Icon(
-          icon,
-          color: active ? AppTokens.accentPrimary : AppTokens.inkSecondary,
-        ),
+        active: active,
       );
     }
 
@@ -882,23 +870,28 @@ class _PdfViewerViewState extends State<PdfViewerView> {
             children: [
               // Top PDF toolbar (horizontally scrollable on narrow screens).
               Container(
-                height: touch ? 48 : 44,
+                height: touch
+                    ? AppTokens.mobileTopBarHeight
+                    : AppTokens.topBarHeight,
                 decoration: BoxDecoration(
                   color: AppTokens.surface,
                   border: Border(
-                    bottom: BorderSide(color: AppTokens.border, width: 1),
+                    bottom: BorderSide(
+                      color: AppTokens.borderSubtle,
+                      width: 0.75,
+                    ),
                   ),
                 ),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space2,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: touch ? AppTokens.space3 : AppTokens.space4,
                   ),
                   child: Row(
                     children: [
                       Icon(
                         LucideIcons.fileText,
-                        size: 15,
+                        size: AppTokens.iconSm,
                         color: AppTokens.accentPrimary,
                       ),
                       const SizedBox(width: AppTokens.space2),
@@ -922,18 +915,21 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                             : null,
                       ),
                       InkWell(
-                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                        hoverColor: AppTokens.hoverBg,
                         onTap: () => unawaited(_showGoToPageDialog(l10n)),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 4,
+                            horizontal: AppTokens.space2,
+                            vertical: AppTokens.space1,
                           ),
                           child: Text(
                             '$_currentPage / $_pageCount',
-                            style: AppTheme.mono(
+                            style: AppTheme.ui(
                               size: AppTokens.textKicker,
+                              weight: FontWeight.w600,
                               color: AppTokens.inkSecondary,
+                              tabular: true,
                             ),
                           ),
                         ),
@@ -956,6 +952,20 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                                 unawaited(_renderCurrentPage(_pdfFile));
                               }
                             : null,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.space1,
+                        ),
+                        child: Text(
+                          '${(_zoom * 100).round()}%',
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
+                            weight: FontWeight.w600,
+                            color: AppTokens.inkSecondary,
+                            tabular: true,
+                          ),
+                        ),
                       ),
                       toolbarAction(
                         icon: LucideIcons.zoomIn,
@@ -995,13 +1005,10 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                       ),
                       if (_highlights.isNotEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(right: 4),
-                          child: Text(
-                            '${_highlights.length}',
-                            style: AppTheme.mono(
-                              size: AppTokens.textKicker,
-                              color: AppTokens.accentPrimary,
-                            ),
+                          padding: const EdgeInsets.only(right: AppTokens.space1),
+                          child: LocusBadge(
+                            label: '${_highlights.length}',
+                            accent: true,
                           ),
                         ),
                       toolbarAction(
@@ -1040,10 +1047,10 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppTokens.space4,
-                    vertical: 6,
+                    vertical: AppTokens.space1 + 2,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTokens.accentPrimary.withValues(alpha: 0.10),
+                    color: AppTokens.activeBg,
                     border: Border(
                       bottom: BorderSide(
                         color: AppTokens.accentPrimary.withValues(alpha: 0.35),
@@ -1054,6 +1061,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                     l10n.pdfHighlightModeHint,
                     style: AppTheme.ui(
                       size: AppTokens.textKicker,
+                      weight: FontWeight.w500,
                       color: AppTokens.accentPrimary,
                     ),
                   ),
@@ -1072,34 +1080,30 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                         child: CircularProgressIndicator(),
                       );
                     } else if (_error != null) {
-                      mainViewport = Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppTokens.space6),
-                          child: Text(
-                            _error!,
-                            style: AppTheme.ui(
-                              size: AppTokens.textBody,
-                              color: AppTokens.inkSecondary,
-                            ),
-                          ),
-                        ),
+                      mainViewport = LocusEmptyState(
+                        icon: LucideIcons.fileWarning,
+                        title: _error!,
+                        isError: true,
                       );
                     } else if (_showAnnotationsPanel && !sideBySide) {
                       mainViewport = _buildAnnotationsPanel(l10n, touch);
                     } else if (_showTextPanel || _renderedPageBytes == null) {
                       mainViewport = SingleChildScrollView(
-                        padding: const EdgeInsets.all(AppTokens.space4),
+                        padding: const EdgeInsets.all(AppTokens.space5),
                         child: Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 740),
                             child: Container(
-                              padding: const EdgeInsets.all(AppTokens.space4),
+                              padding: const EdgeInsets.all(AppTokens.space5),
                               decoration: BoxDecoration(
                                 color: AppTokens.surface,
                                 borderRadius: BorderRadius.circular(
                                   AppTokens.radiusMd,
                                 ),
-                                border: Border.all(color: AppTokens.border),
+                                border: Border.all(
+                                  color: AppTokens.borderSubtle,
+                                ),
+                                boxShadow: AppTheme.floatingShadow(),
                               ),
                               child: SelectableText(
                                 _extractedText.isNotEmpty
@@ -1151,7 +1155,10 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                           decoration: BoxDecoration(
                             color: AppTokens.surface,
                             border: Border(
-                              left: BorderSide(color: AppTokens.border),
+                              left: BorderSide(
+                                color: AppTokens.borderSubtle,
+                                width: 0.75,
+                              ),
                             ),
                           ),
                           child: _buildAnnotationsPanel(l10n, touch),

@@ -57,14 +57,8 @@ class _FloatingNoteWindowState extends State<FloatingNoteWindow> {
           decoration: BoxDecoration(
             color: AppTokens.overlay,
             borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-            border: Border.all(color: AppTokens.borderStrong, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: AppTokens.shadowColor,
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-              ),
-            ],
+            border: Border.all(color: AppTokens.borderSubtle, width: 1),
+            boxShadow: AppTheme.elevatedShadow(),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -79,22 +73,27 @@ class _FloatingNoteWindowState extends State<FloatingNoteWindow> {
                     );
                   }),
                   child: Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    height: AppTokens.topBarHeight,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space3,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTokens.surface,
                       border: Border(
-                        bottom: BorderSide(color: AppTokens.border),
+                        bottom: BorderSide(
+                          color: AppTokens.borderSubtle,
+                          width: 0.75,
+                        ),
                       ),
                     ),
                     child: Row(
                       children: [
                         Icon(
                           LucideIcons.pictureInPicture2,
-                          size: 13,
+                          size: AppTokens.iconSm,
                           color: AppTokens.accentPrimary,
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: AppTokens.space2),
                         Expanded(
                           child: Text(
                             widget.note.title,
@@ -110,34 +109,34 @@ class _FloatingNoteWindowState extends State<FloatingNoteWindow> {
                           message: l10n?.openInNewTab ?? 'Dock into tab',
                           child: InkWell(
                             borderRadius: BorderRadius.circular(
-                              AppTokens.radiusXs,
+                              AppTokens.radiusSm,
                             ),
                             hoverColor: AppTokens.hoverBg,
                             onTap: widget.onDockBack,
                             child: Padding(
-                              padding: const EdgeInsets.all(4),
+                              padding: const EdgeInsets.all(6),
                               child: Icon(
                                 LucideIcons.panelRightOpen,
-                                size: 13,
+                                size: AppTokens.iconSm,
                                 color: AppTokens.inkSecondary,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppTokens.space1),
                         Tooltip(
                           message: l10n?.close ?? 'Close',
                           child: InkWell(
                             borderRadius: BorderRadius.circular(
-                              AppTokens.radiusXs,
+                              AppTokens.radiusSm,
                             ),
                             hoverColor: AppTokens.hoverBg,
                             onTap: widget.onClose,
                             child: Padding(
-                              padding: const EdgeInsets.all(4),
+                              padding: const EdgeInsets.all(6),
                               child: Icon(
                                 LucideIcons.x,
-                                size: 13,
+                                size: AppTokens.iconSm,
                                 color: AppTokens.inkMuted,
                               ),
                             ),
@@ -154,7 +153,7 @@ class _FloatingNoteWindowState extends State<FloatingNoteWindow> {
                     SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(
                         AppTokens.space4,
-                        AppTokens.space3,
+                        AppTokens.space4,
                         AppTokens.space4,
                         AppTokens.space6,
                       ),
@@ -190,7 +189,7 @@ class _FloatingNoteWindowState extends State<FloatingNoteWindow> {
                             borderRadius: BorderRadius.circular(
                               AppTokens.radiusSm,
                             ),
-                            border: Border.all(color: AppTokens.border),
+                            border: Border.all(color: AppTokens.borderSubtle),
                           ),
                         ),
                       ),
@@ -211,7 +210,7 @@ class _FloatingNoteWindowState extends State<FloatingNoteWindow> {
                             padding: const EdgeInsets.all(5),
                             child: Icon(
                               LucideIcons.moveDiagonal2,
-                              size: 12,
+                              size: AppTokens.iconXs,
                               color: AppTokens.inkMuted,
                             ),
                           ),

@@ -107,7 +107,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('PINNED'), findsOneWidget);
+      expect(find.text('Pinned'), findsOneWidget);
       expect(find.text('Errands'), findsOneWidget);
       expect(find.text('Buy coffee'), findsOneWidget);
 

@@ -97,7 +97,7 @@ class MobileTabSwitcherScreen extends StatelessWidget {
             return Column(
               children: [
                 _buildTopBar(context, l10n, tabs),
-                Divider(height: 1, color: AppTokens.border),
+                Divider(height: 1, color: AppTokens.borderSubtle),
                 Expanded(
                   child: tabs.isEmpty
                       ? Center(
@@ -106,7 +106,7 @@ class MobileTabSwitcherScreen extends StatelessWidget {
                             children: [
                               Icon(
                                 LucideIcons.layers,
-                                size: 32,
+                                size: AppTokens.iconLg,
                                 color: AppTokens.inkMuted,
                               ),
                               const SizedBox(height: AppTokens.space3),
@@ -115,7 +115,10 @@ class MobileTabSwitcherScreen extends StatelessWidget {
                                   Navigator.of(context).pop();
                                   onNewTab();
                                 },
-                                icon: const Icon(LucideIcons.plus, size: 16),
+                                icon: const Icon(
+                                  LucideIcons.plus,
+                                  size: AppTokens.iconSm,
+                                ),
                                 label: Text(l10n.newTab),
                               ),
                             ],
@@ -129,8 +132,8 @@ class MobileTabSwitcherScreen extends StatelessWidget {
                               gridDelegate:
                                   SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: cols,
-                                    crossAxisSpacing: 12,
-                                    mainAxisSpacing: 12,
+                                    crossAxisSpacing: AppTokens.space3,
+                                    mainAxisSpacing: AppTokens.space3,
                                     childAspectRatio: 0.76,
                                   ),
                               itemCount: tabs.length,
@@ -178,8 +181,8 @@ class MobileTabSwitcherScreen extends StatelessWidget {
     List<({WorkspacePaneLeafV2 leaf, WorkspaceTabV2 tab})> tabs,
   ) {
     return Container(
-      height: 54,
-      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+      height: AppTokens.mobileTopBarHeight,
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),
       color: AppTokens.surface,
       child: Row(
         children: [
@@ -189,9 +192,13 @@ class MobileTabSwitcherScreen extends StatelessWidget {
               Navigator.of(context).pop();
               onNewTab();
             },
-            icon: Icon(LucideIcons.plus, size: 20, color: AppTokens.inkPrimary),
+            icon: Icon(
+              LucideIcons.plus,
+              size: AppTokens.iconMd,
+              color: AppTokens.inkPrimary,
+            ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppTokens.space1),
           // Chrome-style rounded square tab counter badge.
           Container(
             constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
@@ -199,18 +206,19 @@ class MobileTabSwitcherScreen extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              border: Border.all(color: AppTokens.inkPrimary, width: 1.6),
+              border: Border.all(color: AppTokens.inkPrimary, width: 1.5),
             ),
             child: Text(
               '${tabs.length}',
-              style: AppTheme.mono(
-                size: 11.5,
+              style: AppTheme.ui(
+                size: AppTokens.textKicker,
                 weight: FontWeight.w700,
                 color: AppTokens.inkPrimary,
+                tabular: true,
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppTokens.space3),
           Expanded(
             child: Text(
               l10n.tabsTitle,
@@ -225,7 +233,7 @@ class MobileTabSwitcherScreen extends StatelessWidget {
           PopupMenuButton<String>(
             icon: Icon(
               LucideIcons.ellipsisVertical,
-              size: 18,
+              size: AppTokens.iconMd,
               color: AppTokens.inkSecondary,
             ),
             onSelected: (value) async {
@@ -248,7 +256,11 @@ class MobileTabSwitcherScreen extends StatelessWidget {
           IconButton(
             tooltip: l10n.close,
             onPressed: () => Navigator.of(context).pop(),
-            icon: Icon(LucideIcons.x, size: 20, color: AppTokens.inkPrimary),
+            icon: Icon(
+              LucideIcons.x,
+              size: AppTokens.iconMd,
+              color: AppTokens.inkPrimary,
+            ),
           ),
         ],
       ),
@@ -288,104 +300,114 @@ class _ChromeTabCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = workspaceViewTitle(l10n, tab);
-    final card = Material(
-      color: AppTokens.surface,
-      borderRadius: BorderRadius.circular(AppTokens.radiusLg),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onTogglePin,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppTokens.radiusLg),
-            border: Border.all(
-              color: isActive ? AppTokens.accentPrimary : AppTokens.border,
-              width: isActive ? 2.0 : 1.0,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Chrome-style tab card header strip.
-              Container(
-                height: 46,
-                padding: const EdgeInsets.only(left: 10, right: 2),
+    final card = Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        boxShadow: AppTheme.floatingShadow(),
+      ),
+      child: Material(
+        color: AppTokens.surface,
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onTogglePin,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+              border: Border.all(
                 color: isActive
-                    ? AppTokens.accentPrimary.withValues(alpha: 0.14)
-                    : AppTokens.elevated,
-                child: Row(
-                  children: [
-                    Icon(
-                      workspaceViewIcon(tab),
-                      size: 14,
-                      color: isActive
-                          ? AppTokens.accentPrimary
-                          : AppTokens.inkSecondary,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.ui(
-                          size: 12,
-                          weight: FontWeight.w600,
-                          color: AppTokens.inkPrimary,
+                    ? AppTokens.accentPrimary
+                    : AppTokens.borderSubtle,
+                width: isActive ? 1.5 : 1.0,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Chrome-style tab card header strip.
+                Container(
+                  height: 46,
+                  padding: const EdgeInsets.only(left: 10, right: 2),
+                  color: isActive ? AppTokens.activeBg : AppTokens.elevated,
+                  child: Row(
+                    children: [
+                      Icon(
+                        workspaceViewIcon(tab),
+                        size: AppTokens.iconSm,
+                        color: isActive
+                            ? AppTokens.accentPrimary
+                            : AppTokens.inkSecondary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.ui(
+                            size: AppTokens.textMeta,
+                            weight: FontWeight.w600,
+                            color: AppTokens.inkPrimary,
+                          ),
                         ),
                       ),
-                    ),
-                    if (tab.pinned)
-                      SizedBox(
-                        width: kMinTouchTarget,
-                        height: kMinTouchTarget,
-                        child: InkWell(
-                          onTap: onTogglePin,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Center(
-                            child: Tooltip(
-                              message: l10n.tabMenuUnpin,
-                              child: Icon(
-                                LucideIcons.pin,
-                                size: 15,
-                                color: AppTokens.accentPrimary,
+                      if (tab.pinned)
+                        SizedBox(
+                          width: kMinTouchTarget,
+                          height: kMinTouchTarget,
+                          child: InkWell(
+                            onTap: onTogglePin,
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusMd,
+                            ),
+                            child: Center(
+                              child: Tooltip(
+                                message: l10n.tabMenuUnpin,
+                                child: Icon(
+                                  LucideIcons.pin,
+                                  size: AppTokens.iconSm,
+                                  color: AppTokens.accentPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        SizedBox(
+                          width: kMinTouchTarget,
+                          height: kMinTouchTarget,
+                          child: InkWell(
+                            onTap: onClose,
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusMd,
+                            ),
+                            child: Center(
+                              child: Tooltip(
+                                message: l10n.closeTab,
+                                child: Icon(
+                                  LucideIcons.x,
+                                  size: AppTokens.iconSm,
+                                  color: AppTokens.inkMuted,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      )
-                    else
-                      SizedBox(
-                        width: kMinTouchTarget,
-                        height: kMinTouchTarget,
-                        child: InkWell(
-                          onTap: onClose,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Center(
-                            child: Tooltip(
-                              message: l10n.closeTab,
-                              child: Icon(
-                                LucideIcons.x,
-                                size: 16,
-                                color: AppTokens.inkMuted,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Divider(height: 1, color: AppTokens.border),
-              // Live miniature preview surface.
-              Expanded(
-                child: Container(
-                  color: AppTokens.canvas,
-                  padding: const EdgeInsets.all(10),
-                  child: _buildPreviewBody(),
+                Divider(height: 1, color: AppTokens.borderSubtle),
+                // Live miniature preview surface.
+                Expanded(
+                  child: Container(
+                    color: AppTokens.canvas,
+                    padding: const EdgeInsets.all(10),
+                    child: _buildPreviewBody(),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -400,7 +422,11 @@ class _ChromeTabCard extends StatelessWidget {
         border: Border.all(color: AppTokens.signalRec.withValues(alpha: 0.45)),
       ),
       alignment: Alignment.center,
-      child: Icon(LucideIcons.x, size: 22, color: AppTokens.signalRec),
+      child: Icon(
+        LucideIcons.x,
+        size: AppTokens.iconLg,
+        color: AppTokens.signalRec,
+      ),
     );
 
     return Dismissible(
@@ -436,7 +462,10 @@ class _ChromeTabCard extends StatelessWidget {
                 note.folder,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTheme.mono(size: 9.5, color: AppTokens.inkMuted),
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkMuted,
+                ),
               ),
               const SizedBox(height: 3),
             ],
@@ -445,7 +474,7 @@ class _ChromeTabCard extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.ui(
-                size: 12.5,
+                size: AppTokens.textMeta,
                 weight: FontWeight.w700,
                 color: AppTokens.inkPrimary,
               ),
@@ -457,7 +486,7 @@ class _ChromeTabCard extends StatelessWidget {
                 maxLines: 7,
                 overflow: TextOverflow.fade,
                 style: AppTheme.ui(
-                  size: 10.5,
+                  size: AppTokens.textKicker,
                   color: AppTokens.inkSecondary,
                   height: 1.45,
                 ),
@@ -530,18 +559,18 @@ class _ChromeTabCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppTokens.surface,
               borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-              border: Border.all(color: AppTokens.border),
+              border: Border.all(color: AppTokens.borderSubtle),
             ),
-            child: Icon(icon, size: 18, color: AppTokens.inkSecondary),
+            child: Icon(icon, size: AppTokens.iconMd, color: AppTokens.inkSecondary),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppTokens.space2),
           Text(
             label,
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: AppTheme.ui(
-              size: 11.5,
+              size: AppTokens.textKicker,
               weight: FontWeight.w600,
               color: AppTokens.inkSecondary,
             ),
@@ -552,7 +581,11 @@ class _ChromeTabCard extends StatelessWidget {
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTheme.mono(size: 9.5, color: AppTokens.inkMuted),
+              style: AppTheme.ui(
+                size: AppTokens.textKicker,
+                color: AppTokens.inkMuted,
+                tabular: true,
+              ),
             ),
           ],
         ],

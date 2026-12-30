@@ -21,13 +21,14 @@ class _FloatingIconAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final iconColor = isHighlighted
         ? AppTokens.signalRec
-        : (isActive ? AppTokens.inkPrimary : AppTokens.inkSecondary);
+        : (isActive ? AppTokens.accentPrimary : AppTokens.inkSecondary);
     final touch = isMobileShellLayout(context);
 
     return Tooltip(
       message: tooltip,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
         onTap: onPressed,
         child: AnimatedContainer(
           duration: AppTokens.duration(
@@ -35,16 +36,20 @@ class _FloatingIconAction extends StatelessWidget {
             reducedMotion: MediaQuery.disableAnimationsOf(context),
           ),
           curve: AppTokens.curveStandard,
-          width: touch ? 44 : 34,
-          height: touch ? 44 : 34,
+          width: touch ? 44 : 36,
+          height: touch ? 44 : 36,
           decoration: BoxDecoration(
-            color: isActive ? AppTokens.elevated : Colors.transparent,
+            color: isActive ? AppTokens.activeBg : Colors.transparent,
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           ),
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Icon(icon, size: touch ? 17 : 15, color: iconColor),
+              Icon(
+                icon,
+                size: touch ? AppTokens.iconMd : AppTokens.iconSm,
+                color: iconColor,
+              ),
               if (showSignalDot)
                 Positioned(
                   right: 7,
@@ -83,6 +88,7 @@ class _ModeSegment extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      hoverColor: AppTokens.hoverBg,
       onTap: onTap,
       child: AnimatedContainer(
         duration: AppTokens.duration(
@@ -91,11 +97,11 @@ class _ModeSegment extends StatelessWidget {
         ),
         curve: AppTokens.curveStandard,
         padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space2 + 2,
+          horizontal: AppTokens.space3,
           vertical: 6,
         ),
         decoration: BoxDecoration(
-          color: isActive ? AppTokens.elevated : Colors.transparent,
+          color: isActive ? AppTokens.activeBg : Colors.transparent,
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         ),
         child: Row(
@@ -104,8 +110,8 @@ class _ModeSegment extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 13,
-              color: isActive ? AppTokens.inkPrimary : AppTokens.inkMuted,
+              size: AppTokens.iconXs,
+              color: isActive ? AppTokens.accentPrimary : AppTokens.inkMuted,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -115,9 +121,9 @@ class _ModeSegment extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: AppTheme.ui(
                   size: AppTokens.textMeta,
-                  weight: isActive ? FontWeight.w600 : FontWeight.w400,
+                  weight: isActive ? FontWeight.w600 : FontWeight.w500,
                   color: isActive
-                      ? AppTokens.inkPrimary
+                      ? AppTokens.accentPrimary
                       : AppTokens.inkSecondary,
                 ),
               ),
@@ -145,31 +151,27 @@ class _FilterChip extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      hoverColor: AppTokens.hoverBg,
       child: AnimatedContainer(
         duration: AppTokens.duration(
-              AppTokens.motionMicro,
-              reducedMotion: MediaQuery.disableAnimationsOf(context),
-            ),
-        curve: AppTokens.curveStandard,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space2,
-          vertical: 4,
+          AppTokens.motionMicro,
+          reducedMotion: MediaQuery.disableAnimationsOf(context),
         ),
+        curve: AppTokens.curveStandard,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppTokens.accentPrimary : AppTokens.surface,
+          color: isSelected
+              ? AppTokens.activeBg
+              : AppTokens.elevated.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          border: Border.all(
-            color: isSelected ? AppTokens.accentPrimary : AppTokens.border,
-            width: 1,
-          ),
         ),
         child: Text(
           label,
           style: AppTheme.ui(
             size: AppTokens.textKicker,
-            weight: isSelected ? FontWeight.w500 : FontWeight.w400,
+            weight: isSelected ? FontWeight.w600 : FontWeight.w500,
             color: isSelected
-                ? AppTokens.accentOnPrimary
+                ? AppTokens.accentPrimary
                 : AppTokens.inkSecondary,
           ),
         ),
@@ -199,50 +201,52 @@ class _FolderFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = isScoped ? AppTokens.accentPrimary : AppTokens.surface;
-    final borderColor = isScoped
-        ? AppTokens.accentPrimary
-        : (isExcluded ? AppTokens.border : AppTokens.border);
+    final bgColor = isScoped
+        ? AppTokens.activeBg
+        : AppTokens.elevated.withValues(alpha: 0.7);
     final textColor = isScoped
-        ? AppTokens.accentOnPrimary
+        ? AppTokens.accentPrimary
         : (isExcluded ? AppTokens.inkMuted : AppTokens.inkSecondary);
 
     return Container(
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-        border: Border.all(color: borderColor, width: 1),
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           InkWell(
             onTap: onScopeTap,
-            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            hoverColor: AppTokens.hoverBg,
             child: Padding(
               padding: const EdgeInsets.only(
-                left: AppTokens.space2,
+                left: 10,
                 right: 6,
-                top: 4,
-                bottom: 4,
+                top: 6,
+                bottom: 6,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(LucideIcons.folder, size: 11, color: textColor),
-                  const SizedBox(width: 5),
+                  Icon(
+                    LucideIcons.folder,
+                    size: AppTokens.iconXs,
+                    color: textColor,
+                  ),
+                  const SizedBox(width: 6),
                   Text(
                     folder,
-                    style:
-                        AppTheme.ui(
-                          size: AppTokens.textKicker,
-                          weight: isScoped ? FontWeight.w500 : FontWeight.w400,
-                          color: textColor,
-                        ).copyWith(
-                          decoration: isExcluded
-                              ? TextDecoration.lineThrough
-                              : TextDecoration.none,
-                        ),
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: isScoped ? FontWeight.w600 : FontWeight.w500,
+                      color: textColor,
+                    ).copyWith(
+                      decoration: isExcluded
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
+                    ),
                   ),
                 ],
               ),
@@ -252,19 +256,20 @@ class _FolderFilterChip extends StatelessWidget {
             message: isExcluded ? showTooltip : hideTooltip,
             child: InkWell(
               onTap: onExcludeTap,
-              borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              hoverColor: AppTokens.hoverBg,
               child: Padding(
                 padding: const EdgeInsets.only(
                   left: 2,
-                  right: 6,
-                  top: 4,
-                  bottom: 4,
+                  right: 10,
+                  top: 6,
+                  bottom: 6,
                 ),
                 child: Icon(
                   isExcluded ? LucideIcons.eye : LucideIcons.eyeOff,
-                  size: 11,
+                  size: AppTokens.iconXs,
                   color: isScoped
-                      ? AppTokens.accentOnPrimary
+                      ? AppTokens.accentPrimary
                       : (isExcluded ? AppTokens.signalRec : AppTokens.inkMuted),
                 ),
               ),
@@ -319,8 +324,8 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
     return Dialog(
       backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        side: BorderSide(color: AppTokens.borderStrong, width: 1),
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        side: BorderSide(color: AppTokens.borderSubtle, width: 1),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
@@ -362,8 +367,8 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
                   ),
                   decoration: BoxDecoration(
                     color: AppTokens.canvas,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                    border: Border.all(color: AppTokens.border, width: 1),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    border: Border.all(color: AppTokens.borderSubtle, width: 1),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
@@ -487,7 +492,7 @@ class _InactiveNotePreview extends StatelessWidget {
                     codeblockDecoration: BoxDecoration(
                       color: AppTokens.codeBg,
                       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                      border: Border.all(color: AppTokens.border),
+                      border: Border.all(color: AppTokens.borderSubtle),
                     ),
                     blockquoteDecoration: BoxDecoration(
                       border: Border(
@@ -517,6 +522,7 @@ class _StackedTabsPageView extends StatelessWidget {
     required this.onPageChanged,
     required this.children,
     this.titles = const <String>[],
+    this.icons = const <IconData?>[],
     super.key,
   });
 
@@ -524,6 +530,7 @@ class _StackedTabsPageView extends StatelessWidget {
   final ValueChanged<int> onPageChanged;
   final List<Widget> children;
   final List<String> titles;
+  final List<IconData?> icons;
 
   @override
   Widget build(BuildContext context) {
@@ -552,6 +559,7 @@ class _StackedTabsPageView extends StatelessWidget {
               title: i < titles.length && titles[i].isNotEmpty
                   ? titles[i]
                   : '#${i + 1}',
+              icon: i < icons.length ? icons[i] : null,
               onTap: () => onPageChanged(i),
             ),
       ],
@@ -560,10 +568,15 @@ class _StackedTabsPageView extends StatelessWidget {
 }
 
 class _StackedTabSpine extends StatefulWidget {
-  const _StackedTabSpine({required this.title, required this.onTap});
+  const _StackedTabSpine({
+    required this.title,
+    required this.onTap,
+    this.icon,
+  });
 
   final String title;
   final VoidCallback onTap;
+  final IconData? icon;
 
   @override
   State<_StackedTabSpine> createState() => _StackedTabSpineState();
@@ -586,24 +599,41 @@ class _StackedTabSpineState extends State<_StackedTabSpine> {
           decoration: BoxDecoration(
             color: _hovered ? AppTokens.hoverBg : AppTokens.surface,
             border: Border(
-              left: BorderSide(color: AppTokens.border, width: 1),
-              right: BorderSide(color: AppTokens.border, width: 1),
+              left: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+              right: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
             ),
           ),
-          padding: const EdgeInsets.symmetric(vertical: AppTokens.space3),
+          padding: const EdgeInsets.symmetric(vertical: AppTokens.space4),
           alignment: Alignment.topCenter,
-          child: RotatedBox(
-            quarterTurns: 1,
-            child: Text(
-              widget.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.ui(
-                size: AppTokens.textMeta,
-                weight: FontWeight.w500,
-                color: _hovered ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.icon != null) ...[
+                Icon(
+                  widget.icon,
+                  size: AppTokens.iconXs,
+                  color: _hovered ? AppTokens.inkPrimary : AppTokens.inkMuted,
+                ),
+                const SizedBox(height: AppTokens.space2),
+              ],
+              Flexible(
+                child: RotatedBox(
+                  quarterTurns: 1,
+                  child: Text(
+                    widget.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      weight: FontWeight.w500,
+                      color: _hovered
+                          ? AppTokens.inkPrimary
+                          : AppTokens.inkSecondary,
+                    ),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),

@@ -126,17 +126,17 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppTokens.space2,
-                vertical: AppTokens.space1,
+                vertical: AppTokens.space1 + 2,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     LucideIcons.plus,
-                    size: 12,
+                    size: AppTokens.iconXs,
                     color: AppTokens.inkMuted,
                   ),
-                  const SizedBox(width: AppTokens.space1),
+                  const SizedBox(width: AppTokens.space1 + 2),
                   Text(
                     l10n.addProperty,
                     style: AppTheme.ui(
@@ -153,11 +153,11 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: AppTokens.space2),
+      margin: const EdgeInsets.only(bottom: AppTokens.space3),
       decoration: BoxDecoration(
-        color: AppTokens.surface,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: AppTokens.border, width: 1),
+        color: AppTokens.surface.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderSubtle, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -168,14 +168,17 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
             hoverColor: AppTokens.hoverBg,
             child: Container(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppTokens.space2 + 2,
-                vertical: AppTokens.space1,
+                horizontal: 12,
+                vertical: 4,
               ),
               decoration: BoxDecoration(
                 border: _collapsed
                     ? null
                     : Border(
-                        bottom: BorderSide(color: AppTokens.border, width: 1),
+                        bottom: BorderSide(
+                          color: AppTokens.borderSubtle,
+                          width: 1,
+                        ),
                       ),
               ),
               child: Row(
@@ -184,7 +187,7 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
                     _collapsed
                         ? LucideIcons.chevronRight
                         : LucideIcons.chevronDown,
-                    size: 12,
+                    size: AppTokens.iconXs,
                     color: AppTokens.inkMuted,
                   ),
                   const SizedBox(width: AppTokens.space1 + 2),
@@ -196,12 +199,14 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
                       color: AppTokens.inkSecondary,
                     ),
                   ),
-                  const SizedBox(width: AppTokens.space1),
+                  const SizedBox(width: AppTokens.space1 + 2),
                   Text(
                     '(${entries.length})',
-                    style: AppTheme.mono(
+                    style: AppTheme.ui(
                       size: AppTokens.textKicker,
+                      weight: FontWeight.w500,
                       color: AppTokens.inkMuted,
+                      tabular: true,
                     ),
                   ),
                 ],
@@ -220,19 +225,22 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
                 hoverColor: AppTokens.hoverBg,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space2 + 2,
-                    vertical: AppTokens.space1,
+                    horizontal: 12,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(color: AppTokens.border, width: 1),
+                      bottom: BorderSide(
+                        color: AppTokens.borderSubtle,
+                        width: 0.75,
+                      ),
                     ),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         _typeIcon(entry.value),
-                        size: 13,
+                        size: AppTokens.iconXs,
                         color: AppTokens.inkMuted,
                       ),
                       const SizedBox(width: AppTokens.space2),
@@ -268,17 +276,19 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
                               )
                             : entry.value is List
                             ? Wrap(
-                                spacing: 4,
-                                runSpacing: 4,
+                                spacing: AppTokens.space1,
+                                runSpacing: AppTokens.space1,
                                 children: [
                                   for (final item in entry.value as List)
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
+                                        horizontal: AppTokens.space2,
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppTokens.elevated,
+                                        color: AppTokens.elevated.withValues(
+                                          alpha: 0.85,
+                                        ),
                                         borderRadius: BorderRadius.circular(
                                           AppTokens.radiusXs,
                                         ),
@@ -315,10 +325,10 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
                           onTap: () => widget.controller
                               .removeSelectedNoteProperty(entry.key),
                           child: Padding(
-                            padding: const EdgeInsets.all(4),
+                            padding: const EdgeInsets.all(AppTokens.space1),
                             child: Icon(
                               LucideIcons.x,
-                              size: 12,
+                              size: AppTokens.iconXs,
                               color: AppTokens.inkMuted,
                             ),
                           ),
@@ -333,17 +343,17 @@ class _NotePropertiesPanelState extends State<NotePropertiesPanel> {
               hoverColor: AppTokens.hoverBg,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space2 + 2,
-                  vertical: AppTokens.space2,
+                  horizontal: 12,
+                  vertical: 5,
                 ),
                 child: Row(
                   children: [
                     Icon(
                       LucideIcons.plus,
-                      size: 12,
+                      size: AppTokens.iconXs,
                       color: AppTokens.inkMuted,
                     ),
-                    const SizedBox(width: AppTokens.space1),
+                    const SizedBox(width: AppTokens.space1 + 2),
                     Text(
                       l10n.addProperty,
                       style: AppTheme.ui(

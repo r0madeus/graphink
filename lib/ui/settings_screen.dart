@@ -115,23 +115,23 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   Widget _sectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppTokens.space4,
-        AppTokens.space4,
-        AppTokens.space4,
+        AppTokens.space5,
+        AppTokens.space6,
+        AppTokens.space5,
         AppTokens.space2,
       ),
       child: Text(
         title,
         style: AppTheme.ui(
           size: AppTokens.textMeta,
-          weight: FontWeight.w700,
+          weight: FontWeight.w600,
           color: AppTokens.inkSecondary,
         ),
       ),
     );
   }
 
-  /// Obsidian-style 2-column setting row with hairline divider.
+  /// Obsidian-style 2-column setting row with whisper-quiet hairline divider.
   Widget _settingRow({
     required String title,
     String? description,
@@ -143,8 +143,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.space4,
-            vertical: AppTokens.space2 + 2,
+            horizontal: AppTokens.space5,
+            vertical: AppTokens.space3,
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -154,13 +154,13 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                 children: [
                   Text(title, style: AppTheme.ui(size: AppTokens.textBody)),
                   if (description != null && description.isNotEmpty) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       description,
                       style: AppTheme.ui(
                         size: AppTokens.textKicker,
                         color: AppTokens.inkMuted,
-                        height: 1.35,
+                        height: 1.4,
                       ),
                     ),
                   ],
@@ -180,7 +180,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(child: titleBlock),
-                  const SizedBox(width: AppTokens.space3),
+                  const SizedBox(width: AppTokens.space4),
                   Flexible(
                     child: Align(
                       alignment: Alignment.centerRight,
@@ -192,7 +192,13 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             },
           ),
         ),
-        if (showDivider) Divider(height: 1, color: AppTokens.border),
+        if (showDivider)
+          Divider(
+            height: 1,
+            indent: AppTokens.space5,
+            endIndent: AppTokens.space5,
+            color: AppTokens.borderSubtle,
+          ),
       ],
     );
   }
@@ -200,8 +206,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   Widget _row({
     required Widget child,
     EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
-      horizontal: AppTokens.space4,
-      vertical: AppTokens.space2,
+      horizontal: AppTokens.space5,
+      vertical: AppTokens.space3,
     ),
   }) {
     return Padding(padding: padding, child: child);
@@ -408,7 +414,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
       decoration: InputDecoration(
         isDense: true,
         hintText: l10n.settingsSearchHint,
-        prefixIcon: const Icon(LucideIcons.search, size: 13),
+        prefixIcon: const Icon(LucideIcons.search, size: AppTokens.iconXs),
         prefixIconConstraints: const BoxConstraints(
           minWidth: 28,
           minHeight: 28,
@@ -417,7 +423,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             ? null
             : IconButton(
                 tooltip: l10n.close,
-                iconSize: 12,
+                iconSize: AppTokens.iconXs,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                 onPressed: () {
@@ -481,189 +487,106 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
       viewportWidth < 344 ? viewportWidth : 320.0,
       840.0,
     );
+    final touch = isTouchLayout(context);
     return Material(
       color: Colors.transparent,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        child: Container(
-          width: overlayWidth,
-          constraints: const BoxConstraints(maxHeight: 680),
-          decoration: BoxDecoration(
-            color: AppTokens.overlay,
-            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-            border: Border.all(color: AppTokens.border, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: AppTokens.shadowColor,
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+      child: Container(
+        width: overlayWidth,
+        constraints: const BoxConstraints(maxHeight: 680),
+        decoration: BoxDecoration(
+          color: AppTokens.overlay,
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          border: Border.all(color: AppTokens.borderSubtle, width: 1),
+          boxShadow: AppTheme.elevatedShadow(),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: touch
+                  ? AppTokens.mobileTopBarHeight
+                  : AppTokens.modalHeaderHeight,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space5,
               ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTokens.space4,
-                  AppTokens.space2,
-                  AppTokens.space2,
-                  AppTokens.space2,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.settingsTitle,
-                        style: AppTheme.ui(
-                          size: AppTokens.textSection,
-                          weight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: l10n.close,
-                      iconSize: 18,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: kMinTouchTarget,
-                        minHeight: kMinTouchTarget,
-                      ),
-                      onPressed: widget.onClose,
-                      icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
-                    ),
-                  ],
+              decoration: BoxDecoration(
+                color: AppTokens.surface,
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppTokens.borderSubtle,
+                    width: 0.75,
+                  ),
                 ),
               ),
-              Divider(height: 1, color: AppTokens.border),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final compact = constraints.maxWidth < 560;
-                    if (compact) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Container(
-                            color: AppTokens.surface,
-                            padding: const EdgeInsets.fromLTRB(
-                              AppTokens.space3,
-                              AppTokens.space2,
-                              AppTokens.space3,
-                              AppTokens.space2,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _buildSearchField(l10n),
-                                const SizedBox(height: AppTokens.space2),
-                                SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: Row(
-                                    children: [
-                                      for (final category in matching)
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                            right: AppTokens.space1,
-                                          ),
-                                          child: _choiceChip(
-                                            _categoryLabel(l10n, category),
-                                            active == category,
-                                            () => setState(
-                                              () => _category = category,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Divider(height: 1, color: AppTokens.border),
-                          Expanded(
-                            child: _buildContentPane(
-                              context,
-                              l10n,
-                              controller,
-                              registry,
-                              active,
-                            ),
-                          ),
-                        ],
-                      );
-                    }
-                    return Row(
+              child: Row(
+                children: [
+                  Icon(
+                    LucideIcons.settings,
+                    size: AppTokens.iconSm,
+                    color: AppTokens.inkSecondary,
+                  ),
+                  const SizedBox(width: AppTokens.space2 + 2),
+                  Expanded(
+                    child: Text(
+                      l10n.settingsTitle,
+                      style: AppTheme.ui(
+                        size: AppTokens.textSection,
+                        weight: FontWeight.w600,
+                        color: AppTokens.inkPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.close,
+                    iconSize: touch ? AppTokens.iconMd : AppTokens.iconSm,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: kMinTouchTarget,
+                      minHeight: kMinTouchTarget,
+                    ),
+                    onPressed: widget.onClose,
+                    icon: Icon(LucideIcons.x, color: AppTokens.inkSecondary),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 560;
+                  if (compact) {
+                    return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Container(
-                          width: 192,
-                          decoration: BoxDecoration(
-                            color: AppTokens.surface,
-                            border: Border(
-                              right: BorderSide(
-                                color: AppTokens.border,
-                                width: 1,
-                              ),
-                            ),
+                          color: AppTokens.surface,
+                          padding: const EdgeInsets.fromLTRB(
+                            AppTokens.space4,
+                            AppTokens.space3,
+                            AppTokens.space4,
+                            AppTokens.space3,
                           ),
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Padding(
-                                padding: const EdgeInsets.all(AppTokens.space2),
-                                child: _buildSearchField(l10n),
-                              ),
-                              Expanded(
-                                child: ListView(
+                              _buildSearchField(l10n),
+                              const SizedBox(height: AppTokens.space2),
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
                                   children: [
                                     for (final category in matching)
-                                      InkWell(
-                                        onTap: () => setState(
-                                          () => _category = category,
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: AppTokens.space1 + 2,
                                         ),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: AppTokens.space3,
-                                            vertical: AppTokens.space2,
-                                          ),
-                                          color: active == category
-                                              ? AppTokens.activeBg
-                                              : Colors.transparent,
-                                          child: Row(
-                                            children: [
-                                              Icon(
-                                                _categoryIcon(category),
-                                                size: 14,
-                                                color: active == category
-                                                    ? AppTokens.inkPrimary
-                                                    : AppTokens.inkMuted,
-                                              ),
-                                              const SizedBox(
-                                                width: AppTokens.space2,
-                                              ),
-                                              Expanded(
-                                                child: Text(
-                                                  _categoryLabel(
-                                                    l10n,
-                                                    category,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: AppTheme.ui(
-                                                    size: AppTokens.textMeta,
-                                                    weight: active == category
-                                                        ? FontWeight.w600
-                                                        : FontWeight.w400,
-                                                    color: active == category
-                                                        ? AppTokens.inkPrimary
-                                                        : AppTokens
-                                                              .inkSecondary,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
+                                        child: _choiceChip(
+                                          _categoryLabel(l10n, category),
+                                          active == category,
+                                          () => setState(
+                                            () => _category = category,
                                           ),
                                         ),
                                       ),
@@ -673,6 +596,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                             ],
                           ),
                         ),
+                        Divider(height: 1, color: AppTokens.borderSubtle),
                         Expanded(
                           child: _buildContentPane(
                             context,
@@ -684,11 +608,125 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                         ),
                       ],
                     );
-                  },
-                ),
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        width: 220,
+                        decoration: BoxDecoration(
+                          color: AppTokens.surface,
+                          border: Border(
+                            right: BorderSide(
+                              color: AppTokens.borderSubtle,
+                              width: 0.75,
+                            ),
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppTokens.space3,
+                                AppTokens.space3,
+                                AppTokens.space3,
+                                AppTokens.space2,
+                              ),
+                              child: _buildSearchField(l10n),
+                            ),
+                            Expanded(
+                              child: ListView(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: AppTokens.space1,
+                                ),
+                                children: [
+                                  for (final category in matching)
+                                    Container(
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: AppTokens.space2,
+                                        vertical: 2,
+                                      ),
+                                      child: Material(
+                                        color: active == category
+                                            ? AppTokens.activeBg
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(
+                                          AppTokens.radiusSm,
+                                        ),
+                                        child: InkWell(
+                                          borderRadius: BorderRadius.circular(
+                                            AppTokens.radiusSm,
+                                          ),
+                                          hoverColor: AppTokens.hoverBg,
+                                          onTap: () => setState(
+                                            () => _category = category,
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: AppTokens.space3,
+                                              vertical: 9,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  _categoryIcon(category),
+                                                  size: AppTokens.iconSm,
+                                                  color: active == category
+                                                      ? AppTokens.accentPrimary
+                                                      : AppTokens.inkSecondary,
+                                                ),
+                                                const SizedBox(
+                                                  width: AppTokens.space2 + 2,
+                                                ),
+                                                Expanded(
+                                                  child: Text(
+                                                    _categoryLabel(
+                                                      l10n,
+                                                      category,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: AppTheme.ui(
+                                                      size: AppTokens.textMeta,
+                                                      weight: active == category
+                                                          ? FontWeight.w600
+                                                          : FontWeight.w500,
+                                                      color: active == category
+                                                          ? AppTokens
+                                                                .accentPrimary
+                                                          : AppTokens
+                                                                .inkSecondary,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: _buildContentPane(
+                          context,
+                          l10n,
+                          controller,
+                          registry,
+                          active,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -723,8 +761,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               title: l10n.settingsLanguage,
               description: l10n.settingsLanguageDesc,
               control: Wrap(
-                spacing: AppTokens.space1,
-                runSpacing: AppTokens.space1,
+                spacing: AppTokens.space1 + 2,
+                runSpacing: AppTokens.space1 + 2,
                 children: [
                   _choiceChip(
                     l10n.languageSystem,
@@ -763,7 +801,10 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                         widget.onClose();
                         widget.onCheckUpdates?.call();
                       },
-                icon: const Icon(LucideIcons.refreshCw, size: 13),
+                icon: const Icon(
+                  LucideIcons.refreshCw,
+                  size: AppTokens.iconXs,
+                ),
                 label: Text(l10n.settingsCheckUpdates),
               ),
             ),
@@ -780,8 +821,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               title: l10n.settingsEditorLiveDefault,
               description: l10n.settingsEditorLiveDefaultDesc,
               control: Wrap(
-                spacing: AppTokens.space1,
-                runSpacing: AppTokens.space1,
+                spacing: AppTokens.space1 + 2,
+                runSpacing: AppTokens.space1 + 2,
                 children: [
                   _choiceChip(
                     l10n.settingsEditorLivePreview,
@@ -806,8 +847,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               description: l10n.settingsEditorDefaultViewDesc,
               showDivider: false,
               control: Wrap(
-                spacing: AppTokens.space1,
-                runSpacing: AppTokens.space1,
+                spacing: AppTokens.space1 + 2,
+                runSpacing: AppTokens.space1 + 2,
                 children: [
                   _choiceChip(
                     l10n.settingsEditorViewEdit,
@@ -837,12 +878,18 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                 children: [
                   OutlinedButton.icon(
                     onPressed: widget.onOpenVault,
-                    icon: const Icon(LucideIcons.folderOpen, size: 14),
+                    icon: const Icon(
+                      LucideIcons.folderOpen,
+                      size: AppTokens.iconXs,
+                    ),
                     label: Text(l10n.openFolder),
                   ),
                   OutlinedButton.icon(
                     onPressed: widget.onReloadVault,
-                    icon: const Icon(LucideIcons.refreshCw, size: 14),
+                    icon: const Icon(
+                      LucideIcons.refreshCw,
+                      size: AppTokens.iconXs,
+                    ),
                     label: Text(l10n.reloadFolder),
                   ),
                 ],
@@ -962,12 +1009,15 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                       ),
                       OutlinedButton.icon(
                         onPressed: () => _importJsonTheme(context, l10n),
-                        icon: const Icon(LucideIcons.upload, size: 13),
+                        icon: const Icon(
+                          LucideIcons.upload,
+                          size: AppTokens.iconXs,
+                        ),
                         label: Text(l10n.settingsThemeImport),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppTokens.space2),
+                  const SizedBox(height: AppTokens.space3),
                   Wrap(
                     spacing: AppTokens.space2,
                     runSpacing: AppTokens.space2,
@@ -1011,7 +1061,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                 ],
               ),
             ),
-          Divider(height: 1, color: AppTokens.border),
+          Divider(
+            height: 1,
+            indent: AppTokens.space5,
+            endIndent: AppTokens.space5,
+            color: AppTokens.borderSubtle,
+          ),
           if (showRow([l10n.settingsFontSize]))
             _settingRow(
               title: l10n.settingsFontSize,
@@ -1076,7 +1131,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               ],
             ),
           ),
-          Divider(height: 1, color: AppTokens.border),
+          Divider(
+            height: 1,
+            indent: AppTokens.space5,
+            endIndent: AppTokens.space5,
+            color: AppTokens.borderSubtle,
+          ),
           for (final command in commands)
             _shortcutRow(context, registry, command, l10n),
         ];
@@ -1102,7 +1162,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           for (final module in filteredModules)
             _moduleRow(context, registry, module, l10n),
           if (schemaFields.isNotEmpty) ...[
-            Divider(height: 1, color: AppTokens.border),
+            Divider(
+              height: 1,
+              indent: AppTokens.space5,
+              endIndent: AppTokens.space5,
+              color: AppTokens.borderSubtle,
+            ),
             _sectionTitle(l10n.settingsModules),
             for (final field in schemaFields)
               _buildSchemaField(field, registry, l10n),
@@ -1123,7 +1188,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               ),
             ),
           ),
-          Divider(height: 1, color: AppTokens.border),
+          Divider(
+            height: 1,
+            indent: AppTokens.space5,
+            endIndent: AppTokens.space5,
+            color: AppTokens.borderSubtle,
+          ),
           _settingRow(
             title: _appVersion.isEmpty ? 'Locus' : 'Locus $_appVersion',
             description: l10n.settingsCheckUpdatesDesc,
@@ -1135,7 +1205,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                       widget.onClose();
                       widget.onCheckUpdates?.call();
                     },
-              icon: const Icon(LucideIcons.refreshCw, size: 13),
+              icon: const Icon(LucideIcons.refreshCw, size: AppTokens.iconXs),
               label: Text(l10n.settingsCheckUpdates),
             ),
           ),
@@ -1183,30 +1253,29 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
 
   Widget _choiceChip(String label, bool selected, VoidCallback onTap) {
     final touch = isTouchLayout(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-      onTap: onTap,
-      child: Container(
-        constraints: BoxConstraints(minHeight: touch ? kMinTouchTarget : 28),
-        alignment: Alignment.center,
-        padding: EdgeInsets.symmetric(
-          horizontal: touch ? 10 : AppTokens.space2,
-          vertical: touch ? 8 : AppTokens.space1,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? AppTokens.elevated : Colors.transparent,
-          border: Border.all(
-            color: selected ? AppTokens.accentPrimary : AppTokens.border,
-            width: 1,
+    return Material(
+      color: selected
+          ? AppTokens.activeBg
+          : AppTokens.elevated.withValues(alpha: 0.65),
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
+        onTap: onTap,
+        child: Container(
+          constraints: BoxConstraints(minHeight: touch ? kMinTouchTarget : 30),
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(
+            horizontal: AppTokens.space3,
+            vertical: touch ? AppTokens.space2 : AppTokens.space1 + 2,
           ),
-          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-        ),
-        child: Text(
-          label,
-          style: AppTheme.ui(
-            size: AppTokens.textMeta,
-            color: selected ? AppTokens.inkPrimary : AppTokens.inkSecondary,
-            weight: selected ? FontWeight.w600 : FontWeight.w400,
+          child: Text(
+            label,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              color: selected ? AppTokens.accentPrimary : AppTokens.inkSecondary,
+              weight: selected ? FontWeight.w600 : FontWeight.w500,
+            ),
           ),
         ),
       ),
@@ -1324,11 +1393,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
       mainAxisSize: MainAxisSize.min,
       children: [
         InkWell(
+          hoverColor: AppTokens.hoverBg,
           onTap: () => _editShortcut(context, registry, command, l10n),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space4,
-              vertical: AppTokens.space2,
+              horizontal: AppTokens.space5,
+              vertical: AppTokens.space3,
             ),
             child: Row(
               children: [
@@ -1341,9 +1411,10 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                 if (bindings.isEmpty)
                   Text(
                     '—',
-                    style: AppTheme.mono(
+                    style: AppTheme.ui(
                       size: AppTokens.textKicker,
                       color: AppTokens.inkMuted,
+                      tabular: true,
                     ),
                   )
                 else
@@ -1353,12 +1424,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                       for (final b in bindings)
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
+                            horizontal: 7,
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppTokens.surface,
-                            border: Border.all(color: AppTokens.border),
+                            color: AppTokens.elevated,
+                            border: Border.all(color: AppTokens.borderSubtle),
                             borderRadius: BorderRadius.circular(
                               AppTokens.radiusXs,
                             ),
@@ -1377,7 +1448,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             ),
           ),
         ),
-        Divider(height: 1, color: AppTokens.border),
+        Divider(
+          height: 1,
+          indent: AppTokens.space5,
+          endIndent: AppTokens.space5,
+          color: AppTokens.borderSubtle,
+        ),
       ],
     );
   }
@@ -1446,17 +1522,17 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.space4,
-            vertical: AppTokens.space2,
+            horizontal: AppTokens.space5,
+            vertical: AppTokens.space3,
           ),
           child: Row(
             children: [
               Icon(
                 module.icon ?? LucideIcons.puzzle,
-                size: 16,
+                size: AppTokens.iconSm,
                 color: AppTokens.inkSecondary,
               ),
-              const SizedBox(width: AppTokens.space2),
+              const SizedBox(width: AppTokens.space3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1466,19 +1542,26 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                       style: AppTheme.ui(size: AppTokens.textBody),
                     ),
                     if (module.descriptionBuilder != null)
-                      Text(
-                        module.descriptionBuilder!(l10n),
-                        style: AppTheme.ui(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.inkMuted,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          module.descriptionBuilder!(l10n),
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.inkMuted,
+                            height: 1.4,
+                          ),
                         ),
                       ),
                     if (requiredBy.isNotEmpty)
-                      Text(
-                        l10n.settingsModuleRequiredBy(requiredBy.join(', ')),
-                        style: AppTheme.ui(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.statusWarn,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          l10n.settingsModuleRequiredBy(requiredBy.join(', ')),
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.statusWarn,
+                          ),
                         ),
                       ),
                   ],
@@ -1494,7 +1577,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             ],
           ),
         ),
-        Divider(height: 1, color: AppTokens.border),
+        Divider(
+          height: 1,
+          indent: AppTokens.space5,
+          endIndent: AppTokens.space5,
+          color: AppTokens.borderSubtle,
+        ),
       ],
     );
   }
@@ -1542,7 +1630,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   }) {
     final touch = isTouchLayout(context);
     return InkWell(
-      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+      hoverColor: AppTokens.hoverBg,
       onTap: onTap,
       child: AnimatedContainer(
         duration: AppTokens.duration(
@@ -1550,15 +1639,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           reducedMotion: MediaQuery.disableAnimationsOf(context),
         ),
         curve: AppTokens.curveStandard,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space2 + 2,
-          vertical: AppTokens.space2,
-        ),
+        padding: const EdgeInsets.all(AppTokens.space3),
         decoration: BoxDecoration(
-          color: selected ? AppTokens.elevated : AppTokens.surface,
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          color: selected ? AppTokens.activeBg : AppTokens.surface,
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           border: Border.all(
-            color: selected ? AppTokens.accentPrimary : AppTokens.border,
+            color: selected ? AppTokens.accentPrimary : AppTokens.borderSubtle,
             width: selected ? 1.5 : 1,
           ),
         ),
@@ -1567,12 +1653,13 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           children: [
             for (final color in swatches)
               Container(
-                width: 10,
-                height: 10,
+                width: 11,
+                height: 11,
                 margin: const EdgeInsets.only(right: 4),
                 decoration: BoxDecoration(
                   color: color,
-                  border: Border.all(color: AppTokens.borderStrong, width: 0.75),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppTokens.borderSubtle, width: 0.75),
                 ),
               ),
             const SizedBox(width: 4),
@@ -1580,31 +1667,34 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               label,
               style: AppTheme.ui(
                 size: AppTokens.textMeta,
-                weight: selected ? FontWeight.w700 : FontWeight.w500,
+                weight: selected ? FontWeight.w600 : FontWeight.w500,
                 color: selected ? AppTokens.inkPrimary : AppTokens.inkSecondary,
               ),
             ),
             if (badge != null) ...[
-              const SizedBox(width: 6),
+              const SizedBox(width: AppTokens.space2),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                  border: Border.all(color: AppTokens.border, width: 1),
+                  color: AppTokens.elevated.withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
                 ),
                 child: Text(
                   badge,
-                  style: AppTheme.mono(
+                  style: AppTheme.ui(
                     size: AppTokens.textKicker,
+                    weight: FontWeight.w500,
                     color: AppTokens.inkMuted,
+                    tabular: true,
                   ),
                 ),
               ),
             ],
             if (onDelete != null) ...[
-              const SizedBox(width: 4),
+              const SizedBox(width: AppTokens.space1),
               IconButton(
                 tooltip: deleteTooltip ?? '',
-                iconSize: 13,
+                iconSize: AppTokens.iconXs,
                 padding: EdgeInsets.zero,
                 constraints: BoxConstraints(
                   minWidth: touch ? 36 : 24,

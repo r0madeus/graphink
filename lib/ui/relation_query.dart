@@ -150,187 +150,190 @@ class _RelationQueryOverlayState extends State<RelationQueryOverlay> {
         });
 
     final touch = isTouchLayout(context);
-    final body = CallbackShortcuts(
-      bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.escape): () {
-          if (_filterController.text.isNotEmpty) {
-            _filterController.clear();
-            setState(() {});
-          } else if (!widget.embedded) {
-            widget.onClose();
-          }
-        },
-      },
-      child: Column(
-        mainAxisSize: widget.embedded ? MainAxisSize.max : MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppTokens.space3,
-              AppTokens.space2,
-              AppTokens.space2,
-              AppTokens.space2,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.relationQueryTitle,
-                    style: AppTheme.ui(
-                      size: AppTokens.textMeta,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                Text(
-                  l10n.relationQueryCount(rows.length),
-                  style: AppTheme.mono(
-                    size: AppTokens.textKicker,
-                    color: AppTokens.inkMuted,
-                  ),
-                ),
-                if (!widget.embedded) ...[
-                  const SizedBox(width: AppTokens.space1),
-                  IconButton(
-                    tooltip: l10n.close,
-                    iconSize: 15,
-                    padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(
-                      minWidth: touch ? kMinTouchTarget : 34,
-                      minHeight: touch ? kMinTouchTarget : 34,
-                    ),
-                    onPressed: widget.onClose,
-                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Divider(height: 1, color: AppTokens.border),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppTokens.space3,
-              AppTokens.space2,
-              AppTokens.space3,
-              AppTokens.space2,
-            ),
-            child: TextField(
-              controller: _filterController,
-              autofocus: !widget.embedded,
-              onChanged: (_) => setState(() {}),
-              style: AppTheme.ui(size: AppTokens.textMeta),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(LucideIcons.search, size: 14),
-                hintText: l10n.relationQueryFilterHint,
-                isDense: true,
-                suffixIcon: _filterController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: l10n.close,
-                        iconSize: 13,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 28,
-                          minHeight: 28,
-                        ),
-                        onPressed: () {
-                          _filterController.clear();
-                          setState(() {});
-                        },
-                        icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
-                      ),
-              ),
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
-            child: Row(
-              children: [
-                _typeChip(l10n.relationQueryAllTypes, null),
-                for (final type in graph.relationTypes)
-                  _typeChip(localizedRelationLabel(l10n, type), type),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space3,
-              vertical: AppTokens.space1,
-            ),
-            child: Row(
-              children: [
-                Switch(
-                  value: _qualifiedOnly,
-                  onChanged: (value) =>
-                      setState(() => _qualifiedOnly = value),
-                ),
-                const SizedBox(width: AppTokens.space1),
-                Text(
-                  l10n.relationQueryQualifiedOnly,
-                  style: AppTheme.ui(size: AppTokens.textMeta),
-                ),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: AppTokens.border),
-          Container(
-            color: AppTokens.surface,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space3,
-              vertical: AppTokens.space1 + 2,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: _sortHeader(
-                    l10n.relationColSource,
-                    _RelationSortColumn.source,
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: _sortHeader(
-                    l10n.relationColRelation,
-                    _RelationSortColumn.relation,
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: _sortHeader(
-                    l10n.relationColTarget,
-                    _RelationSortColumn.target,
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: _sortHeader(
-                    l10n.relationColCondition,
-                    _RelationSortColumn.condition,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: AppTokens.border),
-          Expanded(
-            flex: widget.embedded ? 1 : 0,
-            child: widget.embedded
-                ? _buildRows(context, l10n, graph, rows)
-                : Flexible(
-                    child: _buildRows(context, l10n, graph, rows),
-                  ),
-          ),
-        ],
+    final headerCountBadge = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppTokens.elevated.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+      ),
+      child: Text(
+        l10n.relationQueryCount(rows.length),
+        style: AppTheme.ui(
+          size: AppTokens.textKicker,
+          weight: FontWeight.w600,
+          color: AppTokens.inkSecondary,
+          tabular: true,
+        ),
       ),
     );
+
+    final sharedFilterAndTable = <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppTokens.space4,
+          AppTokens.space3,
+          AppTokens.space4,
+          AppTokens.space2,
+        ),
+        child: TextField(
+          controller: _filterController,
+          autofocus: !widget.embedded,
+          onChanged: (_) => setState(() {}),
+          style: AppTheme.ui(size: AppTokens.textMeta),
+          decoration: InputDecoration(
+            prefixIcon: const Icon(LucideIcons.search, size: AppTokens.iconSm),
+            hintText: l10n.relationQueryFilterHint,
+            isDense: true,
+            suffixIcon: _filterController.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: l10n.close,
+                    iconSize: AppTokens.iconXs,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
+                    onPressed: () {
+                      _filterController.clear();
+                      setState(() {});
+                    },
+                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                  ),
+          ),
+        ),
+      ),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),
+        child: Row(
+          children: [
+            _typeChip(l10n.relationQueryAllTypes, null),
+            for (final type in graph.relationTypes)
+              _typeChip(localizedRelationLabel(l10n, type), type),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space4,
+          vertical: AppTokens.space2,
+        ),
+        child: Row(
+          children: [
+            Switch(
+              value: _qualifiedOnly,
+              onChanged: (value) => setState(() => _qualifiedOnly = value),
+            ),
+            const SizedBox(width: AppTokens.space2),
+            Text(
+              l10n.relationQueryQualifiedOnly,
+              style: AppTheme.ui(size: AppTokens.textMeta),
+            ),
+          ],
+        ),
+      ),
+      Divider(height: 1, color: AppTokens.borderSubtle),
+      Container(
+        color: AppTokens.surface,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: _sortHeader(
+                l10n.relationColSource,
+                _RelationSortColumn.source,
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: _sortHeader(
+                l10n.relationColRelation,
+                _RelationSortColumn.relation,
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: _sortHeader(
+                l10n.relationColTarget,
+                _RelationSortColumn.target,
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: _sortHeader(
+                l10n.relationColCondition,
+                _RelationSortColumn.condition,
+              ),
+            ),
+          ],
+        ),
+      ),
+      Divider(height: 1, color: AppTokens.borderSubtle),
+    ];
 
     if (widget.embedded) {
       return Material(
         color: AppTokens.canvas,
-        child: body,
+        child: CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.escape): () {
+              if (_filterController.text.isNotEmpty) {
+                _filterController.clear();
+                setState(() {});
+              }
+            },
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.max,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: touch
+                    ? AppTokens.mobileTopBarHeight
+                    : AppTokens.topBarHeight,
+                padding: EdgeInsets.symmetric(
+                  horizontal: touch ? AppTokens.space3 : AppTokens.space4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTokens.surface,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: AppTokens.borderSubtle,
+                      width: 0.75,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.table2,
+                      size: AppTokens.iconSm,
+                      color: AppTokens.inkSecondary,
+                    ),
+                    const SizedBox(width: AppTokens.space2),
+                    Expanded(
+                      child: Text(
+                        l10n.relationQueryTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.ui(
+                          size: AppTokens.textBody,
+                          weight: FontWeight.w600,
+                          color: AppTokens.inkPrimary,
+                        ),
+                      ),
+                    ),
+                    headerCountBadge,
+                  ],
+                ),
+              ),
+              ...sharedFilterAndTable,
+              Expanded(child: _buildRows(context, l10n, graph, rows)),
+            ],
+          ),
+        ),
       );
     }
 
@@ -341,192 +344,83 @@ class _RelationQueryOverlayState extends State<RelationQueryOverlay> {
         constraints: const BoxConstraints(maxHeight: 640),
         decoration: BoxDecoration(
           color: AppTokens.overlay,
-          border: Border.all(color: AppTokens.borderStrong, width: 1),
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          border: Border.all(color: AppTokens.borderSubtle, width: 1),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          boxShadow: AppTheme.elevatedShadow(),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Flexible(child: _buildModalColumn(context, l10n, graph, rows, touch)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildModalColumn(
-    BuildContext context,
-    AppLocalizations l10n,
-    GraphIndex graph,
-    List<GraphEdge> rows,
-    bool touch,
-  ) {
-    return CallbackShortcuts(
-      bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.escape): () {
-          if (_filterController.text.isNotEmpty) {
-            _filterController.clear();
-            setState(() {});
-          } else {
-            widget.onClose();
-          }
-        },
-      },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppTokens.space3,
-              AppTokens.space2,
-              AppTokens.space2,
-              AppTokens.space2,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.relationQueryTitle,
-                    style: AppTheme.ui(
-                      size: AppTokens.textMeta,
-                      weight: FontWeight.w600,
+        clipBehavior: Clip.antiAlias,
+        child: CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.escape): () {
+              if (_filterController.text.isNotEmpty) {
+                _filterController.clear();
+                setState(() {});
+              } else {
+                widget.onClose();
+              }
+            },
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: touch
+                    ? AppTokens.mobileTopBarHeight
+                    : AppTokens.modalHeaderHeight,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space5,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTokens.surface,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: AppTokens.borderSubtle,
+                      width: 0.75,
                     ),
                   ),
                 ),
-                Text(
-                  l10n.relationQueryCount(rows.length),
-                  style: AppTheme.mono(
-                    size: AppTokens.textKicker,
-                    color: AppTokens.inkMuted,
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space1),
-                IconButton(
-                  tooltip: l10n.close,
-                  iconSize: 15,
-                  padding: EdgeInsets.zero,
-                  constraints: BoxConstraints(
-                    minWidth: touch ? kMinTouchTarget : 34,
-                    minHeight: touch ? kMinTouchTarget : 34,
-                  ),
-                  onPressed: widget.onClose,
-                  icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
-                ),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: AppTokens.border),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppTokens.space3,
-              AppTokens.space2,
-              AppTokens.space3,
-              AppTokens.space2,
-            ),
-            child: TextField(
-              controller: _filterController,
-              autofocus: true,
-              onChanged: (_) => setState(() {}),
-              style: AppTheme.ui(size: AppTokens.textMeta),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(LucideIcons.search, size: 14),
-                hintText: l10n.relationQueryFilterHint,
-                isDense: true,
-                suffixIcon: _filterController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: l10n.close,
-                        iconSize: 13,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 28,
-                          minHeight: 28,
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.table2,
+                      size: AppTokens.iconSm,
+                      color: AppTokens.inkSecondary,
+                    ),
+                    const SizedBox(width: AppTokens.space2 + 2),
+                    Expanded(
+                      child: Text(
+                        l10n.relationQueryTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.ui(
+                          size: AppTokens.textSection,
+                          weight: FontWeight.w600,
+                          color: AppTokens.inkPrimary,
                         ),
-                        onPressed: () {
-                          _filterController.clear();
-                          setState(() {});
-                        },
-                        icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
                       ),
+                    ),
+                    headerCountBadge,
+                    const SizedBox(width: AppTokens.space2),
+                    IconButton(
+                      tooltip: l10n.close,
+                      iconSize: touch ? AppTokens.iconMd : AppTokens.iconSm,
+                      padding: EdgeInsets.zero,
+                      constraints: BoxConstraints(
+                        minWidth: touch ? kMinTouchTarget : 32,
+                        minHeight: touch ? kMinTouchTarget : 32,
+                      ),
+                      onPressed: widget.onClose,
+                      icon: Icon(LucideIcons.x, color: AppTokens.inkSecondary),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              ...sharedFilterAndTable,
+              Flexible(child: _buildRows(context, l10n, graph, rows)),
+            ],
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
-            child: Row(
-              children: [
-                _typeChip(l10n.relationQueryAllTypes, null),
-                for (final type in graph.relationTypes)
-                  _typeChip(localizedRelationLabel(l10n, type), type),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space3,
-              vertical: AppTokens.space1,
-            ),
-            child: Row(
-              children: [
-                Switch(
-                  value: _qualifiedOnly,
-                  onChanged: (value) =>
-                      setState(() => _qualifiedOnly = value),
-                ),
-                const SizedBox(width: AppTokens.space1),
-                Text(
-                  l10n.relationQueryQualifiedOnly,
-                  style: AppTheme.ui(size: AppTokens.textMeta),
-                ),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: AppTokens.border),
-          Container(
-            color: AppTokens.surface,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space3,
-              vertical: AppTokens.space1 + 2,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: _sortHeader(
-                    l10n.relationColSource,
-                    _RelationSortColumn.source,
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: _sortHeader(
-                    l10n.relationColRelation,
-                    _RelationSortColumn.relation,
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: _sortHeader(
-                    l10n.relationColTarget,
-                    _RelationSortColumn.target,
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: _sortHeader(
-                    l10n.relationColCondition,
-                    _RelationSortColumn.condition,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: AppTokens.border),
-          Flexible(child: _buildRows(context, l10n, graph, rows)),
-        ],
+        ),
       ),
     );
   }
@@ -536,8 +430,9 @@ class _RelationQueryOverlayState extends State<RelationQueryOverlay> {
     return InkWell(
       onTap: () => _toggleSort(column),
       borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+      hoverColor: AppTokens.hoverBg,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -549,17 +444,17 @@ class _RelationQueryOverlayState extends State<RelationQueryOverlay> {
                 style: AppTheme.ui(
                   size: AppTokens.textKicker,
                   weight: active ? FontWeight.w700 : FontWeight.w600,
-                  color: active ? AppTokens.inkPrimary : AppTokens.inkMuted,
+                  color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
                 ),
               ),
             ),
             if (active) ...[
-              const SizedBox(width: 2),
+              const SizedBox(width: 4),
               Icon(
                 _sortAscending
                     ? LucideIcons.arrowUp
                     : LucideIcons.arrowDown,
-                size: 11,
+                size: AppTokens.iconXs,
                 color: AppTokens.inkPrimary,
               ),
             ],
@@ -577,7 +472,7 @@ class _RelationQueryOverlayState extends State<RelationQueryOverlay> {
   ) {
     if (rows.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.all(AppTokens.space4),
+        padding: const EdgeInsets.all(AppTokens.space5),
         child: Text(
           l10n.relationQueryEmpty,
           style: AppTheme.ui(
@@ -616,29 +511,28 @@ class _RelationQueryOverlayState extends State<RelationQueryOverlay> {
   Widget _typeChip(String label, String? type) {
     final active = _type == type;
     return Padding(
-      padding: const EdgeInsets.only(right: AppTokens.space1),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-        onTap: () => setState(() => _type = type),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.space2,
-            vertical: AppTokens.space1,
-          ),
-          decoration: BoxDecoration(
-            color: active ? AppTokens.elevated : Colors.transparent,
-            border: Border.all(
-              color: active ? AppTokens.borderStrong : AppTokens.border,
-              width: 1,
+      padding: const EdgeInsets.only(right: AppTokens.space1 + 2),
+      child: Material(
+        color: active
+            ? AppTokens.activeBg
+            : AppTokens.elevated.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          hoverColor: AppTokens.hoverBg,
+          onTap: () => setState(() => _type = type),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space3,
+              vertical: AppTokens.space1 + 2,
             ),
-            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-          ),
-          child: Text(
-            label,
-            style: AppTheme.ui(
-              size: AppTokens.textMeta,
-              color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
-              weight: active ? FontWeight.w600 : FontWeight.w400,
+            child: Text(
+              label,
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: active ? AppTokens.accentPrimary : AppTokens.inkSecondary,
+                weight: active ? FontWeight.w600 : FontWeight.w500,
+              ),
             ),
           ),
         ),
@@ -681,14 +575,11 @@ class _RelationRowTileState extends State<_RelationRowTile> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space3,
-          vertical: AppTokens.space2,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: _hovered ? AppTokens.hoverBg : Colors.transparent,
           border: Border(
-            bottom: BorderSide(color: AppTokens.border, width: 1),
+            bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
           ),
         ),
         child: Row(
@@ -697,6 +588,7 @@ class _RelationRowTileState extends State<_RelationRowTile> {
               flex: 3,
               child: InkWell(
                 onTap: widget.onTapSource,
+                borderRadius: BorderRadius.circular(AppTokens.radiusXs),
                 child: Padding(
                   padding: const EdgeInsets.only(right: AppTokens.space2),
                   child: Text(
@@ -715,15 +607,31 @@ class _RelationRowTileState extends State<_RelationRowTile> {
               flex: 2,
               child: Padding(
                 padding: const EdgeInsets.only(right: AppTokens.space2),
-                child: Text(
-                  widget.relation,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.mono(
-                    size: AppTokens.textKicker,
-                    color: widget.signal
-                        ? AppTokens.signalRec
-                        : AppTokens.inkSecondary,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space2 + 2,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: widget.signal
+                          ? AppTokens.signalRec.withValues(alpha: 0.14)
+                          : AppTokens.activeBg,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                    ),
+                    child: Text(
+                      widget.relation,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        weight: FontWeight.w600,
+                        color: widget.signal
+                            ? AppTokens.signalRec
+                            : AppTokens.accentPrimary,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -732,6 +640,7 @@ class _RelationRowTileState extends State<_RelationRowTile> {
               flex: 3,
               child: InkWell(
                 onTap: widget.onTapTarget,
+                borderRadius: BorderRadius.circular(AppTokens.radiusXs),
                 child: Padding(
                   padding: const EdgeInsets.only(right: AppTokens.space2),
                   child: Text(

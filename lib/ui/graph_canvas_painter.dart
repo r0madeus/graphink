@@ -16,10 +16,16 @@ class _CanvasControlButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: InkWell(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
         onTap: onPressed,
         child: Padding(
-          padding: const EdgeInsets.all(AppTokens.space2),
-          child: Icon(icon, size: 13, color: AppTokens.inkSecondary),
+          padding: const EdgeInsets.all(AppTokens.space2 + 2),
+          child: Icon(
+            icon,
+            size: AppTokens.iconXs,
+            color: AppTokens.inkSecondary,
+          ),
         ),
       ),
     );
@@ -31,7 +37,7 @@ class _ControlDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(width: 1, height: 24, color: AppTokens.border);
+    return Container(width: 0.75, height: 22, color: AppTokens.borderSubtle);
   }
 }
 
@@ -612,7 +618,7 @@ class _GraphCanvasPainter extends CustomPainter {
     );
     final rrect = RRect.fromRectAndRadius(
       rect,
-      const Radius.circular(AppTokens.radiusXs),
+      const Radius.circular(AppTokens.radiusSm),
     );
     final opacity = isDimmed ? 0.22 : 1.0;
 
@@ -623,7 +629,7 @@ class _GraphCanvasPainter extends CustomPainter {
         ? AppTokens.signalRec
         : (isSelected || isHovered
             ? AppTokens.inkPrimary
-            : (node.isGhost ? AppTokens.border : AppTokens.borderStrong));
+            : AppTokens.borderSubtle);
 
     canvas.drawRRect(
       rrect,
@@ -662,12 +668,14 @@ class _GraphCanvasPainter extends CustomPainter {
       text: TextSpan(
         text: titleText,
         style: hidden
-            ? AppTheme.mono(
-                size: 11,
+            ? AppTheme.ui(
+                size: AppTokens.textKicker,
+                weight: FontWeight.w600,
                 color: titleColor.withValues(alpha: opacity),
+                tabular: true,
               )
             : AppTheme.ui(
-                size: 11.5,
+                size: AppTokens.textKicker,
                 weight: FontWeight.w600,
                 color: titleColor.withValues(alpha: opacity),
               ),
@@ -795,12 +803,14 @@ class _GraphCanvasPainter extends CustomPainter {
       text: TextSpan(
         text: labelText,
         style: hidden
-            ? AppTheme.mono(
-                size: 10.5,
+            ? AppTheme.ui(
+                size: AppTokens.textKicker,
+                weight: FontWeight.w600,
                 color: baseLabelColor.withValues(alpha: finalLabelAlpha),
+                tabular: true,
               )
             : AppTheme.ui(
-                size: 11.5,
+                size: AppTokens.textKicker,
                 weight: isSelected || isHovered
                     ? FontWeight.w600
                     : FontWeight.w400,

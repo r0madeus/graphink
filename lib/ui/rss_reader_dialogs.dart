@@ -75,12 +75,15 @@ class _AddFeedDialogState extends State<_AddFeedDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      backgroundColor: AppTokens.surface,
+      backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        side: BorderSide(color: AppTokens.border),
+        side: BorderSide(color: AppTokens.borderSubtle),
       ),
-      title: Text(l10n.rssAddFeed, style: AppTheme.heading(size: 16)),
+      title: Text(
+        l10n.rssAddFeed,
+        style: AppTheme.heading(size: AppTokens.textSection),
+      ),
       content: SizedBox(
         width: (MediaQuery.sizeOf(context).width - 96).clamp(240.0, 440.0),
         child: SingleChildScrollView(
@@ -91,22 +94,28 @@ class _AddFeedDialogState extends State<_AddFeedDialog> {
               TextField(
                 controller: _urlCtrl,
                 autofocus: true,
+                style: AppTheme.ui(size: AppTokens.textBody),
                 decoration: InputDecoration(
                   hintText: l10n.rssFeedUrlHint,
-                  prefixIcon: const Icon(LucideIcons.rss, size: 16),
+                  prefixIcon: const Icon(LucideIcons.rss, size: AppTokens.iconSm),
                 ),
               ),
-              const SizedBox(height: AppTokens.space3),
+              const SizedBox(height: AppTokens.space4),
               TextField(
                 controller: _folderCtrl,
+                style: AppTheme.ui(size: AppTokens.textBody),
                 decoration: InputDecoration(
                   hintText: l10n.rssFolderHint,
-                  prefixIcon: const Icon(LucideIcons.folder, size: 16),
+                  prefixIcon: const Icon(
+                    LucideIcons.folder,
+                    size: AppTokens.iconSm,
+                  ),
                 ),
               ),
-              const SizedBox(height: AppTokens.space3),
+              const SizedBox(height: AppTokens.space4),
               DropdownButtonFormField<RssAutoSaveMode>(
                 initialValue: _mode,
+                style: AppTheme.ui(size: AppTokens.textBody),
                 decoration: InputDecoration(labelText: l10n.rssAutoSaveMode),
                 items: [
                   DropdownMenuItem(
@@ -130,27 +139,37 @@ class _AddFeedDialogState extends State<_AddFeedDialog> {
                   if (v != null) setState(() => _mode = v);
                 },
               ),
-              const SizedBox(height: AppTokens.space3),
+              const SizedBox(height: AppTokens.space4),
               TextField(
                 controller: _targetCtrl,
+                style: AppTheme.ui(size: AppTokens.textBody),
                 decoration: InputDecoration(
                   hintText: l10n.rssTargetFolderHint,
-                  prefixIcon: const Icon(LucideIcons.folderInput, size: 16),
+                  prefixIcon: const Icon(
+                    LucideIcons.folderInput,
+                    size: AppTokens.iconSm,
+                  ),
                 ),
               ),
-              const SizedBox(height: AppTokens.space2),
+              const SizedBox(height: AppTokens.space3),
               CheckboxListTile(
                 value: _fetchFullText,
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: Text(l10n.rssFetchFullTextOpt),
+                title: Text(
+                  l10n.rssFetchFullTextOpt,
+                  style: AppTheme.ui(size: AppTokens.textMeta),
+                ),
                 onChanged: (v) => setState(() => _fetchFullText = v == true),
               ),
               CheckboxListTile(
                 value: _downloadImages,
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: Text(l10n.rssDownloadImagesOpt),
+                title: Text(
+                  l10n.rssDownloadImagesOpt,
+                  style: AppTheme.ui(size: AppTokens.textMeta),
+                ),
                 onChanged: (v) => setState(() => _downloadImages = v == true),
               ),
             ],
@@ -263,12 +282,15 @@ class _RulesManagerDialogState extends State<_RulesManagerDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      backgroundColor: AppTokens.surface,
+      backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        side: BorderSide(color: AppTokens.border),
+        side: BorderSide(color: AppTokens.borderSubtle),
       ),
-      title: Text(l10n.rssRules, style: AppTheme.heading(size: 16)),
+      title: Text(
+        l10n.rssRules,
+        style: AppTheme.heading(size: AppTokens.textSection),
+      ),
       content: SizedBox(
         width: (MediaQuery.sizeOf(context).width - 96).clamp(240.0, 500.0),
         child: SingleChildScrollView(
@@ -279,15 +301,15 @@ class _RulesManagerDialogState extends State<_RulesManagerDialog> {
               if (_rules.isNotEmpty) ...[
                 for (var i = 0; i < _rules.length; i++)
                   Container(
-                    margin: const EdgeInsets.only(bottom: 6),
+                    margin: const EdgeInsets.only(bottom: AppTokens.space2),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+                      horizontal: AppTokens.space3,
+                      vertical: AppTokens.space2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTokens.canvas,
+                      color: AppTokens.surface,
                       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                      border: Border.all(color: AppTokens.border),
+                      border: Border.all(color: AppTokens.borderSubtle),
                     ),
                     child: Row(
                       children: [
@@ -297,17 +319,18 @@ class _RulesManagerDialogState extends State<_RulesManagerDialog> {
                             children: [
                               Text(
                                 _rules[i].name,
-                                style: TextStyle(
+                                style: AppTheme.ui(
+                                  size: AppTokens.textMeta,
+                                  weight: FontWeight.w600,
                                   color: AppTokens.inkPrimary,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
                                 ),
                               ),
+                              const SizedBox(height: 2),
                               Text(
                                 '${_rules[i].isRegex ? 'regex: ' : ''}${_rules[i].pattern} → ${_rules[i].targetFolder}',
-                                style: TextStyle(
+                                style: AppTheme.ui(
+                                  size: AppTokens.textKicker,
                                   color: AppTokens.inkMuted,
-                                  fontSize: 11,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -315,54 +338,65 @@ class _RulesManagerDialogState extends State<_RulesManagerDialog> {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(LucideIcons.trash2, size: 15),
+                          icon: const Icon(
+                            LucideIcons.trash2,
+                            size: AppTokens.iconSm,
+                          ),
                           onPressed: () => setState(() => _rules.removeAt(i)),
                         ),
                       ],
                     ),
                   ),
-                const Divider(height: 18),
+                Divider(height: AppTokens.space4, color: AppTokens.borderSubtle),
               ],
               TextField(
                 controller: _nameCtrl,
+                style: AppTheme.ui(size: AppTokens.textBody),
                 decoration: InputDecoration(hintText: l10n.rssRuleNameHint),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppTokens.space3),
               TextField(
                 controller: _patternCtrl,
+                style: AppTheme.ui(size: AppTokens.textBody),
                 decoration: InputDecoration(hintText: l10n.rssRulePatternHint),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppTokens.space3),
               Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _folderCtrl,
+                      style: AppTheme.ui(size: AppTokens.textBody),
                       decoration: InputDecoration(
                         hintText: l10n.rssTargetFolderHint,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppTokens.space2),
                   Expanded(
                     child: TextField(
                       controller: _tagsCtrl,
+                      style: AppTheme.ui(size: AppTokens.textBody),
                       decoration: InputDecoration(hintText: l10n.rssRuleTagsHint),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppTokens.space3),
               Row(
                 children: [
                   Checkbox(
                     value: _isRegex,
                     onChanged: (v) => setState(() => _isRegex = v == true),
                   ),
-                  Text(l10n.rssRuleRegex),
+                  Text(
+                    l10n.rssRuleRegex,
+                    style: AppTheme.ui(size: AppTokens.textMeta),
+                  ),
                   const Spacer(),
                   DropdownButton<RssRuleAction>(
                     value: _action,
+                    style: AppTheme.ui(size: AppTokens.textMeta),
                     items: [
                       DropdownMenuItem(
                         value: RssRuleAction.saveNote,
@@ -381,10 +415,10 @@ class _RulesManagerDialogState extends State<_RulesManagerDialog> {
                       if (v != null) setState(() => _action = v);
                     },
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppTokens.space2),
                   OutlinedButton.icon(
                     onPressed: _addRule,
-                    icon: const Icon(LucideIcons.plus, size: 14),
+                    icon: const Icon(LucideIcons.plus, size: AppTokens.iconXs),
                     label: Text(l10n.rssAddRule),
                   ),
                 ],
@@ -465,12 +499,15 @@ class _OpmlDialogState extends State<_OpmlDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      backgroundColor: AppTokens.surface,
+      backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        side: BorderSide(color: AppTokens.border),
+        side: BorderSide(color: AppTokens.borderSubtle),
       ),
-      title: Text(l10n.rssOpml, style: AppTheme.heading(size: 16)),
+      title: Text(
+        l10n.rssOpml,
+        style: AppTheme.heading(size: AppTokens.textSection),
+      ),
       content: SizedBox(
         width: (MediaQuery.sizeOf(context).width - 96).clamp(240.0, 480.0),
         child: Column(
@@ -481,25 +518,27 @@ class _OpmlDialogState extends State<_OpmlDialog> {
               children: [
                 OutlinedButton.icon(
                   onPressed: _pickOpmlFile,
-                  icon: const Icon(LucideIcons.upload, size: 14),
+                  icon: const Icon(LucideIcons.upload, size: AppTokens.iconXs),
                   label: Text(l10n.rssOpmlImport),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppTokens.space2),
                 OutlinedButton.icon(
                   onPressed: _copyExport,
-                  icon: const Icon(LucideIcons.download, size: 14),
+                  icon: const Icon(
+                    LucideIcons.download,
+                    size: AppTokens.iconXs,
+                  ),
                   label: Text(l10n.rssOpmlExport),
                 ),
               ],
             ),
-            const SizedBox(height: AppTokens.space3),
+            const SizedBox(height: AppTokens.space4),
             TextField(
               controller: _xmlCtrl,
               maxLines: 8,
-              style: AppTheme.mono(size: 12),
+              style: AppTheme.mono(size: AppTokens.textMeta),
               decoration: const InputDecoration(
                 hintText: '<opml version="2.0">...</opml>',
-                border: OutlineInputBorder(),
               ),
             ),
           ],
@@ -563,21 +602,24 @@ class _QuoteDialogState extends State<_QuoteDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      backgroundColor: AppTokens.surface,
+      backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        side: BorderSide(color: AppTokens.border),
+        side: BorderSide(color: AppTokens.borderSubtle),
       ),
-      title: Text(l10n.rssQuoteDialogTitle, style: AppTheme.heading(size: 16)),
+      title: Text(
+        l10n.rssQuoteDialogTitle,
+        style: AppTheme.heading(size: AppTokens.textSection),
+      ),
       content: SizedBox(
         width: (MediaQuery.sizeOf(context).width - 96).clamp(240.0, 460.0),
         child: TextField(
           controller: _ctrl,
           maxLines: 6,
           autofocus: true,
+          style: AppTheme.ui(size: AppTokens.textBody, height: 1.5),
           decoration: InputDecoration(
             hintText: l10n.rssQuoteHint,
-            border: const OutlineInputBorder(),
           ),
         ),
       ),

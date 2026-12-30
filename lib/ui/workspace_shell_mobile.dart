@@ -90,97 +90,104 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
 
     final body = Column(
       children: [
-        // Calm Paper borderless 48px mobile top header.
+        // Calm Paper borderless 52px mobile top header.
         ColoredBox(
           color: AppTokens.canvas,
           child: SafeArea(
             bottom: false,
-            child: SizedBox(
-              height: 48,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space1,
+            child: Container(
+              height: AppTokens.mobileTopBarHeight,
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppTokens.borderSubtle,
+                    width: 0.75,
+                  ),
                 ),
-                child: Row(
-                  children: [
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: l10n.toggleLeftSidebar,
+                    iconSize: AppTokens.iconMd,
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
+                    onPressed: () {
+                      final next = !state.leftSidebarVisible;
+                      _session.toggleLeftSidebar(visible: next);
+                      _lastControllerSidebarOpen = next;
+                      controller.setSidebarOpen(next);
+                    },
+                    icon: const Icon(LucideIcons.panelLeft),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space1,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (headerFolder.isNotEmpty)
+                            Text(
+                              headerFolder,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.ui(
+                                size: AppTokens.textKicker,
+                                color: AppTokens.inkMuted,
+                              ),
+                            ),
+                          Text(
+                            headerTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: AppTheme.ui(
+                              size: AppTokens.textBody,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (activeNote != null && !activeNote.isGhost)
                     IconButton(
-                      tooltip: l10n.toggleLeftSidebar,
-                      iconSize: 20,
+                      tooltip: l10n.mobileToggleMode,
+                      iconSize: AppTokens.iconMd,
                       constraints: const BoxConstraints(
                         minWidth: 44,
                         minHeight: 44,
                       ),
-                      onPressed: () {
-                        final next = !state.leftSidebarVisible;
-                        _session.toggleLeftSidebar(visible: next);
-                        _lastControllerSidebarOpen = next;
-                        controller.setSidebarOpen(next);
-                      },
-                      icon: const Icon(LucideIcons.panelLeft),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (headerFolder.isNotEmpty)
-                              Text(
-                                headerFolder,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.ui(
-                                  size: 10.5,
-                                  color: AppTokens.inkMuted,
-                                ),
-                              ),
-                            Text(
-                              headerTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: AppTheme.ui(
-                                size: AppTokens.textBody,
-                                weight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
+                      onPressed: () =>
+                          controller.setEditing(!controller.isEditing),
+                      icon: Icon(
+                        controller.isEditing
+                            ? LucideIcons.bookOpen
+                            : LucideIcons.pencil,
                       ),
-                    ),
-                    if (activeNote != null && !activeNote.isGhost)
-                      IconButton(
-                        tooltip: l10n.mobileToggleMode,
-                        iconSize: 19,
-                        constraints: const BoxConstraints(
-                          minWidth: 44,
-                          minHeight: 44,
-                        ),
-                        onPressed: () =>
-                            controller.setEditing(!controller.isEditing),
-                        icon: Icon(
-                          controller.isEditing
-                              ? LucideIcons.bookOpen
-                              : LucideIcons.pencil,
-                        ),
-                      )
-                    else
-                      IconButton(
-                        tooltip: l10n.searchTooltip,
-                        iconSize: 19,
-                        constraints: const BoxConstraints(
-                          minWidth: 44,
-                          minHeight: 44,
-                        ),
-                        onPressed: () => controller.openOverlay(
-                          WorkspaceOverlay.globalSearch,
-                        ),
-                        icon: const Icon(LucideIcons.search),
+                    )
+                  else
+                    IconButton(
+                      tooltip: l10n.searchTooltip,
+                      iconSize: AppTokens.iconMd,
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
                       ),
-                    PopupMenuButton<String>(
-                      tooltip: l10n.mobileMore,
-                      padding: EdgeInsets.zero,
-                      iconSize: 20,
+                      onPressed: () => controller.openOverlay(
+                        WorkspaceOverlay.globalSearch,
+                      ),
+                      icon: const Icon(LucideIcons.search),
+                    ),
+                  PopupMenuButton<String>(
+                    tooltip: l10n.mobileMore,
+                    padding: EdgeInsets.zero,
+                    iconSize: AppTokens.iconMd,
                       onSelected: (action) {
                         switch (action) {
                           case 'editorMode':
@@ -278,7 +285,6 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
               ),
             ),
           ),
-        ),
         Expanded(child: content),
         // Obsidian Mobile Bottom Bar with proper Android/iOS bottom SafeArea.
         ColoredBox(
@@ -298,11 +304,11 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                     )
                   : Container(
                       key: const ValueKey<String>('mobile_nav_bar'),
-                      height: 52,
+                      height: 56,
                       decoration: BoxDecoration(
                         border: Border(
                           top: BorderSide(
-                            color: AppTokens.border.withValues(alpha: 0.45),
+                            color: AppTokens.borderSubtle,
                             width: 0.75,
                           ),
                         ),
@@ -312,7 +318,7 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                         children: [
                           IconButton(
                             tooltip: l10n.mobileBack,
-                            iconSize: 20,
+                            iconSize: AppTokens.iconMd,
                             constraints: const BoxConstraints(
                               minWidth: 46,
                               minHeight: 46,
@@ -322,7 +328,7 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                           ),
                           IconButton(
                             tooltip: l10n.mobileForward,
-                            iconSize: 20,
+                            iconSize: AppTokens.iconMd,
                             constraints: const BoxConstraints(
                               minWidth: 46,
                               minHeight: 46,
@@ -338,7 +344,9 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                               onLongPress: () => controller.openOverlay(
                                 WorkspaceOverlay.quickSwitcher,
                               ),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusMd,
+                              ),
                               child: SizedBox(
                                 width: 46,
                                 height: 46,
@@ -348,11 +356,13 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                                     height: 34,
                                     decoration: BoxDecoration(
                                       color: AppTokens.accentPrimary,
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(
+                                        AppTokens.radiusSm + 2,
+                                      ),
                                     ),
                                     child: Icon(
                                       LucideIcons.plus,
-                                      size: 20,
+                                      size: AppTokens.iconMd,
                                       color: AppTokens.accentOnPrimary,
                                     ),
                                   ),
@@ -365,7 +375,9 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                             message: l10n.mobileTabs,
                             child: InkWell(
                               onTap: () => _openTabSwitcherSheet(l10n),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusSm,
+                              ),
                               child: SizedBox(
                                 width: 46,
                                 height: 46,
@@ -390,10 +402,11 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                                     ),
                                     child: Text(
                                       '$tabCount',
-                                      style: AppTheme.mono(
-                                        size: 11,
+                                      style: AppTheme.ui(
+                                        size: AppTokens.textKicker,
                                         weight: FontWeight.w700,
                                         color: AppTokens.inkSecondary,
+                                        tabular: true,
                                       ),
                                     ),
                                   ),
@@ -403,7 +416,7 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                           ),
                           IconButton(
                             tooltip: l10n.ribbonSearch,
-                            iconSize: 20,
+                            iconSize: AppTokens.iconMd,
                             constraints: const BoxConstraints(
                               minWidth: 46,
                               minHeight: 46,

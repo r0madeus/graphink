@@ -188,16 +188,20 @@ class _UpdateDialogState extends State<UpdateDialog> {
     return PopScope(
       canPop: !_isDownloading,
       child: Dialog(
-        insetPadding: const EdgeInsets.all(AppTokens.space3),
-        backgroundColor: AppTokens.overlay,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          side: BorderSide(color: AppTokens.borderStrong, width: 1),
-        ),
-        child: ConstrainedBox(
+        insetPadding: const EdgeInsets.all(AppTokens.space4),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
           constraints: const BoxConstraints(maxWidth: 480),
+          decoration: BoxDecoration(
+            color: AppTokens.overlay,
+            borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+            border: Border.all(color: AppTokens.borderSubtle, width: 1),
+            boxShadow: AppTheme.elevatedShadow(),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppTokens.space4),
+            padding: const EdgeInsets.all(AppTokens.space5),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -206,33 +210,47 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   children: [
                     Icon(
                       LucideIcons.download,
-                      size: 15,
-                      color: AppTokens.inkPrimary,
+                      size: AppTokens.iconSm,
+                      color: AppTokens.inkSecondary,
                     ),
                     const SizedBox(width: AppTokens.space2),
                     Expanded(
                       child: Text(
                         l10n.updatesTitle,
                         style: AppTheme.ui(
-                          size: AppTokens.textBody,
+                          size: AppTokens.textSection,
                           weight: FontWeight.w600,
                           color: AppTokens.inkPrimary,
                         ),
                       ),
                     ),
                     if (check != null) ...[
-                      Text(
-                        'v${check.currentVersion}',
-                        style: AppTheme.mono(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.inkMuted,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.space2,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTokens.elevated.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusFull,
+                          ),
+                        ),
+                        child: Text(
+                          'v${check.currentVersion}',
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
+                            weight: FontWeight.w600,
+                            color: AppTokens.inkSecondary,
+                            tabular: true,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: AppTokens.space1),
+                      const SizedBox(width: AppTokens.space2),
                     ],
                     IconButton(
                       tooltip: l10n.close,
-                      iconSize: 16,
+                      iconSize: touch ? AppTokens.iconMd : AppTokens.iconSm,
                       padding: EdgeInsets.zero,
                       constraints: BoxConstraints(
                         minWidth: touch ? kMinTouchTarget : 32,
@@ -241,25 +259,28 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       onPressed: _isDownloading
                           ? null
                           : () => Navigator.of(context).pop(),
-                      icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                      icon: Icon(LucideIcons.x, color: AppTokens.inkSecondary),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppTokens.space3),
+                const SizedBox(height: AppTokens.space4),
                 if (_error != null) ...[
                   Container(
-                    padding: const EdgeInsets.all(AppTokens.space3),
+                    padding: const EdgeInsets.all(AppTokens.space3 + 2),
                     decoration: BoxDecoration(
-                      color: AppTokens.canvas,
-                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                      border: Border.all(color: AppTokens.signalRec, width: 1),
+                      color: AppTokens.signalRec.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                      border: Border.all(
+                        color: AppTokens.signalRec.withValues(alpha: 0.35),
+                        width: 1,
+                      ),
                     ),
                     child: Text(
                       _error!,
                       style: AppTheme.ui(
-                        size: AppTokens.textKicker,
+                        size: AppTokens.textMeta,
                         color: AppTokens.signalRec,
-                        height: 1.4,
+                        height: 1.45,
                       ),
                     ),
                   ),
@@ -305,11 +326,14 @@ class _UpdateDialogState extends State<UpdateDialog> {
                     const SizedBox(height: AppTokens.space3),
                     Container(
                       constraints: const BoxConstraints(maxHeight: 200),
-                      padding: const EdgeInsets.all(AppTokens.space3),
+                      padding: const EdgeInsets.all(AppTokens.space4),
                       decoration: BoxDecoration(
-                        color: AppTokens.canvas,
-                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                        border: Border.all(color: AppTokens.border, width: 1),
+                        color: AppTokens.surface,
+                        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                        border: Border.all(
+                          color: AppTokens.borderSubtle,
+                          width: 1,
+                        ),
                       ),
                       child: SingleChildScrollView(
                         child: MarkdownBody(
@@ -343,7 +367,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                             codeblockDecoration: BoxDecoration(
                               color: AppTokens.codeBg,
                               borderRadius: BorderRadius.circular(
-                                AppTokens.radiusXs,
+                                AppTokens.radiusSm,
                               ),
                             ),
                           ),
@@ -352,49 +376,65 @@ class _UpdateDialogState extends State<UpdateDialog> {
                     ),
                   ],
                   if (_isDownloading) ...[
-                    const SizedBox(height: AppTokens.space3),
+                    const SizedBox(height: AppTokens.space4),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                      borderRadius: BorderRadius.circular(AppTokens.radiusFull),
                       child: LinearProgressIndicator(
                         value: _downloadProgress > 0 ? _downloadProgress : null,
-                        minHeight: 4,
-                        backgroundColor: AppTokens.canvas,
+                        minHeight: 5,
+                        backgroundColor: AppTokens.elevated,
                         color: AppTokens.accentPrimary,
                       ),
                     ),
-                    const SizedBox(height: AppTokens.space1),
+                    const SizedBox(height: AppTokens.space2),
                     Text(
                       progressLabel,
                       style: AppTheme.ui(
                         size: AppTokens.textKicker,
                         color: AppTokens.inkSecondary,
+                        tabular: true,
                       ),
                     ),
                   ] else if (_downloadResult != null) ...[
                     const SizedBox(height: AppTokens.space3),
-                    Row(
-                      children: [
-                        Icon(
-                          LucideIcons.shieldCheck,
-                          size: 14,
-                          color: AppTokens.statusOk,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space3,
+                        vertical: AppTokens.space2 + 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTokens.statusOk.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                        border: Border.all(
+                          color: AppTokens.statusOk.withValues(alpha: 0.3),
+                          width: 1,
                         ),
-                        const SizedBox(width: AppTokens.space2),
-                        Expanded(
-                          child: Text(
-                            _downloadResult!.checksumVerified &&
-                                    _downloadResult!.signatureVerified
-                                ? l10n.updateVerifiedReady
-                                : l10n.updateDownloadedReady,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.ui(
-                              size: AppTokens.textKicker,
-                              color: AppTokens.statusOk,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            LucideIcons.shieldCheck,
+                            size: AppTokens.iconSm,
+                            color: AppTokens.statusOk,
+                          ),
+                          const SizedBox(width: AppTokens.space2),
+                          Expanded(
+                            child: Text(
+                              _downloadResult!.checksumVerified &&
+                                      _downloadResult!.signatureVerified
+                                  ? l10n.updateVerifiedReady
+                                  : l10n.updateDownloadedReady,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.ui(
+                                size: AppTokens.textKicker,
+                                weight: FontWeight.w500,
+                                color: AppTokens.statusOk,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     if (_installOutcome != null) ...[
                       const SizedBox(height: AppTokens.space2),
@@ -415,7 +455,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       color: AppTokens.inkSecondary,
                     ),
                   ),
-                const SizedBox(height: AppTokens.space4),
+                const SizedBox(height: AppTokens.space5),
                 Wrap(
                   alignment: WrapAlignment.end,
                   spacing: AppTokens.space2,
@@ -448,7 +488,10 @@ class _UpdateDialogState extends State<UpdateDialog> {
                             : (_downloadResult != null
                                   ? _installExisting
                                   : () => _downloadAndInstall(release)),
-                        icon: const Icon(LucideIcons.download, size: 14),
+                        icon: const Icon(
+                          LucideIcons.download,
+                          size: AppTokens.iconXs,
+                        ),
                         label: Text(
                           _downloadResult != null
                               ? l10n.openInstaller

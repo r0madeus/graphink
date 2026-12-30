@@ -893,9 +893,10 @@ class _GraphCanvasState extends State<GraphCanvas>
               bottom: widget.bottomControlInset,
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppTokens.surface.withValues(alpha: 0.92),
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                  border: Border.all(color: AppTokens.border, width: 1),
+                  color: AppTokens.surface.withValues(alpha: 0.94),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                  border: Border.all(color: AppTokens.borderSubtle, width: 1),
+                  boxShadow: AppTheme.floatingShadow(),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -940,16 +941,18 @@ class _GraphCanvasState extends State<GraphCanvas>
                     const _ControlDivider(),
                     Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: AppTokens.space2,
+                        horizontal: AppTokens.space3,
                       ),
                       child: ValueListenableBuilder<double>(
                         valueListenable: _zoomPercentNotifier,
                         builder: (context, scale, _) {
                           return Text(
                             '${(scale * 100).round()}%',
-                            style: AppTheme.mono(
+                            style: AppTheme.ui(
                               size: AppTokens.textKicker,
+                              weight: FontWeight.w500,
                               color: AppTokens.inkMuted,
+                              tabular: true,
                             ),
                           );
                         },

@@ -29,8 +29,8 @@ class _ConnectRelationDialogState extends State<_ConnectRelationDialog> {
     return Dialog(
       backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        side: BorderSide(color: AppTokens.borderStrong, width: 1),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        side: BorderSide(color: AppTokens.borderSubtle, width: 1),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
@@ -80,8 +80,8 @@ class _ConnectRelationDialogState extends State<_ConnectRelationDialog> {
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(
                         color: isSignal
-                            ? AppTokens.signalRec
-                            : AppTokens.borderStrong,
+                            ? AppTokens.signalRec.withValues(alpha: 0.6)
+                            : AppTokens.borderSubtle,
                         width: 1,
                       ),
                       foregroundColor: isSignal
@@ -129,8 +129,8 @@ class _QuickCardDialogState extends State<_QuickCardDialog> {
     return Dialog(
       backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        side: BorderSide(color: AppTokens.borderStrong, width: 1),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        side: BorderSide(color: AppTokens.borderSubtle, width: 1),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
@@ -228,8 +228,8 @@ class _QuickLinkedCardDialogState extends State<_QuickLinkedCardDialog> {
     return Dialog(
       backgroundColor: AppTokens.overlay,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        side: BorderSide(color: AppTokens.borderStrong, width: 1),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        side: BorderSide(color: AppTokens.borderSubtle, width: 1),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),
@@ -292,37 +292,31 @@ class _QuickLinkedCardDialogState extends State<_QuickLinkedCardDialog> {
                   final isSignal = type == 'exception' || type == 'contrast';
                   return InkWell(
                     onTap: () => setState(() => _selectedType = type),
-                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    hoverColor: AppTokens.hoverBg,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
+                        horizontal: 10,
+                        vertical: 6,
                       ),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? (isSignal
-                                ? AppTokens.signalRec
-                                : AppTokens.accentPrimary)
-                            : AppTokens.surface,
-                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                        border: Border.all(
-                          color: isSelected
-                              ? (isSignal
-                                  ? AppTokens.signalRec
-                                  : AppTokens.accentPrimary)
-                              : AppTokens.border,
-                        ),
+                                ? AppTokens.signalRec.withValues(alpha: 0.14)
+                                : AppTokens.activeBg)
+                            : AppTokens.elevated.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                       ),
                       child: Text(
                         localizedRelationLabel(l10n, type),
                         style: AppTheme.ui(
                           size: AppTokens.textKicker,
                           weight:
-                              isSelected ? FontWeight.w600 : FontWeight.w400,
+                              isSelected ? FontWeight.w600 : FontWeight.w500,
                           color: isSelected
                               ? (isSignal
-                                  ? AppTokens.inkPrimary
-                                  : AppTokens.accentOnPrimary)
+                                  ? AppTokens.signalRec
+                                  : AppTokens.accentPrimary)
                               : AppTokens.inkSecondary,
                         ),
                       ),

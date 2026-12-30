@@ -11,6 +11,8 @@ import '../core/rss/rss.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'locus_ui.dart';
+import 'responsive_utils.dart';
 import 'rss_reader_dialogs.dart';
 
 /// Filter scope for the RSS article list.
@@ -443,8 +445,7 @@ class _RssReaderViewState extends State<RssReaderView> {
       color: AppTokens.canvas,
       child: Column(
         children: [
-          _buildTopToolbar(l10n),
-          Divider(height: 1, color: AppTokens.border),
+          _buildTopToolbar(context, l10n),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
@@ -465,57 +466,83 @@ class _RssReaderViewState extends State<RssReaderView> {
     );
   }
 
-  Widget _buildTopToolbar(AppLocalizations l10n) {
+  Widget _buildTopToolbar(BuildContext context, AppLocalizations l10n) {
+    final touch = isTouchLayout(context);
     return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
-      color: AppTokens.surface,
+      height: touch ? AppTokens.mobileTopBarHeight : AppTokens.topBarHeight,
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),
+      decoration: BoxDecoration(
+        color: AppTokens.surface,
+        border: Border(
+          bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+        ),
+      ),
       child: Row(
         children: [
-          Icon(LucideIcons.rss, size: 16, color: AppTokens.accentPrimary),
-          const SizedBox(width: 8),
+          Icon(
+            LucideIcons.rss,
+            size: AppTokens.iconSm,
+            color: AppTokens.accentPrimary,
+          ),
+          const SizedBox(width: AppTokens.space2),
           Text(
             l10n.rssTitle,
-            style: AppTheme.heading(size: 14).copyWith(
+            style: AppTheme.heading(
+              size: AppTokens.textBody,
               color: AppTokens.inkPrimary,
+              weight: FontWeight.w600,
             ),
           ),
           if (_statusMessage != null) ...[
-            const SizedBox(width: 10),
+            const SizedBox(width: AppTokens.space3),
             Flexible(
               child: Text(
                 _statusMessage!,
-                style: TextStyle(color: AppTokens.inkMuted, fontSize: 11),
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkMuted,
+                  tabular: true,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
           ] else
             const Spacer(),
           if (_statusMessage != null) const Spacer(),
-          IconButton(
+          LocusIconButton(
             tooltip: l10n.rssAddFeed,
-            icon: const Icon(LucideIcons.plus, size: 16),
+            icon: LucideIcons.plus,
             onPressed: _handleAddFeed,
           ),
-          IconButton(
-            tooltip: l10n.rssRefreshAll,
-            icon: _refreshing
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
+          if (_refreshing)
+            Tooltip(
+              message: l10n.rssRefreshAll,
+              child: SizedBox(
+                width: touch ? kMinTouchTarget : 32,
+                height: touch ? kMinTouchTarget : 32,
+                child: const Center(
+                  child: SizedBox(
+                    width: AppTokens.iconXs,
+                    height: AppTokens.iconXs,
                     child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(LucideIcons.refreshCw, size: 15),
-            onPressed: _refreshing ? null : _refreshAll,
-          ),
-          IconButton(
+                  ),
+                ),
+              ),
+            )
+          else
+            LocusIconButton(
+              tooltip: l10n.rssRefreshAll,
+              icon: LucideIcons.refreshCw,
+              onPressed: _refreshAll,
+            ),
+          LocusIconButton(
             tooltip: l10n.rssRules,
-            icon: const Icon(LucideIcons.slidersHorizontal, size: 15),
+            icon: LucideIcons.slidersHorizontal,
             onPressed: _handleManageRules,
           ),
-          IconButton(
+          LocusIconButton(
             tooltip: l10n.rssOpml,
-            icon: const Icon(LucideIcons.fileCode2, size: 15),
+            icon: LucideIcons.fileCode2,
             onPressed: _handleOpml,
           ),
         ],
@@ -527,9 +554,9 @@ class _RssReaderViewState extends State<RssReaderView> {
     return Row(
       children: [
         SizedBox(width: 224, child: _buildFeedSidebar(l10n)),
-        VerticalDivider(width: 1, color: AppTokens.border),
+        VerticalDivider(width: 1, color: AppTokens.borderSubtle),
         SizedBox(width: 310, child: _buildArticleListPane(l10n)),
-        VerticalDivider(width: 1, color: AppTokens.border),
+        VerticalDivider(width: 1, color: AppTokens.borderSubtle),
         Expanded(child: _buildReaderPane(l10n, showMobileBack: false)),
       ],
     );
@@ -543,12 +570,12 @@ class _RssReaderViewState extends State<RssReaderView> {
           child: Column(
             children: [
               _buildCompactFilterBar(l10n),
-              Divider(height: 1, color: AppTokens.border),
+              Divider(height: 1, color: AppTokens.borderSubtle),
               Expanded(child: _buildArticleListPane(l10n)),
             ],
           ),
         ),
-        VerticalDivider(width: 1, color: AppTokens.border),
+        VerticalDivider(width: 1, color: AppTokens.borderSubtle),
         Expanded(child: _buildReaderPane(l10n, showMobileBack: false)),
       ],
     );
@@ -561,7 +588,7 @@ class _RssReaderViewState extends State<RssReaderView> {
     return Column(
       children: [
         _buildCompactFilterBar(l10n),
-        Divider(height: 1, color: AppTokens.border),
+        Divider(height: 1, color: AppTokens.borderSubtle),
         Expanded(child: _buildArticleListPane(l10n)),
       ],
     );
@@ -570,7 +597,10 @@ class _RssReaderViewState extends State<RssReaderView> {
   Widget _buildCompactFilterBar(AppLocalizations l10n) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space3,
+        vertical: AppTokens.space2,
+      ),
       child: Row(
         children: [
           _filterChip(l10n.rssAllItems, _filter == RssListFilter.all, () {
@@ -580,22 +610,22 @@ class _RssReaderViewState extends State<RssReaderView> {
               _selectedFolder = null;
             });
           }),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppTokens.space2),
           _filterChip(
             l10n.rssUnread,
             _filter == RssListFilter.unread,
             () => setState(() => _filter = RssListFilter.unread),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppTokens.space2),
           _filterChip(
             l10n.rssStarred,
             _filter == RssListFilter.starred,
             () => setState(() => _filter = RssListFilter.starred),
           ),
           for (final feed in _feeds) ...[
-            const SizedBox(width: 6),
+            const SizedBox(width: AppTokens.space2),
             _filterChip(
-                feed.title,
+              feed.title,
               _selectedFeedId == feed.id,
               () => setState(() {
                 _selectedFeedId = _selectedFeedId == feed.id ? null : feed.id;
@@ -613,26 +643,29 @@ class _RssReaderViewState extends State<RssReaderView> {
     bool selected,
     VoidCallback onTap,
   ) {
-    return InkWell(
-      onTap: onTap,
+    return Material(
+      color: selected
+          ? AppTokens.activeBg
+          : AppTokens.elevated.withValues(alpha: 0.7),
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppTokens.accentPrimary.withValues(alpha: 0.16)
-              : AppTokens.surface,
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          border: Border.all(
-            color: selected ? AppTokens.accentPrimary : AppTokens.border,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space3,
+            vertical: AppTokens.space1 + 2,
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: selected ? AppTokens.accentPrimary : AppTokens.inkSecondary,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          child: Text(
+            label,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              color: selected
+                  ? AppTokens.accentPrimary
+                  : AppTokens.inkSecondary,
+              weight: selected ? FontWeight.w600 : FontWeight.w500,
+            ),
           ),
         ),
       ),
@@ -648,10 +681,13 @@ class _RssReaderViewState extends State<RssReaderView> {
       ..sort();
 
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+      padding: const EdgeInsets.symmetric(
+        vertical: AppTokens.space2,
+        horizontal: AppTokens.space2,
+      ),
       children: [
         _sidebarItem(
-                    icon: LucideIcons.inbox,
+          icon: LucideIcons.inbox,
           label: l10n.rssAllItems,
           selected:
               _filter == RssListFilter.all &&
@@ -699,7 +735,7 @@ class _RssReaderViewState extends State<RssReaderView> {
               l10n.rssFeeds,
               style: AppTheme.ui(
                 color: AppTokens.inkMuted,
-                size: 11,
+                size: AppTokens.textKicker,
                 weight: FontWeight.w600,
               ),
             ),
@@ -717,7 +753,7 @@ class _RssReaderViewState extends State<RssReaderView> {
             ),
         ],
         if (_feeds.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppTokens.space2),
           for (final feed in _feeds)
             Row(
               children: [
@@ -735,7 +771,7 @@ class _RssReaderViewState extends State<RssReaderView> {
                 ),
                 PopupMenuButton<String>(
                   tooltip: l10n.actionsLabel,
-                  iconSize: 13,
+                  iconSize: AppTokens.iconXs,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
                     minWidth: 26,
@@ -743,7 +779,7 @@ class _RssReaderViewState extends State<RssReaderView> {
                   ),
                   icon: Icon(
                     LucideIcons.moreVertical,
-                    size: 13,
+                    size: AppTokens.iconXs,
                     color: AppTokens.inkMuted,
                   ),
                   onSelected: (action) {
@@ -780,44 +816,56 @@ class _RssReaderViewState extends State<RssReaderView> {
     int? count,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        margin: const EdgeInsets.only(bottom: 2),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppTokens.accentPrimary.withValues(alpha: 0.14)
-              : Colors.transparent,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: selected ? AppTokens.activeBg : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 14,
-              color: selected ? AppTokens.accentPrimary : AppTokens.inkMuted,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.ui(
-                  size: 13,
-                  color: selected ? AppTokens.inkPrimary : AppTokens.inkSecondary,
-                  weight: selected ? FontWeight.w600 : FontWeight.w400,
+          hoverColor: AppTokens.hoverBg,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: AppTokens.iconSm,
+                  color: selected
+                      ? AppTokens.accentPrimary
+                      : AppTokens.inkMuted,
                 ),
-              ),
+                const SizedBox(width: AppTokens.space2),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      color: selected
+                          ? AppTokens.inkPrimary
+                          : AppTokens.inkSecondary,
+                      weight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                if (count != null && count > 0)
+                  Text(
+                    '$count',
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
+                      color: selected
+                          ? AppTokens.accentPrimary
+                          : AppTokens.inkMuted,
+                      tabular: true,
+                    ),
+                  ),
+              ],
             ),
-            if (count != null && count > 0)
-              Text(
-                '$count',
-                style: AppTheme.mono(size: 11, color: AppTokens.inkMuted),
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -828,18 +876,27 @@ class _RssReaderViewState extends State<RssReaderView> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space3,
+            vertical: AppTokens.space2,
+          ),
           child: Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _searchCtrl,
                   onChanged: (v) => setState(() => _searchQuery = v),
-                  style: AppTheme.ui(size: 13, color: AppTokens.inkPrimary),
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    color: AppTokens.inkPrimary,
+                  ),
                   decoration: InputDecoration(
                     isDense: true,
                     hintText: l10n.rssSearchHint,
-                    prefixIcon: const Icon(LucideIcons.search, size: 15),
+                    prefixIcon: const Icon(
+                      LucideIcons.search,
+                      size: AppTokens.iconSm,
+                    ),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 8,
@@ -848,149 +905,145 @@ class _RssReaderViewState extends State<RssReaderView> {
                 ),
               ),
               if (items.isNotEmpty) ...[
-                const SizedBox(width: 4),
-                IconButton(
+                const SizedBox(width: AppTokens.space1),
+                LocusIconButton(
                   tooltip: l10n.rssMarkAllRead,
-                  iconSize: 15,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
+                  icon: LucideIcons.checkCheck,
                   onPressed: () => unawaited(_markAllVisibleRead()),
-                  icon: Icon(
-                    LucideIcons.checkCheck,
-                    color: AppTokens.inkMuted,
-                  ),
                 ),
               ],
             ],
           ),
         ),
-        Divider(height: 1, color: AppTokens.border),
+        Divider(height: 1, color: AppTokens.borderSubtle),
         Expanded(
           child: _feeds.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.rssNoFeeds,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppTokens.inkMuted,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton.icon(
-                          onPressed: _handleAddFeed,
-                          icon: const Icon(LucideIcons.plus, size: 15),
-                          label: Text(l10n.rssAddFeed),
-                        ),
-                      ],
-                    ),
+              ? LocusEmptyState(
+                  icon: LucideIcons.rss,
+                  title: l10n.rssNoFeeds,
+                  action: FilledButton.icon(
+                    onPressed: _handleAddFeed,
+                    icon: const Icon(LucideIcons.plus, size: AppTokens.iconXs),
+                    label: Text(l10n.rssAddFeed),
                   ),
                 )
               : items.isEmpty
-              ? Center(
-                  child: Text(
-                    l10n.rssNoItems,
-                    style: TextStyle(color: AppTokens.inkMuted, fontSize: 13),
-                  ),
+              ? LocusEmptyState(
+                  icon: LucideIcons.inbox,
+                  title: l10n.rssNoItems,
                 )
               : ListView.separated(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppTokens.space2,
+                  ),
                   itemCount: items.length,
-                  separatorBuilder: (_, _) =>
-                      Divider(height: 1, color: AppTokens.border),
+                  separatorBuilder: (_, _) => Divider(
+                    height: 1,
+                    color: AppTokens.borderSubtle,
+                    indent: AppTokens.space3,
+                    endIndent: AppTokens.space3,
+                  ),
                   itemBuilder: (context, index) {
                     final item = items[index];
                     final st = _states[item.id] ?? const RssItemState();
                     final feed = _feedFor(item.feedId);
                     final isSelected = _selectedItem?.id == item.id;
-                    return InkWell(
-                      onTap: () => _selectItem(item),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space2,
+                        vertical: 2,
+                      ),
+                      child: Material(
                         color: isSelected
-                            ? AppTokens.accentPrimary.withValues(alpha: 0.12)
+                            ? AppTokens.activeBg
                             : Colors.transparent,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                        child: InkWell(
+                          onTap: () => _selectItem(item),
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusSm,
+                          ),
+                          hoverColor: AppTokens.hoverBg,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppTokens.space3,
+                              vertical: AppTokens.space3,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (!st.isRead)
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    margin: const EdgeInsets.only(right: 6),
-                                    decoration: BoxDecoration(
-                                      color: AppTokens.accentPrimary,
-                                      shape: BoxShape.circle,
+                                Row(
+                                  children: [
+                                    if (!st.isRead)
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        margin: const EdgeInsets.only(right: 6),
+                                        decoration: BoxDecoration(
+                                          color: AppTokens.accentPrimary,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    Expanded(
+                                      child: Text(
+                                        feed?.title ?? item.feedId,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTheme.ui(
+                                          size: AppTokens.textKicker,
+                                          weight: FontWeight.w500,
+                                          color: AppTokens.inkMuted,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                Expanded(
-                                  child: Text(
-                                    feed?.title ?? item.feedId,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: AppTokens.inkMuted,
-                                    ),
+                                    if (item.enclosure?.isAudio == true)
+                                      Padding(
+                                        padding: const EdgeInsets.only(left: 4),
+                                        child: Icon(
+                                          LucideIcons.headphones,
+                                          size: AppTokens.iconXs,
+                                          color: AppTokens.accentPrimary,
+                                        ),
+                                      ),
+                                    if (st.isStarred)
+                                      Padding(
+                                        padding: const EdgeInsets.only(left: 4),
+                                        child: Icon(
+                                          LucideIcons.star,
+                                          size: AppTokens.iconXs,
+                                          color: AppTokens.accentPrimary,
+                                        ),
+                                      ),
+                                    if (st.savedNotePath != null)
+                                      Padding(
+                                        padding: const EdgeInsets.only(left: 4),
+                                        child: Icon(
+                                          LucideIcons.bookmarkCheck,
+                                          size: AppTokens.iconXs,
+                                          color: AppTokens.accentPrimary,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppTokens.space1),
+                                Text(
+                                  item.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.ui(
+                                    size: AppTokens.textMeta,
+                                    color: st.isRead
+                                        ? AppTokens.inkSecondary
+                                        : AppTokens.inkPrimary,
+                                    weight: st.isRead
+                                        ? FontWeight.w400
+                                        : FontWeight.w600,
+                                    height: 1.35,
                                   ),
                                 ),
-                                if (item.enclosure?.isAudio == true)
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 4),
-                                    child: Icon(
-                                      LucideIcons.headphones,
-                                      size: 12,
-                                      color: AppTokens.accentPrimary,
-                                    ),
-                                  ),
-                                if (st.isStarred)
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 4),
-                                    child: Icon(
-                                      LucideIcons.star,
-                                      size: 12,
-                                      color: AppTokens.accentPrimary,
-                                    ),
-                                  ),
-                                if (st.savedNotePath != null)
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 4),
-                                    child: Icon(
-                                      LucideIcons.bookmarkCheck,
-                                      size: 12,
-                                      color: AppTokens.accentPrimary,
-                                    ),
-                                  ),
                               ],
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              item.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: st.isRead
-                                    ? AppTokens.inkSecondary
-                                    : AppTokens.inkPrimary,
-                                fontWeight: st.isRead
-                                    ? FontWeight.w400
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     );
@@ -1007,11 +1060,9 @@ class _RssReaderViewState extends State<RssReaderView> {
   }) {
     final item = _selectedItem;
     if (item == null) {
-      return Center(
-        child: Text(
-          l10n.rssSelectItem,
-          style: TextStyle(color: AppTokens.inkMuted, fontSize: 13),
-        ),
+      return LocusEmptyState(
+        icon: LucideIcons.bookOpen,
+        title: l10n.rssSelectItem,
       );
     }
 
@@ -1036,42 +1087,45 @@ class _RssReaderViewState extends State<RssReaderView> {
           state: st,
           showMobileBack: showMobileBack,
         ),
-        Divider(height: 1, color: AppTokens.border),
         Expanded(
           child: SingleChildScrollView(
             controller: _readerScrollCtrl,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space6,
+              vertical: AppTokens.space5,
+            ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
+                constraints: const BoxConstraints(maxWidth: 740),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       item.title,
-                      style: AppTheme.heading(size: 22).copyWith(
+                      style: AppTheme.heading(
+                        size: AppTokens.textPageTitle + 2,
                         color: AppTokens.inkPrimary,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppTokens.space2),
                     Wrap(
-                      spacing: 12,
-                      runSpacing: 4,
+                      spacing: AppTokens.space3,
+                      runSpacing: AppTokens.space1,
                       children: [
                         Text(
                           feed?.title ?? item.feedId,
-                          style: TextStyle(
+                          style: AppTheme.ui(
                             color: AppTokens.accentPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                            size: AppTokens.textMeta,
+                            weight: FontWeight.w600,
                           ),
                         ),
                         if (item.author != null && item.author!.isNotEmpty)
                           Text(
                             item.author!,
-                            style: TextStyle(
+                            style: AppTheme.ui(
                               color: AppTokens.inkMuted,
-                              fontSize: 12,
+                              size: AppTokens.textMeta,
                             ),
                           ),
                         if (item.publishedAt != null)
@@ -1080,25 +1134,26 @@ class _RssReaderViewState extends State<RssReaderView> {
                                 .toLocal()
                                 .toIso8601String()
                                 .substring(0, 10),
-                            style: TextStyle(
+                            style: AppTheme.ui(
                               color: AppTokens.inkMuted,
-                              fontSize: 12,
+                              size: AppTokens.textMeta,
+                              tabular: true,
                             ),
                           ),
                       ],
                     ),
                     if (item.enclosure != null && item.enclosure!.isAudio) ...[
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppTokens.space4),
                       _buildPodcastCard(l10n, item, item.enclosure!),
                     ],
-                    const SizedBox(height: 18),
+                    const SizedBox(height: AppTokens.space5),
                     if (_renderMode == RssRenderMode.richHtml && hasHtml)
                       HtmlWidget(
                         item.contentHtml,
-                        textStyle: TextStyle(
+                        textStyle: AppTheme.ui(
                           color: AppTokens.inkPrimary,
-                          fontSize: 15,
-                          height: 1.65,
+                          size: 15,
+                          height: AppTokens.editorLineHeight,
                         ),
                         onTapUrl: (url) {
                           unawaited(_openExternal(url));
@@ -1111,6 +1166,16 @@ class _RssReaderViewState extends State<RssReaderView> {
                             ? effectiveMarkdown
                             : item.summary,
                         selectable: true,
+                        styleSheet: MarkdownStyleSheet(
+                          p: AppTheme.ui(
+                            size: 15,
+                            color: AppTokens.inkPrimary,
+                            height: AppTokens.editorLineHeight,
+                          ),
+                          h1: AppTheme.heading(size: AppTokens.textPageTitle),
+                          h2: AppTheme.heading(size: AppTokens.textSection),
+                          code: AppTheme.mono(size: AppTokens.textMeta),
+                        ),
                         onTapLink: (_, href, _) {
                           if (href != null && href.isNotEmpty) {
                             unawaited(_openExternal(href));
@@ -1138,36 +1203,47 @@ class _RssReaderViewState extends State<RssReaderView> {
   }
 
   Widget _buildReaderActionBar({
-        required AppLocalizations l10n,
+    required AppLocalizations l10n,
     required RssItem item,
     required RssItemState state,
     required bool showMobileBack,
   }) {
-    final isSaved = state.savedNotePath != null && state.savedNotePath!.isNotEmpty;
+    final isSaved =
+        state.savedNotePath != null && state.savedNotePath!.isNotEmpty;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      color: AppTokens.surface,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space4,
+        vertical: AppTokens.space2,
+      ),
+      decoration: BoxDecoration(
+        color: AppTokens.surface,
+        border: Border(
+          bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+        ),
+      ),
       child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
+        spacing: AppTokens.space2,
+        runSpacing: AppTokens.space2,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           if (showMobileBack)
-            IconButton(
-              icon: const Icon(LucideIcons.arrowLeft, size: 16),
+            LocusIconButton(
+              icon: LucideIcons.arrowLeft,
+              tooltip: l10n.mobileBack,
               onPressed: () => setState(() => _selectedItem = null),
             ),
           _modePill(
-                        label: l10n.rssRichHtml,
+            label: l10n.rssRichHtml,
             selected: _renderMode == RssRenderMode.richHtml,
             onTap: () => setState(() => _renderMode = RssRenderMode.richHtml),
           ),
           _modePill(
-                        label: l10n.rssMarkdownView,
+            label: l10n.rssMarkdownView,
             selected: _renderMode == RssRenderMode.markdown,
             onTap: () => setState(() => _renderMode = RssRenderMode.markdown),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppTokens.space1),
           if (item.url != null && item.url!.isNotEmpty)
             OutlinedButton.icon(
               onPressed: _fetchingFullText ? null : () => _fetchFullText(item),
@@ -1177,14 +1253,18 @@ class _RssReaderViewState extends State<RssReaderView> {
                       height: 12,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(LucideIcons.fileText, size: 14),
-              label: Text(l10n.rssFetchFullText, style: const TextStyle(fontSize: 12)),
+                  : const Icon(LucideIcons.fileText, size: AppTokens.iconXs),
+              label: Text(l10n.rssFetchFullText),
             ),
           if (isSaved)
             FilledButton.icon(
-              onPressed: () => widget.onOpenSavedNote?.call(state.savedNotePath!),
-              icon: const Icon(LucideIcons.externalLink, size: 14),
-              label: Text(l10n.rssOpenSavedNote, style: const TextStyle(fontSize: 12)),
+              onPressed: () =>
+                  widget.onOpenSavedNote?.call(state.savedNotePath!),
+              icon: const Icon(
+                LucideIcons.externalLink,
+                size: AppTokens.iconXs,
+              ),
+              label: Text(l10n.rssOpenSavedNote),
             )
           else
             FilledButton.icon(
@@ -1195,36 +1275,32 @@ class _RssReaderViewState extends State<RssReaderView> {
                       height: 12,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(LucideIcons.bookmarkPlus, size: 14),
-              label: Text(l10n.rssSaveToVault, style: const TextStyle(fontSize: 12)),
+                  : const Icon(
+                      LucideIcons.bookmarkPlus,
+                      size: AppTokens.iconXs,
+                    ),
+              label: Text(l10n.rssSaveToVault),
             ),
           OutlinedButton.icon(
             onPressed: () => _quoteToNote(item),
-            icon: const Icon(LucideIcons.quote, size: 14),
-            label: Text(l10n.rssQuoteToNote, style: const TextStyle(fontSize: 12)),
+            icon: const Icon(LucideIcons.quote, size: AppTokens.iconXs),
+            label: Text(l10n.rssQuoteToNote),
           ),
-          IconButton(
+          LocusIconButton(
             tooltip: state.isStarred ? l10n.rssUnstar : l10n.rssStar,
-            icon: Icon(
-              LucideIcons.star,
-              size: 16,
-              color: state.isStarred ? AppTokens.accentPrimary : AppTokens.inkMuted,
-            ),
+            icon: LucideIcons.star,
+            active: state.isStarred,
             onPressed: () => _toggleStarred(item),
           ),
-          IconButton(
+          LocusIconButton(
             tooltip: state.isRead ? l10n.rssMarkUnread : l10n.rssMarkRead,
-            icon: Icon(
-              state.isRead ? LucideIcons.mailOpen : LucideIcons.mail,
-              size: 16,
-              color: AppTokens.inkMuted,
-            ),
+            icon: state.isRead ? LucideIcons.mailOpen : LucideIcons.mail,
             onPressed: () => _toggleRead(item),
           ),
           if (item.url != null && item.url!.isNotEmpty)
-            IconButton(
+            LocusIconButton(
               tooltip: l10n.rssOpenInBrowser,
-              icon: Icon(LucideIcons.globe, size: 16, color: AppTokens.inkMuted),
+              icon: LucideIcons.globe,
               onPressed: () => _openExternal(item.url!),
             ),
         ],
@@ -1233,30 +1309,33 @@ class _RssReaderViewState extends State<RssReaderView> {
   }
 
   Widget _modePill({
-        required String label,
+    required String label,
     required bool selected,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
+    return Material(
+      color: selected
+          ? AppTokens.activeBg
+          : AppTokens.elevated.withValues(alpha: 0.7),
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppTokens.accentPrimary.withValues(alpha: 0.16)
-              : AppTokens.canvas,
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          border: Border.all(
-            color: selected ? AppTokens.accentPrimary : AppTokens.border,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space3,
+            vertical: AppTokens.space1 + 2,
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: selected ? AppTokens.accentPrimary : AppTokens.inkSecondary,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          child: Text(
+            label,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              color: selected
+                  ? AppTokens.accentPrimary
+                  : AppTokens.inkSecondary,
+              weight: selected ? FontWeight.w600 : FontWeight.w500,
+            ),
           ),
         ),
       ),
@@ -1269,29 +1348,39 @@ class _RssReaderViewState extends State<RssReaderView> {
     RssEnclosure enclosure,
   ) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space3,
+        vertical: AppTokens.space3,
+      ),
       decoration: BoxDecoration(
         color: AppTokens.surface,
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        border: Border.all(color: AppTokens.border),
+        border: Border.all(color: AppTokens.borderSubtle),
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.headphones, size: 18, color: AppTokens.accentPrimary),
-          const SizedBox(width: 10),
+          Icon(
+            LucideIcons.headphones,
+            size: AppTokens.iconMd,
+            color: AppTokens.accentPrimary,
+          ),
+          const SizedBox(width: AppTokens.space3),
           Expanded(
             child: Text(
               enclosure.url,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: AppTokens.inkSecondary),
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: AppTokens.inkSecondary,
+              ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppTokens.space2),
           FilledButton.icon(
             onPressed: () => _playPodcast(item, enclosure),
-            icon: const Icon(LucideIcons.play, size: 14),
-            label: Text(l10n.rssPodcastPlay, style: const TextStyle(fontSize: 12)),
+            icon: const Icon(LucideIcons.play, size: AppTokens.iconXs),
+            label: Text(l10n.rssPodcastPlay),
           ),
         ],
       ),

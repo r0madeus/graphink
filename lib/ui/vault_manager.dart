@@ -487,46 +487,63 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
         constraints: const BoxConstraints(maxHeight: 680),
         decoration: BoxDecoration(
           color: AppTokens.overlay,
-          border: Border.all(color: AppTokens.borderStrong, width: 1),
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          border: Border.all(color: AppTokens.borderSubtle, width: 1),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          boxShadow: AppTheme.elevatedShadow(),
         ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppTokens.space4,
-                AppTokens.space2,
-                AppTokens.space2,
-                AppTokens.space2,
+            Container(
+              height: touch
+                  ? AppTokens.mobileTopBarHeight
+                  : AppTokens.modalHeaderHeight,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space5,
+              ),
+              decoration: BoxDecoration(
+                color: AppTokens.surface,
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppTokens.borderSubtle,
+                    width: 0.75,
+                  ),
+                ),
               ),
               child: Row(
                 children: [
+                  Icon(
+                    LucideIcons.folderKanban,
+                    size: AppTokens.iconSm,
+                    color: AppTokens.inkSecondary,
+                  ),
+                  const SizedBox(width: AppTokens.space2 + 2),
                   Expanded(
                     child: Text(
                       l10n.vaultManagerTitle,
                       style: AppTheme.ui(
                         size: AppTokens.textSection,
-                        weight: FontWeight.w700,
+                        weight: FontWeight.w600,
+                        color: AppTokens.inkPrimary,
                       ),
                     ),
                   ),
                   IconButton(
                     tooltip: l10n.close,
-                    iconSize: 18,
+                    iconSize: touch ? AppTokens.iconMd : AppTokens.iconSm,
                     padding: EdgeInsets.zero,
                     constraints: BoxConstraints(
-                      minWidth: touch ? kMinTouchTarget : 36,
-                      minHeight: touch ? kMinTouchTarget : 36,
+                      minWidth: touch ? kMinTouchTarget : 32,
+                      minHeight: touch ? kMinTouchTarget : 32,
                     ),
                     onPressed: widget.onClose,
-                    icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
+                    icon: Icon(LucideIcons.x, color: AppTokens.inkSecondary),
                   ),
                 ],
               ),
             ),
-            Divider(height: 1, color: AppTokens.border),
             Flexible(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -541,7 +558,10 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
                             decoration: BoxDecoration(
                               color: AppTokens.surface,
                               border: Border(
-                                right: BorderSide(color: AppTokens.border),
+                                right: BorderSide(
+                                  color: AppTokens.borderSubtle,
+                                  width: 0.75,
+                                ),
                               ),
                             ),
                             child: _buildVaultList(
@@ -555,7 +575,7 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
                         Expanded(
                           flex: 6,
                           child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(AppTokens.space4),
+                            padding: const EdgeInsets.all(AppTokens.space5),
                             child: _buildActionsPane(l10n, wide: true),
                           ),
                         ),
@@ -564,12 +584,12 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
                   }
                   return ListView(
                     shrinkWrap: true,
-                    padding: const EdgeInsets.all(AppTokens.space4),
+                    padding: const EdgeInsets.all(AppTokens.space5),
                     children: [
                       _buildActionsPane(l10n, wide: false),
+                      const SizedBox(height: AppTokens.space5),
+                      Divider(height: 1, color: AppTokens.borderSubtle),
                       const SizedBox(height: AppTokens.space4),
-                      Divider(height: 1, color: AppTokens.border),
-                      const SizedBox(height: AppTokens.space3),
                       if (paths.isEmpty)
                         Text(
                           l10n.vaultManagerEmpty,
@@ -607,7 +627,7 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
   ) {
     if (paths.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.all(AppTokens.space4),
+        padding: const EdgeInsets.all(AppTokens.space5),
         child: Text(
           l10n.vaultManagerEmpty,
           style: AppTheme.ui(
@@ -619,7 +639,7 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
     }
     return ListView(
       shrinkWrap: true,
-      padding: const EdgeInsets.all(AppTokens.space3),
+      padding: const EdgeInsets.all(AppTokens.space5),
       children: [
         for (final path in paths)
           _vaultRow(
@@ -670,7 +690,7 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
         const SizedBox(width: AppTokens.space1),
         IconButton(
           tooltip: l10n.vaultBrowseFolder,
-          iconSize: 15,
+          iconSize: AppTokens.iconSm,
           onPressed: _browseParent,
           icon: Icon(LucideIcons.folderOpen, color: AppTokens.inkSecondary),
         ),
@@ -678,92 +698,128 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
     );
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.vaultCreateTitle,
-          style: AppTheme.ui(
-            size: AppTokens.textMeta,
-            weight: FontWeight.w700,
-            color: AppTokens.inkSecondary,
+        Container(
+          padding: const EdgeInsets.all(AppTokens.space4),
+          decoration: BoxDecoration(
+            color: AppTokens.surface,
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+            border: Border.all(color: AppTokens.borderSubtle, width: 1),
           ),
-        ),
-        const SizedBox(height: AppTokens.space2),
-        nameField,
-        const SizedBox(height: AppTokens.space2),
-        parentRow,
-        const SizedBox(height: AppTokens.space2),
-        Wrap(
-          spacing: AppTokens.space2,
-          runSpacing: AppTokens.space2,
-          children: [
-            FilledButton(
-              onPressed: _busy ? null : _createVault,
-              child: _busy
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(l10n.vaultCreateAction),
-            ),
-            OutlinedButton.icon(
-              onPressed: () async {
-                await widget.onOpenVault();
-                if (mounted) widget.onClose();
-              },
-              icon: const Icon(LucideIcons.folderOpen, size: 14),
-              label: Text(l10n.vaultOpenFolder),
-            ),
-          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.vaultCreateTitle,
+                style: AppTheme.ui(
+                  size: AppTokens.textMeta,
+                  weight: FontWeight.w600,
+                  color: AppTokens.inkSecondary,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space3),
+              nameField,
+              const SizedBox(height: AppTokens.space3),
+              parentRow,
+              const SizedBox(height: AppTokens.space3),
+              Wrap(
+                spacing: AppTokens.space2,
+                runSpacing: AppTokens.space2,
+                children: [
+                  FilledButton(
+                    onPressed: _busy ? null : _createVault,
+                    child: _busy
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(l10n.vaultCreateAction),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      await widget.onOpenVault();
+                      if (mounted) widget.onClose();
+                    },
+                    icon: const Icon(
+                      LucideIcons.folderOpen,
+                      size: AppTokens.iconSm,
+                    ),
+                    label: Text(l10n.vaultOpenFolder),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: AppTokens.space4),
-        Divider(height: 1, color: AppTokens.border),
-        const SizedBox(height: AppTokens.space3),
-        Text(
-          l10n.vaultSafetyTitle,
-          style: AppTheme.ui(
-            size: AppTokens.textMeta,
-            weight: FontWeight.w700,
-            color: AppTokens.inkSecondary,
+        Container(
+          padding: const EdgeInsets.all(AppTokens.space4),
+          decoration: BoxDecoration(
+            color: AppTokens.surface,
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+            border: Border.all(color: AppTokens.borderSubtle, width: 1),
           ),
-        ),
-        const SizedBox(height: AppTokens.space1),
-        Text(
-          l10n.vaultSafetyDescription,
-          style: AppTheme.ui(
-            size: AppTokens.textKicker,
-            color: AppTokens.inkMuted,
-            height: 1.4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.vaultSafetyTitle,
+                style: AppTheme.ui(
+                  size: AppTokens.textMeta,
+                  weight: FontWeight.w600,
+                  color: AppTokens.inkSecondary,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space1),
+              Text(
+                l10n.vaultSafetyDescription,
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkMuted,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space3),
+              Wrap(
+                spacing: AppTokens.space2,
+                runSpacing: AppTokens.space2,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _safetyBusy ? null : _backupVault,
+                    icon: _safetyBusy
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 1.8),
+                          )
+                        : const Icon(
+                            LucideIcons.download,
+                            size: AppTokens.iconSm,
+                          ),
+                    label: Text(l10n.vaultBackupAction),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _safetyBusy ? null : _restoreBackup,
+                    icon: const Icon(
+                      LucideIcons.upload,
+                      size: AppTokens.iconSm,
+                    ),
+                    label: Text(l10n.vaultRestoreAction),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _safetyBusy ? null : _checkHealth,
+                    icon: const Icon(
+                      LucideIcons.shieldCheck,
+                      size: AppTokens.iconSm,
+                    ),
+                    label: Text(l10n.vaultHealthAction),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: AppTokens.space2),
-        Wrap(
-          spacing: AppTokens.space2,
-          runSpacing: AppTokens.space2,
-          children: [
-            OutlinedButton.icon(
-              onPressed: _safetyBusy ? null : _backupVault,
-              icon: _safetyBusy
-                  ? const SizedBox(
-                      width: 13,
-                      height: 13,
-                      child: CircularProgressIndicator(strokeWidth: 1.8),
-                    )
-                  : const Icon(LucideIcons.download, size: 14),
-              label: Text(l10n.vaultBackupAction),
-            ),
-            OutlinedButton.icon(
-              onPressed: _safetyBusy ? null : _restoreBackup,
-              icon: const Icon(LucideIcons.upload, size: 14),
-              label: Text(l10n.vaultRestoreAction),
-            ),
-            OutlinedButton.icon(
-              onPressed: _safetyBusy ? null : _checkHealth,
-              icon: const Icon(LucideIcons.shieldCheck, size: 14),
-              label: Text(l10n.vaultHealthAction),
-            ),
-          ],
         ),
       ],
     );
@@ -776,148 +832,157 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
     required bool isActive,
   }) {
     final name = p.basename(path);
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      onTap: isActive ? null : () => _openVault(path),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: AppTokens.space2),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space3,
-          vertical: AppTokens.space2,
-        ),
-        decoration: BoxDecoration(
-          color: isActive ? AppTokens.elevated : AppTokens.canvas,
-          border: Border.all(
-            color: isActive ? AppTokens.accentPrimary : AppTokens.border,
-            width: 1,
-          ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppTokens.space2),
+      child: Material(
+        color: isActive ? AppTokens.activeBg : AppTokens.canvas,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        child: InkWell(
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              isActive ? LucideIcons.folderOpen : LucideIcons.folder,
-              size: 16,
-              color: isActive ? AppTokens.accentPrimary : AppTokens.inkMuted,
+          hoverColor: AppTokens.hoverBg,
+          onTap: isActive ? null : () => _openVault(path),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space3,
+              vertical: AppTokens.space3,
             ),
-            const SizedBox(width: AppTokens.space2),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: isActive
+                    ? AppTokens.accentPrimary.withValues(alpha: 0.45)
+                    : AppTokens.borderSubtle,
+                width: 1,
+              ),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isActive ? LucideIcons.folderOpen : LucideIcons.folder,
+                  size: AppTokens.iconSm,
+                  color: isActive ? AppTokens.accentPrimary : AppTokens.inkMuted,
+                ),
+                const SizedBox(width: AppTokens.space3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Flexible(
-                        child: Text(
-                          name.isEmpty ? path : name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTheme.ui(
-                            size: AppTokens.textMeta,
-                            weight: FontWeight.w600,
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              name.isEmpty ? path : name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.ui(
+                                size: AppTokens.textMeta,
+                                weight: FontWeight.w600,
+                              ),
+                            ),
                           ),
+                          if (isActive) ...[
+                            const SizedBox(width: AppTokens.space2),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTokens.activeBg,
+                                borderRadius: BorderRadius.circular(
+                                  AppTokens.radiusFull,
+                                ),
+                              ),
+                              child: Text(
+                                l10n.vaultActiveBadge,
+                                style: AppTheme.ui(
+                                  size: AppTokens.textKicker,
+                                  weight: FontWeight.w600,
+                                  color: AppTokens.accentPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        path,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          color: AppTokens.inkMuted,
                         ),
                       ),
-                      if (isActive) ...[
-                        const SizedBox(width: AppTokens.space2),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppTokens.surface,
-                            border: Border.all(color: AppTokens.border),
-                            borderRadius: BorderRadius.circular(
-                              AppTokens.radiusXs,
-                            ),
-                          ),
-                          child: Text(
-                            l10n.vaultActiveBadge,
-                            style: AppTheme.ui(
-                              size: AppTokens.textKicker,
-                              color: AppTokens.inkSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    path,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      color: AppTokens.inkMuted,
+                ),
+                PopupMenuButton<String>(
+                  tooltip: l10n.actionsLabel,
+                  iconSize: AppTokens.iconSm,
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    LucideIcons.moreHorizontal,
+                    size: AppTokens.iconSm,
+                    color: AppTokens.inkMuted,
+                  ),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'open':
+                        _openVault(path);
+                      case 'rename':
+                        _renameVault(path);
+                      case 'move':
+                        _moveVault(path);
+                      case 'copyPath':
+                        _copyText(path);
+                      case 'copyId':
+                        _copyVaultId(path);
+                      case 'remove':
+                        widget.controller.removeRecentVault(path);
+                    }
+                  },
+                  itemBuilder: (context) => <PopupMenuEntry<String>>[
+                    if (!isActive)
+                      PopupMenuItem<String>(
+                        value: 'open',
+                        height: 34,
+                        child: Text(l10n.vaultOpenAction),
+                      ),
+                    PopupMenuItem<String>(
+                      value: 'rename',
+                      height: 34,
+                      child: Text(l10n.vaultRenameAction),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            PopupMenuButton<String>(
-              tooltip: l10n.actionsLabel,
-              iconSize: 14,
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                LucideIcons.moreHorizontal,
-                color: AppTokens.inkMuted,
-              ),
-              onSelected: (action) {
-                switch (action) {
-                  case 'open':
-                    _openVault(path);
-                  case 'rename':
-                    _renameVault(path);
-                  case 'move':
-                    _moveVault(path);
-                  case 'copyPath':
-                    _copyText(path);
-                  case 'copyId':
-                    _copyVaultId(path);
-                  case 'remove':
-                    widget.controller.removeRecentVault(path);
-                }
-              },
-              itemBuilder: (context) => <PopupMenuEntry<String>>[
-                if (!isActive)
-                  PopupMenuItem<String>(
-                    value: 'open',
-                    height: 34,
-                    child: Text(l10n.vaultOpenAction),
-                  ),
-                PopupMenuItem<String>(
-                  value: 'rename',
-                  height: 34,
-                  child: Text(l10n.vaultRenameAction),
+                    PopupMenuItem<String>(
+                      value: 'move',
+                      height: 34,
+                      child: Text(l10n.vaultMoveAction),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'copyPath',
+                      height: 34,
+                      child: Text(l10n.vaultCopyPathAction),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'copyId',
+                      height: 34,
+                      child: Text(l10n.vaultCopyIdAction),
+                    ),
+                    if (!isActive) ...[
+                      const PopupMenuDivider(height: 1),
+                      PopupMenuItem<String>(
+                        value: 'remove',
+                        height: 34,
+                        child: Text(l10n.vaultRemoveAction),
+                      ),
+                    ],
+                  ],
                 ),
-                PopupMenuItem<String>(
-                  value: 'move',
-                  height: 34,
-                  child: Text(l10n.vaultMoveAction),
-                ),
-                PopupMenuItem<String>(
-                  value: 'copyPath',
-                  height: 34,
-                  child: Text(l10n.vaultCopyPathAction),
-                ),
-                PopupMenuItem<String>(
-                  value: 'copyId',
-                  height: 34,
-                  child: Text(l10n.vaultCopyIdAction),
-                ),
-                if (!isActive) ...[
-                  const PopupMenuDivider(height: 1),
-                  PopupMenuItem<String>(
-                    value: 'remove',
-                    height: 34,
-                    child: Text(l10n.vaultRemoveAction),
-                  ),
-                ],
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -962,24 +1027,28 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
 
   Widget _filterChip(String label, String? kind, Color accent) {
     final active = _filterKind == kind;
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-      onTap: () => setState(() => _filterKind = kind),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: active ? AppTokens.elevated : AppTokens.surface,
-          border: Border.all(
-            color: active ? accent : AppTokens.border,
+    return Material(
+      color: active
+          ? AppTokens.activeBg
+          : AppTokens.elevated.withValues(alpha: 0.7),
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
+        onTap: () => setState(() => _filterKind = kind),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space3,
+            vertical: AppTokens.space1 + 2,
           ),
-          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-        ),
-        child: Text(
-          label,
-          style: AppTheme.ui(
-            size: AppTokens.textKicker,
-            weight: active ? FontWeight.w600 : FontWeight.w400,
-            color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
+          child: Text(
+            label,
+            style: AppTheme.ui(
+              size: AppTokens.textKicker,
+              weight: active ? FontWeight.w600 : FontWeight.w500,
+              color: active ? accent : AppTokens.inkSecondary,
+              tabular: true,
+            ),
           ),
         ),
       ),
@@ -1000,7 +1069,10 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
 
     return AlertDialog(
       backgroundColor: AppTokens.overlay,
-      title: Text(l10n.vaultHealthTitle, style: AppTheme.heading(size: 16)),
+      title: Text(
+        l10n.vaultHealthTitle,
+        style: AppTheme.heading(size: AppTokens.textSection),
+      ),
       content: SizedBox(
         width: (MediaQuery.sizeOf(context).width - 96).clamp(280.0, 560.0),
         child: Column(
@@ -1012,12 +1084,13 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
               style: AppTheme.ui(
                 size: AppTokens.textMeta,
                 color: AppTokens.inkSecondary,
+                tabular: true,
               ),
             ),
-            const SizedBox(height: AppTokens.space2),
+            const SizedBox(height: AppTokens.space3),
             Wrap(
-              spacing: AppTokens.space1,
-              runSpacing: AppTokens.space1,
+              spacing: AppTokens.space1 + 2,
+              runSpacing: AppTokens.space1 + 2,
               children: [
                 _filterChip(
                   '${l10n.vaultHealthFilterAll} (${report.issues.length})',
@@ -1072,11 +1145,13 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
                   shrinkWrap: true,
                   itemCount: shown.length + (hasMore ? 1 : 0),
                   separatorBuilder: (_, _) =>
-                      Divider(height: 1, color: AppTokens.border),
+                      Divider(height: 1, color: AppTokens.borderSubtle),
                   itemBuilder: (context, index) {
                     if (index >= shown.length) {
                       return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppTokens.space2,
+                        ),
                         child: Text(
                           l10n.vaultHealthMoreIssues(
                             filtered.length - shown.length,
@@ -1084,6 +1159,7 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
                           style: AppTheme.ui(
                             size: AppTokens.textKicker,
                             color: AppTokens.inkMuted,
+                            tabular: true,
                           ),
                         ),
                       );
@@ -1097,71 +1173,79 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
                     final canCreateTarget =
                         issue.kind == 'broken_link' &&
                         issue.target.trim().isNotEmpty;
-                    return InkWell(
-                      onTap: canOpenSource
-                          ? () => widget.onOpenNote(issue.sourcePath)
-                          : null,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 8,
-                          horizontal: 4,
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              margin: const EdgeInsets.only(right: 8),
-                              decoration: BoxDecoration(
-                                color: color,
-                                shape: BoxShape.circle,
+                    return Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                        hoverColor: AppTokens.hoverBg,
+                        onTap: canOpenSource
+                            ? () => widget.onOpenNote(issue.sourcePath)
+                            : null,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppTokens.space2,
+                            horizontal: AppTokens.space2,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                margin: const EdgeInsets.only(
+                                  right: AppTokens.space2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${_issueLabel(l10n, issue.kind)}$target',
-                                    style: AppTheme.ui(
-                                      size: AppTokens.textMeta,
-                                      weight: FontWeight.w600,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${_issueLabel(l10n, issue.kind)}$target',
+                                      style: AppTheme.ui(
+                                        size: AppTokens.textMeta,
+                                        weight: FontWeight.w600,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    issue.detail.isEmpty
-                                        ? issue.sourcePath
-                                        : '${issue.sourcePath} — ${issue.detail}',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      issue.detail.isEmpty
+                                          ? issue.sourcePath
+                                          : '${issue.sourcePath} — ${issue.detail}',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTheme.ui(
+                                        size: AppTokens.textKicker,
+                                        color: AppTokens.inkMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (canCreateTarget)
+                                TextButton(
+                                  onPressed: () =>
+                                      widget.onCreateMissingNote(issue.target),
+                                  child: Text(
+                                    l10n.vaultHealthCreateNote,
                                     style: AppTheme.ui(
                                       size: AppTokens.textKicker,
-                                      color: AppTokens.inkMuted,
+                                      color: AppTokens.accentPrimary,
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
-                            if (canCreateTarget)
-                              TextButton(
-                                onPressed: () =>
-                                    widget.onCreateMissingNote(issue.target),
-                                child: Text(
-                                  l10n.vaultHealthCreateNote,
-                                  style: AppTheme.ui(
-                                    size: AppTokens.textKicker,
-                                    color: AppTokens.accentPrimary,
-                                  ),
+                                )
+                              else if (canOpenSource)
+                                Icon(
+                                  LucideIcons.arrowUpRight,
+                                  size: AppTokens.iconSm,
+                                  color: AppTokens.inkMuted,
                                 ),
-                              )
-                            else if (canOpenSource)
-                              Icon(
-                                LucideIcons.arrowUpRight,
-                                size: 14,
-                                color: AppTokens.inkMuted,
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     );

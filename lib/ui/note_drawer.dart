@@ -1100,7 +1100,7 @@ class NoteDrawerState extends State<NoteDrawer> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       ),
-      leading: Icon(icon, size: 17, color: AppTokens.inkSecondary),
+      leading: Icon(icon, size: AppTokens.iconSm, color: AppTokens.inkSecondary),
       title: Text(label, style: AppTheme.ui(size: AppTokens.textBody)),
       onTap: onTap,
     );
@@ -1556,6 +1556,15 @@ class NoteDrawerState extends State<NoteDrawer> {
     return null;
   }
 
+  double _paperHorizontalPadding(BuildContext context) {
+    final touch = isTouchLayout(context);
+    final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
+    if (isFullTab) {
+      return touch ? AppTokens.space5 : AppTokens.space8;
+    }
+    return widget.hideChromeHeader || touch ? AppTokens.space5 : AppTokens.space4;
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
@@ -1577,7 +1586,8 @@ class NoteDrawerState extends State<NoteDrawer> {
                 _buildInlineDocumentTitle(node, controller)
               else ...[
                 _buildHeader(node, controller, isFullTab: isFullTab),
-                if (!isFullTab) const Divider(height: 1),
+                if (!isFullTab)
+                  Divider(height: 1, color: AppTokens.borderSubtle),
               ],
               Expanded(
                 child: AnimatedSwitcher(
@@ -1604,7 +1614,7 @@ class NoteDrawerState extends State<NoteDrawer> {
       body = Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 780),
+          constraints: const BoxConstraints(maxWidth: 760),
           child: body,
         ),
       );
@@ -1620,12 +1630,12 @@ class NoteDrawerState extends State<NoteDrawer> {
               )
             : null,
         border: widget.isBottomSheet
-            ? Border(
-                top: BorderSide(color: AppTokens.borderStrong, width: 1),
-              )
+            ? Border.all(color: AppTokens.borderSubtle, width: 1)
             : isFullTab
             ? null
-            : Border(left: BorderSide(color: AppTokens.border, width: 1)),
+            : Border(
+                left: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+              ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1658,12 +1668,13 @@ class NoteDrawerState extends State<NoteDrawer> {
     final canRename =
         !hidden && node.note != null && !node.isGhost && !controller.snapshot.isSample;
     final titleStyle = AppTheme.heading(size: AppTokens.textDocumentTitle);
+    final horizontalPad = _paperHorizontalPadding(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppTokens.space5,
-        AppTokens.space4,
-        AppTokens.space5,
-        AppTokens.space1,
+      padding: EdgeInsets.fromLTRB(
+        horizontalPad,
+        AppTokens.space6,
+        horizontalPad,
+        AppTokens.space2,
       ),
       child: canRename
           ? Focus(
@@ -1709,7 +1720,7 @@ class NoteDrawerState extends State<NoteDrawer> {
           children: [
             Icon(
               LucideIcons.compass,
-              size: 20,
+              size: AppTokens.iconLg,
               color: AppTokens.inkMuted,
             ),
             const SizedBox(height: AppTokens.space3),
@@ -1723,6 +1734,41 @@ class NoteDrawerState extends State<NoteDrawer> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _headerIconButton({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback? onTap,
+    required bool touch,
+    Color? color,
+    bool active = false,
+  }) {
+    final boxSize = touch ? kMinTouchTarget : 32.0;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: active ? AppTokens.activeBg : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          hoverColor: AppTokens.hoverBg,
+          onTap: onTap,
+          child: SizedBox(
+            width: boxSize,
+            height: boxSize,
+            child: Center(
+              child: Icon(
+                icon,
+                size: AppTokens.iconSm,
+                color: color ??
+                    (active ? AppTokens.accentPrimary : AppTokens.inkMuted),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -1743,13 +1789,16 @@ class NoteDrawerState extends State<NoteDrawer> {
         !node.isGhost &&
         !controller.snapshot.isSample;
 
-    final horizontalPad = isFullTab ? AppTokens.space6 : AppTokens.space4;
+    final horizontalPad = _paperHorizontalPadding(context);
+    final btnSize = touch ? kMinTouchTarget : 32.0;
+    final bookmarked =
+        node.note != null && controller.isBookmarked(node.note!.relativePath);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         horizontalPad,
-        isFullTab ? AppTokens.space5 : AppTokens.space3,
         isFullTab ? AppTokens.space4 : AppTokens.space3,
-        isFullTab ? AppTokens.space2 : AppTokens.space3,
+        isFullTab ? horizontalPad : AppTokens.space3,
+        isFullTab ? AppTokens.space1 : AppTokens.space2,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1798,60 +1847,32 @@ class NoteDrawerState extends State<NoteDrawer> {
                       ),
               ),
               const SizedBox(width: AppTokens.space2),
-              Tooltip(
-                message: l10n.focusNoteTooltip,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                  onTap: () => controller.focusNodeInLens(node.id),
-                  child: Padding(
-                    padding: EdgeInsets.all(touch ? 15 : 6),
-                    child: Icon(
-                      LucideIcons.focus,
-                      size: 15,
-                      color: AppTokens.inkMuted,
-                    ),
-                  ),
-                ),
+              _headerIconButton(
+                tooltip: l10n.focusNoteTooltip,
+                icon: LucideIcons.focus,
+                touch: touch,
+                onTap: () => controller.focusNodeInLens(node.id),
               ),
               if (widget.onToggleExpand != null)
-                Tooltip(
-                  message: widget.isExpanded
+                _headerIconButton(
+                  tooltip: widget.isExpanded
                       ? l10n.restorePanelTooltip
                       : l10n.expandPanelTooltip,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                    onTap: widget.onToggleExpand,
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Icon(
-                        widget.isExpanded
-                            ? LucideIcons.minimize2
-                            : LucideIcons.maximize2,
-                        size: 14,
-                        color: AppTokens.inkMuted,
-                      ),
-                    ),
-                  ),
+                  icon: widget.isExpanded
+                      ? LucideIcons.minimize2
+                      : LucideIcons.maximize2,
+                  touch: touch,
+                  onTap: widget.onToggleExpand,
                 ),
               if (node.note != null) ...[
-                Tooltip(
-                  message: l10n.toggleBookmarkCommand,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                    onTap: () => controller.toggleBookmark(),
-                    child: Padding(
-                      padding: EdgeInsets.all(touch ? 15 : 6),
-                      child: Icon(
-                        controller.isBookmarked(node.note!.relativePath)
-                            ? LucideIcons.bookmarkCheck
-                            : LucideIcons.bookmark,
-                        size: 14,
-                        color: controller.isBookmarked(node.note!.relativePath)
-                            ? AppTokens.accentPrimary
-                            : AppTokens.inkMuted,
-                      ),
-                    ),
-                  ),
+                _headerIconButton(
+                  tooltip: l10n.toggleBookmarkCommand,
+                  icon: bookmarked
+                      ? LucideIcons.bookmarkCheck
+                      : LucideIcons.bookmark,
+                  touch: touch,
+                  active: bookmarked,
+                  onTap: () => controller.toggleBookmark(),
                 ),
                 const SizedBox(width: AppTokens.space1),
                 if (controller.isEditing)
@@ -1860,16 +1881,16 @@ class NoteDrawerState extends State<NoteDrawer> {
                       backgroundColor: AppTokens.accentPrimary,
                       foregroundColor: AppTokens.accentOnPrimary,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
+                        horizontal: 12,
+                        vertical: 7,
                       ),
-                      minimumSize: Size(0, touch ? 44 : 30),
+                      minimumSize: Size(0, touch ? kMinTouchTarget : 32),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                       ),
                     ),
                     onPressed: _isSaving ? null : () => _saveEdit(),
-                    icon: const Icon(LucideIcons.check, size: 13),
+                    icon: const Icon(LucideIcons.check, size: AppTokens.iconXs),
                     label: Text(
                       _isSaving ? l10n.savingLabel : l10n.save,
                       style: AppTheme.ui(
@@ -1882,13 +1903,15 @@ class NoteDrawerState extends State<NoteDrawer> {
                 else
                   TextButton.icon(
                     style: TextButton.styleFrom(
-                      backgroundColor: AppTokens.elevated,
+                      backgroundColor: AppTokens.elevated.withValues(
+                        alpha: 0.75,
+                      ),
                       foregroundColor: AppTokens.inkPrimary,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
+                        horizontal: 12,
+                        vertical: 7,
                       ),
-                      minimumSize: Size(0, touch ? 44 : 30),
+                      minimumSize: Size(0, touch ? kMinTouchTarget : 32),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                       ),
@@ -1904,7 +1927,10 @@ class NoteDrawerState extends State<NoteDrawer> {
                       _hasUnsavedChanges = false;
                       controller.setEditing(true);
                     },
-                    icon: const Icon(LucideIcons.pencil, size: 13),
+                    icon: const Icon(
+                      LucideIcons.pencil,
+                      size: AppTokens.iconXs,
+                    ),
                     label: Text(
                       l10n.edit,
                       style: AppTheme.ui(
@@ -1913,13 +1939,23 @@ class NoteDrawerState extends State<NoteDrawer> {
                       ),
                     ),
                   ),
+                const SizedBox(width: AppTokens.space1),
                 PopupMenuButton<String>(
                   tooltip: l10n.mobileMore,
-                  iconSize: touch ? 18 : 15,
+                  iconSize: AppTokens.iconSm,
                   padding: EdgeInsets.zero,
+                  style: IconButton.styleFrom(
+                    tapTargetSize: touch
+                        ? MaterialTapTargetSize.padded
+                        : MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    ),
+                    hoverColor: AppTokens.hoverBg,
+                  ),
                   constraints: BoxConstraints(
-                    minWidth: touch ? 44 : 28,
-                    minHeight: touch ? 44 : 28,
+                    minWidth: btnSize,
+                    minHeight: btnSize,
                   ),
                   onSelected: (action) {
                     switch (action) {
@@ -1939,50 +1975,46 @@ class NoteDrawerState extends State<NoteDrawer> {
                     if (controller.isEditing) ...[
                       PopupMenuItem<String>(
                         value: 'mode',
+                        height: 36,
                         child: Text(
                           _liveMode ? l10n.editorModeSource : l10n.editorModeLive,
                         ),
                       ),
                       PopupMenuItem<String>(
                         value: 'find',
+                        height: 36,
                         child: Text(l10n.editorFindHint),
                       ),
                       PopupMenuItem<String>(
                         value: 'insert',
+                        height: 36,
                         child: Text(l10n.mobileInsert),
                       ),
                       PopupMenuItem<String>(
                         value: 'yaml',
+                        height: 36,
                         child: Text(l10n.advancedFrontmatterTooltip),
                       ),
                       const PopupMenuDivider(height: 1),
                     ],
                     PopupMenuItem<String>(
                       value: 'history',
+                      height: 36,
                       child: Text(l10n.editorHistoryTooltip),
                     ),
                   ],
                   icon: Icon(
                     LucideIcons.ellipsisVertical,
-                    size: 15,
+                    size: AppTokens.iconSm,
                     color: AppTokens.inkMuted,
                   ),
                 ),
               ],
-              Tooltip(
-                message: l10n.close,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                  onTap: controller.toggleDrawer,
-                  child: Padding(
-                    padding: EdgeInsets.all(touch ? 15 : 6),
-                    child: Icon(
-                      LucideIcons.x,
-                      size: 15,
-                      color: AppTokens.inkMuted,
-                    ),
-                  ),
-                ),
+              _headerIconButton(
+                tooltip: l10n.close,
+                icon: LucideIcons.x,
+                touch: touch,
+                onTap: controller.toggleDrawer,
               ),
             ],
           ),
@@ -1995,11 +2027,11 @@ class NoteDrawerState extends State<NoteDrawer> {
                   .map(
                     (tag) => Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
+                        horizontal: AppTokens.space2,
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTokens.elevated,
+                        color: AppTokens.elevated.withValues(alpha: 0.75),
                         borderRadius: BorderRadius.circular(
                           AppTokens.radiusFull,
                         ),
@@ -2060,13 +2092,15 @@ class NoteDrawerState extends State<NoteDrawer> {
     final editorFontSize = isMobilePaper
         ? AppTokens.textEditorMobile
         : AppTokens.textEditorDesktop;
-    final horizontalPad = isMobilePaper ? AppTokens.space5 : AppTokens.space6;
+    final horizontalPad = _paperHorizontalPadding(context);
     final editorPadding = EdgeInsets.fromLTRB(
       horizontalPad,
       AppTokens.space2,
       horizontalPad,
       96,
     );
+    final touch = isTouchLayout(context);
+    final findBtnSize = touch ? kMinTouchTarget : 32.0;
     final matchCount = _isFindOpen ? _countFindMatches(_findController.text) : 0;
 
     return CallbackShortcuts(
@@ -2185,7 +2219,7 @@ class NoteDrawerState extends State<NoteDrawer> {
             Container(
               padding: EdgeInsets.symmetric(
                 horizontal: horizontalPad,
-                vertical: AppTokens.space1,
+                vertical: AppTokens.space1 + 2,
               ),
               color: AppTokens.signalRec.withValues(alpha: 0.12),
               child: Row(
@@ -2200,11 +2234,16 @@ class NoteDrawerState extends State<NoteDrawer> {
                     ),
                   ),
                   InkWell(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    hoverColor: AppTokens.hoverBg,
                     onTap: () => setState(() => _saveError = null),
-                    child: Icon(
-                      LucideIcons.x,
-                      size: 13,
-                      color: AppTokens.signalRec,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTokens.space1),
+                      child: Icon(
+                        LucideIcons.x,
+                        size: AppTokens.iconXs,
+                        color: AppTokens.signalRec,
+                      ),
                     ),
                   ),
                 ],
@@ -2212,20 +2251,21 @@ class NoteDrawerState extends State<NoteDrawer> {
             ),
           if (_isFindOpen)
             Container(
-              padding: EdgeInsets.fromLTRB(
+              margin: EdgeInsets.fromLTRB(
                 horizontalPad,
                 AppTokens.space2,
                 horizontalPad,
-                AppTokens.space2,
+                AppTokens.space1,
               ),
+              padding: const EdgeInsets.all(AppTokens.space3),
               decoration: BoxDecoration(
-                color: AppTokens.surface,
-                border: Border(
-                  bottom: BorderSide(
-                    color: AppTokens.border,
-                    width: 1,
-                  ),
+                color: AppTokens.overlay,
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                border: Border.all(
+                  color: AppTokens.borderSubtle,
+                  width: 1,
                 ),
+                boxShadow: AppTheme.floatingShadow(),
               ),
               child: Column(
                 children: [
@@ -2242,9 +2282,10 @@ class NoteDrawerState extends State<NoteDrawer> {
                             suffixText: _findController.text.isEmpty
                                 ? null
                                 : '$matchCount',
-                            suffixStyle: AppTheme.mono(
+                            suffixStyle: AppTheme.ui(
                               size: AppTokens.textKicker,
                               color: AppTokens.inkMuted,
+                              tabular: true,
                             ),
                           ),
                           onChanged: (_) => setState(() {}),
@@ -2254,33 +2295,66 @@ class NoteDrawerState extends State<NoteDrawer> {
                       const SizedBox(width: AppTokens.space1),
                       IconButton(
                         tooltip: l10n.mobileBack,
-                        iconSize: 15,
+                        iconSize: AppTokens.iconSm,
                         padding: EdgeInsets.zero,
+                        style: IconButton.styleFrom(
+                          tapTargetSize: touch
+                              ? MaterialTapTargetSize.padded
+                              : MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusSm,
+                            ),
+                          ),
+                          hoverColor: AppTokens.hoverBg,
+                        ),
                         constraints: BoxConstraints(
-                          minWidth: isTouchLayout(context) ? 44 : 30,
-                          minHeight: isTouchLayout(context) ? 44 : 30,
+                          minWidth: findBtnSize,
+                          minHeight: findBtnSize,
                         ),
                         onPressed: _findPrev,
                         icon: const Icon(LucideIcons.chevronUp),
                       ),
                       IconButton(
                         tooltip: l10n.editorFindNext,
-                        iconSize: 15,
+                        iconSize: AppTokens.iconSm,
                         padding: EdgeInsets.zero,
+                        style: IconButton.styleFrom(
+                          tapTargetSize: touch
+                              ? MaterialTapTargetSize.padded
+                              : MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusSm,
+                            ),
+                          ),
+                          hoverColor: AppTokens.hoverBg,
+                        ),
                         constraints: BoxConstraints(
-                          minWidth: isTouchLayout(context) ? 44 : 30,
-                          minHeight: isTouchLayout(context) ? 44 : 30,
+                          minWidth: findBtnSize,
+                          minHeight: findBtnSize,
                         ),
                         onPressed: _findNext,
                         icon: const Icon(LucideIcons.chevronDown),
                       ),
                       IconButton(
                         tooltip: l10n.close,
-                        iconSize: 15,
+                        iconSize: AppTokens.iconSm,
                         padding: EdgeInsets.zero,
+                        style: IconButton.styleFrom(
+                          tapTargetSize: touch
+                              ? MaterialTapTargetSize.padded
+                              : MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusSm,
+                            ),
+                          ),
+                          hoverColor: AppTokens.hoverBg,
+                        ),
                         constraints: BoxConstraints(
-                          minWidth: isTouchLayout(context) ? 44 : 30,
-                          minHeight: isTouchLayout(context) ? 44 : 30,
+                          minWidth: findBtnSize,
+                          minHeight: findBtnSize,
                         ),
                         onPressed: () {
                           setState(() => _isFindOpen = false);
@@ -2290,7 +2364,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppTokens.space1),
+                  const SizedBox(height: AppTokens.space2),
                   Row(
                     children: [
                       Expanded(
@@ -2304,6 +2378,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                           onSubmitted: (_) => _replaceOne(),
                         ),
                       ),
+                      const SizedBox(width: AppTokens.space1),
                       TextButton(
                         onPressed: _replaceOne,
                         child: Text(
@@ -2438,10 +2513,10 @@ class NoteDrawerState extends State<NoteDrawer> {
                                   codeBlockDecoration: BoxDecoration(
                                     color: AppTokens.codeBg,
                                     borderRadius: BorderRadius.circular(
-                                      AppTokens.radiusSm,
+                                      AppTokens.radiusMd,
                                     ),
                                     border: Border.all(
-                                      color: AppTokens.border,
+                                      color: AppTokens.borderSubtle,
                                       width: 1,
                                     ),
                                   ),
@@ -2453,7 +2528,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                                     calloutAccentColor: AppTokens.accentPrimary,
                                     calloutBackgroundColor: AppTokens.surface,
                                     calloutBorderRadius: const BorderRadius.all(
-                                      Radius.circular(AppTokens.radiusSm),
+                                      Radius.circular(AppTokens.radiusMd),
                                     ),
                                   ),
                                 ),
@@ -2502,16 +2577,10 @@ class NoteDrawerState extends State<NoteDrawer> {
                             AppTokens.radiusMd,
                           ),
                           border: Border.all(
-                            color: AppTokens.borderStrong,
+                            color: AppTokens.borderSubtle,
                             width: 1,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTokens.shadowColor,
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                          boxShadow: AppTheme.floatingShadow(),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: Column(
@@ -2519,74 +2588,93 @@ class NoteDrawerState extends State<NoteDrawer> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+                              padding: const EdgeInsets.fromLTRB(
+                                12,
+                                8,
+                                12,
+                                6,
+                              ),
                               child: Text(
                                 'Link →',
-                                style: AppTheme.mono(
+                                style: AppTheme.ui(
                                   size: AppTokens.textKicker,
+                                  weight: FontWeight.w600,
                                   color: AppTokens.inkMuted,
                                 ),
                               ),
                             ),
-                            Divider(height: 1, color: AppTokens.border),
+                            Divider(height: 1, color: AppTokens.borderSubtle),
                             Flexible(
                               child: ListView.builder(
                                 shrinkWrap: true,
-                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppTokens.space1,
+                                  vertical: AppTokens.space1,
+                                ),
                                 itemCount: suggestions.length,
                                 itemBuilder: (context, i) {
                                   final active = i == clampedIndex;
                                   return InkWell(
+                                    borderRadius: BorderRadius.circular(
+                                      AppTokens.radiusSm,
+                                    ),
                                     onTap: () => _applyWikilinkSuggestion(
                                       suggestions[i],
                                     ),
-                              hoverColor: AppTokens.hoverBg,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppTokens.space3,
-                                  vertical: 7,
-                                ),
-                                color: active
-                                    ? AppTokens.activeBg
-                                    : Colors.transparent,
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      LucideIcons.fileText,
-                                      size: 13,
-                                      color: active
-                                          ? AppTokens.accentPrimary
-                                          : AppTokens.inkMuted,
-                                    ),
-                                    const SizedBox(width: AppTokens.space2),
-                                    Expanded(
-                                      child: Text(
-                                        suggestions[i].label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTheme.ui(
-                                          size: AppTokens.textMeta,
-                                          weight: active
-                                              ? FontWeight.w600
-                                              : FontWeight.w400,
-                                          color: active
-                                              ? AppTokens.inkPrimary
-                                              : AppTokens.inkSecondary,
+                                    hoverColor: AppTokens.hoverBg,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: active
+                                            ? AppTokens.activeBg
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(
+                                          AppTokens.radiusSm,
                                         ),
                                       ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            LucideIcons.fileText,
+                                            size: AppTokens.iconXs,
+                                            color: active
+                                                ? AppTokens.accentPrimary
+                                                : AppTokens.inkMuted,
+                                          ),
+                                          const SizedBox(
+                                            width: AppTokens.space2,
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              suggestions[i].label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTheme.ui(
+                                                size: AppTokens.textMeta,
+                                                weight: active
+                                                    ? FontWeight.w600
+                                                    : FontWeight.w400,
+                                                color: active
+                                                    ? AppTokens.inkPrimary
+                                                    : AppTokens.inkSecondary,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ],
-                                ),
+                                  );
+                                },
                               ),
-                            );
-                          },
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            ),
 
                 // Floating non-jumping `/` slash command popover
                 if (suggestions.isEmpty && slashCommands.isNotEmpty)
@@ -2604,26 +2692,26 @@ class NoteDrawerState extends State<NoteDrawer> {
                             AppTokens.radiusMd,
                           ),
                           border: Border.all(
-                            color: AppTokens.borderStrong,
+                            color: AppTokens.borderSubtle,
                             width: 1,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTokens.shadowColor,
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                          boxShadow: AppTheme.floatingShadow(),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: ListView.builder(
                           shrinkWrap: true,
-                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppTokens.space1,
+                            vertical: AppTokens.space1,
+                          ),
                           itemCount: slashCommands.length,
                           itemBuilder: (context, i) {
                             final cmd = slashCommands[i];
                             final active = i == clampedSlash;
                             return InkWell(
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusSm,
+                              ),
                               onTap: () => _applySlashCommand(
                                 cmd.snippet,
                                 cursorBack: cmd.cursorBack,
@@ -2631,12 +2719,17 @@ class NoteDrawerState extends State<NoteDrawer> {
                               hoverColor: AppTokens.hoverBg,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: AppTokens.space3,
-                                  vertical: 7,
+                                  horizontal: 12,
+                                  vertical: 8,
                                 ),
-                                color: active
-                                    ? AppTokens.activeBg
-                                    : Colors.transparent,
+                                decoration: BoxDecoration(
+                                  color: active
+                                      ? AppTokens.activeBg
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(
+                                    AppTokens.radiusSm,
+                                  ),
+                                ),
                                 child: Row(
                                   children: [
                                     Text(

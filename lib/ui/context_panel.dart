@@ -135,15 +135,9 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
         constraints: const BoxConstraints(maxHeight: 620),
         decoration: BoxDecoration(
           color: AppTokens.overlay,
-          border: Border.all(color: AppTokens.borderStrong, width: 1),
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          boxShadow: [
-            BoxShadow(
-              color: AppTokens.shadowColor,
-              blurRadius: 24,
-              offset: const Offset(0, 10),
-            ),
-          ],
+          border: Border.all(color: AppTokens.borderSubtle, width: 1),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          boxShadow: AppTheme.elevatedShadow(),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -151,10 +145,10 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
+                AppTokens.space4,
                 AppTokens.space3,
-                AppTokens.space2,
-                AppTokens.space2,
-                AppTokens.space2,
+                AppTokens.space3,
+                AppTokens.space3,
               ),
               child: Row(
                 children: [
@@ -169,11 +163,20 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
                   ),
                   IconButton(
                     tooltip: l10n.close,
-                    iconSize: 15,
+                    iconSize: AppTokens.iconSm,
                     padding: EdgeInsets.zero,
+                    style: IconButton.styleFrom(
+                      tapTargetSize: isTouchLayout(context)
+                          ? MaterialTapTargetSize.padded
+                          : MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      ),
+                      hoverColor: AppTokens.hoverBg,
+                    ),
                     constraints: BoxConstraints(
-                      minWidth: isTouchLayout(context) ? 44 : 34,
-                      minHeight: isTouchLayout(context) ? 44 : 34,
+                      minWidth: isTouchLayout(context) ? 44 : 32,
+                      minHeight: isTouchLayout(context) ? 44 : 32,
                     ),
                     onPressed: widget.onClose,
                     icon: Icon(LucideIcons.x, color: AppTokens.inkMuted),
@@ -181,7 +184,7 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
                 ],
               ),
             ),
-            Divider(height: 1, color: AppTokens.border),
+            Divider(height: 1, color: AppTokens.borderSubtle),
             if (note == null || node == null)
               Padding(
                 padding: const EdgeInsets.all(AppTokens.space4),
@@ -196,10 +199,10 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
             else ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppTokens.space3,
+                  AppTokens.space4,
+                  AppTokens.space4,
+                  AppTokens.space4,
                   AppTokens.space2,
-                  AppTokens.space3,
-                  AppTokens.space1,
                 ),
                 child: Text(
                   note.title,
@@ -212,9 +215,11 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space3,
-                  vertical: AppTokens.space1,
+                padding: const EdgeInsets.fromLTRB(
+                  AppTokens.space4,
+                  0,
+                  AppTokens.space4,
+                  AppTokens.space3,
                 ),
                 child: Wrap(
                   spacing: AppTokens.space1,
@@ -230,7 +235,7 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
                   ],
                 ),
               ),
-              Divider(height: 1, color: AppTokens.border),
+              Divider(height: 1, color: AppTokens.borderSubtle),
               Flexible(child: _buildTab(l10n, controller, node, note)),
             ],
           ],
@@ -243,26 +248,23 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
     final active = _tab == tab;
     return InkWell(
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      hoverColor: AppTokens.hoverBg,
       onTap: () => setState(() => _tab = tab),
       child: Container(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space2,
-          vertical: AppTokens.space1,
+          horizontal: AppTokens.space3,
+          vertical: 6,
         ),
         decoration: BoxDecoration(
-          color: active ? AppTokens.elevated : Colors.transparent,
-          border: Border.all(
-            color: active ? AppTokens.borderStrong : AppTokens.border,
-            width: 1,
-          ),
+          color: active ? AppTokens.activeBg : Colors.transparent,
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         ),
         child: Text(
           label,
           style: AppTheme.ui(
             size: AppTokens.textMeta,
-            color: active ? AppTokens.inkPrimary : AppTokens.inkSecondary,
-            weight: active ? FontWeight.w600 : FontWeight.w400,
+            color: active ? AppTokens.accentPrimary : AppTokens.inkSecondary,
+            weight: active ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
       ),
@@ -288,13 +290,16 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
   }) {
     return InkWell(
       onTap: onTap,
+      hoverColor: AppTokens.hoverBg,
       child: Container(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space3,
-          vertical: AppTokens.space2,
+          horizontal: AppTokens.space4,
+          vertical: AppTokens.space3,
         ),
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppTokens.border, width: 1)),
+          border: Border(
+            bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+          ),
         ),
         child: Row(
           children: [
@@ -324,19 +329,29 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
             if (trailing != null)
               Text(
                 trailing,
-                style: AppTheme.mono(
+                style: AppTheme.ui(
                   size: AppTokens.textKicker,
                   color: AppTokens.inkMuted,
+                  tabular: true,
                 ),
               ),
             if (onDelete != null)
               IconButton(
                 tooltip: AppLocalizations.of(context)?.removeProperty,
-                iconSize: 14,
+                iconSize: AppTokens.iconSm,
                 padding: EdgeInsets.zero,
+                style: IconButton.styleFrom(
+                  tapTargetSize: isTouchLayout(context)
+                      ? MaterialTapTargetSize.padded
+                      : MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  ),
+                  hoverColor: AppTokens.hoverBg,
+                ),
                 constraints: BoxConstraints(
-                  minWidth: isTouchLayout(context) ? 44 : 34,
-                  minHeight: isTouchLayout(context) ? 44 : 34,
+                  minWidth: isTouchLayout(context) ? 44 : 32,
+                  minHeight: isTouchLayout(context) ? 44 : 32,
                 ),
                 onPressed: onDelete,
                 icon: Icon(LucideIcons.trash2, color: AppTokens.inkMuted),
@@ -418,6 +433,7 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
           children: [
             for (final entry in _outline)
               InkWell(
+                hoverColor: AppTokens.hoverBg,
                 onTap: () {
                   widget.onClose();
                   controller.selectNode(node.id, openDrawer: true);
@@ -425,10 +441,10 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
                 },
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
-                    AppTokens.space3 + (entry.level - 1).clamp(0, 5) * 12.0,
-                    AppTokens.space2,
-                    AppTokens.space3,
-                    AppTokens.space2,
+                    AppTokens.space4 + (entry.level - 1).clamp(0, 5) * 12.0,
+                    AppTokens.space2 + 2,
+                    AppTokens.space4,
+                    AppTokens.space2 + 2,
                   ),
                   child: Text(
                     entry.text,
@@ -521,7 +537,7 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
       ..sort((a, b) => a.key.compareTo(b.key));
     return ListView(
       shrinkWrap: true,
-      padding: const EdgeInsets.only(bottom: AppTokens.space3),
+      padding: const EdgeInsets.only(bottom: AppTokens.space4),
       children: [
         if (entries.isEmpty)
           _empty(l10n.panelEmpty)
@@ -535,12 +551,12 @@ class _ContextPanelOverlayState extends State<ContextPanelOverlay> {
               onDelete: () => controller.removeSelectedNoteProperty(entry.key),
             ),
         Padding(
-          padding: const EdgeInsets.all(AppTokens.space2),
+          padding: const EdgeInsets.all(AppTokens.space4),
           child: Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
               onPressed: () => _addPropertyDialog(controller),
-              icon: const Icon(LucideIcons.plus, size: 14),
+              icon: const Icon(LucideIcons.plus, size: AppTokens.iconSm),
               label: Text(l10n.addProperty),
             ),
           ),

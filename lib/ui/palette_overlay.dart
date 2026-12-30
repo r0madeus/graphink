@@ -235,6 +235,24 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
     return KeyEventResult.ignored;
   }
 
+  Widget _kbdCap(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppTokens.elevated,
+        border: Border.all(color: AppTokens.borderSubtle, width: 1),
+        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+      ),
+      child: Text(
+        label,
+        style: AppTheme.mono(
+          size: AppTokens.textKicker,
+          color: AppTokens.inkSecondary,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -247,28 +265,18 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
         constraints: BoxConstraints(maxHeight: widget.maxHeight),
         decoration: BoxDecoration(
           color: AppTokens.overlay,
-          border: Border.all(color: AppTokens.borderStrong, width: 1),
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          boxShadow: [
-            BoxShadow(
-              color: AppTokens.shadowColor,
-              blurRadius: 24,
-              offset: const Offset(0, 10),
-            ),
-          ],
+          border: Border.all(color: AppTokens.borderSubtle, width: 1),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          boxShadow: AppTheme.elevatedShadow(),
         ),
+        clipBehavior: Clip.antiAlias,
         child: Focus(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTokens.space3,
-                  AppTokens.space2,
-                  AppTokens.space3,
-                  AppTokens.space2,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 14, 14, 10),
                 child: Row(
                   children: [
                     Expanded(
@@ -281,16 +289,22 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                         ),
                       ),
                     ),
-                    InkWell(
-                      onTap: widget.onClose,
+                    Material(
+                      color: Colors.transparent,
                       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                      child: const SizedBox(
-                        width: 26,
-                        height: 26,
-                        child: Center(
-                          child: Icon(
-                            LucideIcons.x,
-                            size: 14,
+                      child: InkWell(
+                        onTap: widget.onClose,
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                        hoverColor: AppTokens.hoverBg,
+                        child: SizedBox(
+                          width: 30,
+                          height: 30,
+                          child: Center(
+                            child: Icon(
+                              LucideIcons.x,
+                              size: AppTokens.iconSm,
+                              color: AppTokens.inkSecondary,
+                            ),
                           ),
                         ),
                       ),
@@ -298,17 +312,20 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                   ],
                 ),
               ),
-              Divider(height: 1, color: AppTokens.border),
+              Divider(height: 1, color: AppTokens.borderSubtle),
               Padding(
-                padding: const EdgeInsets.all(AppTokens.space3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
                 child: Row(
                   children: [
                     Icon(
                       LucideIcons.search,
-                      size: 15,
+                      size: AppTokens.iconSm,
                       color: AppTokens.inkMuted,
                     ),
-                    const SizedBox(width: AppTokens.space2),
+                    const SizedBox(width: AppTokens.space3),
                     Expanded(
                       child: TextField(
                         controller: _controller,
@@ -336,11 +353,11 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                   ],
                 ),
               ),
-              Divider(height: 1, color: AppTokens.border),
+              Divider(height: 1, color: AppTokens.borderSubtle),
               Flexible(
                 child: _loading && _entries.isEmpty
                     ? const Padding(
-                        padding: EdgeInsets.all(AppTokens.space4),
+                        padding: EdgeInsets.all(AppTokens.space5),
                         child: Center(
                           child: SizedBox(
                             width: 16,
@@ -351,7 +368,7 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                       )
                     : _entries.isEmpty
                     ? Padding(
-                        padding: const EdgeInsets.all(AppTokens.space4),
+                        padding: const EdgeInsets.all(AppTokens.space5),
                         child: Text(
                           widget.emptyLabel,
                           style: AppTheme.ui(
@@ -365,154 +382,134 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
                         shrinkWrap: true,
                         itemCount: _entries.length,
                         padding: const EdgeInsets.symmetric(
-                          vertical: AppTokens.space1,
+                          vertical: AppTokens.space2,
                         ),
                         itemBuilder: (context, index) {
                           final entry = _entries[index];
                           final selected = index == _selected;
-                          return InkWell(
-                            onTap: entry.onSelect,
-                            onHover: (hovered) {
-                              if (hovered && _selected != index) {
-                                setState(() => _selected = index);
-                              }
-                            },
-                            child: Container(
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: AppTokens.space1,
+                          return Container(
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 1,
+                            ),
+                            child: Material(
+                              color: selected
+                                  ? AppTokens.activeBg
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusSm,
                               ),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? AppTokens.elevated
-                                    : Colors.transparent,
+                              child: InkWell(
+                                onTap: entry.onSelect,
                                 borderRadius: BorderRadius.circular(
                                   AppTokens.radiusSm,
                                 ),
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppTokens.space2,
-                                vertical: AppTokens.space2,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          entry.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: AppTheme.ui(
-                                            size: AppTokens.textBody,
-                                            color: AppTokens.inkPrimary,
-                                          ),
+                                hoverColor: AppTokens.hoverBg,
+                                onHover: (hovered) {
+                                  if (hovered && _selected != index) {
+                                    setState(() => _selected = index);
+                                  }
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 9,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              entry.title,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTheme.ui(
+                                                size: AppTokens.textBody,
+                                                weight: selected
+                                                    ? FontWeight.w500
+                                                    : FontWeight.w400,
+                                                color: AppTokens.inkPrimary,
+                                              ),
+                                            ),
+                                            if (entry.subtitle != null)
+                                              Text(
+                                                entry.subtitle!,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTheme.ui(
+                                                  size: AppTokens.textMeta,
+                                                  color: AppTokens.inkMuted,
+                                                ),
+                                              ),
+                                          ],
                                         ),
-                                        if (entry.subtitle != null)
-                                          Text(
-                                            entry.subtitle!,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: AppTheme.ui(
-                                              size: AppTokens.textMeta,
-                                              color: AppTokens.inkMuted,
+                                      ),
+                                      if (entry.submenu != null &&
+                                          entry.submenu!.isNotEmpty) ...[
+                                        const SizedBox(width: AppTokens.space2),
+                                        Icon(
+                                          LucideIcons.chevronRight,
+                                          size: AppTokens.iconSm,
+                                          color: AppTokens.inkMuted,
+                                        ),
+                                      ],
+                                      if (entry.onTogglePin != null) ...[
+                                        const SizedBox(width: AppTokens.space1),
+                                        InkWell(
+                                          borderRadius: BorderRadius.circular(
+                                            AppTokens.radiusXs,
+                                          ),
+                                          hoverColor: AppTokens.hoverBg,
+                                          onTap: () async {
+                                            await entry.onTogglePin!();
+                                            await _load(_controller.text);
+                                          },
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(4),
+                                            child: Icon(
+                                              entry.pinned
+                                                  ? LucideIcons.bookmarkCheck
+                                                  : LucideIcons.bookmark,
+                                              size: AppTokens.iconSm,
+                                              color: entry.pinned
+                                                  ? AppTokens.accentPrimary
+                                                  : AppTokens.inkMuted,
                                             ),
                                           ),
+                                        ),
                                       ],
-                                    ),
+                                      if (entry.trailing != null &&
+                                          entry.trailing!.isNotEmpty) ...[
+                                        const SizedBox(width: AppTokens.space2),
+                                        _kbdCap(entry.trailing!),
+                                      ],
+                                    ],
                                   ),
-                                  if (entry.submenu != null &&
-                                      entry.submenu!.isNotEmpty) ...[
-                                    const SizedBox(width: AppTokens.space2),
-                                    Icon(
-                                      LucideIcons.chevronRight,
-                                      size: 12,
-                                      color: AppTokens.inkMuted,
-                                    ),
-                                  ],
-                                  if (entry.onTogglePin != null) ...[
-                                    const SizedBox(width: AppTokens.space1),
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(
-                                        AppTokens.radiusXs,
-                                      ),
-                                      onTap: () async {
-                                        await entry.onTogglePin!();
-                                        await _load(_controller.text);
-                                      },
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(4),
-                                        child: Icon(
-                                          entry.pinned
-                                              ? LucideIcons.bookmarkCheck
-                                              : LucideIcons.bookmark,
-                                          size: 13,
-                                          color: entry.pinned
-                                              ? AppTokens.accentPrimary
-                                              : AppTokens.inkMuted,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                  if (entry.trailing != null &&
-                                      entry.trailing!.isNotEmpty) ...[
-                                    const SizedBox(width: AppTokens.space2),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppTokens.surface,
-                                        border: Border.all(
-                                          color: AppTokens.border,
-                                          width: 1,
-                                        ),
-                                        borderRadius: BorderRadius.circular(
-                                          AppTokens.radiusXs,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        entry.trailing!,
-                                        style: AppTheme.mono(
-                                          size: AppTokens.textKicker,
-                                          color: AppTokens.inkSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
+                                ),
                               ),
                             ),
                           );
                         },
                       ),
               ),
-              Divider(height: 1, color: AppTokens.border),
+              Divider(height: 1, color: AppTokens.borderSubtle),
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space3,
-                  vertical: 6,
+                  horizontal: 20,
+                  vertical: 8,
                 ),
                 child: Row(
                   children: [
-                    Text(
-                      '↑↓  Enter  Esc',
-                      style: AppTheme.mono(
-                        size: AppTokens.textKicker,
-                        color: AppTokens.inkMuted,
-                      ),
-                    ),
+                    _kbdCap('↑↓'),
+                    const SizedBox(width: AppTokens.space2),
+                    _kbdCap('Enter'),
+                    const SizedBox(width: AppTokens.space2),
+                    _kbdCap('Esc'),
                     const Spacer(),
-                    if (_inSubmenu)
-                      Text(
-                        '←',
-                        style: AppTheme.mono(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.inkMuted,
-                        ),
-                      ),
+                    if (_inSubmenu) _kbdCap('←'),
                   ],
                 ),
               ),

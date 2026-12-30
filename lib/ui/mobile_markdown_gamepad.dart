@@ -117,12 +117,12 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Container(
-      height: 44,
+      height: AppTokens.topBarHeight,
       decoration: BoxDecoration(
         color: AppTokens.surface,
         border: Border(
           top: BorderSide(
-            color: AppTokens.border.withValues(alpha: 0.5),
+            color: AppTokens.borderSubtle,
             width: 0.75,
           ),
         ),
@@ -142,16 +142,16 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
           ),
           Expanded(
             child: ShaderMask(
-              shaderCallback: (bounds) => const LinearGradient(
+              shaderCallback: (bounds) => LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [
+                colors: <Color>[
                   Colors.transparent,
-                  Colors.black,
-                  Colors.black,
+                  AppTokens.inkPrimary,
+                  AppTokens.inkPrimary,
                   Colors.transparent,
                 ],
-                stops: [0.0, 0.04, 0.96, 1.0],
+                stops: const <double>[0.0, 0.04, 0.96, 1.0],
               ).createShader(bounds),
               blendMode: BlendMode.dstIn,
               child: _gamepadMode
@@ -318,16 +318,27 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            hoverColor: AppTokens.hoverBg,
             child: SizedBox(
               width: 44,
               height: 44,
               child: Center(
-                child: Text(
-                  label,
-                  style: AppTheme.mono(
-                    size: 12,
-                    color: AppTokens.inkSecondary,
-                    weight: FontWeight.w600,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTokens.elevated.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  ),
+                  child: Text(
+                    label,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.inkSecondary,
+                      weight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -359,11 +370,16 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
                 onAction();
               },
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              hoverColor: AppTokens.hoverBg,
               child: SizedBox(
                 width: 44,
                 height: 44,
                 child: Center(
-                  child: Icon(icon, size: 18, color: AppTokens.inkSecondary),
+                  child: Icon(
+                    icon,
+                    size: AppTokens.iconSm,
+                    color: AppTokens.inkSecondary,
+                  ),
                 ),
               ),
             ),
@@ -382,22 +398,23 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
   }) {
     final color = !enabled
         ? AppTokens.inkMuted.withValues(alpha: 0.4)
-        : (active ? AppTokens.inkPrimary : AppTokens.inkSecondary);
+        : (active ? AppTokens.accentPrimary : AppTokens.inkSecondary);
     final child = Center(
       child: InkWell(
         onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        hoverColor: AppTokens.hoverBg,
         child: Container(
           width: 44,
           height: 44,
           alignment: Alignment.center,
           decoration: active
               ? BoxDecoration(
-                  color: AppTokens.elevated,
+                  color: AppTokens.activeBg,
                   borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                 )
               : null,
-          child: Icon(icon, size: 18, color: color),
+          child: Icon(icon, size: AppTokens.iconSm, color: color),
         ),
       ),
     );

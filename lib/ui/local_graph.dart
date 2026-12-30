@@ -77,8 +77,8 @@ class _LocalMiniGraphState extends State<LocalMiniGraph> {
     return Container(
       decoration: BoxDecoration(
         color: AppTokens.canvas,
-        border: Border.all(color: AppTokens.border),
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        border: Border.all(color: AppTokens.borderSubtle),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
       ),
       padding: const EdgeInsets.fromLTRB(
         AppTokens.space3,
@@ -106,37 +106,45 @@ class _LocalMiniGraphState extends State<LocalMiniGraph> {
               if (overflowCount > 0) ...[
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
+                    horizontal: 6,
+                    vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTokens.surface,
-                    border: Border.all(color: AppTokens.border),
-                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                    color: AppTokens.elevated.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusFull),
                   ),
                   child: Text(
                     '+$overflowCount',
-                    style: AppTheme.mono(
-                      size: 9.5,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
                       color: AppTokens.inkMuted,
+                      tabular: true,
                     ),
                   ),
                 ),
                 const SizedBox(width: 6),
               ],
-              InkWell(
-                borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                onTap: () => setState(() => _depth = _depth == 1 ? 2 : 1),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 1,
-                  ),
-                  child: Text(
-                    l10n.localGraphDepth(_depth),
-                    style: AppTheme.mono(
-                      size: 9.5,
-                      color: AppTokens.accentPrimary,
+              Material(
+                color: AppTokens.elevated,
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  hoverColor: AppTokens.hoverBg,
+                  onTap: () => setState(() => _depth = _depth == 1 ? 2 : 1),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space2,
+                      vertical: 3,
+                    ),
+                    child: Text(
+                      l10n.localGraphDepth(_depth),
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        weight: FontWeight.w600,
+                        color: AppTokens.accentPrimary,
+                        tabular: true,
+                      ),
                     ),
                   ),
                 ),
