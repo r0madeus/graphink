@@ -18,13 +18,23 @@ void main() {
     'P4: foldable callouts, syntax-highlighted code blocks, inline backlinks, heading jump and image attachment insert',
     (tester) async {
       final dir = Directory.systemTemp.createTempSync('locus_p4_');
-      addTearDown(() {
-        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      addTearDown(() async {
+        // The vault watcher may still flush a sidecar write right after the
+        // widget tree is disposed; retry briefly instead of flaking on a
+        // non-empty directory.
+        for (var attempt = 0; attempt < 20; attempt++) {
+          try {
+            if (dir.existsSync()) dir.deleteSync(recursive: true);
+            return;
+          } catch (_) {
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+          }
+        }
       });
 
-      File(p.join(dir.path, 'Source.md')).writeAsStringSync(
-        '# Source\n\nReferences [[Target#Section Two]].\n',
-      );
+      File(
+        p.join(dir.path, 'Source.md'),
+      ).writeAsStringSync('# Source\n\nReferences [[Target#Section Two]].\n');
       File(p.join(dir.path, 'Target.md')).writeAsStringSync('''# Target
 
 > [!note]- Hidden Details
