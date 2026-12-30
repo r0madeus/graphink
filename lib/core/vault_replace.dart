@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
+import 'note_lock_service.dart';
 
 class ReplacePreviewNote {
   const ReplacePreviewNote({
@@ -80,6 +81,7 @@ class VaultReplaceService {
     var totalMatches = 0;
     for (final note in notes) {
       final oldText = note.rawContent;
+      if (NoteLockService.isLocked(oldText)) continue;
       final matches = pattern.allMatches(oldText).toList();
       if (matches.isEmpty) continue;
       final newText = oldText.replaceAllMapped(pattern, (match) {
@@ -307,6 +309,7 @@ class VaultReplaceService {
     var totalMatches = 0;
     for (final note in notes) {
       final oldText = note.rawContent;
+      if (NoteLockService.isLocked(oldText)) continue;
       final newText = renameTagInMarkdown(oldText, cleanOld, cleanNew);
       if (newText == oldText) continue;
       final changed = _changedLineNumbers(oldText, newText);

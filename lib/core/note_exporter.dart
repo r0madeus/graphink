@@ -47,20 +47,39 @@ class NoteExporter {
     if (target.startsWith('<') && target.endsWith('>')) {
       target = target.substring(1, target.length - 1).trim();
     }
-    final cleaned = Uri.decodeFull(target);
+    String cleaned;
+    try {
+      cleaned = Uri.decodeFull(target);
+    } catch (_) {
+      cleaned = target;
+    }
+    final rootTrimmed = vaultRoot.trim();
+    if (rootTrimmed.isEmpty) return null;
+    final String canonicalRoot;
+    try {
+      canonicalRoot = Directory(rootTrimmed).resolveSymbolicLinksSync();
+    } catch (_) {
+      return null;
+    }
+    File? checkWithinVault(File candidate) {
+      if (!candidate.existsSync()) return null;
+      try {
+        final canonicalFile = candidate.resolveSymbolicLinksSync();
+        if (p.isWithin(canonicalRoot, canonicalFile)) {
+          return candidate;
+        }
+      } catch (_) {}
+      return null;
+    }
+
     if (p.isAbsolute(cleaned)) {
-      final direct = File(cleaned);
-      return direct.existsSync() ? direct : null;
+      return checkWithinVault(File(cleaned));
     }
-    if (vaultRoot.trim().isNotEmpty) {
-      final direct = File(p.join(vaultRoot, cleaned));
-      if (direct.existsSync()) return direct;
-      final attachment = File(
-        p.join(vaultRoot, 'attachments', p.basename(cleaned)),
-      );
-      if (attachment.existsSync()) return attachment;
-    }
-    return null;
+    final direct = checkWithinVault(File(p.join(rootTrimmed, cleaned)));
+    if (direct != null) return direct;
+    return checkWithinVault(
+      File(p.join(rootTrimmed, 'attachments', p.basename(cleaned))),
+    );
   }
 
   static String _embedHtml(String vaultRoot, String inner) {

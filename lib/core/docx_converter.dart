@@ -19,9 +19,15 @@ class DocxConversionResult {
 class DocxConverter {
   DocxConverter._();
 
+  static const int _maxDocxBytes = 50 * 1024 * 1024;
+  static const int _maxDocumentXmlBytes = 20 * 1024 * 1024;
+
   static DocxConversionResult convertBytes(List<int> bytes) {
     if (bytes.isEmpty) {
       throw const FormatException('Empty DOCX file');
+    }
+    if (bytes.length > _maxDocxBytes) {
+      throw const FormatException('DOCX file exceeds 50 MB limit');
     }
     final Archive archive;
     try {
@@ -34,7 +40,7 @@ class DocxConverter {
     }
     ArchiveFile? document;
     for (final entry in archive) {
-      if (!entry.isFile) continue;
+      if (!entry.isFile || entry.isSymbolicLink) continue;
       if (entry.name == 'word/document.xml') {
         document = entry;
         break;
@@ -43,9 +49,12 @@ class DocxConverter {
     if (document == null) {
       throw const FormatException('word/document.xml not found');
     }
+    if (document.size > _maxDocumentXmlBytes) {
+      throw const FormatException('word/document.xml exceeds size limit');
+    }
     final raw = document.readBytes();
-    if (raw == null) {
-      throw const FormatException('word/document.xml is empty');
+    if (raw == null || raw.length > _maxDocumentXmlBytes) {
+      throw const FormatException('word/document.xml is empty or too large');
     }
     final xmlText = utf8.decode(raw, allowMalformed: true);
     final doc = XmlDocument.parse(xmlText);
@@ -176,12 +185,17 @@ class _DocxMarkdownWriter {
     return null;
   }
 
+  bool _isTruthyToggle(XmlElement element) {
+    final val = _attr(element, 'val')?.trim().toLowerCase();
+    return val != '0' && val != 'false' && val != 'off';
+  }
+
   bool _hasDirectDescendant(XmlElement element, String local) {
     for (final child in element.childElements) {
-      if (child.name.local == local) return true;
+      if (child.name.local == local) return _isTruthyToggle(child);
       if (child.name.local == 'rPr') {
-        if (child.childElements.any((c) => c.name.local == local)) {
-          return true;
+        for (final c in child.childElements) {
+          if (c.name.local == local) return _isTruthyToggle(c);
         }
       }
     }

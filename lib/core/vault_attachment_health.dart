@@ -117,7 +117,13 @@ class VaultAttachmentHealth {
           if (_ignoredDirs.contains(name) || name.startsWith('.')) continue;
           walk(entity, relPrefix.isEmpty ? name : '$relPrefix/$name');
         } else if (entity is File) {
-          if (name.toLowerCase().endsWith('.md')) continue;
+          final ext = p.extension(name).toLowerCase();
+          if (ext == '.md' ||
+              ext == '.canvas' ||
+              ext == '.base' ||
+              ext == '.excalidraw') {
+            continue;
+          }
           if (name.startsWith('.')) continue;
           allFiles.add(relPrefix.isEmpty ? name : '$relPrefix/$name');
         }

@@ -109,11 +109,12 @@ ${base64Encode(ciphertext)}
     if (!isLocked(lockedContent)) {
       throw const NoteLockException('not_locked');
     }
-    final iterations =
-        int.tryParse(
-          frontmatterValue(lockedContent, 'locus_lock_iterations') ?? '',
-        ) ??
-        defaultIterations;
+    final iterations = int.tryParse(
+      frontmatterValue(lockedContent, 'locus_lock_iterations') ?? '',
+    );
+    if (iterations == null || iterations < 1000 || iterations > 500000) {
+      throw const NoteLockException('corrupt');
+    }
     final saltB64 = frontmatterValue(lockedContent, 'locus_lock_salt');
     final nonceB64 = frontmatterValue(lockedContent, 'locus_lock_nonce');
     if (saltB64 == null || nonceB64 == null) {
@@ -127,6 +128,9 @@ ${base64Encode(ciphertext)}
       nonce = base64Decode(nonceB64);
       ciphertext = base64Decode(_extractPayload(lockedContent));
     } catch (_) {
+      throw const NoteLockException('corrupt');
+    }
+    if (salt.length < 8 || nonce.length != 12 || ciphertext.length < 16) {
       throw const NoteLockException('corrupt');
     }
     final key = _deriveKey(password, salt, iterations);

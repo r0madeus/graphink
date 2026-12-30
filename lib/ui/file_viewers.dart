@@ -133,15 +133,28 @@ String resolveVaultFilePath(WorkspaceController controller, String path) {
 }
 
 Future<void> openPathWithSystem(String absolutePath) async {
-  final file = File(absolutePath);
+  final resolved = p.absolute(absolutePath);
+  final file = File(resolved);
   if (!file.existsSync()) return;
   try {
     if (Platform.isLinux) {
-      await Process.start('xdg-open', <String>[absolutePath]);
+      await Process.start(
+        'xdg-open',
+        <String>[resolved],
+        mode: ProcessStartMode.detached,
+      );
     } else if (Platform.isWindows) {
-      await Process.start('cmd', <String>['/c', 'start', '', absolutePath]);
+      await Process.start(
+        'explorer',
+        <String>[resolved],
+        mode: ProcessStartMode.detached,
+      );
     } else if (Platform.isMacOS) {
-      await Process.start('open', <String>[absolutePath]);
+      await Process.start(
+        'open',
+        <String>[resolved],
+        mode: ProcessStartMode.detached,
+      );
     }
   } catch (_) {}
 }

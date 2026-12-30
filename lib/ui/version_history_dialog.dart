@@ -109,13 +109,11 @@ class _VersionHistoryDialogState extends State<VersionHistoryDialog> {
             decoration: BoxDecoration(
               color: selected ? AppTokens.activeBg : AppTokens.surface,
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              border: Border(
-                bottom: BorderSide(
-                  color: selected
-                      ? AppTokens.accentPrimary
-                      : AppTokens.borderSubtle,
-                  width: selected ? 2 : 0.75,
-                ),
+              border: Border.all(
+                color: selected
+                    ? AppTokens.accentPrimary
+                    : AppTokens.borderSubtle,
+                width: selected ? 1.5 : 0.75,
               ),
             ),
             child: Column(

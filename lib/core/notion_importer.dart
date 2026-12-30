@@ -73,10 +73,33 @@ class NotionImporter {
     return parts.join('/');
   }
 
+  static final RegExp _mdLinkTarget = RegExp(r'(\[[^\]]*\]\()([^)\r\n]+)(\))');
+  static final RegExp _wikilinkTarget = RegExp(r'(\[\[)([^\[\]\r\n]+)(\]\])');
+
   static String _cleanMarkdownLinks(String content) {
-    var out = content;
-    // Notion exports links as `Page%20Name%20<32hex>.md` or `Page Name <32hex>.md`.
-    out = out.replaceAllMapped(_uuidSuffix, (_) => '');
+    // Only strip Notion's trailing 32-hex object IDs inside relative Markdown
+    // link targets and wikilinks so MD5 hashes, hex literals, and code blocks
+    // in the note body stay intact.
+    var out = content.replaceAllMapped(_mdLinkTarget, (match) {
+      final prefix = match.group(1) ?? '';
+      final target = match.group(2) ?? '';
+      final suffix = match.group(3) ?? '';
+      final lower = target.trim().toLowerCase();
+      if (lower.startsWith('http://') ||
+          lower.startsWith('https://') ||
+          lower.startsWith('mailto:')) {
+        return match.group(0) ?? '';
+      }
+      final cleaned = target.replaceAll(_uuidSuffix, '');
+      return '$prefix$cleaned$suffix';
+    });
+    out = out.replaceAllMapped(_wikilinkTarget, (match) {
+      final prefix = match.group(1) ?? '';
+      final inner = match.group(2) ?? '';
+      final suffix = match.group(3) ?? '';
+      final cleaned = inner.replaceAll(_uuidSuffix, '');
+      return '$prefix$cleaned$suffix';
+    });
     return out;
   }
 
@@ -122,11 +145,15 @@ class NotionImporter {
     var noteCount = 0;
     try {
       for (final entry in archive) {
-        if (!entry.isFile) continue;
+        if (!entry.isFile || entry.isSymbolicLink) continue;
         final safe = _safeEntryPath(entry.name);
         if (safe == null) continue;
         final ext = p.extension(safe).toLowerCase();
         if (!_allowedExtensions.contains(ext)) continue;
+        if (entry.size > _maxTotalBytes ||
+            totalBytes + entry.size > _maxTotalBytes) {
+          throw const FormatException('ZIP contents exceed size limit');
+        }
         final data = entry.readBytes();
         if (data == null) continue;
         totalBytes += data.length;
