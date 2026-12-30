@@ -207,6 +207,20 @@ class VaultScanner {
     return core.listRecovery(vaultId, relativePath.replaceAll('\\', '/'));
   }
 
+  Future<String> readRecovery(
+    String rootPath,
+    String relativePath,
+    String snapshotId,
+  ) async {
+    final core = await LocusCore.ensureInitialized();
+    final vaultId = await core.ensureVaultId(p.normalize(rootPath));
+    return core.readRecovery(
+      vaultId,
+      relativePath.replaceAll('\\', '/'),
+      snapshotId,
+    );
+  }
+
   Future<void> restoreRecovery(
     String rootPath,
     String relativePath,

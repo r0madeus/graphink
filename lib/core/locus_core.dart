@@ -246,6 +246,18 @@ class LocusCore {
     );
   }
 
+  Future<String> readRecovery(
+    String vaultId,
+    String path,
+    String snapshotId,
+  ) {
+    return rust.readRecovery(
+      vaultId: vaultId,
+      path: path,
+      snapshotId: snapshotId,
+    );
+  }
+
   Stream<rust.VaultEvent> watchVault(String vaultId) {
     return rust.watchVault(vaultId: vaultId);
   }

@@ -4000,6 +4000,510 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Depth {depth}'**
   String localGraphDepth(int depth);
+
+  /// No description provided for @tableTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Table tools'**
+  String get tableTools;
+
+  /// No description provided for @tableToolsNotInTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Place the cursor inside a Markdown table first.'**
+  String get tableToolsNotInTable;
+
+  /// No description provided for @tableToolsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{rows} rows · {cols} columns'**
+  String tableToolsSummary(Object cols, Object rows);
+
+  /// No description provided for @tableColumnAlignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Column alignment'**
+  String get tableColumnAlignment;
+
+  /// No description provided for @tableAlignLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get tableAlignLeft;
+
+  /// No description provided for @tableAlignCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Center'**
+  String get tableAlignCenter;
+
+  /// No description provided for @tableAlignRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get tableAlignRight;
+
+  /// No description provided for @tableAlignNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get tableAlignNone;
+
+  /// No description provided for @tableInsertRowBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add row'**
+  String get tableInsertRowBelow;
+
+  /// No description provided for @tableDeleteRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete row'**
+  String get tableDeleteRow;
+
+  /// No description provided for @tableInsertColumnRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Add column'**
+  String get tableInsertColumnRight;
+
+  /// No description provided for @tableDeleteColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete column'**
+  String get tableDeleteColumn;
+
+  /// No description provided for @exportHtml.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as HTML'**
+  String get exportHtml;
+
+  /// No description provided for @exportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as PDF'**
+  String get exportPdf;
+
+  /// No description provided for @printNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Print note'**
+  String get printNote;
+
+  /// No description provided for @exportSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {file}'**
+  String exportSuccess(String file);
+
+  /// No description provided for @replaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault-wide find & replace'**
+  String get replaceTitle;
+
+  /// No description provided for @replaceModeFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find & replace'**
+  String get replaceModeFind;
+
+  /// No description provided for @replaceModeTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename tag'**
+  String get replaceModeTag;
+
+  /// No description provided for @replaceFindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get replaceFindLabel;
+
+  /// No description provided for @replaceWithLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with'**
+  String get replaceWithLabel;
+
+  /// No description provided for @replaceOldTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Old tag'**
+  String get replaceOldTag;
+
+  /// No description provided for @replaceNewTag.
+  ///
+  /// In en, this message translates to:
+  /// **'New tag'**
+  String get replaceNewTag;
+
+  /// No description provided for @replaceCaseSensitive.
+  ///
+  /// In en, this message translates to:
+  /// **'Match case'**
+  String get replaceCaseSensitive;
+
+  /// No description provided for @replaceWholeWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole word'**
+  String get replaceWholeWord;
+
+  /// No description provided for @replacePreviewSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{notes} notes · {matches} changes'**
+  String replacePreviewSummary(int notes, int matches);
+
+  /// No description provided for @replaceEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type text to preview vault-wide changes.'**
+  String get replaceEmptyHint;
+
+  /// No description provided for @replaceNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches found.'**
+  String get replaceNoMatches;
+
+  /// No description provided for @replacePreviewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Run a search to preview changes.'**
+  String get replacePreviewEmpty;
+
+  /// No description provided for @replaceApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply changes'**
+  String get replaceApply;
+
+  /// No description provided for @replaceApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} notes updated'**
+  String replaceApplied(int count);
+
+  /// No description provided for @replaceConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply vault changes?'**
+  String get replaceConfirmTitle;
+
+  /// No description provided for @replaceConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will update {notes} notes ({matches} changes). Recovery snapshots are kept.'**
+  String replaceConfirmBody(int notes, int matches);
+
+  /// No description provided for @replaceMatchesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} changes'**
+  String replaceMatchesCount(int count);
+
+  /// No description provided for @commandGlobalReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault-wide find & replace'**
+  String get commandGlobalReplace;
+
+  /// No description provided for @vaultHealthIssueUnusedAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Unused attachment'**
+  String get vaultHealthIssueUnusedAttachment;
+
+  /// No description provided for @vaultHealthUnusedAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Unused attachments: {count}'**
+  String vaultHealthUnusedAttachments(int count);
+
+  /// No description provided for @vaultHealthTrashAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to trash'**
+  String get vaultHealthTrashAttachment;
+
+  /// No description provided for @deleteNoteAttachmentsOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Also move {count} linked attachments to trash'**
+  String deleteNoteAttachmentsOption(int count);
+
+  /// No description provided for @historySnapshotLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get historySnapshotLabel;
+
+  /// No description provided for @historyCurrentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get historyCurrentLabel;
+
+  /// No description provided for @historyNoDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'This version is identical to the current note.'**
+  String get historyNoDiff;
+
+  /// No description provided for @extractSelectionToNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract selection to new note'**
+  String get extractSelectionToNote;
+
+  /// No description provided for @extractTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New note title'**
+  String get extractTitle;
+
+  /// No description provided for @extractNoSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Select text in edit mode first.'**
+  String get extractNoSelection;
+
+  /// No description provided for @extractCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract'**
+  String get extractCreate;
+
+  /// No description provided for @extractSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Created [[{title}]]'**
+  String extractSuccess(String title);
+
+  /// No description provided for @mergeNoteCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge another note…'**
+  String get mergeNoteCommand;
+
+  /// No description provided for @mergeDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge note'**
+  String get mergeDialogTitle;
+
+  /// No description provided for @mergeSelectNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a note to merge'**
+  String get mergeSelectNote;
+
+  /// No description provided for @mergeDeleteSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Move source note to trash'**
+  String get mergeDeleteSource;
+
+  /// No description provided for @mergeSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged {title}'**
+  String mergeSuccess(String title);
+
+  /// No description provided for @mergeNoNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'No other notes to merge.'**
+  String get mergeNoNotes;
+
+  /// No description provided for @mergeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get mergeAction;
+
+  /// No description provided for @remindersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get remindersTitle;
+
+  /// No description provided for @commandReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Due tasks & reminders'**
+  String get commandReminders;
+
+  /// No description provided for @remindersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No dated open tasks. Add due:: YYYY-MM-DD or 📅 YYYY-MM-DD to a task.'**
+  String get remindersEmpty;
+
+  /// No description provided for @remindersDueCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} due'**
+  String remindersDueCount(int count);
+
+  /// No description provided for @remindersShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get remindersShowAll;
+
+  /// No description provided for @remindersUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get remindersUpcoming;
+
+  /// No description provided for @remindersOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get remindersOverdue;
+
+  /// No description provided for @remindersToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get remindersToday;
+
+  /// No description provided for @reminderDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Task due: {task}'**
+  String reminderDue(String task);
+
+  /// No description provided for @reminderOpenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Open note'**
+  String get reminderOpenNote;
+
+  /// No description provided for @onboardingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Locus'**
+  String get onboardingTitle;
+
+  /// No description provided for @onboardingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local-first knowledge base for your notes, sources and ideas — nothing leaves your device.'**
+  String get onboardingSubtitle;
+
+  /// No description provided for @onboardingPickVault.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose my vault'**
+  String get onboardingPickVault;
+
+  /// No description provided for @onboardingPickVaultDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Open an existing Markdown folder on this device.'**
+  String get onboardingPickVaultDesc;
+
+  /// No description provided for @onboardingTrySample.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the sample vault'**
+  String get onboardingTrySample;
+
+  /// No description provided for @onboardingTrySampleDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore with pre-made notes and links, then switch anytime.'**
+  String get onboardingTrySampleDesc;
+
+  /// No description provided for @onboardingImportNotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from Notion'**
+  String get onboardingImportNotion;
+
+  /// No description provided for @onboardingImportNotionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn a Notion Export → Markdown & CSV ZIP into a local vault.'**
+  String get onboardingImportNotionDesc;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed: {error}'**
+  String onboardingImportFailed(String error);
+
+  /// No description provided for @dropFilesHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop files here'**
+  String get dropFilesHere;
+
+  /// No description provided for @dropFilesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown becomes a note; images, PDFs and media become attachments.'**
+  String get dropFilesHint;
+
+  /// No description provided for @droppedAttachmentsImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} attachments imported'**
+  String droppedAttachmentsImported(int count);
+
+  /// No description provided for @droppedNotesImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} notes imported'**
+  String droppedNotesImported(int count);
+
+  /// No description provided for @droppedImportErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files could not be imported'**
+  String droppedImportErrors(int count);
+
+  /// No description provided for @settingsSpellcheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Spellcheck (Turkish + English)'**
+  String get settingsSpellcheck;
+
+  /// No description provided for @settingsSpellcheckDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline unknown words locally with bundled offline dictionaries; no data leaves your device.'**
+  String get settingsSpellcheckDesc;
+
+  /// No description provided for @spellcheckCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Spellcheck'**
+  String get spellcheckCommand;
+
+  /// No description provided for @spellcheckEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No spelling mistakes found.'**
+  String get spellcheckEmpty;
+
+  /// No description provided for @spellcheckNoSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'No suggestions'**
+  String get spellcheckNoSuggestions;
 }
 
 class _AppLocalizationsDelegate

@@ -293,7 +293,11 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           ..write(' ')
           ..write(l10n.settingsEditorViewEdit)
           ..write(' ')
-          ..write(l10n.settingsEditorViewReading);
+          ..write(l10n.settingsEditorViewReading)
+          ..write(' ')
+          ..write(l10n.settingsSpellcheck)
+          ..write(' ')
+          ..write(l10n.settingsSpellcheckDesc);
         break;
       case _SettingsCategory.files:
         buffer
@@ -508,9 +512,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               height: touch
                   ? AppTokens.mobileTopBarHeight
                   : AppTokens.modalHeaderHeight,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTokens.space5,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space5),
               decoration: BoxDecoration(
                 color: AppTokens.surface,
                 border: Border(
@@ -801,10 +803,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                         widget.onClose();
                         widget.onCheckUpdates?.call();
                       },
-                icon: const Icon(
-                  LucideIcons.refreshCw,
-                  size: AppTokens.iconXs,
-                ),
+                icon: const Icon(LucideIcons.refreshCw, size: AppTokens.iconXs),
                 label: Text(l10n.settingsCheckUpdates),
               ),
             ),
@@ -835,6 +834,15 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                     () => controller.setDefaultLivePreview(false),
                   ),
                 ],
+              ),
+            ),
+          if (showRow([l10n.settingsSpellcheck, l10n.settingsSpellcheckDesc]))
+            _settingRow(
+              title: l10n.settingsSpellcheck,
+              description: l10n.settingsSpellcheckDesc,
+              control: Switch(
+                value: controller.spellcheckEnabled,
+                onChanged: (value) => controller.setSpellcheckEnabled(value),
               ),
             ),
           if (showRow([
@@ -1273,7 +1281,9 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             label,
             style: AppTheme.ui(
               size: AppTokens.textMeta,
-              color: selected ? AppTokens.accentPrimary : AppTokens.inkSecondary,
+              color: selected
+                  ? AppTokens.accentPrimary
+                  : AppTokens.inkSecondary,
               weight: selected ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
@@ -1659,7 +1669,10 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppTokens.borderSubtle, width: 0.75),
+                  border: Border.all(
+                    color: AppTokens.borderSubtle,
+                    width: 0.75,
+                  ),
                 ),
               ),
             const SizedBox(width: 4),
@@ -1871,9 +1884,8 @@ class _ShortcutRecorderDialogState extends State<_ShortcutRecorderDialog> {
                   child: Text(l10n.shortcutClear),
                 ),
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(
-                    const _ShortcutRecorderResult(resetToDefault: true),
-                  ),
+                  onPressed: () => Navigator.of(context)
+                      .pop(const _ShortcutRecorderResult(resetToDefault: true)),
                   child: Text(l10n.shortcutResetSingle),
                 ),
               ],
@@ -1887,9 +1899,9 @@ class _ShortcutRecorderDialogState extends State<_ShortcutRecorderDialog> {
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(
-            context,
-          ).pop(_ShortcutRecorderResult(chordText: _captured)),
+          onPressed: () =>
+              Navigator.of(context)
+                  .pop(_ShortcutRecorderResult(chordText: _captured)),
           child: Text(l10n.save),
         ),
       ],

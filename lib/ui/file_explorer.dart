@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/vault_attachment_health.dart';
 import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
@@ -320,9 +321,77 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
   }
 
   Future<void> _trashNote(NoteDocument note) async {
-    if (!await _confirmDelete(note.title)) return;
+    final l10n = AppLocalizations.of(context)!;
+    final attachments = controller.snapshot.isSample
+        ? const <String>[]
+        : VaultAttachmentHealth.attachmentsOnlyUsedByNote(
+            note: note,
+            notes: controller.snapshot.notes,
+          );
+    var includeAttachments =
+        attachments.isNotEmpty &&
+        controller.trashBehavior != TrashBehavior.permanent;
+    if (controller.confirmDelete) {
+      final isPermanent = controller.trashBehavior == TrashBehavior.permanent;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            backgroundColor: AppTokens.overlay,
+            title: Text(l10n.confirmDeleteTitle(note.title)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isPermanent ? l10n.deletePermanently : l10n.confirmDeleteBody,
+                  style: AppTheme.ui(size: AppTokens.textMeta),
+                ),
+                if (attachments.isNotEmpty) ...[
+                  const SizedBox(height: AppTokens.space2),
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: includeAttachments,
+                    onChanged: (value) => setDialogState(
+                      () => includeAttachments = value ?? false,
+                    ),
+                    title: Text(
+                      l10n.deleteNoteAttachmentsOption(attachments.length),
+                      style: AppTheme.ui(size: AppTokens.textMeta),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                style: AppTheme.destructiveButtonStyle(),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(
+                  isPermanent
+                      ? l10n.deletePermanently
+                      : l10n.deleteToTrashCommand,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (confirmed != true) return;
+    } else {
+      includeAttachments = false;
+    }
     try {
-      await controller.deleteEntry(note.relativePath);
+      await controller.deleteNoteEntry(
+        note.relativePath,
+        includeLinkedAttachments: includeAttachments,
+      );
       if (mounted) {
         setState(() {
           _selectedPaths.remove(note.relativePath);

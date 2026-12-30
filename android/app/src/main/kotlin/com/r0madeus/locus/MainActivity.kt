@@ -2,6 +2,11 @@ package com.r0madeus.locus
 
 import android.Manifest
 import android.app.Activity
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -32,10 +37,12 @@ class MainActivity : FlutterActivity() {
         private const val DEEP_LINK_CHANNEL = "com.r0madeus.locus/deep_link"
         private const val PDF_CHANNEL = "com.r0madeus.locus/pdf_renderer"
         private const val MEDIA_CHANNEL = "com.r0madeus.locus/media"
+        private const val NOTIFICATION_CHANNEL = "com.r0madeus.locus/notifications"
         private const val REQUEST_MANAGE_STORAGE_CODE = 4201
         private const val REQUEST_LEGACY_STORAGE_CODE = 4202
         private const val REQUEST_AUDIO_PERMISSION_CODE = 4203
         private const val REQUEST_CAMERA_CAPTURE_CODE = 4204
+        private const val REQUEST_NOTIFICATION_PERMISSION_CODE = 4205
     }
 
     private var pendingPermissionResult: MethodChannel.Result? = null
@@ -47,6 +54,7 @@ class MainActivity : FlutterActivity() {
     private var activeRecordingPath: String? = null
     private var mediaPlayer: MediaPlayer? = null
     private var activePlayingPath: String? = null
+    private var pendingNotification: Triple<Int, String, String>? = null
     private var deepLinkChannel: MethodChannel? = null
     private val pendingDeepLinks = ArrayList<String>()
 
@@ -245,6 +253,33 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
+            NOTIFICATION_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "notify") {
+                val id = call.argument<Int>("id") ?: 0
+                val title = call.argument<String>("title") ?: "Locus"
+                val body = call.argument<String>("body") ?: ""
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    pendingNotification = Triple(id, title, body)
+                    requestPermissions(
+                        arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                        REQUEST_NOTIFICATION_PERMISSION_CODE,
+                    )
+                    result.success(false)
+                } else {
+                    showReminderNotification(id, title, body)
+                    result.success(true)
+                }
+            } else {
+                result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
             STORAGE_CHANNEL,
         ).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -320,6 +355,44 @@ class MainActivity : FlutterActivity() {
         } else {
             pendingDeepLinks.add(uri)
         }
+    }
+
+    private fun showReminderNotification(id: Int, title: String, body: String) {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channelId = "locus_reminders"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId,
+                "Locus reminders",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            )
+            manager.createNotificationChannel(channel)
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            id,
+            Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            },
+            flags,
+        )
+        @Suppress("DEPRECATION")
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, channelId)
+        } else {
+            Notification.Builder(this)
+        }
+        val notification = builder
+            .setSmallIcon(applicationInfo.icon)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(Notification.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+        manager.notify(id, notification)
     }
 
     private fun launchApkInstaller(apkPath: String): Boolean {
@@ -434,6 +507,14 @@ class MainActivity : FlutterActivity() {
                 pending?.success(startNativeRecording(path))
             } else {
                 pending?.success(false)
+            }
+        } else if (requestCode == REQUEST_NOTIFICATION_PERMISSION_CODE) {
+            val notification = pendingNotification
+            pendingNotification = null
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            if (granted && notification != null) {
+                showReminderNotification(notification.first, notification.second, notification.third)
             }
         }
     }

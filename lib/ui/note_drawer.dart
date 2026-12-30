@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -9,11 +10,16 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:livemd_flutter/livemd_flutter.dart';
 import 'package:path/path.dart' as p;
+import 'package:printing/printing.dart';
 
 import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../core/file_viewer_registry.dart';
+import '../core/markdown_table_editor.dart';
 import '../core/media_service.dart';
 import '../core/module.dart';
+import '../core/note_composer.dart';
+import '../core/note_exporter.dart';
+import '../core/spellcheck_service.dart';
 import '../graph/graph_models.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/relation_labels.dart';
@@ -25,6 +31,8 @@ import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
 import '../vault/vault_scanner.dart';
 import 'local_graph.dart';
+import 'version_history_dialog.dart';
+import 'video_surface.dart';
 import 'plugin_manager.dart';
 import 'workspace/note_properties.dart';
 import 'markdown_editing_controller.dart';
@@ -109,6 +117,11 @@ class NoteDrawerState extends State<NoteDrawer> {
   bool _isRenamingTitle = false;
   bool _isSyncingControllers = false;
   bool _isAddingRelation = false;
+  String _lastObservedText = '';
+  TextSelection _lastObservedSelection = const TextSelection.collapsed(
+    offset: 0,
+  );
+  bool _convertingPastedTable = false;
   bool _isFindOpen = false;
   bool? _connectionsExpanded;
   String? _saveError;
@@ -213,6 +226,32 @@ class NoteDrawerState extends State<NoteDrawer> {
 
   Future<void>? _pendingFlush;
 
+  /// Flushes any pending autosave before a vault-wide operation runs.
+  /// Inserts dropped attachment embeds at the current editor selection.
+  void insertDroppedAttachments(List<String> relativePaths) {
+    if (relativePaths.isEmpty) return;
+    final snippets = relativePaths
+        .map((rel) {
+          final lower = rel.toLowerCase();
+          if (lower.endsWith('.pdf') ||
+              lower.endsWith('.md') ||
+              lower.endsWith('.csv')) {
+            return '[[$rel]]';
+          }
+          return '![[$rel]]';
+        })
+        .join('\n');
+    _insertSnippet('$snippets\n');
+    _hasUnsavedChanges = true;
+    unawaited(_saveEdit(exitEditMode: false));
+  }
+
+  void flushPendingChanges() {
+    if (_hasUnsavedChanges && !_isSaving) {
+      unawaited(_saveEdit(exitEditMode: false));
+    }
+  }
+
   /// In-flight flush future started when switching notes or disposing with
   /// unsaved edits.
   Future<void>? get pendingFlush => _pendingFlush;
@@ -236,6 +275,8 @@ class NoteDrawerState extends State<NoteDrawer> {
   void _loadBothControllers(String nextText, {TextSelection? selection}) {
     final targetSelection =
         selection ?? TextSelection.collapsed(offset: nextText.length);
+    _lastObservedText = nextText;
+    _lastObservedSelection = targetSelection;
     _isSyncingControllers = true;
     try {
       if (_editorController.text != nextText ||
@@ -303,6 +344,8 @@ class NoteDrawerState extends State<NoteDrawer> {
     }
 
     _editorScrollNotifier.value = currentScroll;
+    _lastObservedText = currentText;
+    _lastObservedSelection = clampedSelection;
     setState(() => _liveMode = nextLiveMode);
     if (currentScroll > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -676,6 +719,8 @@ class NoteDrawerState extends State<NoteDrawer> {
 
   void _onEditorChanged() {
     if (_isSyncingControllers || !widget.controller.isEditing) return;
+    _maybeConvertPastedTable();
+    _lastObservedSelection = _activeSelection;
 
     // 1. Detect active unclosed `[[query` and `/slash` at cursor.
     final text = _activeText;
@@ -741,6 +786,894 @@ class NoteDrawerState extends State<NoteDrawer> {
         _hasUnsavedChanges = dirty;
       });
     }
+  }
+
+  bool _isInsideCodeFence(String before) {
+    var inFence = false;
+    for (final line in before.split('\n')) {
+      final trimmed = line.trimLeft();
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+        inFence = !inFence;
+      }
+    }
+    return inFence;
+  }
+
+  /// Automatically converts pasted TSV (Excel/Sheets/browser table) into a
+  /// GFM Markdown table, while leaving table-cell and code-fence pastes alone.
+  void _maybeConvertPastedTable() {
+    if (_convertingPastedTable || !widget.controller.isEditing) return;
+    final current = _activeText;
+    final previous = _lastObservedText;
+    final previousSelection = _lastObservedSelection;
+    if (current == previous) return;
+    _lastObservedText = current;
+    if (current.length <= previous.length) return;
+
+    final minLength = math.min(previous.length, current.length);
+    var prefix = 0;
+    while (prefix < minLength &&
+        previous.codeUnitAt(prefix) == current.codeUnitAt(prefix)) {
+      prefix++;
+    }
+    var suffix = 0;
+    while (suffix < minLength - prefix &&
+        previous.codeUnitAt(previous.length - 1 - suffix) ==
+            current.codeUnitAt(current.length - 1 - suffix)) {
+      suffix++;
+    }
+    final insertedEnd = current.length - suffix;
+    final inserted = current.substring(prefix, insertedEnd);
+
+    // 1) Selection + pasted URL → [selected](url).
+    if (previousSelection.isValid &&
+        !previousSelection.isCollapsed &&
+        prefix == previousSelection.start &&
+        inserted.trim() == inserted &&
+        RegExp(r'^https?://[^\s]+$').hasMatch(inserted)) {
+      final selected = previous.substring(
+        previousSelection.start.clamp(0, previous.length),
+        previousSelection.end.clamp(0, previous.length),
+      );
+      if (selected.trim().isNotEmpty) {
+        final replacement = '[$selected]($inserted)';
+        final updated = current.replaceRange(prefix, insertedEnd, replacement);
+        final caret = prefix + replacement.length;
+        _convertingPastedTable = true;
+        try {
+          _lastObservedText = updated;
+          _setActiveValue(updated, TextSelection.collapsed(offset: caret));
+        } finally {
+          _convertingPastedTable = false;
+        }
+        if (mounted) setState(() {});
+        return;
+      }
+    }
+
+    if (inserted.length < 3 ||
+        !MarkdownTableEditor.isTableLikeClipboard(inserted)) {
+      return;
+    }
+
+    final lineStart = prefix == 0
+        ? 0
+        : current.lastIndexOf('\n', prefix - 1) + 1;
+    final beforeLine = current.substring(lineStart, prefix);
+    // Do not transform pastes made inside an existing table row/cell.
+    if (beforeLine.contains('|')) return;
+    if (_isInsideCodeFence(current.substring(0, prefix))) return;
+
+    final table = MarkdownTableEditor.fromTsv(inserted);
+    if (table.isEmpty) return;
+    final before = current.substring(0, prefix);
+    final after = current.substring(insertedEnd);
+    final leading = before.isNotEmpty && !before.endsWith('\n') ? '\n' : '';
+    final trailing = after.isEmpty || !after.startsWith('\n') ? '\n' : '';
+    final replacement = '$leading$table$trailing';
+    final updated = current.replaceRange(prefix, insertedEnd, replacement);
+    final caret = (prefix + replacement.length).clamp(0, updated.length);
+    _convertingPastedTable = true;
+    try {
+      _lastObservedText = updated;
+      _setActiveValue(updated, TextSelection.collapsed(offset: caret));
+    } finally {
+      _convertingPastedTable = false;
+    }
+    if (mounted) setState(() {});
+  }
+
+  MarkdownTableEditor? _tableAtSelection() {
+    final text = _activeText;
+    final selection = _activeSelection;
+    final offset = selection.isValid
+        ? selection.extentOffset.clamp(0, text.length)
+        : text.length;
+    return MarkdownTableEditor.parseAt(text, offset);
+  }
+
+  ({int row, int col}) _tableCellFor(
+    String text,
+    MarkdownTableEditor table,
+    int offset,
+  ) {
+    final clamped = offset.clamp(table.startOffset, table.endOffset);
+    final before = text.substring(table.startOffset, clamped);
+    final line = '\n'.allMatches(before).length;
+    final lineStart = clamped == 0
+        ? 0
+        : text.lastIndexOf('\n', clamped - 1) + 1;
+    final nextNewline = text.indexOf('\n', clamped);
+    final lineEnd = nextNewline == -1 ? text.length : nextNewline;
+    final rowText = text.substring(lineStart, lineEnd);
+    final indexInLine = (clamped - lineStart).clamp(0, rowText.length);
+    var pipes = 0;
+    var escaped = false;
+    for (var i = 0; i < indexInLine; i++) {
+      final ch = rowText[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch == r'\') {
+        escaped = true;
+        continue;
+      }
+      if (ch == '|') pipes++;
+    }
+    final col = (pipes - 1).clamp(0, table.columnCount - 1);
+    final row = line <= 1 ? -1 : (line - 2).clamp(-1, table.rows.length - 1);
+    return (row: row, col: col);
+  }
+
+  MarkdownTableEditor? _applyTableTransform(
+    MarkdownTableEditor Function(MarkdownTableEditor) transform,
+  ) {
+    final current = _tableAtSelection();
+    if (current == null) return null;
+    final next = transform(current);
+    final updated = MarkdownTableEditor.replaceTable(
+      _activeText,
+      current,
+      next,
+    );
+    final caret = (current.startOffset + 2).clamp(0, updated.length);
+    _lastObservedText = updated;
+    _setActiveValue(updated, TextSelection.collapsed(offset: caret));
+    if (mounted) setState(() {});
+    return MarkdownTableEditor.parseAt(updated, caret) ?? next;
+  }
+
+  void _handleTableTab({required bool reverse}) {
+    final text = _activeText;
+    final selection = _activeSelection;
+    final offset = selection.isValid
+        ? selection.extentOffset.clamp(0, text.length)
+        : text.length;
+    final result = MarkdownTableEditor.navigateCell(
+      text,
+      offset,
+      reverse: reverse,
+    );
+    if (result == null) return;
+    _lastObservedText = result.text;
+    _setActiveValue(
+      result.text,
+      TextSelection(baseOffset: result.start, extentOffset: result.end),
+    );
+    if (!_liveMode) {
+      _editorFocusNode.requestFocus();
+    }
+    if (mounted) setState(() {});
+  }
+
+  String _uniqueNoteTitle(String base) {
+    final existing = widget.controller.snapshot.notes
+        .map((note) => note.title.toLowerCase())
+        .toSet();
+    var candidate = base.trim();
+    if (candidate.isEmpty) candidate = 'Yeni Not';
+    if (!existing.contains(candidate.toLowerCase())) return candidate;
+    var counter = 2;
+    while (existing.contains('$candidate $counter'.toLowerCase())) {
+      counter++;
+    }
+    return '$candidate $counter';
+  }
+
+  void _showComposerNotice(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppTokens.overlay,
+        content: Text(message, style: AppTheme.ui(size: AppTokens.textMeta)),
+      ),
+    );
+  }
+
+  Future<void> _extractSelectionToNote() async {
+    final l10n = AppLocalizations.of(context)!;
+    final selection = _activeSelection;
+    final text = _activeText;
+    if (!widget.controller.isEditing ||
+        !selection.isValid ||
+        selection.isCollapsed ||
+        selection.end <= selection.start ||
+        selection.end > text.length) {
+      _showComposerNotice(l10n.extractNoSelection);
+      return;
+    }
+    final selected = text.substring(selection.start, selection.end);
+    if (selected.trim().isEmpty) {
+      _showComposerNotice(l10n.extractNoSelection);
+      return;
+    }
+    final titleController = TextEditingController(
+      text: NoteComposer.suggestTitle(selected),
+    );
+    final title = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(l10n.extractSelectionToNote),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            controller: titleController,
+            autofocus: true,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+            decoration: InputDecoration(labelText: l10n.extractTitle),
+            onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(titleController.text),
+            child: Text(l10n.extractCreate),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(
+      const Duration(milliseconds: 300),
+      titleController.dispose,
+    );
+    if (title == null || title.trim().isEmpty || !mounted) return;
+    final note = widget.controller.selectedNode?.note;
+    if (note == null) return;
+    final unique = _uniqueNoteTitle(title.trim());
+    final replaced = NoteComposer.replaceSelectionWithLink(
+      text,
+      selection.start,
+      selection.end,
+      unique,
+    );
+    _lastObservedText = replaced.text;
+    _setActiveValue(
+      replaced.text,
+      TextSelection.collapsed(offset: replaced.cursorOffset),
+    );
+    await _saveEdit(exitEditMode: false);
+    await widget.controller.createNote(
+      title: unique,
+      folder: note.folder,
+      initialBody: NoteComposer.extractedNoteBody(unique, selected),
+      openDrawer: false,
+      select: false,
+    );
+    _showComposerNotice(l10n.extractSuccess(unique));
+  }
+
+  Future<void> _mergeNoteIntoCurrent() async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = widget.controller;
+    final current = controller.selectedNode?.note;
+    if (current == null) return;
+    final others = controller.snapshot.notes
+        .where((note) => note.id != current.id)
+        .toList(growable: false);
+    if (others.isEmpty) {
+      _showComposerNotice(l10n.mergeNoNotes);
+      return;
+    }
+    var query = '';
+    var selectedId = others.first.id;
+    var deleteSource = false;
+    final result = await showDialog<(String, bool)>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final filtered = others
+              .where((note) {
+                final q = query.trim().toLowerCase();
+                if (q.isEmpty) return true;
+                return note.title.toLowerCase().contains(q) ||
+                    note.relativePath.toLowerCase().contains(q);
+              })
+              .toList(growable: false);
+          if (filtered.isNotEmpty &&
+              !filtered.any((note) => note.id == selectedId)) {
+            selectedId = filtered.first.id;
+          }
+          return AlertDialog(
+            backgroundColor: AppTokens.overlay,
+            title: Text(l10n.mergeDialogTitle),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    autofocus: true,
+                    onChanged: (value) => setDialogState(() => query = value),
+                    style: AppTheme.ui(size: AppTokens.textMeta),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: l10n.mergeSelectNote,
+                      prefixIcon: const Icon(
+                        LucideIcons.search,
+                        size: AppTokens.iconXs,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space2),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 240),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final note = filtered[index];
+                        final selected = note.id == selectedId;
+                        return Material(
+                          color: selected
+                              ? AppTokens.activeBg
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusSm,
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusSm,
+                            ),
+                            hoverColor: AppTokens.hoverBg,
+                            onTap: () =>
+                                setDialogState(() => selectedId = note.id),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppTokens.space2,
+                                vertical: AppTokens.space2,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    selected
+                                        ? LucideIcons.circleCheck
+                                        : LucideIcons.circle,
+                                    size: AppTokens.iconSm,
+                                    color: selected
+                                        ? AppTokens.accentPrimary
+                                        : AppTokens.inkMuted,
+                                  ),
+                                  const SizedBox(width: AppTokens.space2),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          note.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTheme.ui(
+                                            size: AppTokens.textMeta,
+                                            weight: selected
+                                                ? FontWeight.w600
+                                                : FontWeight.w400,
+                                          ),
+                                        ),
+                                        Text(
+                                          note.relativePath,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTheme.ui(
+                                            size: AppTokens.textKicker,
+                                            color: AppTokens.inkMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  if (!controller.snapshot.isSample)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: deleteSource,
+                      onChanged: (value) =>
+                          setDialogState(() => deleteSource = value ?? false),
+                      title: Text(
+                        l10n.mergeDeleteSource,
+                        style: AppTheme.ui(size: AppTokens.textMeta),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop((selectedId, deleteSource)),
+                child: Text(l10n.mergeAction),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (result == null || !mounted) return;
+    final source = others.where((note) => note.id == result.$1).firstOrNull;
+    if (source == null) return;
+    if (_hasUnsavedChanges) {
+      await _saveEdit(exitEditMode: false);
+    }
+    final latest =
+        controller.snapshot.notes
+            .where((note) => note.id == current.id)
+            .firstOrNull ??
+        current;
+    final merged = NoteComposer.mergeContent(
+      latest.rawContent,
+      source.title,
+      source.body,
+    );
+    await controller.saveNoteById(latest.id, merged, exitEditMode: false);
+    if (result.$2 && !controller.snapshot.isSample) {
+      await controller.trashEntry(source.relativePath);
+    }
+    if (controller.isEditing) controller.setEditing(false);
+    _showComposerNotice(l10n.mergeSuccess(source.title));
+  }
+
+  Future<void> _applySpellReplacement(
+    String misspelled,
+    String replacement,
+  ) async {
+    final service = LocalSpellCheckService.instance;
+    final text = _activeText;
+    final issues = await service.checkText(text);
+    final issue = issues
+        .where(
+          (item) =>
+              item.word.toLowerCase() == misspelled.toLowerCase() ||
+              (item.end <= text.length &&
+                  text.substring(item.start, item.end).toLowerCase() ==
+                      misspelled.toLowerCase()),
+        )
+        .firstOrNull;
+    if (issue == null || issue.end > text.length) return;
+    final updated = text.replaceRange(issue.start, issue.end, replacement);
+    _lastObservedText = updated;
+    _setActiveValue(
+      updated,
+      TextSelection.collapsed(offset: issue.start + replacement.length),
+    );
+    _hasUnsavedChanges = true;
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openSpellcheck() async {
+    final l10n = AppLocalizations.of(context)!;
+    final service = LocalSpellCheckService.instance;
+    final text = widget.controller.isEditing
+        ? _activeText
+        : (widget.controller.selectedNode?.note?.body ?? _activeText);
+    final issues = await service.checkText(text);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(l10n.spellcheckCommand),
+        content: SizedBox(
+          width: 440,
+          height: 360,
+          child: issues.isEmpty
+              ? Center(
+                  child: Text(
+                    l10n.spellcheckEmpty,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      color: AppTokens.inkMuted,
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  itemCount: issues.length,
+                  separatorBuilder: (_, _) =>
+                      Divider(height: 1, color: AppTokens.borderSubtle),
+                  itemBuilder: (context, index) {
+                    final issue = issues[index];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppTokens.space2,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            issue.word,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              weight: FontWeight.w600,
+                              color: AppTokens.signalRec,
+                            ),
+                          ),
+                          const SizedBox(height: AppTokens.space1),
+                          if (issue.suggestions.isEmpty)
+                            Text(
+                              l10n.spellcheckNoSuggestions,
+                              style: AppTheme.ui(
+                                size: AppTokens.textKicker,
+                                color: AppTokens.inkMuted,
+                              ),
+                            )
+                          else
+                            Wrap(
+                              spacing: AppTokens.space1,
+                              runSpacing: AppTokens.space1,
+                              children: [
+                                for (final suggestion in issue.suggestions)
+                                  ActionChip(
+                                    visualDensity: VisualDensity.compact,
+                                    label: Text(
+                                      suggestion,
+                                      style: AppTheme.ui(
+                                        size: AppTokens.textKicker,
+                                      ),
+                                    ),
+                                    onPressed: widget.controller.isEditing
+                                        ? () async {
+                                            await _applySpellReplacement(
+                                              issue.word,
+                                              suggestion,
+                                            );
+                                            if (dialogContext.mounted) {
+                                              Navigator.of(dialogContext).pop();
+                                            }
+                                          }
+                                        : null,
+                                  ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<String?> _chooseExportPath({
+    required String suggestedName,
+    required String extension,
+    required String label,
+  }) async {
+    try {
+      final location = await getSaveLocation(
+        suggestedName: suggestedName,
+        acceptedTypeGroups: [
+          XTypeGroup(label: label, extensions: [extension]),
+        ],
+      );
+      if (location == null) return null;
+      final path = location.path;
+      return path.toLowerCase().endsWith('.$extension')
+          ? path
+          : '$path.$extension';
+    } catch (_) {
+      final root = widget.controller.snapshot.rootPath;
+      final base = root.trim().isEmpty ? Directory.systemTemp.path : root;
+      final dir = Directory(p.join(base, 'Exports'));
+      try {
+        dir.createSync(recursive: true);
+        return p.join(dir.path, '$suggestedName.$extension');
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+
+  void _exportNotice(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppTokens.overlay,
+        content: Text(message, style: AppTheme.ui(size: AppTokens.textMeta)),
+      ),
+    );
+  }
+
+  Future<void> _exportHtml() async {
+    final l10n = AppLocalizations.of(context)!;
+    final note = widget.controller.selectedNode?.note;
+    if (note == null) return;
+    final safe = NoteExporter.sanitizeFileName(note.title);
+    final path = await _chooseExportPath(
+      suggestedName: safe,
+      extension: 'html',
+      label: 'HTML',
+    );
+    if (path == null) return;
+    try {
+      await NoteExporter.writeHtml(
+        note,
+        vaultRoot: widget.controller.snapshot.rootPath,
+        destinationPath: path,
+      );
+      _exportNotice(l10n.exportSuccess(p.basename(path)));
+    } catch (err) {
+      _exportNotice('${l10n.errorTitle}: $err');
+    }
+  }
+
+  Future<void> _exportPdf() async {
+    final l10n = AppLocalizations.of(context)!;
+    final note = widget.controller.selectedNode?.note;
+    if (note == null) return;
+    final safe = NoteExporter.sanitizeFileName(note.title);
+    final path = await _chooseExportPath(
+      suggestedName: safe,
+      extension: 'pdf',
+      label: 'PDF',
+    );
+    if (path == null) return;
+    try {
+      await NoteExporter.writePdf(
+        note,
+        vaultRoot: widget.controller.snapshot.rootPath,
+        destinationPath: path,
+      );
+      _exportNotice(l10n.exportSuccess(p.basename(path)));
+    } catch (err) {
+      _exportNotice('${l10n.errorTitle}: $err');
+    }
+  }
+
+  Future<void> _printNote() async {
+    final l10n = AppLocalizations.of(context)!;
+    final note = widget.controller.selectedNode?.note;
+    if (note == null) return;
+    try {
+      final bytes = await NoteExporter.buildPdfBytes(
+        note,
+        vaultRoot: widget.controller.snapshot.rootPath,
+      );
+      await Printing.layoutPdf(
+        name: NoteExporter.sanitizeFileName(note.title),
+        onLayout: (_) async => bytes,
+      );
+    } catch (err) {
+      _exportNotice('${l10n.errorTitle}: $err');
+    }
+  }
+
+  Future<void> _openTableTools() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (!widget.controller.isEditing || _tableAtSelection() == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppTokens.overlay,
+          content: Text(
+            l10n.tableToolsNotInTable,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
+        ),
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final text = _activeText;
+          final selection = _activeSelection;
+          final offset = selection.isValid
+              ? selection.extentOffset.clamp(0, text.length)
+              : text.length;
+          final table =
+              MarkdownTableEditor.parseAt(text, offset) ?? _tableAtSelection();
+          if (table == null) {
+            return AlertDialog(
+              backgroundColor: AppTokens.overlay,
+              content: Text(l10n.tableToolsNotInTable),
+              actions: [
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(l10n.close),
+                ),
+              ],
+            );
+          }
+          final cell = _tableCellFor(text, table, offset);
+          void apply(MarkdownTableEditor Function(MarkdownTableEditor) fn) {
+            _applyTableTransform(fn);
+            setDialogState(() {});
+          }
+
+          final alignment = table.alignments[cell.col];
+          Widget alignButton(
+            String label,
+            MarkdownTableAlignment value,
+            IconData icon,
+          ) {
+            final selected = alignment == value;
+            return OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                backgroundColor: selected ? AppTokens.activeBg : null,
+                foregroundColor: selected
+                    ? AppTokens.accentPrimary
+                    : AppTokens.inkSecondary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space2,
+                  vertical: AppTokens.space2,
+                ),
+              ),
+              onPressed: () => apply((t) => t.setAlignment(cell.col, value)),
+              icon: Icon(icon, size: AppTokens.iconXs),
+              label: Text(
+                label,
+                style: AppTheme.ui(size: AppTokens.textKicker),
+              ),
+            );
+          }
+
+          return AlertDialog(
+            backgroundColor: AppTokens.overlay,
+            title: Text(
+              l10n.tableTools,
+              style: AppTheme.heading(size: AppTokens.textSection),
+            ),
+            content: SizedBox(
+              width: 420,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.tableToolsSummary(
+                        table.rows.length + 1,
+                        table.columnCount,
+                      ),
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.inkMuted,
+                        tabular: true,
+                      ),
+                    ),
+                    const SizedBox(height: AppTokens.space3),
+                    Text(
+                      l10n.tableColumnAlignment,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        weight: FontWeight.w600,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
+                    const SizedBox(height: AppTokens.space2),
+                    Wrap(
+                      spacing: AppTokens.space2,
+                      runSpacing: AppTokens.space2,
+                      children: [
+                        alignButton(
+                          l10n.tableAlignLeft,
+                          MarkdownTableAlignment.left,
+                          LucideIcons.alignLeft,
+                        ),
+                        alignButton(
+                          l10n.tableAlignCenter,
+                          MarkdownTableAlignment.center,
+                          LucideIcons.alignCenter,
+                        ),
+                        alignButton(
+                          l10n.tableAlignRight,
+                          MarkdownTableAlignment.right,
+                          LucideIcons.alignRight,
+                        ),
+                        alignButton(
+                          l10n.tableAlignNone,
+                          MarkdownTableAlignment.none,
+                          LucideIcons.minus,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppTokens.space4),
+                    Wrap(
+                      spacing: AppTokens.space2,
+                      runSpacing: AppTokens.space2,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => apply(
+                            (t) => t.insertRow(cell.row < 0 ? 0 : cell.row + 1),
+                          ),
+                          icon: const Icon(
+                            LucideIcons.plus,
+                            size: AppTokens.iconXs,
+                          ),
+                          label: Text(l10n.tableInsertRowBelow),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: cell.row < 0
+                              ? null
+                              : () => apply((t) => t.deleteRow(cell.row)),
+                          icon: const Icon(
+                            LucideIcons.trash2,
+                            size: AppTokens.iconXs,
+                          ),
+                          label: Text(l10n.tableDeleteRow),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              apply((t) => t.insertColumn(cell.col + 1)),
+                          icon: const Icon(
+                            LucideIcons.plus,
+                            size: AppTokens.iconXs,
+                          ),
+                          label: Text(l10n.tableInsertColumnRight),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: table.columnCount <= 1
+                              ? null
+                              : () => apply((t) => t.deleteColumn(cell.col)),
+                          icon: const Icon(
+                            LucideIcons.trash2,
+                            size: AppTokens.iconXs,
+                          ),
+                          label: Text(l10n.tableDeleteColumn),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(l10n.close),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   void _onRelationTargetChanged() {
@@ -1512,76 +2445,22 @@ class NoteDrawerState extends State<NoteDrawer> {
     final controller = widget.controller;
     final entries = await controller.versionHistoryForSelected();
     if (!mounted) return;
-    await showDialog<void>(
+    final restored = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppTokens.overlay,
-        title: Text(l10n.historyTitle),
-        content: SizedBox(
-          width: 420,
-          child: entries.isEmpty
-              ? Text(
-                  l10n.historyEmpty,
-                  style: AppTheme.ui(
-                    size: AppTokens.textMeta,
-                    color: AppTokens.inkMuted,
-                  ),
-                )
-              : ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: entries.length,
-                  itemBuilder: (context, index) {
-                    final entry = entries[index];
-                    final date = DateTime.fromMillisecondsSinceEpoch(
-                      entry.createdAtMs.toInt(),
-                    );
-                    String two(int value) => value.toString().padLeft(2, '0');
-                    final label =
-                        '${date.year}-${two(date.month)}-${two(date.day)} ${two(date.hour)}:${two(date.minute)}:${two(date.second)}';
-                    return ListTile(
-                      dense: true,
-                      title: Text(
-                        l10n.historySnapshotAt(label),
-                        style: AppTheme.ui(size: AppTokens.textMeta),
-                      ),
-                      subtitle: Text(
-                        '${entry.size} B',
-                        style: AppTheme.ui(
-                          size: AppTokens.textKicker,
-                          color: AppTokens.inkMuted,
-                        ),
-                      ),
-                      trailing: TextButton(
-                        onPressed: () async {
-                          final messenger = ScaffoldMessenger.of(this.context);
-                          Navigator.of(context).pop();
-                          await controller.restoreHistoryVersion(entry.id);
-                          if (mounted) {
-                            messenger.showSnackBar(
-                              SnackBar(
-                                backgroundColor: AppTokens.overlay,
-                                content: Text(
-                                  l10n.historyRestored,
-                                  style: AppTheme.ui(size: AppTokens.textMeta),
-                                ),
-                              ),
-                            );
-                          }
-                        },
-                        child: Text(l10n.historyRestore),
-                      ),
-                    );
-                  },
-                ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.close),
-          ),
-        ],
-      ),
+      builder: (context) =>
+          VersionHistoryDialog(controller: controller, entries: entries),
     );
+    if (restored == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppTokens.overlay,
+          content: Text(
+            l10n.historyRestored,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
+        ),
+      );
+    }
   }
 
   /// Transforms Obsidian wikilinks and image embeds into standard Markdown links
@@ -2010,10 +2889,24 @@ class NoteDrawerState extends State<NoteDrawer> {
                   setState(() => _isFindOpen = !_isFindOpen);
                 case 'insert':
                   unawaited(showInsertSheet(context));
+                case 'table':
+                  unawaited(_openTableTools());
                 case 'yaml':
                   _toggleRawFrontmatter();
                 case 'history':
                   unawaited(_openHistory());
+                case 'exportHtml':
+                  unawaited(_exportHtml());
+                case 'exportPdf':
+                  unawaited(_exportPdf());
+                case 'print':
+                  unawaited(_printNote());
+                case 'extractSelection':
+                  unawaited(_extractSelectionToNote());
+                case 'mergeNote':
+                  unawaited(_mergeNoteIntoCurrent());
+                case 'spellcheck':
+                  unawaited(_openSpellcheck());
               }
             },
             itemBuilder: (context) => [
@@ -2048,6 +2941,16 @@ class NoteDrawerState extends State<NoteDrawer> {
                   child: Text(l10n.mobileInsert),
                 ),
                 PopupMenuItem<String>(
+                  value: 'table',
+                  height: 36,
+                  child: Text(l10n.tableTools),
+                ),
+                PopupMenuItem<String>(
+                  value: 'extractSelection',
+                  height: 36,
+                  child: Text(l10n.extractSelectionToNote),
+                ),
+                PopupMenuItem<String>(
                   value: 'yaml',
                   height: 36,
                   child: Text(l10n.advancedFrontmatterTooltip),
@@ -2058,6 +2961,31 @@ class NoteDrawerState extends State<NoteDrawer> {
                 value: 'history',
                 height: 36,
                 child: Text(l10n.editorHistoryTooltip),
+              ),
+              PopupMenuItem<String>(
+                value: 'mergeNote',
+                height: 36,
+                child: Text(l10n.mergeNoteCommand),
+              ),
+              PopupMenuItem<String>(
+                value: 'spellcheck',
+                height: 36,
+                child: Text(l10n.spellcheckCommand),
+              ),
+              PopupMenuItem<String>(
+                value: 'exportHtml',
+                height: 36,
+                child: Text(l10n.exportHtml),
+              ),
+              PopupMenuItem<String>(
+                value: 'exportPdf',
+                height: 36,
+                child: Text(l10n.exportPdf),
+              ),
+              PopupMenuItem<String>(
+                value: 'print',
+                height: 36,
+                child: Text(l10n.printNote),
               ),
             ],
             icon: Icon(
@@ -2328,10 +3256,24 @@ class NoteDrawerState extends State<NoteDrawer> {
                         setState(() => _isFindOpen = !_isFindOpen);
                       case 'insert':
                         unawaited(showInsertSheet(context));
+                      case 'table':
+                        unawaited(_openTableTools());
                       case 'yaml':
                         _toggleRawFrontmatter();
                       case 'history':
                         unawaited(_openHistory());
+                      case 'exportHtml':
+                        unawaited(_exportHtml());
+                      case 'exportPdf':
+                        unawaited(_exportPdf());
+                      case 'print':
+                        unawaited(_printNote());
+                      case 'extractSelection':
+                        unawaited(_extractSelectionToNote());
+                      case 'mergeNote':
+                        unawaited(_mergeNoteIntoCurrent());
+                      case 'spellcheck':
+                        unawaited(_openSpellcheck());
                     }
                   },
                   itemBuilder: (context) => [
@@ -2356,6 +3298,16 @@ class NoteDrawerState extends State<NoteDrawer> {
                         child: Text(l10n.mobileInsert),
                       ),
                       PopupMenuItem<String>(
+                        value: 'table',
+                        height: 36,
+                        child: Text(l10n.tableTools),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'extractSelection',
+                        height: 36,
+                        child: Text(l10n.extractSelectionToNote),
+                      ),
+                      PopupMenuItem<String>(
                         value: 'yaml',
                         height: 36,
                         child: Text(l10n.advancedFrontmatterTooltip),
@@ -2366,6 +3318,31 @@ class NoteDrawerState extends State<NoteDrawer> {
                       value: 'history',
                       height: 36,
                       child: Text(l10n.editorHistoryTooltip),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'mergeNote',
+                      height: 36,
+                      child: Text(l10n.mergeNoteCommand),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'spellcheck',
+                      height: 36,
+                      child: Text(l10n.spellcheckCommand),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'exportHtml',
+                      height: 36,
+                      child: Text(l10n.exportHtml),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'exportPdf',
+                      height: 36,
+                      child: Text(l10n.exportPdf),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'print',
+                      height: 36,
+                      child: Text(l10n.printNote),
                     ),
                   ],
                   icon: Icon(
@@ -2488,6 +3465,14 @@ class NoteDrawerState extends State<NoteDrawer> {
     final matchCount = _isFindOpen
         ? _countFindMatches(_findController.text)
         : 0;
+    final tableAtCaret = widget.controller.isEditing
+        ? MarkdownTableEditor.parseAt(
+            _activeText,
+            _activeSelection.isValid
+                ? _activeSelection.extentOffset.clamp(0, _activeText.length)
+                : _activeText.length,
+          )
+        : null;
 
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
@@ -2600,6 +3585,11 @@ class NoteDrawerState extends State<NoteDrawer> {
             setState(() => _isFindOpen = false);
             _editorFocusNode.requestFocus();
           },
+        } else if (tableAtCaret != null) ...{
+          const SingleActivator(LogicalKeyboardKey.tab): () =>
+              _handleTableTab(reverse: false),
+          const SingleActivator(LogicalKeyboardKey.tab, shift: true): () =>
+              _handleTableTab(reverse: true),
         },
       },
       child: Column(
@@ -2815,6 +3805,41 @@ class NoteDrawerState extends State<NoteDrawer> {
                                         controller: _liveController,
                                         padding: editorPadding,
                                         autofocus: true,
+                                        videoBuilder:
+                                            (context, destination, alt) {
+                                              final notePath =
+                                                  widget
+                                                      .controller
+                                                      .selectedNode
+                                                      ?.note
+                                                      ?.absolutePath ??
+                                                  '';
+                                              final file = _resolveLocalImage(
+                                                destination,
+                                                widget
+                                                    .controller
+                                                    .snapshot
+                                                    .rootPath,
+                                                notePath,
+                                              );
+                                              if (file == null) {
+                                                return Text(
+                                                  destination,
+                                                  style: AppTheme.ui(
+                                                    size: AppTokens.textKicker,
+                                                    color: AppTokens.inkMuted,
+                                                  ),
+                                                );
+                                              }
+                                              return SizedBox(
+                                                height: 200,
+                                                child: LocusVideoSurface(
+                                                  absolutePath: file.path,
+                                                  autoPlay: false,
+                                                  showControls: true,
+                                                ),
+                                              );
+                                            },
                                         editorDecoration: InputDecoration(
                                           hintText: l10n.editorEmptyHint,
                                           contentPadding: editorContentPadding,
@@ -2966,6 +3991,33 @@ class NoteDrawerState extends State<NoteDrawer> {
                                         expands: true,
                                         textAlignVertical:
                                             TextAlignVertical.top,
+                                        spellCheckConfiguration:
+                                            widget.controller.spellcheckEnabled
+                                            ? SpellCheckConfiguration(
+                                                spellCheckService:
+                                                    LocalSpellCheckService
+                                                        .instance,
+                                                misspelledTextStyle:
+                                                    AppTheme.ui(
+                                                      size: editorFontSize,
+                                                      color:
+                                                          AppTokens.inkPrimary,
+                                                      height: AppTokens
+                                                          .editorLineHeight,
+                                                    ).copyWith(
+                                                      decoration: TextDecoration
+                                                          .underline,
+                                                      decorationStyle:
+                                                          TextDecorationStyle
+                                                              .wavy,
+                                                      decorationColor: AppTokens
+                                                          .signalRec
+                                                          .withValues(
+                                                            alpha: 0.7,
+                                                          ),
+                                                    ),
+                                              )
+                                            : null,
                                         style: AppTheme.ui(
                                           size: editorFontSize,
                                           color: AppTokens.inkPrimary,

@@ -2084,4 +2084,297 @@ class AppLocalizationsTr extends AppLocalizations {
   String localGraphDepth(int depth) {
     return 'Derinlik $depth';
   }
+
+  @override
+  String get tableTools => 'Tablo araçları';
+
+  @override
+  String get tableToolsNotInTable =>
+      'İmleci önce bir Markdown tablosunun içine koyun.';
+
+  @override
+  String tableToolsSummary(Object cols, Object rows) {
+    return '$rows satır · $cols sütun';
+  }
+
+  @override
+  String get tableColumnAlignment => 'Sütun hizalama';
+
+  @override
+  String get tableAlignLeft => 'Sol';
+
+  @override
+  String get tableAlignCenter => 'Ortala';
+
+  @override
+  String get tableAlignRight => 'Sağ';
+
+  @override
+  String get tableAlignNone => 'Varsayılan';
+
+  @override
+  String get tableInsertRowBelow => 'Satır ekle';
+
+  @override
+  String get tableDeleteRow => 'Satırı sil';
+
+  @override
+  String get tableInsertColumnRight => 'Sütun ekle';
+
+  @override
+  String get tableDeleteColumn => 'Sütunu sil';
+
+  @override
+  String get exportHtml => 'HTML olarak dışa aktar';
+
+  @override
+  String get exportPdf => 'PDF olarak dışa aktar';
+
+  @override
+  String get printNote => 'Notu yazdır';
+
+  @override
+  String exportSuccess(String file) {
+    return 'Kaydedildi: $file';
+  }
+
+  @override
+  String get replaceTitle => 'Kasa genelinde bul ve değiştir';
+
+  @override
+  String get replaceModeFind => 'Bul ve değiştir';
+
+  @override
+  String get replaceModeTag => 'Etiketi yeniden adlandır';
+
+  @override
+  String get replaceFindLabel => 'Ara';
+
+  @override
+  String get replaceWithLabel => 'Şununla değiştir';
+
+  @override
+  String get replaceOldTag => 'Eski etiket';
+
+  @override
+  String get replaceNewTag => 'Yeni etiket';
+
+  @override
+  String get replaceCaseSensitive => 'Büyük/küçük harf';
+
+  @override
+  String get replaceWholeWord => 'Tam kelime';
+
+  @override
+  String replacePreviewSummary(int notes, int matches) {
+    return '$notes not · $matches değişiklik';
+  }
+
+  @override
+  String get replaceEmptyHint => 'Kasa genelinde önizleme için metin yazın.';
+
+  @override
+  String get replaceNoMatches => 'Eşleşme bulunamadı.';
+
+  @override
+  String get replacePreviewEmpty =>
+      'Değişiklikleri önizlemek için arama yapın.';
+
+  @override
+  String get replaceApply => 'Değişiklikleri uygula';
+
+  @override
+  String replaceApplied(int count) {
+    return '$count not güncellendi';
+  }
+
+  @override
+  String get replaceConfirmTitle => 'Kasa değişiklikleri uygulansın mı?';
+
+  @override
+  String replaceConfirmBody(int notes, int matches) {
+    return '$notes notta $matches değişiklik uygulanacak. Kurtarma anlık görüntüleri tutulur.';
+  }
+
+  @override
+  String replaceMatchesCount(int count) {
+    return '$count değişiklik';
+  }
+
+  @override
+  String get commandGlobalReplace => 'Kasa genelinde bul ve değiştir';
+
+  @override
+  String get vaultHealthIssueUnusedAttachment => 'Kullanılmayan ek';
+
+  @override
+  String vaultHealthUnusedAttachments(int count) {
+    return 'Kullanılmayan ekler: $count';
+  }
+
+  @override
+  String get vaultHealthTrashAttachment => 'Çöp kutusuna taşı';
+
+  @override
+  String deleteNoteAttachmentsOption(int count) {
+    return 'Bağlı $count eki de çöp kutusuna taşı';
+  }
+
+  @override
+  String get historySnapshotLabel => 'Sürüm';
+
+  @override
+  String get historyCurrentLabel => 'Şimdi';
+
+  @override
+  String get historyNoDiff => 'Bu sürüm mevcut notla aynı.';
+
+  @override
+  String get extractSelectionToNote => 'Seçimi yeni nota çıkar';
+
+  @override
+  String get extractTitle => 'Yeni not başlığı';
+
+  @override
+  String get extractNoSelection => 'Önce düzenleme modunda metin seçin.';
+
+  @override
+  String get extractCreate => 'Çıkar';
+
+  @override
+  String extractSuccess(String title) {
+    return '[[$title]] notu oluşturuldu';
+  }
+
+  @override
+  String get mergeNoteCommand => 'Başka notla birleştir…';
+
+  @override
+  String get mergeDialogTitle => 'Notu birleştir';
+
+  @override
+  String get mergeSelectNote => 'Birleştirilecek notu seç';
+
+  @override
+  String get mergeDeleteSource => 'Kaynak notu çöp kutusuna taşı';
+
+  @override
+  String mergeSuccess(String title) {
+    return '$title birleştirildi';
+  }
+
+  @override
+  String get mergeNoNotes => 'Birleştirilecek başka not yok.';
+
+  @override
+  String get mergeAction => 'Birleştir';
+
+  @override
+  String get remindersTitle => 'Hatırlatıcılar';
+
+  @override
+  String get commandReminders => 'Tarihli görevler ve hatırlatıcılar';
+
+  @override
+  String get remindersEmpty =>
+      'Tarihli açık görev yok. Bir göreve due:: YYYY-MM-DD veya 📅 YYYY-MM-DD ekleyin.';
+
+  @override
+  String remindersDueCount(int count) {
+    return '$count vadesi geldi';
+  }
+
+  @override
+  String get remindersShowAll => 'Tümünü göster';
+
+  @override
+  String get remindersUpcoming => 'Yaklaşan';
+
+  @override
+  String get remindersOverdue => 'Gecikmiş';
+
+  @override
+  String get remindersToday => 'Bugün';
+
+  @override
+  String reminderDue(String task) {
+    return 'Görev zamanı: $task';
+  }
+
+  @override
+  String get reminderOpenNote => 'Notu aç';
+
+  @override
+  String get onboardingTitle => 'Locus\'a hoş geldin';
+
+  @override
+  String get onboardingSubtitle =>
+      'Notların, kaynakların ve fikirlerin için yerel-öncelikli bilgi omurgası — hiçbir şey cihazından çıkmaz.';
+
+  @override
+  String get onboardingPickVault => 'Kasamı seç';
+
+  @override
+  String get onboardingPickVaultDesc =>
+      'Bu cihazdaki mevcut bir Markdown klasörünü aç.';
+
+  @override
+  String get onboardingTrySample => 'Örnek kasayla dene';
+
+  @override
+  String get onboardingTrySampleDesc =>
+      'Hazır notlar ve bağlantılarla keşfet, sonra istediğin an değiştir.';
+
+  @override
+  String get onboardingImportNotion => 'Notion\'dan aktar';
+
+  @override
+  String get onboardingImportNotionDesc =>
+      'Notion\'un Markdown & CSV dışa aktarım ZIP dosyasını yerel kasaya dönüştür.';
+
+  @override
+  String get onboardingSkip => 'Şimdilik atla';
+
+  @override
+  String onboardingImportFailed(String error) {
+    return 'İçe aktarma başarısız: $error';
+  }
+
+  @override
+  String get dropFilesHere => 'Dosyaları buraya bırak';
+
+  @override
+  String get dropFilesHint =>
+      'Markdown not olur; görsel, PDF ve medya ek dosya olarak eklenir.';
+
+  @override
+  String droppedAttachmentsImported(int count) {
+    return '$count ek içe aktarıldı';
+  }
+
+  @override
+  String droppedNotesImported(int count) {
+    return '$count not içe aktarıldı';
+  }
+
+  @override
+  String droppedImportErrors(int count) {
+    return '$count dosya içe aktarılamadı';
+  }
+
+  @override
+  String get settingsSpellcheck => 'Yazım denetimi (Türkçe + İngilizce)';
+
+  @override
+  String get settingsSpellcheckDesc =>
+      'Bilinmeyen kelimelerin altını gömülü çevrimdışı sözlüklerle yerelde çizer; veri cihazdan çıkmaz.';
+
+  @override
+  String get spellcheckCommand => 'Yazım denetimi';
+
+  @override
+  String get spellcheckEmpty => 'Yazım hatası bulunamadı.';
+
+  @override
+  String get spellcheckNoSuggestions => 'Öneri yok';
 }

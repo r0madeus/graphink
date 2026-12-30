@@ -114,6 +114,16 @@ Future<WriteResult> restoreRecovery({
   snapshotId: snapshotId,
 );
 
+Future<String> readRecovery({
+  required String vaultId,
+  required String path,
+  required String snapshotId,
+}) => RustLib.instance.api.crateApiVaultApiReadRecovery(
+  vaultId: vaultId,
+  path: path,
+  snapshotId: snapshotId,
+);
+
 Future<List<String>> listTrash({required String vaultId}) =>
     RustLib.instance.api.crateApiVaultApiListTrash(vaultId: vaultId);
 

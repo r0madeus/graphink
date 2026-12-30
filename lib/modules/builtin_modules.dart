@@ -169,6 +169,25 @@ class _SearchModule extends LocusModule {
       ),
       defaults: const <String>['Ctrl+Shift+F', 'Meta+Shift+F'],
     );
+    ctx.registerCommand(
+      AppCommand(
+        id: 'reminders.open',
+        labelBuilder: (l10n) => l10n.commandReminders,
+        groupBuilder: (l10n) => l10n.moduleSearchName,
+        callback: () async =>
+            controller.openOverlay(WorkspaceOverlay.reminders),
+      ),
+    );
+    ctx.registerCommand(
+      AppCommand(
+        id: 'search.globalReplace',
+        labelBuilder: (l10n) => l10n.commandGlobalReplace,
+        groupBuilder: (l10n) => l10n.moduleSearchName,
+        callback: () async =>
+            controller.openOverlay(WorkspaceOverlay.globalReplace),
+      ),
+      defaults: const <String>['Ctrl+Shift+H', 'Meta+Shift+H'],
+    );
   }
 }
 
@@ -611,9 +630,8 @@ class _MediaModule extends LocusModule {
                     final root = controller.snapshot.rootPath;
                     if (root.isEmpty || controller.snapshot.isSample) return;
                     if (MediaService.instance.isRecording) {
-                      final rel = await MediaService.instance.stopVoiceRecording(
-                        root,
-                      );
+                      final rel = await MediaService.instance
+                          .stopVoiceRecording(root);
                       if (rel != null) {
                         await insertSnippet('![[$rel]]\n');
                       }

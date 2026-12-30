@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
+import 'package:pdfrx/pdfrx.dart';
 
 import '../core/file_viewer_registry.dart';
 import '../core/pdf_annotation_store.dart';
@@ -59,7 +60,10 @@ class PdfViewerView extends StatefulWidget {
   static int parsePageFragment(String? fragment) {
     if (fragment == null || fragment.trim().isEmpty) return 1;
     final clean = fragment.trim();
-    final m = RegExp(r'(?:page=)?(\d+)', caseSensitive: false).firstMatch(clean);
+    final m = RegExp(
+      r'(?:page=)?(\d+)',
+      caseSensitive: false,
+    ).firstMatch(clean);
     if (m == null) return 1;
     return (int.tryParse(m.group(1) ?? '') ?? 1).clamp(1, 99999);
   }
@@ -89,6 +93,8 @@ class _PdfViewerViewState extends State<PdfViewerView> {
   Offset? _dragStart;
   Rect? _draftRect;
   int _renderRequestId = 0;
+  PdfDocument? _pdfrxDoc;
+  String? _pdfrxPath;
 
   File get _pdfFile {
     final root = widget.controller.snapshot.rootPath;
@@ -106,6 +112,95 @@ class _PdfViewerViewState extends State<PdfViewerView> {
     _currentPage = widget.initialPage.clamp(1, 99999);
     unawaited(_loadAnnotations());
     unawaited(_loadDocument());
+  }
+
+  @override
+  void dispose() {
+    final doc = _pdfrxDoc;
+    _pdfrxDoc = null;
+    if (doc != null) {
+      unawaited(doc.dispose());
+    }
+    super.dispose();
+  }
+
+  Future<PdfDocument?> _ensurePdfrxDocument(File file) async {
+    if (Platform.isLinux) return null;
+    try {
+      if (_pdfrxDoc != null && _pdfrxPath == file.path) return _pdfrxDoc;
+      await _pdfrxDoc?.dispose();
+      _pdfrxDoc = await PdfDocument.openFile(file.path);
+      _pdfrxPath = file.path;
+      return _pdfrxDoc;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<({Uint8List? png, String text})> _loadWithPdfrx(
+    File file,
+    int pageNumber,
+  ) async {
+    try {
+      final doc = await _ensurePdfrxDocument(file);
+      if (doc == null || pageNumber < 1 || pageNumber > doc.pages.length) {
+        return (png: null, text: '');
+      }
+      final page = doc.pages[pageNumber - 1];
+      var text = '';
+      try {
+        text = (await page.loadStructuredText()).fullText.trim();
+      } catch (_) {}
+      Uint8List? png;
+      try {
+        final targetWidth = (1080 * _zoom).round().clamp(600, 2400);
+        final aspect = page.width > 0 && page.height > 0
+            ? page.height / page.width
+            : 1.414;
+        final targetHeight = (targetWidth * aspect).round().clamp(1, 5000);
+        final image = await page.render(
+          x: 0,
+          y: 0,
+          width: targetWidth,
+          height: targetHeight,
+          fullWidth: targetWidth.toDouble(),
+          fullHeight: targetHeight.toDouble(),
+        );
+        if (image != null) {
+          try {
+            final pixels = image.pixels;
+            final rgba = Uint8List(pixels.length);
+            for (var i = 0; i + 3 < pixels.length; i += 4) {
+              rgba[i] = pixels[i + 2];
+              rgba[i + 1] = pixels[i + 1];
+              rgba[i + 2] = pixels[i];
+              rgba[i + 3] = pixels[i + 3];
+            }
+            final completer = Completer<ui.Image>();
+            ui.decodeImageFromPixels(
+              rgba,
+              image.width,
+              image.height,
+              ui.PixelFormat.rgba8888,
+              completer.complete,
+            );
+            final uiImage = await completer.future;
+            final data = await uiImage.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            uiImage.dispose();
+            if (data != null) {
+              png = data.buffer.asUint8List();
+            }
+          } finally {
+            image.dispose();
+          }
+        }
+      } catch (_) {}
+      return (png: png, text: text);
+    } catch (_) {
+      return (png: null, text: '');
+    }
   }
 
   @override
@@ -206,6 +301,12 @@ class _PdfViewerViewState extends State<PdfViewerView> {
         }
       } catch (_) {}
     }
+    if (!Platform.isLinux && !Platform.isAndroid) {
+      try {
+        final doc = await _ensurePdfrxDocument(file);
+        if (doc != null && doc.pages.isNotEmpty) return doc.pages.length;
+      } catch (_) {}
+    }
     // Pure-Dart fallback: count `/Type /Page` markers (excluding `/Pages`).
     try {
       final bytes = await file.readAsBytes();
@@ -288,8 +389,18 @@ class _PdfViewerViewState extends State<PdfViewerView> {
           text = '${txtRes.stdout}'.trim();
         }
       } catch (_) {}
+    } else {
+      // Android uses the native bitmap renderer; Windows/macOS get rendering
+      // and text extraction from the cross-platform PDFium engine (pdfrx).
+      final result = await _loadWithPdfrx(file, pageToRender);
+      pngBytes ??= result.png;
+      text = result.text;
     }
 
+    if (text.isEmpty && Platform.isAndroid) {
+      final result = await _loadWithPdfrx(file, pageToRender);
+      text = result.text;
+    }
     if (text.isEmpty) {
       text = await _extractBasicPdfText(file);
     }
@@ -457,9 +568,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                 controller: quoteController,
                 maxLines: 3,
                 style: AppTheme.ui(size: AppTokens.textMeta),
-                decoration: InputDecoration(
-                  labelText: l10n.pdfHighlightQuote,
-                ),
+                decoration: InputDecoration(labelText: l10n.pdfHighlightQuote),
               ),
               const SizedBox(height: AppTokens.space2),
               TextField(
@@ -482,10 +591,9 @@ class _PdfViewerViewState extends State<PdfViewerView> {
             child: Text(l10n.cancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop((
-              quoteController.text,
-              noteController.text,
-            )),
+            onPressed: () =>
+                Navigator.of(dialogContext)
+                    .pop((quoteController.text, noteController.text)),
             child: Text(l10n.save),
           ),
         ],
@@ -775,9 +883,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                     tooltip: l10n.pdfHighlightDelete,
                     icon: LucideIcons.trash2,
                     compact: true,
-                    onPressed: () => unawaited(
-                      _deleteHighlight(highlight),
-                    ),
+                    onPressed: () => unawaited(_deleteHighlight(highlight)),
                   ),
                 ],
               ),
@@ -785,10 +891,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                 const SizedBox(height: AppTokens.space2),
                 Text(
                   quote,
-                  style: AppTheme.ui(
-                    size: AppTokens.textBody,
-                    height: 1.45,
-                  ),
+                  style: AppTheme.ui(size: AppTokens.textBody, height: 1.45),
                 ),
               ],
               if (note.isNotEmpty) ...[
@@ -806,9 +909,7 @@ class _PdfViewerViewState extends State<PdfViewerView> {
               Row(
                 children: [
                   TextButton.icon(
-                    onPressed: () => unawaited(
-                      _sendHighlightToNote(highlight),
-                    ),
+                    onPressed: () => unawaited(_sendHighlightToNote(highlight)),
                     icon: const Icon(
                       LucideIcons.upload,
                       size: AppTokens.iconXs,
@@ -816,9 +917,8 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                     label: Text(l10n.pdfHighlightSendToNote),
                   ),
                   TextButton.icon(
-                    onPressed: () => unawaited(
-                      _showHighlightEditor(existing: highlight),
-                    ),
+                    onPressed: () =>
+                        unawaited(_showHighlightEditor(existing: highlight)),
                     icon: const Icon(
                       LucideIcons.pencil,
                       size: AppTokens.iconXs,
@@ -1005,7 +1105,9 @@ class _PdfViewerViewState extends State<PdfViewerView> {
                       ),
                       if (_highlights.isNotEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(right: AppTokens.space1),
+                          padding: const EdgeInsets.only(
+                            right: AppTokens.space1,
+                          ),
                           child: LocusBadge(
                             label: '${_highlights.length}',
                             accent: true,

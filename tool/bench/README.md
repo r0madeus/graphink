@@ -14,3 +14,16 @@ For app-level startup/RSS checks on a real desktop session, build the release
 bundle (`flutter build linux --release`), launch `build/linux/x64/release/bundle/locus`,
 and record `VmHWM`/`VmRSS` from `/proc/<pid>/status` after the canvas is idle.
 Numbers are recorded in `docs/benchmarks.md`.
+
+## 10k-note stress run (K24)
+
+Once a 10k-scale measurement is explicitly requested/approved, the whole cycle
+(generate deterministic 10k vault, build release benchmark, run 3 times with RSS)
+is reproducible with:
+
+```bash
+tool/bench/stress_10k.sh /tmp/locus_bench_10k
+```
+
+Recorded results live in `docs/benchmarks.md` (K24 section). The 10k generated
+vault is disposable and stays under the temp directory.

@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/bridge/generated/api/vault_api.dart' as vault_bridge;
 import '../core/locus_core.dart';
+import '../core/vault_attachment_health.dart';
 import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
@@ -301,11 +302,7 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
         final docs = await getApplicationDocumentsDirectory();
         final dir = Directory(p.join(docs.path, 'Locus Backups'));
         await dir.create(recursive: true);
-        final dest = _uniquePath(
-          dir.path,
-          '$base-backup-$stamp',
-          '.zip',
-        );
+        final dest = _uniquePath(dir.path, '$base-backup-$stamp', '.zip');
         info = await core.backupVault(vaultId, dest);
       }
       if (!mounted) return;
@@ -438,11 +435,24 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
       final root = widget.controller.snapshot.rootPath;
       final vaultId = await core.ensureVaultId(p.normalize(root));
       final report = await core.checkVaultHealth(vaultId);
+      final unusedAttachments = VaultAttachmentHealth.findUnusedAttachments(
+        vaultRoot: root,
+        notes: widget.controller.snapshot.notes,
+      );
       if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => _VaultHealthDialog(
           report: report,
+          unusedAttachments: unusedAttachments,
+          onTrashAttachment: (relativePath) async {
+            try {
+              await widget.controller.trashEntry(relativePath);
+              return true;
+            } catch (_) {
+              return false;
+            }
+          },
           onOpenNote: (relativePath) async {
             Navigator.of(dialogContext).pop();
             widget.onClose();
@@ -500,9 +510,7 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
               height: touch
                   ? AppTokens.mobileTopBarHeight
                   : AppTokens.modalHeaderHeight,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTokens.space5,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space5),
               decoration: BoxDecoration(
                 color: AppTokens.surface,
                 border: Border(
@@ -860,7 +868,9 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
                 Icon(
                   isActive ? LucideIcons.folderOpen : LucideIcons.folder,
                   size: AppTokens.iconSm,
-                  color: isActive ? AppTokens.accentPrimary : AppTokens.inkMuted,
+                  color: isActive
+                      ? AppTokens.accentPrimary
+                      : AppTokens.inkMuted,
                 ),
                 const SizedBox(width: AppTokens.space3),
                 Expanded(
@@ -994,11 +1004,15 @@ class _VaultHealthDialog extends StatefulWidget {
     required this.report,
     required this.onOpenNote,
     required this.onCreateMissingNote,
+    this.unusedAttachments = const <String>[],
+    this.onTrashAttachment,
   });
 
   final vault_bridge.VaultHealthReport report;
   final Future<void> Function(String relativePath) onOpenNote;
   final Future<void> Function(String targetTitle) onCreateMissingNote;
+  final List<String> unusedAttachments;
+  final Future<bool> Function(String relativePath)? onTrashAttachment;
 
   @override
   State<_VaultHealthDialog> createState() => _VaultHealthDialogState();
@@ -1006,6 +1020,7 @@ class _VaultHealthDialog extends StatefulWidget {
 
 class _VaultHealthDialogState extends State<_VaultHealthDialog> {
   String? _filterKind;
+  final Set<String> _trashed = <String>{};
 
   String _issueLabel(AppLocalizations l10n, String kind) {
     return switch (kind) {
@@ -1013,6 +1028,7 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
       'missing_attachment' => l10n.vaultHealthIssueMissingAttachment,
       'orphan_note' => l10n.vaultHealthIssueOrphan,
       'empty_note' => l10n.vaultHealthIssueEmpty,
+      'unused_attachment' => l10n.vaultHealthIssueUnusedAttachment,
       _ => kind,
     };
   }
@@ -1020,7 +1036,9 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
   Color _issueColor(String kind) {
     return switch (kind) {
       'broken_link' || 'missing_attachment' => AppTokens.signalRec,
-      'orphan_note' || 'empty_note' => AppTokens.statusWarn,
+      'orphan_note' ||
+      'empty_note' ||
+      'unused_attachment' => AppTokens.statusWarn,
       _ => AppTokens.inkSecondary,
     };
   }
@@ -1059,9 +1077,22 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final report = widget.report;
+    final unusedNow = widget.unusedAttachments
+        .where((path) => !_trashed.contains(path))
+        .toList(growable: false);
+    final allIssues = <vault_bridge.VaultHealthIssue>[
+      ...report.issues,
+      for (final path in unusedNow)
+        vault_bridge.VaultHealthIssue(
+          kind: 'unused_attachment',
+          sourcePath: path,
+          target: '',
+          detail: '',
+        ),
+    ];
     final filtered = _filterKind == null
-        ? report.issues
-        : report.issues
+        ? allIssues
+        : allIssues
               .where((issue) => issue.kind == _filterKind)
               .toList(growable: false);
     final shown = filtered.take(100).toList(growable: false);
@@ -1093,7 +1124,7 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
               runSpacing: AppTokens.space1 + 2,
               children: [
                 _filterChip(
-                  '${l10n.vaultHealthFilterAll} (${report.issues.length})',
+                  '${l10n.vaultHealthFilterAll} (${allIssues.length})',
                   null,
                   AppTokens.accentPrimary,
                 ),
@@ -1127,6 +1158,14 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
                       ? AppTokens.statusWarn
                       : AppTokens.statusOk,
                 ),
+                if (widget.unusedAttachments.isNotEmpty)
+                  _filterChip(
+                    l10n.vaultHealthUnusedAttachments(unusedNow.length),
+                    'unused_attachment',
+                    unusedNow.isNotEmpty
+                        ? AppTokens.statusWarn
+                        : AppTokens.statusOk,
+                  ),
               ],
             ),
             const SizedBox(height: AppTokens.space3),
@@ -1169,7 +1208,9 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
                         ? ''
                         : ' → ${issue.target}';
                     final color = _issueColor(issue.kind);
-                    final canOpenSource = issue.sourcePath.trim().isNotEmpty;
+                    final isUnused = issue.kind == 'unused_attachment';
+                    final canOpenSource =
+                        !isUnused && issue.sourcePath.trim().isNotEmpty;
                     final canCreateTarget =
                         issue.kind == 'broken_link' &&
                         issue.target.trim().isNotEmpty;
@@ -1226,7 +1267,31 @@ class _VaultHealthDialogState extends State<_VaultHealthDialog> {
                                   ],
                                 ),
                               ),
-                              if (canCreateTarget)
+                              if (isUnused)
+                                IconButton(
+                                  tooltip: l10n.vaultHealthTrashAttachment,
+                                  iconSize: AppTokens.iconSm,
+                                  onPressed: widget.onTrashAttachment == null
+                                      ? null
+                                      : () async {
+                                          final ok =
+                                              await widget.onTrashAttachment!(
+                                                issue.sourcePath,
+                                              );
+                                          if (ok && mounted) {
+                                            setState(
+                                              () => _trashed.add(
+                                                issue.sourcePath,
+                                              ),
+                                            );
+                                          }
+                                        },
+                                  icon: Icon(
+                                    LucideIcons.trash2,
+                                    color: AppTokens.inkMuted,
+                                  ),
+                                )
+                              else if (canCreateTarget)
                                 TextButton(
                                   onPressed: () =>
                                       widget.onCreateMissingNote(issue.target),

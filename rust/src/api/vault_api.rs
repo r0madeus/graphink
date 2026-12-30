@@ -223,6 +223,10 @@ pub async fn restore_recovery(
     blocking(move || vault::restore_recovery(&vault_id, &path, &snapshot_id)).await
 }
 
+pub async fn read_recovery(vault_id: String, path: String, snapshot_id: String) -> Result<String> {
+    blocking(move || vault::read_recovery(&vault_id, &path, &snapshot_id)).await
+}
+
 pub async fn list_trash(vault_id: String) -> Result<Vec<String>> {
     blocking(move || vault::list_trash(&vault_id)).await
 }

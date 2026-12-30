@@ -14,6 +14,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import 'locus_ui.dart';
 import 'responsive_utils.dart';
+import 'video_surface.dart';
 
 const Set<String> kAudioExtensions = <String>{
   '.mp3',
@@ -25,12 +26,7 @@ const Set<String> kAudioExtensions = <String>{
   '.aac',
 };
 
-const Set<String> kVideoExtensions = <String>{
-  '.mp4',
-  '.webm',
-  '.mkv',
-  '.mov',
-};
+const Set<String> kVideoExtensions = <String>{'.mp4', '.webm', '.mkv', '.mov'};
 
 /// Registers built-in audio and video viewers with [FileViewerRegistry].
 void registerMediaFileViewers([FileViewerRegistry? registry]) {
@@ -250,7 +246,9 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppTokens.space6),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
+                  constraints: BoxConstraints(
+                    maxWidth: widget.isVideo ? 860 : 520,
+                  ),
                   child: Container(
                     padding: const EdgeInsets.all(AppTokens.space6),
                     decoration: BoxDecoration(
@@ -299,23 +297,24 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                         ),
                         const SizedBox(height: AppTokens.space5),
                         if (widget.isVideo) ...[
-                          Text(
-                            l10n.mediaVideoExternalHint,
-                            textAlign: TextAlign.center,
-                            style: AppTheme.ui(
-                              size: AppTokens.textMeta,
-                              color: AppTokens.inkSecondary,
-                              height: 1.5,
+                          SizedBox(
+                            height: (MediaQuery.sizeOf(context).height * 0.5)
+                                .clamp(220.0, 560.0),
+                            child: LocusVideoSurface(
+                              absolutePath: abs,
+                              autoPlay: false,
+                              startSeconds: widget.initialSeconds,
+                              showControls: true,
                             ),
                           ),
                           const SizedBox(height: AppTokens.space4),
-                          FilledButton.icon(
+                          OutlinedButton.icon(
                             onPressed: () => unawaited(_openExternally()),
                             icon: const Icon(
                               LucideIcons.externalLink,
                               size: AppTokens.iconSm,
                             ),
-                            label: Text(l10n.mediaOpenExternal),
+                            label: Text(l10n.pdfOpenExternal),
                           ),
                         ] else ...[
                           Slider(
@@ -509,6 +508,65 @@ class InlineMediaPlayerCard extends StatelessWidget {
     final media = MediaService.instance;
     final name = p.basename(relativePath);
     final touch = isTouchLayout(context);
+
+    if (isVideo) {
+      return Container(
+        margin: const EdgeInsets.symmetric(vertical: AppTokens.space2),
+        decoration: BoxDecoration(
+          color: AppTokens.surface,
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          border: Border.all(color: AppTokens.borderSubtle),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space3,
+                vertical: AppTokens.space2,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    LucideIcons.video,
+                    size: AppTokens.iconXs,
+                    color: AppTokens.inkMuted,
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  Expanded(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        weight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  LocusIconButton(
+                    tooltip: name,
+                    icon: LucideIcons.maximize2,
+                    compact: true,
+                    onPressed: () => controller.requestOpenFile(relativePath),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: touch ? 200 : 280,
+              child: LocusVideoSurface(
+                absolutePath: absolutePath,
+                autoPlay: false,
+                showControls: true,
+                borderRadius: 0,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return ListenableBuilder(
       listenable: media,

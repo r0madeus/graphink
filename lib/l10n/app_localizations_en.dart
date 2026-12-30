@@ -2077,4 +2077,296 @@ class AppLocalizationsEn extends AppLocalizations {
   String localGraphDepth(int depth) {
     return 'Depth $depth';
   }
+
+  @override
+  String get tableTools => 'Table tools';
+
+  @override
+  String get tableToolsNotInTable =>
+      'Place the cursor inside a Markdown table first.';
+
+  @override
+  String tableToolsSummary(Object cols, Object rows) {
+    return '$rows rows · $cols columns';
+  }
+
+  @override
+  String get tableColumnAlignment => 'Column alignment';
+
+  @override
+  String get tableAlignLeft => 'Left';
+
+  @override
+  String get tableAlignCenter => 'Center';
+
+  @override
+  String get tableAlignRight => 'Right';
+
+  @override
+  String get tableAlignNone => 'Default';
+
+  @override
+  String get tableInsertRowBelow => 'Add row';
+
+  @override
+  String get tableDeleteRow => 'Delete row';
+
+  @override
+  String get tableInsertColumnRight => 'Add column';
+
+  @override
+  String get tableDeleteColumn => 'Delete column';
+
+  @override
+  String get exportHtml => 'Export as HTML';
+
+  @override
+  String get exportPdf => 'Export as PDF';
+
+  @override
+  String get printNote => 'Print note';
+
+  @override
+  String exportSuccess(String file) {
+    return 'Saved: $file';
+  }
+
+  @override
+  String get replaceTitle => 'Vault-wide find & replace';
+
+  @override
+  String get replaceModeFind => 'Find & replace';
+
+  @override
+  String get replaceModeTag => 'Rename tag';
+
+  @override
+  String get replaceFindLabel => 'Find';
+
+  @override
+  String get replaceWithLabel => 'Replace with';
+
+  @override
+  String get replaceOldTag => 'Old tag';
+
+  @override
+  String get replaceNewTag => 'New tag';
+
+  @override
+  String get replaceCaseSensitive => 'Match case';
+
+  @override
+  String get replaceWholeWord => 'Whole word';
+
+  @override
+  String replacePreviewSummary(int notes, int matches) {
+    return '$notes notes · $matches changes';
+  }
+
+  @override
+  String get replaceEmptyHint => 'Type text to preview vault-wide changes.';
+
+  @override
+  String get replaceNoMatches => 'No matches found.';
+
+  @override
+  String get replacePreviewEmpty => 'Run a search to preview changes.';
+
+  @override
+  String get replaceApply => 'Apply changes';
+
+  @override
+  String replaceApplied(int count) {
+    return '$count notes updated';
+  }
+
+  @override
+  String get replaceConfirmTitle => 'Apply vault changes?';
+
+  @override
+  String replaceConfirmBody(int notes, int matches) {
+    return 'This will update $notes notes ($matches changes). Recovery snapshots are kept.';
+  }
+
+  @override
+  String replaceMatchesCount(int count) {
+    return '$count changes';
+  }
+
+  @override
+  String get commandGlobalReplace => 'Vault-wide find & replace';
+
+  @override
+  String get vaultHealthIssueUnusedAttachment => 'Unused attachment';
+
+  @override
+  String vaultHealthUnusedAttachments(int count) {
+    return 'Unused attachments: $count';
+  }
+
+  @override
+  String get vaultHealthTrashAttachment => 'Move to trash';
+
+  @override
+  String deleteNoteAttachmentsOption(int count) {
+    return 'Also move $count linked attachments to trash';
+  }
+
+  @override
+  String get historySnapshotLabel => 'Version';
+
+  @override
+  String get historyCurrentLabel => 'Current';
+
+  @override
+  String get historyNoDiff => 'This version is identical to the current note.';
+
+  @override
+  String get extractSelectionToNote => 'Extract selection to new note';
+
+  @override
+  String get extractTitle => 'New note title';
+
+  @override
+  String get extractNoSelection => 'Select text in edit mode first.';
+
+  @override
+  String get extractCreate => 'Extract';
+
+  @override
+  String extractSuccess(String title) {
+    return 'Created [[$title]]';
+  }
+
+  @override
+  String get mergeNoteCommand => 'Merge another note…';
+
+  @override
+  String get mergeDialogTitle => 'Merge note';
+
+  @override
+  String get mergeSelectNote => 'Choose a note to merge';
+
+  @override
+  String get mergeDeleteSource => 'Move source note to trash';
+
+  @override
+  String mergeSuccess(String title) {
+    return 'Merged $title';
+  }
+
+  @override
+  String get mergeNoNotes => 'No other notes to merge.';
+
+  @override
+  String get mergeAction => 'Merge';
+
+  @override
+  String get remindersTitle => 'Reminders';
+
+  @override
+  String get commandReminders => 'Due tasks & reminders';
+
+  @override
+  String get remindersEmpty =>
+      'No dated open tasks. Add due:: YYYY-MM-DD or 📅 YYYY-MM-DD to a task.';
+
+  @override
+  String remindersDueCount(int count) {
+    return '$count due';
+  }
+
+  @override
+  String get remindersShowAll => 'Show all';
+
+  @override
+  String get remindersUpcoming => 'Upcoming';
+
+  @override
+  String get remindersOverdue => 'Overdue';
+
+  @override
+  String get remindersToday => 'Today';
+
+  @override
+  String reminderDue(String task) {
+    return 'Task due: $task';
+  }
+
+  @override
+  String get reminderOpenNote => 'Open note';
+
+  @override
+  String get onboardingTitle => 'Welcome to Locus';
+
+  @override
+  String get onboardingSubtitle =>
+      'Local-first knowledge base for your notes, sources and ideas — nothing leaves your device.';
+
+  @override
+  String get onboardingPickVault => 'Choose my vault';
+
+  @override
+  String get onboardingPickVaultDesc =>
+      'Open an existing Markdown folder on this device.';
+
+  @override
+  String get onboardingTrySample => 'Try the sample vault';
+
+  @override
+  String get onboardingTrySampleDesc =>
+      'Explore with pre-made notes and links, then switch anytime.';
+
+  @override
+  String get onboardingImportNotion => 'Import from Notion';
+
+  @override
+  String get onboardingImportNotionDesc =>
+      'Turn a Notion Export → Markdown & CSV ZIP into a local vault.';
+
+  @override
+  String get onboardingSkip => 'Skip for now';
+
+  @override
+  String onboardingImportFailed(String error) {
+    return 'Import failed: $error';
+  }
+
+  @override
+  String get dropFilesHere => 'Drop files here';
+
+  @override
+  String get dropFilesHint =>
+      'Markdown becomes a note; images, PDFs and media become attachments.';
+
+  @override
+  String droppedAttachmentsImported(int count) {
+    return '$count attachments imported';
+  }
+
+  @override
+  String droppedNotesImported(int count) {
+    return '$count notes imported';
+  }
+
+  @override
+  String droppedImportErrors(int count) {
+    return '$count files could not be imported';
+  }
+
+  @override
+  String get settingsSpellcheck => 'Spellcheck (Turkish + English)';
+
+  @override
+  String get settingsSpellcheckDesc =>
+      'Underline unknown words locally with bundled offline dictionaries; no data leaves your device.';
+
+  @override
+  String get spellcheckCommand => 'Spellcheck';
+
+  @override
+  String get spellcheckEmpty => 'No spelling mistakes found.';
+
+  @override
+  String get spellcheckNoSuggestions => 'No suggestions';
 }

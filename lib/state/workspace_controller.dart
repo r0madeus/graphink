@@ -21,6 +21,7 @@ import '../theme/theme_store.dart';
 import '../vault/layout_store.dart';
 import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
+import '../core/vault_attachment_health.dart';
 import '../vault/note_editor_ops.dart';
 import '../vault/sample_vault.dart';
 import '../vault/vault_preferences.dart';
@@ -45,6 +46,9 @@ enum WorkspaceOverlay {
   plugins,
   relationQuery,
   vaultManager,
+  globalReplace,
+  reminders,
+  onboarding,
 }
 
 enum OcclusionMode { off, nodeLabels, relationLabels, both }
@@ -86,6 +90,7 @@ class WorkspaceController extends ChangeNotifier {
   bool _confirmDelete = true;
   bool _defaultLivePreview = true;
   bool _defaultEditMode = true;
+  bool _spellcheckEnabled = true;
   String _dailyFolder = 'Günlük';
   String _templatesFolder = 'Templates';
   List<String> _trashEntries = const <String>[];
@@ -159,11 +164,9 @@ class WorkspaceController extends ChangeNotifier {
   String get themeId => _themeId;
   List<LocusPalette> get customThemes =>
       List<LocusPalette>.unmodifiable(_customThemes);
-  List<LocusPalette> get availableThemes =>
-      List<LocusPalette>.unmodifiable(<LocusPalette>[
-        ...LocusPalette.builtIns,
-        ..._customThemes,
-      ]);
+  List<LocusPalette> get availableThemes => List<LocusPalette>.unmodifiable(
+    <LocusPalette>[...LocusPalette.builtIns, ..._customThemes],
+  );
 
   String? takePendingSearchQuery() {
     final query = _pendingSearchQuery;
@@ -252,7 +255,9 @@ class WorkspaceController extends ChangeNotifier {
             final existing = selectedNode!.note!.rawContent;
             final suffix = '\n- [$hh:$mm] $capturedText\n';
             await saveSelectedNote(
-              existing.endsWith('\n') ? '$existing$suffix' : '$existing\n$suffix',
+              existing.endsWith('\n')
+                  ? '$existing$suffix'
+                  : '$existing\n$suffix',
               exitEditMode: false,
             );
           }
@@ -272,11 +277,7 @@ class WorkspaceController extends ChangeNotifier {
     if (exists) {
       await openNoteByPath(relPath, openDrawer: true);
     } else {
-      await createNote(
-        title: date,
-        folder: folder,
-        initialBody: '# $date\n\n',
-      );
+      await createNote(title: date, folder: folder, initialBody: '# $date\n\n');
     }
   }
 
@@ -304,10 +305,12 @@ class WorkspaceController extends ChangeNotifier {
     _systemReducedMotion = value;
     notifyListeners();
   }
+
   TrashBehavior get trashBehavior => _trashBehavior;
   bool get confirmDelete => _confirmDelete;
   bool get defaultLivePreview => _defaultLivePreview;
   bool get defaultEditMode => _defaultEditMode;
+  bool get spellcheckEnabled => _spellcheckEnabled;
   String get dailyFolder => _dailyFolder;
   String get templatesFolder => _templatesFolder;
   List<String> get trashEntries => List<String>.unmodifiable(_trashEntries);
@@ -438,6 +441,7 @@ class WorkspaceController extends ChangeNotifier {
         'confirmDelete': _confirmDelete,
         'defaultLivePreview': _defaultLivePreview,
         'defaultEditMode': _defaultEditMode,
+        'spellcheckEnabled': _spellcheckEnabled,
       },
     );
   }
@@ -496,6 +500,13 @@ class WorkspaceController extends ChangeNotifier {
     await _saveUiSettings();
   }
 
+  Future<void> setSpellcheckEnabled(bool value) async {
+    if (_spellcheckEnabled == value) return;
+    _spellcheckEnabled = value;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
   Future<void> setTemplatesFolder(String folder) async {
     final cleaned = folder
         .trim()
@@ -520,6 +531,7 @@ class WorkspaceController extends ChangeNotifier {
     _confirmDelete = settings['confirmDelete'] != false;
     _defaultLivePreview = settings['defaultLivePreview'] != false;
     _defaultEditMode = settings['defaultEditMode'] != false;
+    _spellcheckEnabled = settings['spellcheckEnabled'] != false;
     final daily = settings['dailyFolder'];
     _dailyFolder = daily is String && daily.trim().isNotEmpty
         ? daily.trim()
@@ -787,6 +799,33 @@ class WorkspaceController extends ChangeNotifier {
     return null;
   }
 
+  /// Deletes a note and optionally moves the attachments exclusively linked
+  /// from it to the vault trash (shared attachments are kept).
+  Future<void> deleteNoteEntry(
+    String relativePath, {
+    bool includeLinkedAttachments = false,
+  }) async {
+    final note = includeLinkedAttachments
+        ? _snapshot.notes
+              .where((n) => n.relativePath == relativePath)
+              .firstOrNull
+        : null;
+    final attachments = note == null
+        ? const <String>[]
+        : VaultAttachmentHealth.attachmentsOnlyUsedByNote(
+            note: note,
+            notes: _snapshot.notes,
+          );
+    await deleteEntry(relativePath);
+    for (final attachment in attachments) {
+      try {
+        await trashEntry(attachment);
+      } catch (_) {
+        // Attachment cleanup must not undo the note deletion.
+      }
+    }
+  }
+
   Future<bool> _moveToSystemTrash(String relativePath) async {
     if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return false;
     final abs = p.join(_snapshot.rootPath, relativePath);
@@ -809,7 +848,8 @@ class WorkspaceController extends ChangeNotifier {
         var counter = 1;
         while (FileSystemEntity.typeSync(p.join(filesDir.path, name)) !=
             FileSystemEntityType.notFound) {
-          name = '${p.basenameWithoutExtension(base)}_$counter${p.extension(base)}';
+          name =
+              '${p.basenameWithoutExtension(base)}_$counter${p.extension(base)}';
           counter += 1;
         }
         final target = p.join(filesDir.path, name);
@@ -858,6 +898,18 @@ class WorkspaceController extends ChangeNotifier {
     return scanner.listRecovery(_snapshot.rootPath, note.relativePath);
   }
 
+  Future<String?> readHistoryVersion(String snapshotId) async {
+    final note = selectedNode?.note;
+    if (note == null || note.isInMemory || _snapshot.rootPath.isEmpty) {
+      return null;
+    }
+    return scanner.readRecovery(
+      _snapshot.rootPath,
+      note.relativePath,
+      snapshotId,
+    );
+  }
+
   Future<void> restoreHistoryVersion(String snapshotId) async {
     final note = selectedNode?.note;
     if (note == null || note.isInMemory) return;
@@ -872,6 +924,17 @@ class WorkspaceController extends ChangeNotifier {
       _selectedNodeId = id;
     }
     notifyListeners();
+  }
+
+  /// Applies a batch of vault-wide content updates (find & replace / tag
+  /// rename) through the normal atomic save path, preserving recovery history.
+  Future<int> applyVaultReplacements(Map<String, String> updates) async {
+    var applied = 0;
+    for (final entry in updates.entries) {
+      await saveNoteById(entry.key, entry.value, exitEditMode: false);
+      applied++;
+    }
+    return applied;
   }
 
   Future<String?> _vaultIdForQueries() async {
@@ -1498,7 +1561,6 @@ class WorkspaceController extends ChangeNotifier {
     _applySnapshot(SampleVault.build());
     notifyListeners();
   }
-
 
   bool _disposed = false;
 

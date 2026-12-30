@@ -47,6 +47,15 @@ dependencies:
   flutter_rust_bridge: 2.13.0
   livemd_flutter: ^0.6.1
   flutter_widget_from_html_core: ^0.18.0
+  desktop_drop: ^0.8.4
+  pdf: ^3.14.0
+  printing: ^6.0.0
+  markdown: ^7.4.0
+  archive: ^4.8.3
+  pdfrx: ^3.9.2
+  media_kit: ^1.2.6
+  media_kit_video: ^2.0.1
+  media_kit_libs_video: ^1.0.7
 
 dev_dependencies:
   flutter_test:
@@ -79,6 +88,7 @@ flutter:
     - assets/plugins/vault-hygiene/
     - assets/plugins/focus-meter/
     - assets/plugins/quick-templates/
+    - assets/spellcheck/
 
   fonts:
     - family: Plus Jakarta Sans

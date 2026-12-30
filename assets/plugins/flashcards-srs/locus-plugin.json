@@ -1,16 +1,17 @@
 {
   "id": "flashcards-srs",
   "name": "Not İçi Flashcard (SRS)",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 2,
   "minLocusVersion": "0.8.0",
-  "description": "Notlardaki 'soru:: cevap' satırlarını tarar, aralıklı tekrar (SM-2) ile sağ panelde çalıştırır.",
+  "description": "Notlardaki 'soru:: cevap' satırlarını tarar; SM-2 aralıklı tekrar ile sağ panelde ve Active Recall sekmesinde çalıştırır.",
   "author": "Locus",
   "main": "main.js",
   "permissions": [
     "commands",
     "views",
     "vault.read",
-    "notifications"
+    "notifications",
+    "events"
   ]
 }

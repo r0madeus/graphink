@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,8 @@ import '../core/file_viewer_registry.dart';
 import '../core/media_service.dart';
 import '../core/module.dart';
 import '../core/platform_window_chrome.dart';
+import '../core/task_reminder_notifications.dart';
+import '../core/task_reminders.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/relation_labels.dart';
 import '../modules/builtin_modules.dart';
@@ -29,6 +32,9 @@ import 'graph_canvas.dart';
 import 'palette_overlay.dart';
 import 'plugin_manager.dart';
 import 'quick_notes_board.dart';
+import 'global_replace_overlay.dart';
+import 'reminders_overlay.dart';
+import 'onboarding_overlay.dart';
 import 'relation_query.dart';
 import 'search_overlay.dart';
 import 'base_view.dart';
@@ -124,6 +130,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   bool _isResizingLeft = false;
   bool _isResizingRight = false;
   bool _windowMaximized = false;
+  bool _isDraggingExternal = false;
+  bool _externalDropBusy = false;
+  Timer? _reminderTimer;
+  Set<String> _notifiedReminderIds = <String>{};
+  String _reminderStateRoot = '';
   String? _cachedWordBody;
   int _cachedWordCount = 0;
 
@@ -178,6 +189,85 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       unawaited(_refreshWindowMaximized());
     });
     _initModules();
+    _reminderTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => unawaited(_checkDueReminders()),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_checkDueReminders());
+    });
+  }
+
+  Future<void> _loadReminderState(String root) async {
+    _reminderStateRoot = root;
+    _notifiedReminderIds = <String>{};
+    if (root.isEmpty || widget.controller.snapshot.isSample) return;
+    try {
+      final data = await widget.controller.stateStore.loadMap(
+        root,
+        'reminders.json',
+      );
+      final raw = data['notified'];
+      if (raw is List) {
+        _notifiedReminderIds = raw.whereType<String>().toSet();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _persistReminderState() async {
+    final root = widget.controller.snapshot.rootPath;
+    if (root.isEmpty || widget.controller.snapshot.isSample) return;
+    try {
+      await widget.controller.stateStore.saveMap(
+        root,
+        'reminders.json',
+        <String, dynamic>{'notified': _notifiedReminderIds.toList()},
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _checkDueReminders() async {
+    final controller = widget.controller;
+    final root = controller.snapshot.rootPath;
+    if (root != _reminderStateRoot) {
+      await _loadReminderState(root);
+    }
+    final due = TaskReminderParser.dueNow(
+      controller.snapshot.notes,
+      now: DateTime.now(),
+      alreadyNotified: _notifiedReminderIds,
+    );
+    if (due.isEmpty || !mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    var added = false;
+    for (final reminder in due) {
+      _notifiedReminderIds.add(reminder.id);
+      added = true;
+      if (!mounted) break;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.showSnackBar(
+        SnackBar(
+          backgroundColor: AppTokens.overlay,
+          content: Text(
+            l10n.reminderDue(reminder.text),
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
+          action: SnackBarAction(
+            label: l10n.reminderOpenNote,
+            onPressed: () =>
+                unawaited(controller.openNoteByPath(reminder.noteRelativePath)),
+          ),
+        ),
+      );
+      unawaited(
+        TaskReminderNotifications.show(
+          id: reminder.id.hashCode & 0x7fffffff,
+          title: l10n.remindersTitle,
+          body: '${reminder.text} · ${reminder.dueLabel}',
+        ),
+      );
+    }
+    if (added) await _persistReminderState();
   }
 
   Future<void> _initModules() async {
@@ -649,6 +739,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       }
     }
     _syncSessionWithNoteSelection();
+    if (controller.overlay == WorkspaceOverlay.globalReplace) {
+      _noteDrawerKey.currentState?.flushPendingChanges();
+      _mobileNoteDrawerKey.currentState?.flushPendingChanges();
+    }
     if (root != _moduleStateRoot &&
         root.isNotEmpty &&
         !controller.snapshot.isSample) {
@@ -723,14 +817,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         _syncingNoteTab = false;
       }
     }
-    // Real first run (owned controller, no saved vault): open Vault Manager.
+    // Real first run (owned controller, no saved vault): show onboarding.
     if (mounted &&
         widget.autoCheckUpdates &&
         controller.snapshot.isSample &&
         controller.overlay == WorkspaceOverlay.none) {
       final last = await controller.preferences.loadLastVaultPath();
-      if (mounted && last == null && controller.snapshot.isSample) {
-        controller.openOverlay(WorkspaceOverlay.vaultManager);
+      final seen = await controller.preferences.loadOnboardingSeen();
+      if (mounted && last == null && !seen && controller.snapshot.isSample) {
+        controller.openOverlay(WorkspaceOverlay.onboarding);
       }
     }
   }
@@ -942,6 +1037,174 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         onPanStart: (_) => unawaited(PlatformWindowChrome.startDrag()),
         onDoubleTap: () => unawaited(_toggleWindowMaximize()),
         child: const SizedBox(width: 56, height: AppTokens.topBarHeight),
+      ),
+    );
+  }
+
+  void _flattenDropItems(List<DropItem> items, List<String> paths) {
+    for (final item in items) {
+      if (item is DropItemDirectory) {
+        _flattenDropItems(item.children, paths);
+      } else if (item.path.isNotEmpty) {
+        paths.add(item.path);
+      }
+    }
+  }
+
+  Future<void> _handleExternalDrop(List<DropItem> items) async {
+    if (_externalDropBusy) return;
+    final paths = <String>[];
+    _flattenDropItems(items, paths);
+    if (paths.isEmpty) return;
+    setState(() => _externalDropBusy = true);
+    try {
+      final result = await widget.controller.importDroppedPaths(paths);
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      if (result.attachments.isNotEmpty) {
+        final drawer =
+            (_noteDrawerKey.currentState ?? _mobileNoteDrawerKey.currentState);
+        final activeNote = widget.controller.selectedNode?.note;
+        if (widget.controller.isEditing &&
+            activeNote != null &&
+            drawer != null) {
+          drawer.insertDroppedAttachments(result.attachments);
+        } else {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(
+              backgroundColor: AppTokens.overlay,
+              content: Text(
+                l10n.droppedAttachmentsImported(result.attachments.length),
+                style: AppTheme.ui(size: AppTokens.textMeta),
+              ),
+            ),
+          );
+        }
+      }
+      if (result.notes.isNotEmpty) {
+        unawaited(
+          widget.controller.openNoteByPath(
+            result.notes.first,
+            openDrawer: true,
+          ),
+        );
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            backgroundColor: AppTokens.overlay,
+            content: Text(
+              l10n.droppedNotesImported(result.notes.length),
+              style: AppTheme.ui(size: AppTokens.textMeta),
+            ),
+          ),
+        );
+      }
+      if (result.errors.isNotEmpty) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            backgroundColor: AppTokens.overlay,
+            content: Text(
+              l10n.droppedImportErrors(result.errors.length),
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: AppTokens.signalRec,
+              ),
+            ),
+          ),
+        );
+      }
+    } catch (err) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            backgroundColor: AppTokens.overlay,
+            content: Text(
+              '${l10n.errorTitle}: $err',
+              style: AppTheme.ui(size: AppTokens.textMeta),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _externalDropBusy = false;
+          _isDraggingExternal = false;
+        });
+      }
+    }
+  }
+
+  Widget _buildDropAware(Widget child, AppLocalizations l10n) {
+    return DropTarget(
+      onDragEntered: (_) {
+        if (!_isDraggingExternal && mounted) {
+          setState(() => _isDraggingExternal = true);
+        }
+      },
+      onDragExited: (_) {
+        if (_isDraggingExternal && mounted) {
+          setState(() => _isDraggingExternal = false);
+        }
+      },
+      onDragDone: (details) {
+        if (mounted) setState(() => _isDraggingExternal = false);
+        unawaited(_handleExternalDrop(details.files));
+      },
+      child: Stack(
+        children: [
+          Positioned.fill(child: child),
+          if (_isDraggingExternal)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Container(
+                  color: AppTokens.scrimColor.withValues(alpha: 0.45),
+                  alignment: Alignment.center,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space6,
+                      vertical: AppTokens.space5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTokens.overlay,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+                      border: Border.all(
+                        color: AppTokens.accentPrimary,
+                        width: 1.5,
+                      ),
+                      boxShadow: AppTheme.elevatedShadow(),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          LucideIcons.download,
+                          size: AppTokens.iconLg,
+                          color: AppTokens.accentPrimary,
+                        ),
+                        const SizedBox(height: AppTokens.space2),
+                        Text(
+                          l10n.dropFilesHere,
+                          style: AppTheme.ui(
+                            size: AppTokens.textBody,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: AppTokens.space1),
+                        Text(
+                          l10n.dropFilesHint,
+                          style: AppTheme.ui(
+                            size: AppTokens.textKicker,
+                            color: AppTokens.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1858,6 +2121,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   @override
   void dispose() {
+    _reminderTimer?.cancel();
     _pluginEventDebounce?.cancel();
     widget.controller.removeListener(_onControllerChanged);
     _session.dispose();
@@ -2147,6 +2411,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 ],
               )
             : baseBody;
+        final dropAwareBody = _buildDropAware(framedBody, l10n);
         return MediaQuery(
           data: parentMedia.copyWith(
             textScaler: AppTextScaler(
@@ -2168,7 +2433,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 child: Scaffold(
                   backgroundColor: AppTokens.canvas,
                   body: _buildOverlayStack(
-                    framedBody,
+                    dropAwareBody,
                     controller: controller,
                     l10n: l10n,
                   ),
@@ -2284,6 +2549,27 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           key: const ValueKey<String>('overlay_relation_query'),
           controller: controller,
           onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.globalReplace:
+        panel = GlobalReplaceOverlay(
+          key: const ValueKey<String>('overlay_global_replace'),
+          controller: controller,
+          onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.reminders:
+        panel = RemindersOverlay(
+          key: const ValueKey<String>('overlay_reminders'),
+          controller: controller,
+          onClose: controller.closeOverlay,
+        );
+      case WorkspaceOverlay.onboarding:
+        panel = OnboardingOverlay(
+          key: const ValueKey<String>('overlay_onboarding'),
+          controller: controller,
+          onDone: () async {
+            await controller.preferences.saveOnboardingSeen(true);
+            controller.closeOverlay();
+          },
         );
       case WorkspaceOverlay.vaultManager:
         panel = VaultManagerOverlay(

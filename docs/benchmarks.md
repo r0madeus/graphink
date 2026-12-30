@@ -64,6 +64,26 @@ with no temp-file leaks; recovery snapshots are capped at 20 per note; corrupt
 back to defaults. 10k-note and 50k-file stress measurements still require
 Melih's explicit approval before running (not executed here).
 
+## K24 — 10,000-note stress measurement (2026-12-30, release build)
+
+Vault: `tool/bench/generate_vault.dart --count 10000` (10,000 Markdown notes,
+~2.9 MB text, 5 folders, deterministic random links/tags). Command:
+`tool/bench/stress_10k.sh /tmp/opencode/locus_bench_10k`.
+
+| Run | open_ms | read_all_ms | index_sync_ms | resync_noop_ms | incremental_ms | search_ms (10k hits) | quick_ms | max RSS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 (cold index) | 56.9 | 182.9 | 17833.7 | 36.2 | 39.6 | 603.3 | 28.4 | 49.5 MB |
+| 2 | 27.4 | 88.3 | 297.7 | 35.8 | 41.7 | 594.6 | 27.9 | 49.2 MB |
+| 3 | 28.1 | 88.5 | 297.4 | 35.9 | 42.1 | 596.5 | 28.0 | 49.5 MB |
+
+Notes: the cold SQLite/FTS build over 10k notes takes ~18 s once; warm index
+sync stays ~300 ms and a no-op resync ~36 ms. The search benchmark is the
+worst-case "matches every note" query returning 10,000 line hits (~600 ms);
+typical selective queries hit the FTS index and return in a few ms. Quick
+switch stays under the 30 ms target and Rust peak RSS stays under the 50 MB
+target. App-level desktop/Android 10k vault startup and idle RSS remain device
+QA items (Melih).
+
 ## Targets introduced from M2 onward
 
 | Metric | Target |

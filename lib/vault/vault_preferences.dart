@@ -22,6 +22,7 @@ class VaultPreferences {
   static const String _excludedFoldersKey = 'excludedFoldersByVault';
   static const String _localeKey = 'locale';
   static const String _themeIdKey = 'themeId';
+  static const String _onboardingSeenKey = 'onboardingSeen';
 
   final File? fileOverride;
 
@@ -147,6 +148,17 @@ class VaultPreferences {
 
   /// Loads the last opened vault path, or returns `null` if unavailable,
   /// unset, or if the backing file is unreadable/corrupt.
+  Future<bool> loadOnboardingSeen() async {
+    final data = await _readData();
+    return data[_onboardingSeenKey] == true;
+  }
+
+  Future<void> saveOnboardingSeen(bool seen) async {
+    await _updateData((data) {
+      data[_onboardingSeenKey] = seen;
+    });
+  }
+
   Future<String?> loadLastVaultPath() async {
     final data = await _readData();
     final value = data[_lastVaultPathKey];

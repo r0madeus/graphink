@@ -468,6 +468,121 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
   /// Persists edited Markdown content for the selected note and refreshes the
   /// graph immediately. When [exitEditMode] is false (used by auto-save), the
   /// user remains in edit mode without losing focus.
+  /// Imports files dropped from the OS: Markdown becomes a vault note,
+  /// other files become attachments. Returns the created relative paths.
+  Future<({List<String> notes, List<String> attachments, List<String> errors})>
+  importDroppedPaths(List<String> paths, {String? folder}) async {
+    final createdNotes = <String>[];
+    final importedAttachments = <String>[];
+    final errors = <String>[];
+    final cleanFolder = (folder ?? defaultNewNoteFolder)
+        .replaceAll('\\', '/')
+        .replaceAll(RegExp(r'^/+|/+$'), '')
+        .trim();
+    for (final rawPath in paths) {
+      final source = File(rawPath);
+      if (!await source.exists()) {
+        errors.add(rawPath);
+        continue;
+      }
+      final ext = p.extension(rawPath).toLowerCase();
+      if (ext == '.md') {
+        try {
+          if (_snapshot.isSample) {
+            final content = await source.readAsString();
+            final title = p.basenameWithoutExtension(rawPath);
+            final unique = _uniqueNoteTitleForDrop(title);
+            await createNote(
+              title: unique,
+              folder: cleanFolder,
+              initialBody: content,
+              openDrawer: false,
+              select: false,
+            );
+            createdNotes.add('$unique.md');
+            continue;
+          }
+          final normSource = p.normalize(rawPath);
+          final normRoot = p.normalize(_snapshot.rootPath);
+          if (p.isWithin(normRoot, normSource) ||
+              p.equals(normRoot, normSource)) {
+            final rel = p
+                .relative(normSource, from: normRoot)
+                .replaceAll('\\', '/');
+            createdNotes.add(rel);
+            continue;
+          }
+          final content = await source.readAsString();
+          final title = p.basenameWithoutExtension(rawPath).trim();
+          final slug = title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '-').trim();
+          final baseName = slug.isEmpty ? 'Imported' : slug;
+          var candidate = cleanFolder.isEmpty
+              ? '$baseName.md'
+              : '$cleanFolder/$baseName.md';
+          var index = 2;
+          while (true) {
+            final target = p.joinAll(<String>[
+              _snapshot.rootPath,
+              ...candidate.split('/'),
+            ]);
+            final ok = await scanner.createNoteFile(
+              rootPath: _snapshot.rootPath,
+              relativePath: candidate,
+              content: content,
+            );
+            if (ok) {
+              _suppressNextWatch = true;
+              await applyIncrementalFileChanges(<String>{target});
+              createdNotes.add(candidate);
+              break;
+            }
+            candidate = cleanFolder.isEmpty
+                ? '$baseName $index.md'
+                : '$cleanFolder/$baseName $index.md';
+            index++;
+            if (index > 1000) break;
+          }
+        } catch (err) {
+          errors.add('$rawPath: $err');
+        }
+        continue;
+      }
+      if (_snapshot.isSample) {
+        errors.add('$rawPath: sample vault is read-only');
+        continue;
+      }
+      try {
+        final rel = await importAttachmentFile(rawPath);
+        if (rel != null) {
+          importedAttachments.add(rel);
+        } else {
+          errors.add(rawPath);
+        }
+      } catch (err) {
+        errors.add('$rawPath: $err');
+      }
+    }
+    if (importedAttachments.isNotEmpty) {
+      await reloadCurrentVault();
+    }
+    return (
+      notes: createdNotes,
+      attachments: importedAttachments,
+      errors: errors,
+    );
+  }
+
+  String _uniqueNoteTitleForDrop(String title) {
+    final existing = _snapshot.notes.map((n) => n.title.toLowerCase()).toSet();
+    final base = title.trim().isEmpty ? 'Imported' : title.trim();
+    if (!existing.contains(base.toLowerCase())) return base;
+    var i = 2;
+    while (existing.contains('$base $i'.toLowerCase())) {
+      i++;
+    }
+    return '$base $i';
+  }
+
   Future<void> saveSelectedNote(
     String updatedContent, {
     bool exitEditMode = true,
@@ -575,6 +690,7 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     String? summary,
     Offset? initialPosition,
     bool openDrawer = true,
+    bool select = true,
   }) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return null;
@@ -631,10 +747,12 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
           isSample: true,
         ),
       );
-      _selectedNodeId = newNote.id;
-      if (openDrawer) {
-        _isDrawerOpen = true;
-        _isEditing = cleanSummary.isEmpty;
+      if (select) {
+        _selectedNodeId = newNote.id;
+        if (openDrawer) {
+          _isDrawerOpen = true;
+          _isEditing = cleanSummary.isEmpty;
+        }
       }
       _notify();
       return newNote.id;
@@ -666,10 +784,12 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
       if (initialPosition != null && createdId != expectedId) {
         await pinNodePosition(createdId, initialPosition);
       }
-      _selectedNodeId = createdId;
-      if (openDrawer) {
-        _isDrawerOpen = true;
-        _isEditing = cleanSummary.isEmpty;
+      if (select) {
+        _selectedNodeId = createdId;
+        if (openDrawer) {
+          _isDrawerOpen = true;
+          _isEditing = cleanSummary.isEmpty;
+        }
       }
       _notify();
     }
@@ -775,5 +895,4 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
       note: edge.note,
     );
   }
-
 }

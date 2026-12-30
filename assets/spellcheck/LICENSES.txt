@@ -1,0 +1,4 @@
+FrequencyWords word lists (tr_50k.txt, en_50k.txt)
+Source: https://github.com/hermitdave/FrequencyWords (content/2018/tr/tr_50k.txt, content/2018/en/en_50k.txt)
+Author: Hermit Dave
+License: MIT (see LICENSE-FrequencyWords.txt in this folder)

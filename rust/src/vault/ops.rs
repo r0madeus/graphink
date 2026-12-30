@@ -498,6 +498,15 @@ pub fn list_recovery(vault_id: &str, path: &str) -> Result<Vec<RecoveryEntry>> {
     recovery::list_snapshots(vault_id, &rel)
 }
 
+pub fn read_recovery(vault_id: &str, path: &str, snapshot_id: &str) -> Result<String> {
+    let _vault = get_vault(vault_id)?;
+    let rel = normalize_rel_path(path, false)?;
+    let bytes = recovery::read_snapshot(vault_id, &rel, snapshot_id)?;
+    let stripped = crate::vault::fs_atomic::strip_bom(&bytes);
+    String::from_utf8(stripped.to_vec())
+        .with_context(|| format!("Recovery snapshot is not valid UTF-8: {snapshot_id}"))
+}
+
 pub fn restore_recovery(vault_id: &str, path: &str, snapshot_id: &str) -> Result<WriteResult> {
     let vault = get_vault(vault_id)?;
     let _guard = vault.io_lock.lock().unwrap();
