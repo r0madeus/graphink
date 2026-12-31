@@ -53,3 +53,7 @@ key.properties
 
 # Widget Preview related
 .widget_preview/
+
+# Flatpak build state
+.flatpak-builder/
+linux/packaging/flatpak/io.github.r0madeus.Locus.local.yml

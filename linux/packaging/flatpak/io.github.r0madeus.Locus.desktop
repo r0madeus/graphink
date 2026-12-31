@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Locus
+Comment=Local-first Markdown notes and knowledge graph
+Comment[tr]=Yerel-öncelikli Markdown notları ve bilgi grafiği
+Exec=locus %U
+Icon=io.github.r0madeus.Locus
+Terminal=false
+Categories=Office;
+Keywords=notes;markdown;knowledge;graph;obsidian;vault;wiki;
+Keywords[tr]=not;markdown;bilgi;grafik;gözlem;kasa;viki;
+StartupNotify=true
+StartupWMClass=io.github.r0madeus.Locus
+MimeType=x-scheme-handler/locus;

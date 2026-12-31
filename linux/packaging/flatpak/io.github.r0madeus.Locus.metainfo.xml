@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.r0madeus.Locus</id>
+  <name>Locus</name>
+  <summary>Local-first Markdown notes and knowledge graph</summary>
+  <summary xml:lang="tr">Yerel-öncelikli Markdown notları ve bilgi grafiği</summary>
+  <developer id="io.github.r0madeus">
+    <name>r0madeus</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <launchable type="desktop-id">io.github.r0madeus.Locus.desktop</launchable>
+
+  <description>
+    <p>Locus is a local-first knowledge workspace for your Markdown notes. Open any folder of plain Markdown files, follow [[wikilinks]] and relative links, and move between the graph, the Context Lens and a clean writing surface without locking your notes into a proprietary format.</p>
+    <p xml:lang="tr">Locus, Markdown notlarınız için yerel-öncelikli bir bilgi çalışma alanıdır. Düz Markdown dosyalarından oluşan herhangi bir klasörü açın, [[vikibağlantıları]] ve göreli bağlantıları izleyin; notlarınızı kapalı bir biçime hapsetmeden grafik, Bağlam Merceği ve sade bir yazma yüzeyi arasında geçiş yapın.</p>
+    <p>Vaults stay Obsidian-compatible: standard wikilinks, aliases, headings, YAML properties and typed relations work out of the box, and external edits are picked up incrementally. The app also includes a Live Preview editor with source and reading modes, split panes, workspaces, tabs, canvas boards, PDF reading and annotation, an RSS reader, a daily home dashboard, and a sandboxed QuickJS plugin API.</p>
+    <p xml:lang="tr">Kasalar Obsidian uyumludur: standart vikibağlantılar, takma adlar, başlıklar, YAML özellikleri ve tipli ilişkiler kutudan çıktığı gibi çalışır; dış düzenlemeler artımlı olarak alınır. Uygulamada ayrıca kaynak ve okuma modlu Live Preview editörü, bölünmüş paneller, çalışma alanları, sekmeler, kanvas panoları, PDF okuma ve notlama, RSS okuyucu, günlük ana sayfa panosu ve sanal kutuda çalışan QuickJS eklenti API'si bulunur.</p>
+    <ul>
+      <li>Graph view with relation-type filters, Context Lens and Active Recall (occlusion)</li>
+      <li xml:lang="tr">İlişki türü filtreli grafik görünümü, Bağlam Merceği ve Aktif Hatırlama (örtme)</li>
+      <li>Obsidian-compatible Markdown vaults with external edit sync</li>
+      <li xml:lang="tr">Dış düzenleme eşlemeli Obsidian uyumlu Markdown kasaları</li>
+      <li>PDF viewer, RSS reader, canvas boards and local plugins</li>
+      <li xml:lang="tr">PDF görüntüleyici, RSS okuyucu, kanvas panoları ve yerel eklentiler</li>
+      <li>No account, no telemetry; notes remain plain files on your disk</li>
+      <li xml:lang="tr">Hesap yok, telemetri yok; notlar diskinizde düz dosya olarak kalır</li>
+      <li>English and Turkish interface</li>
+      <li xml:lang="tr">İngilizce ve Türkçe arayüz</li>
+    </ul>
+  </description>
+
+  <categories>
+    <category>Office</category>
+  </categories>
+  <keywords>
+    <keyword>notes</keyword>
+    <keyword>markdown</keyword>
+    <keyword>knowledge</keyword>
+    <keyword>graph</keyword>
+    <keyword>obsidian</keyword>
+    <keyword>vault</keyword>
+    <keyword>wiki</keyword>
+  </keywords>
+
+  <url type="homepage">https://github.com/r0madeus/locus</url>
+  <url type="bugtracker">https://github.com/r0madeus/locus/issues</url>
+  <url type="vcs-browser">https://github.com/r0madeus/locus</url>
+  <url type="faq">https://github.com/r0madeus/locus/blob/main/README.md</url>
+
+  <content_rating type="oars-1.1"/>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#7056D6</color>
+    <color type="primary" scheme_preference="dark">#9A7BFF</color>
+  </branding>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+
+  <provides>
+    <binary>locus</binary>
+    <mediatype>x-scheme-handler/locus</mediatype>
+  </provides>
+
+  <releases>
+    <release version="0.17.0" date="2026-12-31"/>
+  </releases>
+</component>

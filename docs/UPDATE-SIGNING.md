@@ -51,10 +51,12 @@ sha256sum -c SHA256SUMS.txt
   downloaded.
 - The downloaded asset must match the SHA-256 entry in the signed list, then:
   - **Windows:** `Locus-*-windows-x64-setup.exe` is launched and the app exits.
-  - **Linux:** `Locus-*-linux-x64.tar.gz` is extracted into a sibling staging
-    directory, swapped into place after exit, and relaunched; read-only/dev
-    installs fall back to opening the download folder.
   - **Android:** the release-signed APK is handed to the system installer.
+  - **Linux (Flatpak):** releases ship a `Locus-*-linux-x64.flatpak` bundle
+    instead of an AppImage, so the in-app updater has no Linux asset to select.
+    Flatpak installs are updated by Flathub (or by reinstalling a newer
+    `.flatpak` bundle). Legacy AppImage self-update code remains only for
+    builds installed before the Flatpak switch.
 
 ## Rotating the key
 

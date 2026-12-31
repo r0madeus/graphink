@@ -1,0 +1,59 @@
+{
+  "rust_lib_locus": {
+    "cargo_locks": ["rust"],
+    "extra_pubspecs": ["rust_builder/cargokit/build_tool"],
+    "manifest": {
+      "sources": [
+        {
+          "type": "patch",
+          "path": "cargokit/run_build_tool.sh.patch",
+          "dest": "rust_builder/cargokit"
+        }
+      ]
+    }
+  },
+  "pdfium_dart": {
+    "manifest": {
+      "sources": [
+        {
+          "type": "archive",
+          "only-arches": ["x86_64"],
+          "url": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8244/pdfium-linux-x64.tgz",
+          "sha256": "ad5d71bf468039425f6022ddcb1e4e30059dba4f5b72c65a22cd1f9b4d9aff44",
+          "strip-components": 1,
+          "dest": ".dart_tool/hooks_runner/shared/pdfium_dart/build/chromium_8244/linux-x64/"
+        },
+        {
+          "type": "archive",
+          "only-arches": ["aarch64"],
+          "url": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8244/pdfium-linux-arm64.tgz",
+          "sha256": "b9337879acbcac2d0369d7ff4b8d55a8bb6a32bfa1a77736743bcb5c2c64bfda",
+          "strip-components": 1,
+          "dest": ".dart_tool/hooks_runner/shared/pdfium_dart/build/chromium_8244/linux-arm64/"
+        }
+      ]
+    }
+  },
+  "printing": {
+    "manifest": {
+      "sources": [
+        {
+          "type": "archive",
+          "only-arches": ["x86_64"],
+          "url": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F5200/pdfium-linux-x64.tgz",
+          "sha256": "0e68e7f0c7619a5b4a91431fad516d665cc52f0c341d701b21aad71a6c6d41d9",
+          "strip-components": 0,
+          "dest": "pdfium-printing"
+        },
+        {
+          "type": "archive",
+          "only-arches": ["aarch64"],
+          "url": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F5200/pdfium-linux-arm64.tgz",
+          "sha256": "2a888b49c5474c436da465b223fca1311cf25e542a8070df3d4096f8d6b2df4d",
+          "strip-components": 0,
+          "dest": "pdfium-printing"
+        }
+      ]
+    }
+  }
+}

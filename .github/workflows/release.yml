@@ -77,51 +77,45 @@ jobs:
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
 
   linux:
-    name: Linux Release (x64 AppImage)
+    name: Linux Release (x64 Flatpak)
     needs: prepare
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.1
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust -> target
-
-      - name: Install Linux desktop build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build Linux release
+      - name: Pin Flatpak manifest to this commit
         env:
-          BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
-          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+          BUILD_SHA: ${{ github.sha }}
         run: |
-          flutter build linux --release --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+          set -euo pipefail
+          python3 tool/prepare_flatpak_release_manifest.py \
+            linux/packaging/flatpak/io.github.r0madeus.Locus.yml \
+            "$BUILD_SHA" \
+            linux/packaging/flatpak/io.github.r0madeus.Locus.release.yml
 
-      - name: Package Linux AppImage and SHA-256
+      - name: Build Flatpak bundle
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: Locus-${{ needs.prepare.outputs.version }}-linux-x64.flatpak
+          manifest-path: linux/packaging/flatpak/io.github.r0madeus.Locus.release.yml
+          cache-key: locus-flatpak-${{ needs.prepare.outputs.version }}-${{ github.sha }}
+          upload-artifact: false
+
+      - name: Package Flatpak and SHA-256
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
+          bundle="Locus-${VERSION}-linux-x64.flatpak"
+          test -f "$bundle"
           out_dir="$RUNNER_TEMP/linux-dist"
           mkdir -p "$out_dir"
-          bash tool/build_appimage.sh "$VERSION" "$out_dir"
-          appimage_name="Locus-${VERSION}-linux-x64.AppImage"
-          (cd "$out_dir" && sha256sum "$appimage_name" > SHA256SUMS-linux.txt)
+          cp "$bundle" "$out_dir/$bundle"
+          (cd "$out_dir" && sha256sum "$bundle" > SHA256SUMS-linux.txt)
+          ls -lh "$out_dir"
 
       - uses: actions/upload-artifact@v4
         with:

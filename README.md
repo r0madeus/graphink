@@ -33,6 +33,27 @@ A cross-platform, local-first concept graph lens for Markdown vaults built with 
 - `Space` — Toggle Network / Context Lens
 - `Esc` — Exit edit mode, clear search, or deselect
 
+## Install on Linux (Flatpak)
+
+GitHub releases ship a single-file Flatpak bundle (AppImage is no longer
+published):
+
+```bash
+flatpak install --user ./Locus-<version>-linux-x64.flatpak
+flatpak run io.github.r0madeus.Locus
+```
+
+The Flathub submission is prepared in `linux/packaging/flatpak/`; once it is
+accepted, the app can be installed with:
+
+```bash
+flatpak install flathub io.github.r0madeus.Locus
+```
+
+Flatpak builds and updates are handled by Flathub, so Locus does not install
+updates from inside the Flatpak package. See [`docs/FLATPAK.md`](docs/FLATPAK.md)
+for building and regenerating the manifest locally.
+
 ## Development
 
 Locus uses **Flutter + Dart** for the UI and a native **Rust core**
@@ -54,8 +75,10 @@ flutter build linux --release
 After changing the Rust FFI surface in `rust/src/api/`, regenerate bindings with
 `flutter_rust_bridge_codegen generate` (version pinned to 2.13.0).
 
-Release updates are signed with Minisign and verified in-app; see
-`docs/UPDATE-SIGNING.md` for the public key, secret handling and rotation.
+Windows and Android release updates are signed with Minisign and verified
+in-app; Linux releases are distributed as Flatpak bundles (updates on Flathub
+are delivered by the store). See `docs/UPDATE-SIGNING.md` for the public key,
+secret handling and rotation.
 
 Backups, restore safety rules, vault health checks and security boundaries are
 documented in `docs/DATA-SAFETY.md`.
@@ -91,3 +114,8 @@ locus 'locus://open?file=Hukuk/Anayasa.md'
 locus 'locus://search?query=istisna'
 locus 'locus://new?title=Yeni%20Not&folder=Hukuk'
 ```
+
+## License
+
+Locus is free software licensed under the GNU General Public License v3.0
+only (`GPL-3.0-only`). See [`LICENSE`](LICENSE).
