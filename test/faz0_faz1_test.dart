@@ -188,7 +188,13 @@ void main() {
             ),
           ),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 400));
+        for (var attempt = 0; attempt < 40; attempt++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await tester.pump();
+          if (find.textContaining('Locus PDF Sample Text').evaluate().isNotEmpty) {
+            break;
+          }
+        }
       });
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));

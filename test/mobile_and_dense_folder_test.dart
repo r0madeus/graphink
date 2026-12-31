@@ -26,7 +26,6 @@ void main() {
     'dense folder with 1000 notes uses lazy ListView.builder and opens smoothly on phone',
     (tester) async {
       final dir = Directory.systemTemp.createTempSync('locus_dense_');
-      addTearDown(() => dir.deleteSync(recursive: true));
       final dense = Directory('${dir.path}/Dense')..createSync(recursive: true);
       for (var i = 0; i < 1000; i++) {
         File('${dense.path}/Note_${i.toString().padLeft(4, '0')}.md')
@@ -37,6 +36,18 @@ void main() {
         fileOverride: File('${dir.path}/.prefs.json'),
       );
       final controller = WorkspaceController(preferences: prefs);
+      addTearDown(() async {
+        controller.dispose();
+        // Give the Rust watcher a moment to release its handle before deleting
+        // the temp vault, and retry transient ENOTEMPTY races.
+        for (var attempt = 0; attempt < 5 && dir.existsSync(); attempt++) {
+          try {
+            dir.deleteSync(recursive: true);
+          } on FileSystemException {
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+          }
+        }
+      });
       await tester.runAsync(() => controller.openVaultDirectory(dir.path));
 
       tester.view.physicalSize = const Size(390, 844);
