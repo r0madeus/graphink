@@ -305,4 +305,51 @@ void main() {
       );
     });
   });
+
+  test('Flatpak disables update checks, downloads and installation', () async {
+    var requests = 0;
+    final updater = AppUpdater(
+      httpClient: MockClient((_) async {
+        requests++;
+        return http.Response('should not be called', 500);
+      }),
+      versionProvider: () async => '0.17.0',
+      platformOverride: 'linux',
+      flatpakOverride: true,
+    );
+    expect(updater.runningInFlatpak, isTrue);
+
+    final check = await updater.checkForUpdates();
+    expect(check.hasUpdate, isFalse);
+    expect(requests, 0);
+
+    const release = UpdateReleaseInfo(
+      tagName: 'v0.18.0',
+      version: '0.18.0',
+      releaseNotes: '',
+      htmlUrl: 'https://github.com/r0madeus/locus/releases/tag/v0.18.0',
+      assetName: 'Locus-0.18.0-linux-x64.AppImage',
+      assetDownloadUrl:
+          'https://github.com/r0madeus/locus/releases/download/v0.18.0/Locus-0.18.0-linux-x64.AppImage',
+      checksumsUrl:
+          'https://github.com/r0madeus/locus/releases/download/v0.18.0/SHA256SUMS.txt',
+      checksumsSignatureUrl:
+          'https://github.com/r0madeus/locus/releases/download/v0.18.0/SHA256SUMS.txt.minisig',
+    );
+    await expectLater(
+      () => updater.downloadAndVerify(release),
+      throwsA(isA<UnsupportedError>()),
+    );
+
+    final tempDir = await Directory.systemTemp.createTemp('locus_flatpak_');
+    addTearDown(() async {
+      if (await tempDir.exists()) await tempDir.delete(recursive: true);
+    });
+    final file = File('${tempDir.path}/update.AppImage')
+      ..writeAsStringSync('payload');
+    expect(
+      await updater.installDownloadedUpdate(file),
+      UpdateInstallOutcome.unsupported,
+    );
+  });
 }

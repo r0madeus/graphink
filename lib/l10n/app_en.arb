@@ -123,6 +123,7 @@
   "quickLinkButton": "[[Link]]",
   "quickRelationButton": "type:: [[ ]]",
   "updatesTitle": "Updates",
+  "updatesManagedByFlathub": "Updates are managed by Flathub. New versions are installed automatically by Flathub.",
   "checkingUpdates": "Checking for updates…",
   "updateVersionAvailable": "Locus {tag} is available",
   "@updateVersionAvailable": {

@@ -45,7 +45,8 @@ void registerBuiltInFileViewers([FileViewerRegistry? registry]) {
 }
 
 /// In-vault modular PDF viewer supporting page rendering (Android native
-/// `PdfRenderer`, Linux `pdftoppm`), selectable text extraction, `#page=N`
+/// `PdfRenderer`, bundled PDFium via `pdfrx` on desktop; Poppler CLI fallback
+/// on non-Flatpak Linux), selectable text extraction, `#page=N`
 /// deep-linking, 1-click page citation, persistent highlights/annotations and
 /// sending highlights to notes.
 class PdfViewerView extends StatefulWidget {
@@ -129,7 +130,6 @@ class _PdfViewerViewState extends State<PdfViewerView> {
   }
 
   Future<PdfDocument?> _ensurePdfrxDocument(File file) async {
-    if (Platform.isLinux) return null;
     try {
       if (_pdfrxDoc != null && _pdfrxPath == file.path) return _pdfrxDoc;
       await _pdfrxDoc?.dispose();
@@ -293,7 +293,15 @@ class _PdfViewerViewState extends State<PdfViewerView> {
         );
         if (count != null && count > 0) return count;
       } catch (_) {}
-    } else if (Platform.isLinux) {
+    }
+    // PDFium via pdfrx is bundled in every desktop build and works inside
+    // Flatpak without external poppler tools.
+    try {
+      final doc = await _ensurePdfrxDocument(file);
+      if (doc != null && doc.pages.isNotEmpty) return doc.pages.length;
+    } catch (_) {}
+    if (Platform.isLinux) {
+      // Poppler CLI fallback for non-Flatpak Linux builds where it is available.
       try {
         final res = await Process.run('pdfinfo', <String>[file.path]);
         if (res.exitCode == 0) {
@@ -303,12 +311,6 @@ class _PdfViewerViewState extends State<PdfViewerView> {
             if (parsed != null && parsed > 0) return parsed;
           }
         }
-      } catch (_) {}
-    }
-    if (!Platform.isLinux && !Platform.isAndroid) {
-      try {
-        final doc = await _ensurePdfrxDocument(file);
-        if (doc != null && doc.pages.isNotEmpty) return doc.pages.length;
       } catch (_) {}
     }
     // Pure-Dart fallback: count `/Type /Page` markers (excluding `/Pages`).
@@ -352,53 +354,63 @@ class _PdfViewerViewState extends State<PdfViewerView> {
           },
         );
       } catch (_) {}
-    } else if (Platform.isLinux) {
-      try {
-        final tmpPrefix = p.join(
-          Directory.systemTemp.path,
-          'locus_pdf_${DateTime.now().microsecondsSinceEpoch}',
-        );
-        final dpi = (140 * _zoom).round().clamp(96, 280);
-        final res = await Process.run('pdftoppm', <String>[
-          '-png',
-          '-r',
-          '$dpi',
-          '-f',
-          '$pageToRender',
-          '-l',
-          '$pageToRender',
-          '-singlefile',
-          file.path,
-          tmpPrefix,
-        ]);
-        final outFile = File('$tmpPrefix.png');
-        if (res.exitCode == 0 && outFile.existsSync()) {
-          pngBytes = await outFile.readAsBytes();
-          try {
-            await outFile.delete();
-          } catch (_) {}
-        }
-      } catch (_) {}
+    }
 
-      try {
-        final txtRes = await Process.run('pdftotext', <String>[
-          '-f',
-          '$pageToRender',
-          '-l',
-          '$pageToRender',
-          file.path,
-          '-',
-        ]);
-        if (txtRes.exitCode == 0) {
-          text = '${txtRes.stdout}'.trim();
-        }
-      } catch (_) {}
-    } else {
-      // Android uses the native bitmap renderer; Windows/macOS get rendering
-      // and text extraction from the cross-platform PDFium engine (pdfrx).
+    if (!Platform.isAndroid) {
+      // Android uses the native bitmap renderer; desktop platforms use the
+      // bundled cross-platform PDFium engine (pdfrx). Flathub builds ship
+      // PDFium and cannot rely on host poppler tools.
       final result = await _loadWithPdfrx(file, pageToRender);
       pngBytes ??= result.png;
       text = result.text;
+
+      if (Platform.isLinux) {
+        if (pngBytes == null) {
+          // Poppler CLI fallback for non-Flatpak Linux builds where present.
+          try {
+            final tmpPrefix = p.join(
+              Directory.systemTemp.path,
+              'locus_pdf_${DateTime.now().microsecondsSinceEpoch}',
+            );
+            final dpi = (140 * _zoom).round().clamp(96, 280);
+            final res = await Process.run('pdftoppm', <String>[
+              '-png',
+              '-r',
+              '$dpi',
+              '-f',
+              '$pageToRender',
+              '-l',
+              '$pageToRender',
+              '-singlefile',
+              file.path,
+              tmpPrefix,
+            ]);
+            final outFile = File('$tmpPrefix.png');
+            if (res.exitCode == 0 && outFile.existsSync()) {
+              pngBytes = await outFile.readAsBytes();
+              try {
+                await outFile.delete();
+              } catch (_) {}
+            }
+          } catch (_) {}
+        }
+
+        if (text.isEmpty) {
+          try {
+            final txtRes = await Process.run('pdftotext', <String>[
+              '-f',
+              '$pageToRender',
+              '-l',
+              '$pageToRender',
+              file.path,
+              '-',
+            ]);
+            if (txtRes.exitCode == 0) {
+              text = '${txtRes.stdout}'.trim();
+            }
+          } catch (_) {}
+        }
+      }
     }
 
     if (text.isEmpty && Platform.isAndroid) {

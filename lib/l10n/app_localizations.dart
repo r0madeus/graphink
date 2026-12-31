@@ -647,6 +647,12 @@ abstract class AppLocalizations {
   /// **'Updates'**
   String get updatesTitle;
 
+  /// No description provided for @updatesManagedByFlathub.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates are managed by Flathub. New versions are installed automatically by Flathub.'**
+  String get updatesManagedByFlathub;
+
   /// No description provided for @checkingUpdates.
   ///
   /// In en, this message translates to:

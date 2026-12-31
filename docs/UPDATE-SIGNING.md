@@ -54,8 +54,10 @@ sha256sum -c SHA256SUMS.txt
   - **Android:** the release-signed APK is handed to the system installer.
   - **Linux (Flatpak):** releases ship a `Locus-*-linux-x64.flatpak` bundle
     instead of an AppImage, so the in-app updater has no Linux asset to select.
-    Flatpak installs are updated by Flathub (or by reinstalling a newer
-    `.flatpak` bundle). Legacy AppImage self-update code remains only for
+    Inside Flatpak (`FLATPAK_ID` or `/.flatpak-info`) update checks, downloads
+    and installation are disabled explicitly and the update dialog points to
+    Flathub. Flatpak installs are updated by Flathub (or by reinstalling a
+    newer `.flatpak` bundle). Legacy AppImage self-update code remains only for
     builds installed before the Flatpak switch.
 
 ## Rotating the key

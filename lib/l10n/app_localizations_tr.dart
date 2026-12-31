@@ -298,6 +298,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get updatesTitle => 'Güncellemeler';
 
   @override
+  String get updatesManagedByFlathub =>
+      'Güncellemeler Flathub tarafından yönetiliyor. Yeni sürümleri Flathub otomatik kurar.';
+
+  @override
   String get checkingUpdates => 'Güncellemeler kontrol ediliyor…';
 
   @override

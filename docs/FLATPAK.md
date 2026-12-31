@@ -92,12 +92,32 @@ Flathub or by installing the newer `.flatpak` bundle.
    In the description explain permissions:
    - `--filesystem=home`: the vault is an arbitrary local Markdown folder
      watched and edited directly by the Rust core.
-   - `--share=network`: RSS reader, plugin catalog/plugin HTTP and update check.
+   - `--share=network`: RSS reader, plugin catalog/plugin HTTP.
+   - `--socket=pulseaudio`: voice recording and media playback through the
+     runtime's PipeWire/FFmpeg tools.
    - `--socket=cups`: printing/export through the GTK print dialog.
-   - `--talk-name=org.freedesktop.Notifications`: task reminders.
+   - `--talk-name=org.freedesktop.Notifications`: task reminders via the
+     runtime's `notify-send`.
+
+   The org.freedesktop.Platform 26.08 runtime provides `ffmpeg`, `ffprobe`,
+   `ffplay`, `pw-record`, `pw-play`, `notify-send` and the portal-aware
+   `xdg-open`. PDF rendering/text extraction uses the bundled PDFium engine
+   (`pdfrx`) on Linux instead of host poppler tools; poppler CLI remains only
+   as a fallback outside Flatpak. The in-app GitHub updater is disabled when
+   `FLATPAK_ID` or `/.flatpak-info` is present; the update dialog points to
+   Flathub instead.
 5. Reply `bot, build` if the bot has not started a build, address review
    comments, and ask for `io.github.r0madeus.Locus` verification through the
    Flathub developer portal (GitHub login for the `io.github.r0madeus` ID).
+
+   **Flathub Generative AI policy (read before submitting):** Flathub requires
+   disclosure of AI-generated/AI-assisted application code, documentation and
+   packaging, and states that Flathub manifests must not contain AI-generated
+   or AI-assisted content. Submission PRs, their commit messages, descriptions
+   and review replies must be written and opened by a human, not by an AI
+   agent. The manifest/metainfo in this repository were prepared with AI
+   assistance: a human maintainer must review/rewrite the submitted manifest
+   and metadata, and write the disclosure and PR text personally.
 6. After acceptance, updates go through the `flathub/io.github.r0madeus.Locus`
    repository; the generated manifest in this repo is still the source of
    truth for regenerating offline sources.

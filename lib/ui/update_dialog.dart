@@ -43,7 +43,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
   void initState() {
     super.initState();
     _checkResult = widget.initialCheck;
-    if (_checkResult == null) {
+    if (_checkResult == null && !widget.updater.runningInFlatpak) {
       _runCheck();
     }
   }
@@ -69,6 +69,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
   }
 
   Future<void> _runCheck() async {
+    if (widget.updater.runningInFlatpak) return;
     setState(() {
       _isChecking = true;
       _error = null;
@@ -286,7 +287,16 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   ),
                   const SizedBox(height: AppTokens.space3),
                 ],
-                if (_isChecking)
+                if (widget.updater.runningInFlatpak)
+                  Text(
+                    l10n.updatesManagedByFlathub,
+                    style: AppTheme.ui(
+                      size: AppTokens.textBody,
+                      color: AppTokens.inkSecondary,
+                      height: 1.45,
+                    ),
+                  )
+                else if (_isChecking)
                   Row(
                     children: [
                       SizedBox(
@@ -473,7 +483,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
                         onPressed: () => Navigator.of(context).pop(),
                         child: Text(l10n.close),
                       ),
-                    if (!_isChecking &&
+                    if (!widget.updater.runningInFlatpak &&
+                        !_isChecking &&
                         !_isDownloading &&
                         check != null &&
                         check.hasUpdate &&
@@ -498,7 +509,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
                               : l10n.downloadUpdate,
                         ),
                       )
-                    else if (!_isChecking && !_isDownloading)
+                    else if (!widget.updater.runningInFlatpak &&
+                        !_isChecking &&
+                        !_isDownloading)
                       OutlinedButton(
                         onPressed: _runCheck,
                         child: Text(l10n.checkAgain),

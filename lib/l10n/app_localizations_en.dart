@@ -296,6 +296,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updatesTitle => 'Updates';
 
   @override
+  String get updatesManagedByFlathub =>
+      'Updates are managed by Flathub. New versions are installed automatically by Flathub.';
+
+  @override
   String get checkingUpdates => 'Checking for updates…';
 
   @override

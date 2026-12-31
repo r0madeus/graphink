@@ -123,6 +123,7 @@
   "quickLinkButton": "[[Bağ]]",
   "quickRelationButton": "tür:: [[ ]]",
   "updatesTitle": "Güncellemeler",
+  "updatesManagedByFlathub": "Güncellemeler Flathub tarafından yönetiliyor. Yeni sürümleri Flathub otomatik kurar.",
   "checkingUpdates": "Güncellemeler kontrol ediliyor…",
   "updateVersionAvailable": "Locus {tag} sürümü hazır",
   "@updateVersionAvailable": {

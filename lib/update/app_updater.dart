@@ -112,6 +112,7 @@ class AppUpdater {
     this._versionProvider,
     this._cacheDirProvider,
     this._platformOverride,
+    this._flatpakOverride,
     UpdateSignatureVerifier? signatureVerifier,
   }) : _client = httpClient ?? http.Client(),
        _ownsClient = httpClient == null,
@@ -129,13 +130,25 @@ class AppUpdater {
   /// Allows unit tests to intercept process exit after a self-update.
   static void Function(int code) exitProcess = exit;
 
+  /// Whether Locus is running inside a Flatpak sandbox.
+  ///
+  /// Flatpak builds are updated by Flathub, so the in-app GitHub updater must
+  /// not check for, download, or install release assets there.
+  static bool get isFlatpak =>
+      Platform.isLinux &&
+      (Platform.environment['FLATPAK_ID']?.isNotEmpty == true ||
+          File('/.flatpak-info').existsSync());
+
   final String repository;
   final http.Client _client;
   final bool _ownsClient;
   final Future<String> Function()? _versionProvider;
   final Future<Directory> Function()? _cacheDirProvider;
   final String? _platformOverride;
+  final bool? _flatpakOverride;
   final UpdateSignatureVerifier _signatureVerifier;
+
+  bool get runningInFlatpak => _flatpakOverride ?? isFlatpak;
 
   static const MethodChannel _channel =
       MethodChannel('com.r0madeus.locus/storage');
@@ -265,6 +278,12 @@ class AppUpdater {
   /// Checks GitHub Releases `/releases/latest` for a newer version.
   Future<UpdateCheckResult> checkForUpdates() async {
     final currentVersion = await getCurrentVersion();
+    if (runningInFlatpak) {
+      return UpdateCheckResult(
+        currentVersion: currentVersion,
+        hasUpdate: false,
+      );
+    }
     final uri = Uri.parse(
       'https://api.github.com/repos/$repository/releases/latest',
     );
@@ -413,6 +432,11 @@ class AppUpdater {
     void Function(int receivedBytes, int totalBytes)? onBytesProgress,
     bool Function()? isCancelled,
   }) async {
+    if (runningInFlatpak) {
+      throw UnsupportedError(
+        'In-app update downloads are disabled inside Flatpak; use Flathub.',
+      );
+    }
     _requireOfficialReleaseUrl(release.assetDownloadUrl, release.assetName);
     final signedSums = await _fetchSignedChecksums(release);
     if (isCancelled?.call() == true) {
@@ -497,6 +521,7 @@ class AppUpdater {
   /// Hands off a verified downloaded asset to the platform installer.
   Future<UpdateInstallOutcome> installDownloadedUpdate(File file) async {
     if (!await file.exists()) return UpdateInstallOutcome.unsupported;
+    if (runningInFlatpak) return UpdateInstallOutcome.unsupported;
 
     if (Platform.isAndroid) {
       try {
