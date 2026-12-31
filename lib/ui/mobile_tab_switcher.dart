@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/note_preview.dart';
 import '../core/workspace_v2.dart';
 import '../l10n/app_localizations.dart';
 import '../state/workspace_controller.dart';
@@ -134,7 +135,7 @@ class MobileTabSwitcherScreen extends StatelessWidget {
                                     crossAxisCount: cols,
                                     crossAxisSpacing: AppTokens.space3,
                                     mainAxisSpacing: AppTokens.space3,
-                                    childAspectRatio: 0.76,
+                                    childAspectRatio: 0.92,
                                   ),
                               itemCount: tabs.length,
                               itemBuilder: (context, index) {
@@ -201,35 +202,41 @@ class MobileTabSwitcherScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppTokens.space1),
-          // Chrome-style rounded square tab counter badge.
-          Container(
-            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              border: Border.all(color: AppTokens.inkPrimary, width: 1.5),
-            ),
-            child: Text(
-              '${tabs.length}',
-              style: AppTheme.ui(
-                size: AppTokens.textKicker,
-                weight: FontWeight.w700,
-                color: AppTokens.inkPrimary,
-                tabular: true,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppTokens.space3),
           Expanded(
-            child: Text(
-              l10n.tabsTitle,
-              style: AppTheme.ui(
-                size: AppTokens.textSection,
-                weight: FontWeight.w700,
-                color: AppTokens.inkPrimary,
-              ),
-              overflow: TextOverflow.ellipsis,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    l10n.tabsTitle,
+                    style: AppTheme.ui(
+                      size: AppTokens.textSection,
+                      weight: FontWeight.w700,
+                      color: AppTokens.inkPrimary,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space2),
+                Container(
+                  constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppTokens.elevated,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                    border: Border.all(color: AppTokens.borderSubtle, width: 1),
+                  ),
+                  child: Text(
+                    '${tabs.length}',
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: FontWeight.w600,
+                      color: AppTokens.inkMuted,
+                      tabular: true,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           PopupMenuButton<String>(
@@ -448,10 +455,7 @@ class _ChromeTabCard extends StatelessWidget {
         if (note == null) {
           return _centeredBadgePreview(LucideIcons.filePlus, l10n.newTab, null);
         }
-        final snippet = note.body
-            .replaceAll(RegExp(r'^#+\s*', multiLine: true), '')
-            .replaceAll(RegExp(r'\s+'), ' ')
-            .trim();
+        final snippet = notePreviewText(note.body, maxLength: 180);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -465,24 +469,13 @@ class _ChromeTabCard extends StatelessWidget {
                   color: AppTokens.inkMuted,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 6),
             ],
-            Text(
-              note.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.ui(
-                size: AppTokens.textMeta,
-                weight: FontWeight.w700,
-                color: AppTokens.inkPrimary,
-              ),
-            ),
-            const SizedBox(height: 6),
             Expanded(
               child: Text(
                 snippet.isEmpty ? '—' : snippet,
-                maxLines: 7,
-                overflow: TextOverflow.fade,
+                maxLines: 5,
+                overflow: TextOverflow.ellipsis,
                 style: AppTheme.ui(
                   size: AppTokens.textKicker,
                   color: AppTokens.inkSecondary,

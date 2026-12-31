@@ -1,5 +1,13 @@
 part of 'workspace_shell.dart';
 
+/// Resolves the mobile left drawer width: phones use a full-width drawer so
+/// underlying top-bar controls (e.g. the overflow button) cannot bleed through
+/// on the right; larger screens use the classic 84% capped sidebar.
+double mobileDrawerWidthFor(double viewportWidth) {
+  if (viewportWidth < 480) return viewportWidth;
+  return (viewportWidth * 0.84).clamp(260.0, 360.0);
+}
+
 extension _WorkspaceShellMobile on _WorkspaceShellState {
   NoteDrawerState? get _activeMobileNoteDrawer =>
       _mobileNoteDrawerKey.currentState ?? _noteDrawerKey.currentState;
@@ -322,26 +330,28 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          IconButton(
-                            tooltip: l10n.mobileBack,
-                            iconSize: AppTokens.iconMd,
-                            constraints: const BoxConstraints(
-                              minWidth: 46,
-                              minHeight: 46,
+                          if (canBack)
+                            IconButton(
+                              tooltip: l10n.mobileBack,
+                              iconSize: AppTokens.iconMd,
+                              constraints: const BoxConstraints(
+                                minWidth: 46,
+                                minHeight: 46,
+                              ),
+                              onPressed: () => _historyMove(-1),
+                              icon: const Icon(LucideIcons.arrowLeft),
                             ),
-                            onPressed: canBack ? () => _historyMove(-1) : null,
-                            icon: const Icon(LucideIcons.arrowLeft),
-                          ),
-                          IconButton(
-                            tooltip: l10n.mobileForward,
-                            iconSize: AppTokens.iconMd,
-                            constraints: const BoxConstraints(
-                              minWidth: 46,
-                              minHeight: 46,
+                          if (canForward)
+                            IconButton(
+                              tooltip: l10n.mobileForward,
+                              iconSize: AppTokens.iconMd,
+                              constraints: const BoxConstraints(
+                                minWidth: 46,
+                                minHeight: 46,
+                              ),
+                              onPressed: () => _historyMove(1),
+                              icon: const Icon(LucideIcons.arrowRight),
                             ),
-                            onPressed: canForward ? () => _historyMove(1) : null,
-                            icon: const Icon(LucideIcons.arrowRight),
-                          ),
                           // Centered Obsidian-style primary "+" New Note button.
                           Tooltip(
                             message: l10n.newNoteDialogTitle,
@@ -442,9 +452,8 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
     );
 
     final width = MediaQuery.sizeOf(context).width;
-    final drawerWidth = width < 260
-        ? width
-        : (width * 0.84).clamp(260.0, 360.0);
+    final fullWidthDrawer = width < 480;
+    final drawerWidth = mobileDrawerWidthFor(width);
     return Listener(
       onPointerDown: (event) {
         final anyDrawerOpen =
@@ -518,9 +527,11 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
               child: SizedBox(
                 width: drawerWidth,
                 child: ClipRRect(
-                  borderRadius: const BorderRadius.horizontal(
-                    right: Radius.circular(AppTokens.radiusMd),
-                  ),
+                  borderRadius: fullWidthDrawer
+                      ? BorderRadius.zero
+                      : const BorderRadius.horizontal(
+                          right: Radius.circular(AppTokens.radiusMd),
+                        ),
                   child: ColoredBox(
                     color: AppTokens.surface,
                     child: SafeArea(

@@ -140,6 +140,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(
@@ -167,6 +168,18 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                 ],
               );
               if (narrow) {
+                // Switches stay trailing on phones (consistent row grammar),
+                // while wider controls flow under the description.
+                if (control is Switch) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: titleBlock),
+                      const SizedBox(width: AppTokens.space2),
+                      control,
+                    ],
+                  );
+                }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -492,16 +505,23 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
       840.0,
     );
     final touch = isTouchLayout(context);
+    final fullScreen = viewportWidth < 600;
     return Material(
       color: Colors.transparent,
       child: Container(
-        width: overlayWidth,
-        constraints: const BoxConstraints(maxHeight: 680),
+        width: fullScreen ? null : overlayWidth,
+        constraints: fullScreen
+            ? const BoxConstraints.expand()
+            : const BoxConstraints(maxHeight: 680),
         decoration: BoxDecoration(
           color: AppTokens.overlay,
-          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
-          border: Border.all(color: AppTokens.borderSubtle, width: 1),
-          boxShadow: AppTheme.elevatedShadow(),
+          borderRadius: BorderRadius.circular(
+            fullScreen ? 0 : AppTokens.radiusLg,
+          ),
+          border: fullScreen
+              ? null
+              : Border.all(color: AppTokens.borderSubtle, width: 1),
+          boxShadow: fullScreen ? null : AppTheme.elevatedShadow(),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -575,24 +595,40 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                             children: [
                               _buildSearchField(l10n),
                               const SizedBox(height: AppTokens.space2),
-                              SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: [
-                                    for (final category in matching)
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          right: AppTokens.space1 + 2,
-                                        ),
-                                        child: _choiceChip(
-                                          _categoryLabel(l10n, category),
-                                          active == category,
-                                          () => setState(
-                                            () => _category = category,
+                              ShaderMask(
+                                shaderCallback: (bounds) => LinearGradient(
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                  colors: const <Color>[
+                                    Colors.white,
+                                    Colors.white,
+                                    Colors.transparent,
+                                  ],
+                                  stops: const <double>[0.0, 0.94, 1.0],
+                                ).createShader(bounds),
+                                blendMode: BlendMode.dstIn,
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  padding: const EdgeInsets.only(
+                                    right: AppTokens.space5,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      for (final category in matching)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            right: AppTokens.space1 + 2,
+                                          ),
+                                          child: _choiceChip(
+                                            _categoryLabel(l10n, category),
+                                            active == category,
+                                            () => setState(
+                                              () => _category = category,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
@@ -1296,20 +1332,27 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         onTap: onTap,
         child: Container(
           constraints: BoxConstraints(minHeight: touch ? kMinTouchTarget : 30),
-          alignment: Alignment.center,
           padding: EdgeInsets.symmetric(
             horizontal: AppTokens.space3,
             vertical: touch ? AppTokens.space2 : AppTokens.space1 + 2,
           ),
-          child: Text(
-            label,
-            style: AppTheme.ui(
-              size: AppTokens.textMeta,
-              color: selected
-                  ? AppTokens.accentPrimary
-                  : AppTokens.inkSecondary,
-              weight: selected ? FontWeight.w600 : FontWeight.w500,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  softWrap: true,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    color: selected
+                        ? AppTokens.accentPrimary
+                        : AppTokens.inkSecondary,
+                    weight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
