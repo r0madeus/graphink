@@ -5344,6 +5344,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New tab button opens the Home dashboard.'**
   String get settingsHomeForNewTabDesc;
+
+  /// No description provided for @dictionaryLookupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up in dictionary'**
+  String get dictionaryLookupAction;
+
+  /// No description provided for @dictionarySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a word'**
+  String get dictionarySearchHint;
+
+  /// No description provided for @dictionaryNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found in the dictionary.'**
+  String get dictionaryNotFound;
+
+  /// No description provided for @dictionaryNotFoundFor.
+  ///
+  /// In en, this message translates to:
+  /// **'“{word}” was not found in the dictionary.'**
+  String dictionaryNotFoundFor(String word);
+
+  /// No description provided for @dictionaryPosNoun.
+  ///
+  /// In en, this message translates to:
+  /// **'noun'**
+  String get dictionaryPosNoun;
+
+  /// No description provided for @dictionaryPosVerb.
+  ///
+  /// In en, this message translates to:
+  /// **'verb'**
+  String get dictionaryPosVerb;
+
+  /// No description provided for @dictionaryPosAdjective.
+  ///
+  /// In en, this message translates to:
+  /// **'adjective'**
+  String get dictionaryPosAdjective;
+
+  /// No description provided for @dictionaryPosAdverb.
+  ///
+  /// In en, this message translates to:
+  /// **'adverb'**
+  String get dictionaryPosAdverb;
+
+  /// No description provided for @dictionarySynonyms.
+  ///
+  /// In en, this message translates to:
+  /// **'Synonyms'**
+  String get dictionarySynonyms;
+
+  /// No description provided for @moduleDictionaryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary'**
+  String get moduleDictionaryName;
+
+  /// No description provided for @moduleDictionaryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline English dictionary lookup for selected words'**
+  String get moduleDictionaryDesc;
 }
 
 class _AppLocalizationsDelegate

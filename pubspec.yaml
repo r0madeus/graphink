@@ -90,6 +90,8 @@ flutter:
     - assets/plugins/focus-meter/
     - assets/plugins/quick-templates/
     - assets/spellcheck/
+    - assets/dictionaries/en/
+    - assets/dictionaries/en/dict/
 
   fonts:
     - family: Plus Jakarta Sans

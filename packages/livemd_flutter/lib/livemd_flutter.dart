@@ -11,6 +11,8 @@ export 'src/live_markdown_theme.dart' show LiveMarkdownThemeData;
 export 'src/live_markdown_controller.dart';
 export 'src/live_markdown_editor.dart';
 export 'src/live_markdown_paste.dart';
+export 'src/markdown_paste_region.dart'
+    show LiveMarkdownContextMenuItemsBuilder;
 export 'src/live_markdown_media.dart';
 export 'src/markdown_block.dart';
 export 'src/markdown_block_parser.dart';

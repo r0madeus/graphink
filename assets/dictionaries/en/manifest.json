@@ -1,0 +1,186 @@
+{
+  "format": 1,
+  "id": "en-oewn-2026",
+  "language": "en",
+  "name": "English",
+  "sourceName": "Open English WordNet 2026",
+  "sourceUrl": "https://en-word.net/",
+  "license": "CC BY 4.0",
+  "attribution": "Open English WordNet 2026, The Open English WordNet Team (https://en-word.net/), CC BY 4.0; derived from Princeton WordNet (WordNet License).",
+  "layout": "buckets",
+  "basePath": "assets/dictionaries/en/",
+  "bucketAssetTemplate": "dict/{bucket}.dict.gz",
+  "aliasesAsset": "aliases.json.gz",
+  "compressed": true,
+  "bytes": 23971201,
+  "compressedBytes": 9022147,
+  "sha256": "e8f60efd3b6c06d242836c5d85a4ab78ca9ef974b81dd0ce2ee5badc2d7e92b1",
+  "bucketCount": 27,
+  "entryCount": 127365,
+  "aliasCount": 3782,
+  "senseCount": 185133,
+  "buckets": {
+    "_": {
+      "entries": 310,
+      "bytes": 36584,
+      "compressedBytes": 11504,
+      "sha256": "c9e727431187b71b995355321caa2c64551dc0328613d5cecbcf2c866a7909ff"
+    },
+    "a": {
+      "entries": 8867,
+      "bytes": 1602734,
+      "compressedBytes": 591305,
+      "sha256": "8ec667f3e77a8546e395b31f74dea1bd767f532cd947a77e66e7cac803487267"
+    },
+    "b": {
+      "entries": 7750,
+      "bytes": 1405501,
+      "compressedBytes": 539279,
+      "sha256": "73dd45f927eb7ba5d59c5a22504bc8ddbe4aad8b1f53ec5f1ae28774b0d6ce63"
+    },
+    "c": {
+      "entries": 12733,
+      "bytes": 2432824,
+      "compressedBytes": 908762,
+      "sha256": "38bbb6101467e25773f6d498db9685cde49ff8a215c2d013fb97ef81bf43792e"
+    },
+    "d": {
+      "entries": 6390,
+      "bytes": 1248418,
+      "compressedBytes": 469827,
+      "sha256": "cbe65bdc5d7762822dc6c6d86f1b3017455ab974b8cb0436e121fc231d803c48"
+    },
+    "e": {
+      "entries": 4684,
+      "bytes": 897844,
+      "compressedBytes": 338604,
+      "sha256": "bed91c8fa3c8dc925b350695017ca60ac89253bec19ff022fd2b46f87253f0d8"
+    },
+    "f": {
+      "entries": 5361,
+      "bytes": 1048932,
+      "compressedBytes": 400814,
+      "sha256": "ba3a961f9686c3efe4245c9efa7efb33c77e78bef86e61936c29a3f90d46ebc4"
+    },
+    "g": {
+      "entries": 4397,
+      "bytes": 814213,
+      "compressedBytes": 313507,
+      "sha256": "3a850a047fd4ba80c54158dd4c3c9102ea68b870e29383b7b4527b4c20a77a30"
+    },
+    "h": {
+      "entries": 5070,
+      "bytes": 909606,
+      "compressedBytes": 343901,
+      "sha256": "0945abee76a02dfee9352f31eaf3b572f20a311a66f71d08a4b4e089fb88a2aa"
+    },
+    "i": {
+      "entries": 4281,
+      "bytes": 835604,
+      "compressedBytes": 310633,
+      "sha256": "7fbf1d5fe2eb057ce260709c7e72f1b7e382508cafb2adfa6b70be2e73b188a2"
+    },
+    "j": {
+      "entries": 1067,
+      "bytes": 196955,
+      "compressedBytes": 77044,
+      "sha256": "162eb19584d07c677f6abf0a838788ab875936665e1f868e77ec9855ccfa3fdc"
+    },
+    "k": {
+      "entries": 1251,
+      "bytes": 227343,
+      "compressedBytes": 86859,
+      "sha256": "c75be36dc772e1256e6046311046b5da293c307e4e3144713bc5c05d2ab20042"
+    },
+    "l": {
+      "entries": 4820,
+      "bytes": 878913,
+      "compressedBytes": 335749,
+      "sha256": "1d94a4cffed438e11411bc9e213a4907d894e2627e4996084f64a63cae7f0dc4"
+    },
+    "m": {
+      "entries": 7076,
+      "bytes": 1272323,
+      "compressedBytes": 472509,
+      "sha256": "8ad71fcaf42ceacc7810a823b1cc1859c5a6463d55df5eeeda5dfa471d3f3510"
+    },
+    "n": {
+      "entries": 3111,
+      "bytes": 544670,
+      "compressedBytes": 204179,
+      "sha256": "f42042221ae1c2e4f2062d616b3151363537d53dfd858b4a21a15d797943a762"
+    },
+    "o": {
+      "entries": 3083,
+      "bytes": 556922,
+      "compressedBytes": 211856,
+      "sha256": "972b1e5b4a0fff98b6aa40d7959c63351c2ed94996c1642f5e3a125083802758"
+    },
+    "p": {
+      "entries": 10405,
+      "bytes": 1962117,
+      "compressedBytes": 733481,
+      "sha256": "33f3f71c3187048200d508c43bc3e264e5ccfd2e6fb8e1c58fc1ff768669ea5c"
+    },
+    "q": {
+      "entries": 541,
+      "bytes": 108522,
+      "compressedBytes": 41543,
+      "sha256": "991462aae8b25dadd7c0509048ec99ade8d02664d39a509bbb00f5e8fbe82ca6"
+    },
+    "r": {
+      "entries": 5520,
+      "bytes": 1143553,
+      "compressedBytes": 434948,
+      "sha256": "27bc4f3c2b35f083a835586055a0ed224617d17c17107701298e2337e184b3e0"
+    },
+    "s": {
+      "entries": 14394,
+      "bytes": 2797980,
+      "compressedBytes": 1050426,
+      "sha256": "9b294ad7cfdfb1a8caecf90384a82c74a7f6ab3d3d18e69fa1ba18ddef7f3fae"
+    },
+    "t": {
+      "entries": 6628,
+      "bytes": 1254037,
+      "compressedBytes": 474598,
+      "sha256": "4820cdf11f0b95448993b3e2c30dbcfdb31b4b6d1d1f1aca3b273a9fe95393d9"
+    },
+    "u": {
+      "entries": 3176,
+      "bytes": 537799,
+      "compressedBytes": 201115,
+      "sha256": "ffdd33045a33a3e416fd52146319f01c79a564011adbca7f6bdd8cedc6db5b3c"
+    },
+    "v": {
+      "entries": 2100,
+      "bytes": 378540,
+      "compressedBytes": 141357,
+      "sha256": "5cba4d3a20313b30f81322e65ae2e1bf80fcb4defcb4676caaf12912c5a208ae"
+    },
+    "w": {
+      "entries": 3403,
+      "bytes": 640149,
+      "compressedBytes": 245063,
+      "sha256": "35a2eba92b3e122874928ede18ba0480d7635d40943ea048d061ee393ce959f6"
+    },
+    "x": {
+      "entries": 163,
+      "bytes": 25216,
+      "compressedBytes": 9149,
+      "sha256": "e0b4f924717e1064a4c42037a0f0007ae2b8b5ea15e6f11b700c68bb8e38fa5a"
+    },
+    "y": {
+      "entries": 457,
+      "bytes": 79983,
+      "compressedBytes": 31610,
+      "sha256": "9f618d1d0a4fdb869ead30f4f4588461007b5943c240e94ba26b5391e4c0c64a"
+    },
+    "z": {
+      "entries": 327,
+      "bytes": 57284,
+      "compressedBytes": 21715,
+      "sha256": "2ebcaeabab098480090a96c5864459c22068ac658679951f4768e2a234e9e01c"
+    }
+  }
+}

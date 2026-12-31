@@ -1,0 +1,10 @@
+Dictionary data pack: en-oewn-2026
+Source: Open English WordNet 2026 (https://en-word.net/)
+Repository: https://github.com/globalwordnet/english-wordnet
+Author: The Open English WordNet Team
+License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Derived from Princeton WordNet (WordNet License, https://wordnet.princeton.edu/license-and-commercial-use).
+
+Attribution: Open English WordNet 2026, The Open English WordNet Team
+(https://en-word.net/), licensed under CC BY 4.0; derived from Princeton WordNet.
+The data was transformed into a compact offline lookup format for Locus.

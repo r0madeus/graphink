@@ -1357,5 +1357,23 @@
   },
   "@homeConceptLinks": {
     "count": "int"
-  }
+  },
+  "dictionaryLookupAction": "Look up in dictionary",
+  "dictionarySearchHint": "Search a word",
+  "dictionaryNotFound": "Not found in the dictionary.",
+  "dictionaryNotFoundFor": "“{word}” was not found in the dictionary.",
+  "@dictionaryNotFoundFor": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "dictionaryPosNoun": "noun",
+  "dictionaryPosVerb": "verb",
+  "dictionaryPosAdjective": "adjective",
+  "dictionaryPosAdverb": "adverb",
+  "dictionarySynonyms": "Synonyms",
+  "moduleDictionaryName": "Dictionary",
+  "moduleDictionaryDesc": "Offline English dictionary lookup for selected words"
 }

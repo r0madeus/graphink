@@ -2837,4 +2837,40 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get settingsHomeForNewTabDesc =>
       'Yeni sekme düğmesi Ana Sayfayı açar.';
+
+  @override
+  String get dictionaryLookupAction => 'Sözlükte ara';
+
+  @override
+  String get dictionarySearchHint => 'Bir sözcük ara';
+
+  @override
+  String get dictionaryNotFound => 'Sözlükte bulunamadı.';
+
+  @override
+  String dictionaryNotFoundFor(String word) {
+    return '“$word” sözlükte bulunamadı.';
+  }
+
+  @override
+  String get dictionaryPosNoun => 'isim';
+
+  @override
+  String get dictionaryPosVerb => 'fiil';
+
+  @override
+  String get dictionaryPosAdjective => 'sıfat';
+
+  @override
+  String get dictionaryPosAdverb => 'zarf';
+
+  @override
+  String get dictionarySynonyms => 'Eş anlamlılar';
+
+  @override
+  String get moduleDictionaryName => 'Sözlük';
+
+  @override
+  String get moduleDictionaryDesc =>
+      'Seçili sözcükler için çevrimdışı İngilizce sözlük';
 }

@@ -14,6 +14,8 @@ import 'package:path/path.dart' as p;
 import 'package:printing/printing.dart';
 
 import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
+import '../core/dictionary_lookup_coordinator.dart';
+import '../core/dictionary_service.dart';
 import '../core/file_viewer_registry.dart';
 import '../core/markdown_table_editor.dart';
 import '../core/media_service.dart';
@@ -34,6 +36,7 @@ import '../theme/app_tokens.dart';
 import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
 import '../vault/vault_scanner.dart';
+import 'dictionary_lookup_card.dart';
 import 'local_graph.dart';
 import 'version_history_dialog.dart';
 import 'file_viewers.dart';
@@ -137,6 +140,17 @@ class NoteDrawerState extends State<NoteDrawer> {
   Timer? _autoSaveTimer;
   final Set<String> _foldedHeadings = <String>{};
 
+  // Dictionary lookup popover state.
+  final GlobalKey _dictionaryStackKey = GlobalKey();
+  final TextEditingController _dictionarySearchController =
+      TextEditingController();
+  final FocusNode _dictionarySearchFocus = FocusNode();
+  DictionaryLookupResult? _dictionaryResult;
+  Offset? _dictionaryAnchor;
+  bool _dictionaryOpen = false;
+  bool _dictionarySearchMode = false;
+  int _dictionaryRequestId = 0;
+
   // Active `[[query` autocomplete state in editor.
   int? _wikilinkStartOffset;
   String _wikilinkQuery = '';
@@ -194,6 +208,7 @@ class NoteDrawerState extends State<NoteDrawer> {
     _lastDefaultLivePreview = widget.controller.defaultLivePreview;
     _liveMode = _lastDefaultLivePreview;
     _editorController.addListener(_onSourceControllerChanged);
+    DictionaryLookupCoordinator.instance.register(_handleDictionaryCommand);
     _liveController.addListener(_onLiveControllerChanged);
     _relationTargetController.addListener(_onRelationTargetChanged);
     _syncEditorText();
@@ -230,6 +245,9 @@ class NoteDrawerState extends State<NoteDrawer> {
     _relationTypeController.dispose();
     _relationTargetController.dispose();
     _relationNoteController.dispose();
+    _dictionarySearchController.dispose();
+    _dictionarySearchFocus.dispose();
+    DictionaryLookupCoordinator.instance.unregister(_handleDictionaryCommand);
     super.dispose();
   }
 
@@ -2654,6 +2672,286 @@ class NoteDrawerState extends State<NoteDrawer> {
     return null;
   }
 
+  String? _selectedTextForDictionary() {
+    if (!widget.controller.isEditing) return null;
+    final text = _activeText;
+    final selection = _activeSelection;
+    if (!selection.isValid || selection.isCollapsed) return null;
+    final start = selection.start.clamp(0, text.length);
+    final end = selection.end.clamp(0, text.length);
+    if (end <= start) return null;
+    final selected = text.substring(start, end).trim();
+    return selected.isEmpty ? null : selected;
+  }
+
+  Future<void> _handleDictionaryCommand() async {
+    final selected = _selectedTextForDictionary();
+    if (selected != null) {
+      await _lookupDictionary(selected);
+      return;
+    }
+    _openDictionarySearch();
+  }
+
+  void _openDictionarySearch() {
+    setState(() {
+      _dictionaryOpen = true;
+      _dictionarySearchMode = true;
+      _dictionaryResult = null;
+      _dictionaryAnchor = null;
+      _dictionarySearchController.clear();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _dictionaryOpen && _dictionarySearchMode) {
+        _dictionarySearchFocus.requestFocus();
+      }
+    });
+  }
+
+  Offset? _toDictionaryLocal(Offset? global) {
+    if (global == null) return null;
+    final render = _dictionaryStackKey.currentContext?.findRenderObject();
+    if (render is! RenderBox || !render.hasSize) return null;
+    return render.globalToLocal(global);
+  }
+
+  Future<void> _lookupDictionary(
+    String rawText, {
+    Offset? globalAnchor,
+    bool keepSearchField = false,
+  }) async {
+    final query = rawText.trim();
+    if (query.isEmpty) {
+      if (keepSearchField) {
+        setState(() {
+          _dictionaryOpen = true;
+          _dictionarySearchMode = true;
+          _dictionaryResult = null;
+        });
+      }
+      return;
+    }
+    final requestId = ++_dictionaryRequestId;
+    setState(() {
+      _dictionaryOpen = true;
+      _dictionarySearchMode = keepSearchField;
+      _dictionaryResult = null;
+      if (globalAnchor != null) {
+        _dictionaryAnchor = _toDictionaryLocal(globalAnchor);
+      } else if (!keepSearchField) {
+        _dictionaryAnchor = null;
+      }
+    });
+    final result = await DictionaryService.instance.lookup(query);
+    if (!mounted || requestId != _dictionaryRequestId) return;
+    setState(() {
+      _dictionaryResult = result;
+    });
+  }
+
+  void _closeDictionaryLookup() {
+    if (!_dictionaryOpen) return;
+    _dictionaryRequestId++;
+    setState(() {
+      _dictionaryOpen = false;
+      _dictionarySearchMode = false;
+      _dictionaryResult = null;
+      _dictionaryAnchor = null;
+    });
+  }
+
+  Offset? _selectionAnchor(
+    EditableTextState editable,
+    TextSelection selection,
+  ) {
+    try {
+      final boxes = editable.renderEditable.getBoxesForSelection(selection);
+      if (boxes.isNotEmpty) {
+        final box = boxes.first;
+        return editable.renderEditable.localToGlobal(
+          Offset(box.left, box.bottom),
+        );
+      }
+    } catch (_) {
+      // Fall through to a coarse caret anchor below.
+    }
+    try {
+      final caret = editable.renderEditable.getLocalRectForCaret(
+        selection.extent,
+      );
+      return editable.renderEditable.localToGlobal(caret.bottomLeft);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<ContextMenuButtonItem> _dictionaryContextMenuItems(
+    BuildContext context,
+    EditableTextState editable,
+  ) {
+    final selection = editable.textEditingValue.selection;
+    if (!selection.isValid || selection.isCollapsed) {
+      return const <ContextMenuButtonItem>[];
+    }
+    final text = selection.textInside(editable.textEditingValue.text).trim();
+    if (text.isEmpty) return const <ContextMenuButtonItem>[];
+    final l10n = AppLocalizations.of(context)!;
+    final anchor = _selectionAnchor(editable, selection);
+    return <ContextMenuButtonItem>[
+      ContextMenuButtonItem(
+        label: l10n.dictionaryLookupAction,
+        onPressed: () {
+          editable.hideToolbar();
+          unawaited(_lookupDictionary(text, globalAnchor: anchor));
+        },
+      ),
+    ];
+  }
+
+  Widget _buildSourceContextMenu(
+    BuildContext context,
+    EditableTextState editable,
+  ) {
+    final items = List<ContextMenuButtonItem>.of(
+      editable.contextMenuButtonItems,
+    );
+    items.addAll(_dictionaryContextMenuItems(context, editable));
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: editable.contextMenuAnchors,
+      buttonItems: items,
+    );
+  }
+
+  Widget _buildDictionarySearchField(AppLocalizations l10n) {
+    return TextField(
+      controller: _dictionarySearchController,
+      focusNode: _dictionarySearchFocus,
+      autofocus: true,
+      textInputAction: TextInputAction.search,
+      style: AppTheme.ui(size: AppTokens.textBody, color: AppTokens.inkPrimary),
+      decoration: InputDecoration(
+        hintText: l10n.dictionarySearchHint,
+        hintStyle: AppTheme.ui(
+          size: AppTokens.textBody,
+          color: AppTokens.inkMuted,
+        ),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space3,
+          vertical: AppTokens.space2,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderSide: BorderSide(color: AppTokens.borderSubtle),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderSide: BorderSide(color: AppTokens.borderSubtle),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderSide: BorderSide(color: AppTokens.accentPrimary, width: 1.5),
+        ),
+      ),
+      onSubmitted: (value) =>
+          unawaited(_lookupDictionary(value, keepSearchField: true)),
+    );
+  }
+
+  Widget _buildDictionaryLayer(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final reducedMotion =
+        widget.controller.reducedMotion ||
+        MediaQuery.disableAnimationsOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth;
+        final double cardWidth = math.min<double>(
+          DictionaryLookupCard.width,
+          math.max(240.0, maxWidth - AppTokens.space6),
+        );
+        final anchor =
+            _dictionaryAnchor ??
+            Offset(maxWidth - AppTokens.space6, AppTokens.topBarHeight + 32);
+        final double maxCardHeight = math.min(
+          420.0,
+          math.max(160.0, constraints.maxHeight - AppTokens.space6),
+        );
+        final double left = (anchor.dx - 24)
+            .clamp(
+              AppTokens.space3,
+              math
+                  .max(
+                    AppTokens.space3,
+                    maxWidth - cardWidth - AppTokens.space3,
+                  )
+                  .toDouble(),
+            )
+            .toDouble();
+        final belowTop = anchor.dy + AppTokens.space2;
+        final belowSpace = constraints.maxHeight - belowTop - AppTokens.space3;
+        final aboveSpace = anchor.dy - AppTokens.space3 - AppTokens.space2;
+        final placeBelow = belowSpace >= 180 || belowSpace >= aboveSpace;
+        final double? top = placeBelow ? belowTop : null;
+        final double? bottom = placeBelow
+            ? null
+            : constraints.maxHeight - anchor.dy + AppTokens.space2;
+        final double available = math.max(
+          120.0,
+          placeBelow ? belowSpace : aboveSpace,
+        );
+        final card = DictionaryLookupCard(
+          key: ValueKey<String>('dictionary-card-$_dictionaryRequestId'),
+          result: _dictionaryResult,
+          searchField: _dictionarySearchMode
+              ? _buildDictionarySearchField(l10n)
+              : null,
+          onClose: _closeDictionaryLookup,
+        );
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _closeDictionaryLookup,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            Positioned(
+              left: left,
+              top: top,
+              bottom: bottom,
+              width: cardWidth,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: math.min<double>(maxCardHeight, available),
+                ),
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey<String>(
+                    'dictionary-anim-$_dictionaryRequestId',
+                  ),
+                  tween: Tween<double>(begin: 0, end: 1),
+                  duration: reducedMotion
+                      ? Duration.zero
+                      : AppTokens.motionMicro,
+                  curve: AppTokens.curveStandard,
+                  builder: (context, t, child) => Opacity(
+                    opacity: t,
+                    child: Transform.translate(
+                      offset: Offset(0, (1 - t) * 4),
+                      child: child,
+                    ),
+                  ),
+                  child: card,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   double _paperHorizontalPadding(BuildContext context) {
     final touch = isTouchLayout(context);
     final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
@@ -2678,14 +2976,15 @@ class NoteDrawerState extends State<NoteDrawer> {
     }
 
     final showViewHeader = isFullTab && !widget.hideChromeHeader;
-    Widget body = node == null
+    final viewHeader = showViewHeader && node != null
+        ? _buildViewHeader(node, controller)
+        : null;
+    Widget content = node == null
         ? _buildEmptySelection()
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (showViewHeader)
-                _buildViewHeader(node, controller)
-              else if (!widget.hideChromeHeader) ...[
+              if (!showViewHeader && !widget.hideChromeHeader) ...[
                 _buildHeader(node, controller, isFullTab: isFullTab),
                 if (!isFullTab)
                   Divider(height: 1, color: AppTokens.borderSubtle),
@@ -2722,14 +3021,25 @@ class NoteDrawerState extends State<NoteDrawer> {
             ],
           );
 
+    final Widget body;
     if (isFullTab) {
-      body = Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: body,
-        ),
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (viewHeader != null) viewHeader,
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: content,
+              ),
+            ),
+          ),
+        ],
       );
+    } else {
+      body = content;
     }
 
     return Container(
@@ -2749,23 +3059,39 @@ class NoteDrawerState extends State<NoteDrawer> {
                 left: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
               ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.isBottomSheet)
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: AppTokens.space2),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTokens.borderStrong,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                ),
-              ),
+      child: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          if (_dictionaryOpen)
+            const SingleActivator(LogicalKeyboardKey.escape):
+                _closeDictionaryLookup,
+        },
+        child: Stack(
+          key: _dictionaryStackKey,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.isBottomSheet)
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(top: AppTokens.space2),
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppTokens.borderStrong,
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusFull,
+                        ),
+                      ),
+                    ),
+                  ),
+                Expanded(child: body),
+              ],
             ),
-          Expanded(child: body),
-        ],
+            if (_dictionaryOpen)
+              Positioned.fill(child: _buildDictionaryLayer(context)),
+          ],
+        ),
       ),
     );
   }
@@ -4083,6 +4409,8 @@ class NoteDrawerState extends State<NoteDrawer> {
                                         controller: _liveController,
                                         padding: editorPadding,
                                         autofocus: true,
+                                        contextMenuItemsBuilder:
+                                            _dictionaryContextMenuItems,
                                         videoBuilder:
                                             (context, destination, alt) {
                                               final notePath =
@@ -4263,6 +4591,8 @@ class NoteDrawerState extends State<NoteDrawer> {
                                       )
                                     : TextField(
                                         controller: _editorController,
+                                        contextMenuBuilder:
+                                            _buildSourceContextMenu,
                                         scrollController:
                                             _editorScrollController,
                                         focusNode: _editorFocusNode,

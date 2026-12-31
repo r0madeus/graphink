@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/commands.dart';
+import '../core/dictionary_lookup_coordinator.dart';
 import '../core/file_viewer_registry.dart';
 import '../core/media_service.dart';
 import '../core/module.dart';
@@ -294,6 +295,36 @@ class _EditorModule extends LocusModule {
         callback: () async => controller.toggleBookmark(),
       ),
       defaults: const <String>['Alt+B'],
+    );
+  }
+}
+
+class _DictionaryModule extends LocusModule {
+  const _DictionaryModule();
+
+  @override
+  String get id => 'dictionary';
+  @override
+  ModuleLabelBuilder get nameBuilder =>
+      (l10n) => l10n.moduleDictionaryName;
+  @override
+  ModuleLabelBuilder get descriptionBuilder =>
+      (l10n) => l10n.moduleDictionaryDesc;
+  @override
+  IconData get icon => LucideIcons.bookOpen;
+
+  @override
+  Future<void> enable(ModuleContext ctx) async {
+    ctx.registerCommand(
+      AppCommand(
+        id: 'dictionary.lookup',
+        labelBuilder: (l10n) => l10n.dictionaryLookupAction,
+        groupBuilder: (l10n) => l10n.moduleDictionaryName,
+        callback: () async =>
+            DictionaryLookupCoordinator.instance.lookupSelection(),
+        isEnabled: () => DictionaryLookupCoordinator.instance.hasActiveHost,
+      ),
+      defaults: const <String>['Ctrl+Shift+D', 'Meta+Shift+D'],
     );
   }
 }
@@ -797,6 +828,7 @@ List<LocusModule> buildBuiltInModules(
     _SearchModule(controller),
     _CommandPaletteModule(controller),
     _EditorModule(controller),
+    const _DictionaryModule(),
     _PanelsModule(controller),
     _DailyNotesModule(controller),
     _TemplatesModule(controller),

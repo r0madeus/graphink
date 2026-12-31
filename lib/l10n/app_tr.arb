@@ -1068,5 +1068,16 @@
   "settingsOpenHomeOnStartup": "Açılışta Ana Sayfayı aç",
   "settingsOpenHomeOnStartupDesc": "Yeni yerel kasaları not yerine Ana Sayfa ile aç.",
   "settingsHomeForNewTab": "Yeni sekmede Ana Sayfa",
-  "settingsHomeForNewTabDesc": "Yeni sekme düğmesi Ana Sayfayı açar."
+  "settingsHomeForNewTabDesc": "Yeni sekme düğmesi Ana Sayfayı açar.",
+  "dictionaryLookupAction": "Sözlükte ara",
+  "dictionarySearchHint": "Bir sözcük ara",
+  "dictionaryNotFound": "Sözlükte bulunamadı.",
+  "dictionaryNotFoundFor": "“{word}” sözlükte bulunamadı.",
+  "dictionaryPosNoun": "isim",
+  "dictionaryPosVerb": "fiil",
+  "dictionaryPosAdjective": "sıfat",
+  "dictionaryPosAdverb": "zarf",
+  "dictionarySynonyms": "Eş anlamlılar",
+  "moduleDictionaryName": "Sözlük",
+  "moduleDictionaryDesc": "Seçili sözcükler için çevrimdışı İngilizce sözlük"
 }

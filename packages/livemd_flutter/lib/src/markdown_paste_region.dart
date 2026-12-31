@@ -343,12 +343,21 @@ class _PasteRegionScope extends InheritedWidget {
       oldWidget.region != region;
 }
 
+/// Extra selection-toolbar entries supplied by the host application.
+typedef LiveMarkdownContextMenuItemsBuilder =
+    List<ContextMenuButtonItem> Function(
+      BuildContext context,
+      EditableTextState editable,
+    );
+
 /// Retains the platform selection toolbar, including a paste entry when the
 /// clipboard contains only an image and Flutter's text status is not pasteable.
+/// Host [extraItems] are appended after the standard entries.
 Widget markdownPasteContextMenu(
   BuildContext context,
-  EditableTextState editable,
-) {
+  EditableTextState editable, {
+  List<ContextMenuButtonItem> extraItems = const <ContextMenuButtonItem>[],
+}) {
   final region = editable.context
       .dependOnInheritedWidgetOfExactType<_PasteRegionScope>()
       ?.region;
@@ -371,6 +380,7 @@ Widget markdownPasteContextMenu(
       items.add(button);
     }
   }
+  if (extraItems.isNotEmpty) items.addAll(extraItems);
   return AdaptiveTextSelectionToolbar.buttonItems(
     anchors: editable.contextMenuAnchors,
     buttonItems: items,

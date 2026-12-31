@@ -2832,4 +2832,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsHomeForNewTabDesc =>
       'New tab button opens the Home dashboard.';
+
+  @override
+  String get dictionaryLookupAction => 'Look up in dictionary';
+
+  @override
+  String get dictionarySearchHint => 'Search a word';
+
+  @override
+  String get dictionaryNotFound => 'Not found in the dictionary.';
+
+  @override
+  String dictionaryNotFoundFor(String word) {
+    return '“$word” was not found in the dictionary.';
+  }
+
+  @override
+  String get dictionaryPosNoun => 'noun';
+
+  @override
+  String get dictionaryPosVerb => 'verb';
+
+  @override
+  String get dictionaryPosAdjective => 'adjective';
+
+  @override
+  String get dictionaryPosAdverb => 'adverb';
+
+  @override
+  String get dictionarySynonyms => 'Synonyms';
+
+  @override
+  String get moduleDictionaryName => 'Dictionary';
+
+  @override
+  String get moduleDictionaryDesc =>
+      'Offline English dictionary lookup for selected words';
 }
