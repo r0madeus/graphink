@@ -76,11 +76,12 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
     final canForward =
         _historyIndex >= 0 && _historyIndex < _historyPaths.length - 1;
     final activeNote = controller.isDrawerOpen ? controller.selectedNode : null;
+    // Note views show the folder breadcrumb in the header; the note title is
+    // already the inline H1 in the document, so repeating it here duplicated
+    // the title on phones.
     final headerTitle = activeNote != null
-        ? activeNote.label
-        : (activeTab != null &&
-                  activeTab.kind != WorkspaceViewKind.graph &&
-                  activeTab.kind != WorkspaceViewKind.note
+        ? ''
+        : (activeTab != null
               ? workspaceViewTitle(l10n, activeTab)
               : 'Locus');
     final headerFolder = activeNote?.note?.folder ?? '';
@@ -131,26 +132,31 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          if (headerFolder.isNotEmpty)
+                          if (activeNote != null) ...[
+                            if (headerFolder.isNotEmpty)
+                              Text(
+                                headerFolder,
+                                key: const ValueKey('mobile-header-breadcrumb'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: AppTheme.ui(
+                                  size: AppTokens.textKicker,
+                                  color: AppTokens.inkMuted,
+                                ),
+                              ),
+                          ] else
                             Text(
-                              headerFolder,
+                              headerTitle,
+                              key: const ValueKey('mobile-header-title'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                               style: AppTheme.ui(
-                                size: AppTokens.textKicker,
-                                color: AppTokens.inkMuted,
+                                size: AppTokens.textBody,
+                                weight: FontWeight.w600,
                               ),
                             ),
-                          Text(
-                            headerTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: AppTheme.ui(
-                              size: AppTokens.textBody,
-                              weight: FontWeight.w600,
-                            ),
-                          ),
                         ],
                       ),
                     ),

@@ -14,6 +14,7 @@ import '../l10n/relation_labels.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'graph_viewport_fit.dart';
 
 part 'graph_canvas_painter.dart';
 part 'graph_canvas_dialogs.dart';
@@ -442,43 +443,48 @@ class _GraphCanvasState extends State<GraphCanvas>
     );
   }
 
+  Map<String, Offset> _fitPositions() {
+    if (!_isCompactViewport || _activePositions.length <= 2) {
+      return _activePositions;
+    }
+    // On phones the force layout scatters isolated notes far from the main
+    // cluster. Fitting all of them shrinks the connected graph to ~22% and
+    // pushes it off the right edge; fit the connected component instead.
+    final graph = widget.controller.graph;
+    final selectedId = widget.controller.selectedNodeId;
+    final connected = <String, Offset>{};
+    for (final entry in _activePositions.entries) {
+      final node = graph.nodes[entry.key];
+      if ((node?.degree ?? 0) > 0 || entry.key == selectedId) {
+        connected[entry.key] = entry.value;
+      }
+    }
+    return connected.length >= 2 ? connected : _activePositions;
+  }
+
   void _fitToView({bool animate = true}) {
     if (_viewportSize.isEmpty || _activePositions.isEmpty) return;
 
-    var minX = double.infinity;
-    var maxX = double.negativeInfinity;
-    var minY = double.infinity;
-    var maxY = double.negativeInfinity;
-
-    for (final pos in _activePositions.values) {
-      if (pos.dx < minX) minX = pos.dx;
-      if (pos.dx > maxX) maxX = pos.dx;
-      if (pos.dy < minY) minY = pos.dy;
-      if (pos.dy > maxY) maxY = pos.dy;
-    }
-
-    final pad = widget.controller.viewMode == GraphViewMode.lens ? 148.0 : 124.0;
-    final worldWidth = math.max(220.0, (maxX - minX) + pad * 2);
-    final worldHeight = math.max(160.0, (maxY - minY) + pad * 2);
-
-    final nextScale = math
-        .min(_viewportSize.width / worldWidth, _viewportSize.height / worldHeight)
-        .clamp(_minScale, 1.35);
-
-    final worldCenter = Offset((minX + maxX) / 2, (minY + maxY) / 2);
-    final viewportCenter = Offset(
-      _viewportSize.width / 2,
-      _viewportSize.height / 2,
+    final compact = _isCompactViewport;
+    final lens = widget.controller.viewMode == GraphViewMode.lens;
+    final fit = GraphViewportFit.compute(
+      positions: _fitPositions().values,
+      viewport: _viewportSize,
+      minScale: _minScale,
+      maxScale: 1.35,
+      worldPadding: compact ? 0 : (lens ? 148.0 : 124.0),
+      screenPadding: compact ? (lens ? 56 : 28) : 0,
+      minWorldWidth: compact ? 1 : 220.0,
+      minWorldHeight: compact ? 1 : 160.0,
     );
-    final nextTranslation = viewportCenter - worldCenter * nextScale;
 
-    _targetScale = nextScale;
-    _targetTranslation = nextTranslation;
+    _targetScale = fit.scale;
+    _targetTranslation = fit.translation;
     _hasInitializedCamera = true;
 
     if (!animate) {
-      _scale = nextScale;
-      _translation = nextTranslation;
+      _scale = fit.scale;
+      _translation = fit.translation;
       _pushRenderState();
     } else {
       _startTicker();
@@ -827,8 +833,13 @@ class _GraphCanvasState extends State<GraphCanvas>
       builder: (context, constraints) {
         final nextSize = constraints.biggest;
         if (nextSize != _viewportSize) {
+          final previous = _viewportSize;
           _viewportSize = nextSize;
-          if (!_hasInitializedCamera && _activePositions.isNotEmpty) {
+          final orientationChanged = !previous.isEmpty &&
+              (previous.width > previous.height) !=
+                  (nextSize.width > nextSize.height);
+          if (_activePositions.isNotEmpty &&
+              (!_hasInitializedCamera || orientationChanged)) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) _fitToView(animate: false);
             });

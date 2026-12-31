@@ -336,7 +336,17 @@ class MarkdownSyntaxParser {
       );
     }
 
-    final list = _listAt(source, cursor, logicalEnd);
+    // Nested list items are commonly indented by two or four spaces. The
+    // heading/blockquote probe above intentionally allows at most three
+    // leading spaces (CommonMark), but list markers can sit at any nesting
+    // depth, so probe past the full leading indentation here.
+    var listCursor = start;
+    while (listCursor < logicalEnd &&
+        (source.codeUnitAt(listCursor) == _space ||
+            source.codeUnitAt(listCursor) == _tab)) {
+      listCursor++;
+    }
+    final list = _listAt(source, listCursor, logicalEnd);
     if (list != null) {
       final contentRange = SourceRange(list.contentStart, logicalEnd);
       return MarkdownLineNode(

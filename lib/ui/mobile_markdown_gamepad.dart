@@ -141,23 +141,9 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
             },
           ),
           Expanded(
-            child: ShaderMask(
-              shaderCallback: (bounds) => LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: <Color>[
-                  Colors.transparent,
-                  AppTokens.inkPrimary,
-                  AppTokens.inkPrimary,
-                  Colors.transparent,
-                ],
-                stops: const <double>[0.0, 0.04, 0.96, 1.0],
-              ).createShader(bounds),
-              blendMode: BlendMode.dstIn,
-              child: _gamepadMode
-                  ? _buildGamepadStrip(l10n)
-                  : _buildFormatStrip(l10n),
-            ),
+            child: _gamepadMode
+                ? _buildGamepadStrip(l10n)
+                : _buildFormatStrip(l10n),
           ),
           if (widget.onDismissKeyboard != null)
             _iconButton(
@@ -224,11 +210,26 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
           tooltip: l10n.mobileChecklist,
           onTap: () => _linePrefix('- [ ] '),
         ),
+        _iconButton(
+          icon: LucideIcons.list,
+          tooltip: l10n.mobileBulletList,
+          onTap: () => _linePrefix('- '),
+        ),
+        _iconButton(
+          icon: LucideIcons.listOrdered,
+          tooltip: l10n.mobileNumberedList,
+          onTap: () => _linePrefix('1. '),
+        ),
         _textButton('[[', l10n.mobileWikiLink, () {
           _haptic();
           widget.onInsertSnippet('[[', 0);
         }),
         _textButton('H3', l10n.mobileH3, () => _linePrefix('### ')),
+        _iconButton(
+          icon: LucideIcons.quote,
+          tooltip: l10n.mobileQuote,
+          onTap: () => _linePrefix('> '),
+        ),
         _iconButton(
           icon: LucideIcons.code,
           tooltip: l10n.mobileInlineCode,
@@ -243,21 +244,6 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
           icon: LucideIcons.highlighter,
           tooltip: l10n.mobileHighlight,
           onTap: () => _wrap('==', '====', 2),
-        ),
-        _iconButton(
-          icon: LucideIcons.list,
-          tooltip: l10n.mobileBulletList,
-          onTap: () => _linePrefix('- '),
-        ),
-        _iconButton(
-          icon: LucideIcons.listOrdered,
-          tooltip: l10n.mobileNumberedList,
-          onTap: () => _linePrefix('1. '),
-        ),
-        _iconButton(
-          icon: LucideIcons.quote,
-          tooltip: l10n.mobileQuote,
-          onTap: () => _linePrefix('> '),
         ),
       ],
     );

@@ -318,7 +318,7 @@ void main() {
 
         expect(controller.isDrawerOpen, isFalse);
         expect(find.byType(NoteDrawer), findsNothing);
-        expect(find.text('Locus'), findsOneWidget);
+        expect(find.text('Graph view'), findsOneWidget);
 
         // Open View & filters popover on phone and switch to Focus.
         await openViewPopover(tester);
@@ -341,7 +341,7 @@ void main() {
         expect(controller.overlay, WorkspaceOverlay.globalSearch);
         controller.closeOverlay();
         await tester.pumpAndSettle();
-        expect(find.text('Locus'), findsOneWidget);
+        expect(find.text('Graph view'), findsOneWidget);
       },
     );
 
@@ -367,7 +367,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Locus'), findsOneWidget);
+        expect(find.text('Graph view'), findsOneWidget);
         expect(find.byType(NoteDrawer), findsNothing);
 
         await openNotePanel(tester, controller);

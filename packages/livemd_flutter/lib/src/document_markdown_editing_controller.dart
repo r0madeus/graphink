@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -285,6 +287,14 @@ class DocumentMarkdownEditingController extends TextEditingController {
     _mathBuilder = mathBuilder;
   }
 
+  /// Called when a rendered list row is tapped with its document offset.
+  void Function(int offset)? onListLineTap;
+
+  void _handleListLineTap(int offset) {
+    final clamped = offset.clamp(0, text.length);
+    selection = TextSelection.collapsed(offset: clamped);
+  }
+
   @override
   TextSpan buildTextSpan({
     required BuildContext context,
@@ -316,6 +326,7 @@ class DocumentMarkdownEditingController extends TextEditingController {
       renderedCalloutStart: _renderedCalloutStart,
       renderedTableStart: _renderedTableStart,
       sourceEditingTableStart: _sourceEditingTableStart,
+      onListLineTap: _handleListLineTap,
       imageResolver: _imageResolver,
       mediaTypeResolver: _mediaTypeResolver,
       videoBuilder: _videoBuilder,
@@ -415,6 +426,7 @@ class _DocumentProjectionBuilder {
     required this.renderedCalloutStart,
     required this.renderedTableStart,
     required this.sourceEditingTableStart,
+    required this.onListLineTap,
     required this.complexBlocks,
     this.imageResolver = defaultLiveMarkdownImageResolver,
     this.mediaTypeResolver,
@@ -447,6 +459,7 @@ class _DocumentProjectionBuilder {
   final int? renderedCalloutStart;
   final int? renderedTableStart;
   final int? sourceEditingTableStart;
+  final void Function(int offset)? onListLineTap;
   final List<MarkdownBlock> complexBlocks;
   final LiveMarkdownImageResolver imageResolver;
   final LiveMarkdownMediaTypeResolver? mediaTypeResolver;
@@ -488,7 +501,11 @@ class _DocumentProjectionBuilder {
           ? complexBlocks[blockIndex]
           : null;
       if (block == null || block.sourceStart != line.fullRange.start) {
-        _appendLine(line);
+        if (_shouldRenderListLine(line)) {
+          _appendRenderedListLine(line);
+        } else {
+          _appendLine(line);
+        }
         lineIndex++;
         continue;
       }
@@ -764,6 +781,132 @@ class _DocumentProjectionBuilder {
     final height = painter.height;
     painter.dispose();
     return height;
+  }
+
+  bool _shouldRenderListLine(MarkdownLineNode line) {
+    if (line.kind != MarkdownLineKind.unorderedListItem &&
+        line.kind != MarkdownLineKind.orderedListItem) {
+      return false;
+    }
+    if (onListLineTap == null) return false;
+    if (line.contentRange.isCollapsed) return false;
+    if (_lineIsActive(line)) return false;
+    bool hasUnsupportedInline(MarkdownInlineNode node) {
+      if (node.kind == MarkdownInlineKind.image ||
+          node.kind == MarkdownInlineKind.math) {
+        return true;
+      }
+      return node.inlines.any(hasUnsupportedInline);
+    }
+
+    return !line.inlines.any(hasUnsupportedInline);
+  }
+
+  double _measureListTextWidth(String text, TextStyle style) {
+    if (text.isEmpty) return 0;
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  void _appendRenderedListLine(MarkdownLineNode line) {
+    final lineStyle = _styleForLine(line);
+    final prefix = source.substring(
+      line.prefixRange.start,
+      line.prefixRange.end,
+    );
+    final marker = line.marker ?? '';
+    final markerOffset = marker.isEmpty ? -1 : prefix.indexOf(marker);
+    final leading = markerOffset > 0 ? prefix.substring(0, markerOffset) : '';
+    final trailing = markerOffset >= 0
+        ? prefix.substring(markerOffset + marker.length)
+        : '';
+    final displayMarker = line.kind == MarkdownLineKind.unorderedListItem
+        ? '•'
+        : marker;
+    final markerStyle = lineStyle.copyWith(
+      color: syntaxColor,
+      fontWeight: FontWeight.w500,
+    );
+    final projection = _TableCellProjection.build(
+      context,
+      source: source.substring(
+        line.contentRange.start,
+        line.contentRange.end,
+      ),
+      sourceOffset: line.contentRange.start,
+      style: lineStyle,
+      sheet: markdownStyleSheet ?? MarkdownStyleSheet(),
+      syntaxColor: syntaxColor,
+      highlightColor: appearance.highlightColor,
+      onInlineInteraction: onInlineInteraction,
+      imageResolver: imageResolver,
+      mediaTypeResolver: mediaTypeResolver,
+    );
+    final leadingWidth = _measureListTextWidth(leading, lineStyle);
+    final markerWidth = math.max(
+      _measureListTextWidth('$displayMarker$trailing', markerStyle),
+      _measureListTextWidth(' ', markerStyle),
+    );
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (leadingWidth > 0) SizedBox(width: leadingWidth),
+        SizedBox(
+          width: markerWidth,
+          child: Text(
+            displayMarker,
+            style: markerStyle,
+            textScaler: MediaQuery.textScalerOf(context),
+          ),
+        ),
+        Expanded(
+          child: RichText(
+            text: projection.span,
+            textScaler: MediaQuery.textScalerOf(context),
+            softWrap: true,
+          ),
+        ),
+      ],
+    );
+    _result.add(
+      WidgetSpan(
+        alignment: PlaceholderAlignment.top,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.text,
+          child: SizedBox(
+            width: contentWidth,
+            child: GestureDetector(
+              key: ValueKey('rendered-list-${line.fullRange.start}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                Focus.maybeOf(context)?.requestFocus();
+                onListLineTap?.call(line.contentRange.start);
+              },
+              child: row,
+            ),
+          ),
+        ),
+      ),
+    );
+    // Replace this source line with the rendered row while preserving every
+    // UTF-16 offset (the WidgetSpan occupies the first source unit).
+    _appendText(
+      line.fullRange.start + 1,
+      line.lineEndingRange.start,
+      _tightHiddenStyle(lineStyle),
+    );
+    _appendText(
+      line.lineEndingRange.start,
+      line.lineEndingRange.end,
+      lineStyle,
+    );
   }
 
   void _appendLine(MarkdownLineNode line) {
