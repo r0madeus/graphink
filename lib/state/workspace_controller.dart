@@ -1747,9 +1747,9 @@ class WorkspaceController extends ChangeNotifier {
     _watchSub?.cancel();
     final insightsStore = _insights;
     _insights = null;
-    if (insightsStore != null) {
-      unawaited(insightsStore.flush().whenComplete(insightsStore.dispose));
-    }
+    // Do not start async file writes from dispose(): callers may delete their
+    // temporary vault immediately afterwards. Vault switches flush explicitly.
+    insightsStore?.dispose();
     super.dispose();
   }
 }
