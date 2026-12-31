@@ -76,7 +76,10 @@ flatpak run --command=flatpak-builder-lint org.flatpak.Builder appstream io.gith
 committed manifest with `tool/prepare_flatpak_release_manifest.py`, replacing
 the app source commit with the release commit, builds the bundle using
 `flatpak/flatpak-github-actions`, and uploads it with the signed
-`SHA256SUMS.txt`. The AppImage release path has been removed.
+`SHA256SUMS.txt`. The same workflow also builds the portable
+`Locus-<version>-linux-x64.AppImage` with `tool/build_appimage.sh`; AppImage
+keeps signed in-app updates, while Flatpak relies on Flathub or reinstalling a
+newer bundle.
 
 Flatpak does not self-update from an in-app downloader; users update through
 Flathub or by installing the newer `.flatpak` bundle.

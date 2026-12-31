@@ -33,18 +33,23 @@ A cross-platform, local-first concept graph lens for Markdown vaults built with 
 - `Space` — Toggle Network / Context Lens
 - `Esc` — Exit edit mode, clear search, or deselect
 
-## Install on Linux (Flatpak)
+## Install on Linux (Flatpak or AppImage)
 
-GitHub releases ship a single-file Flatpak bundle (AppImage is no longer
-published):
+GitHub releases ship both a single-file Flatpak bundle and a portable AppImage:
 
 ```bash
 flatpak install --user ./Locus-<version>-linux-x64.flatpak
 flatpak run io.github.r0madeus.Locus
 ```
 
-The Flathub submission is prepared in `linux/packaging/flatpak/`; once it is
-accepted, the app can be installed with:
+```bash
+chmod +x ./Locus-<version>-linux-x64.AppImage
+./Locus-<version>-linux-x64.AppImage
+```
+
+The AppImage supports signed in-app updates from GitHub releases. The Flathub
+submission is prepared in `linux/packaging/flatpak/`; once it is accepted, the
+app can be installed with:
 
 ```bash
 flatpak install flathub io.github.r0madeus.Locus
@@ -75,10 +80,10 @@ flutter build linux --release
 After changing the Rust FFI surface in `rust/src/api/`, regenerate bindings with
 `flutter_rust_bridge_codegen generate` (version pinned to 2.13.0).
 
-Windows and Android release updates are signed with Minisign and verified
-in-app; Linux releases are distributed as Flatpak bundles (updates on Flathub
-are delivered by the store). See `docs/UPDATE-SIGNING.md` for the public key,
-secret handling and rotation.
+Windows, Android and Linux AppImage release updates are signed with Minisign
+and verified in-app; Flatpak updates are delivered by Flathub (or by
+reinstalling a newer `.flatpak` bundle). See `docs/UPDATE-SIGNING.md` for the
+public key, secret handling and rotation.
 
 Backups, restore safety rules, vault health checks and security boundaries are
 documented in `docs/DATA-SAFETY.md`.
