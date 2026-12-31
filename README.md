@@ -48,7 +48,7 @@ Download the latest assets from [GitHub Releases](https://github.com/r0madeus/lo
 
 ### Linux (Flatpak bundle or AppImage)
 
-<!-- Replace <version> with the release you downloaded, e.g. 0.17.1. -->
+<!-- Replace <version> with the release you downloaded, e.g. 0.18.0. -->
 
 ```bash
 flatpak install --user ./Locus-<version>-linux-x64.flatpak
