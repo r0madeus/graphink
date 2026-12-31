@@ -5,37 +5,50 @@
   </picture>
 </p>
 
-# Locus
+<p align="center">Local-first, Obsidian-compatible knowledge backbone for Markdown vaults.</p>
 
-> Previously known as Graphink — renamed in v0.12.0.
+Locus turns a plain folder of Markdown notes into a connected workspace: writing and reading, typed relations and graphs, full-text search, and an extensible module system — all on your own machine. Your vault stays a normal folder of `.md` files; there is no account, no cloud dependency and no telemetry.
 
-A cross-platform, local-first concept graph lens for Markdown vaults built with pure **Flutter + Dart**.
+Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_bridge`) for vault storage, watching and search, and **QuickJS** for sandboxed local plugins. Published builds target **Linux desktop (x64)** and **Android (arm64)**.
 
-## Core Principles
+<p align="center">
+  <img src="docs/screenshots/desktop-note.png" alt="Locus desktop — reading view with properties, backlinks and local graph" width="760" />
+  <img src="docs/screenshots/mobile-note.png" alt="Locus mobile — note view" width="200" />
+</p>
 
-- **Obsidian-compatible Markdown source of truth:** Open any local folder of `.md` notes with zero lock-in. Standard `[[Note]]`, `[[Note|Alias]]`, `[[Note#Heading]]` wikilinks and relative `[Label](Note.md)` Markdown links work out of the box, `.obsidian/` and `.obsidian/app.json` (`userIgnoreFilters`) are respected, `aliases` resolve automatically, and external edits sync incrementally without resetting your view.
-- **Typed, directed relations:** Express semantic relationships natively using Obsidian top-level YAML Properties (`basis: ["[[Constitution]]"]`), nested `relations:`/`iliskiler:`, or Dataview-compatible inline fields (`exception:: [[Concept]] — condition`). Links resolve to file stems so Obsidian never sees broken links.
-- **Folder & tag slicing:** Scope the graph to any subfolder, hide noisy directories (`Templates/`, `Archive/`) per vault, slice by hierarchical `#parent/child` tags, and switch quickly between recent vaults.
-- **Two focused views:**
-  - **Network:** Force-directed overview with relation-type filters and zero idle CPU once settled.
-  - **Context Lens:** Deterministic layered focus mode placing upper concepts above, sub-concepts below, basis/cause on the left, and exceptions/contrasts on the right.
-- **Active Recall (Occlusion):** Hide concept labels, relation labels, or both with one click and reveal on inspection.
-- **Sharp-Contrast Instrument UI (Monochrome + REC):** `#09090B` graphite canvas, `#FAFAFA` primary ink, `#E5484D` REC signal for focus/exceptions/contrasts, `1px` borders, `2–4px` radii, embedded `Plus Jakarta Sans` + `JetBrains Mono` fonts, zero decorative shadows.
-- **Scales cleanly:** Barnes-Hut quadtree force layout ($O(N \log N)$ above 64 nodes) with viewport culling and automatic last-vault restore.
+## Features
 
-## Keyboard Shortcuts
+### Notes and writing
+- **Obsidian-compatible Markdown:** open any local folder of `.md` notes. Standard `[[Note]]`, `[[Note|Alias]]`, `[[Note#Heading]]`, block refs (`#^block`), note/image embeds, `aliases` and YAML properties work directly on the source; `.obsidian/` settings such as `userIgnoreFilters` are respected.
+- **Three view modes:** Live Preview (default, powered by `livemd_flutter`), Source mode and Reading view with callouts, task checkboxes, tables, note embeds, math and copyable code blocks.
+- **Editing assistance:** slash commands, wikilink/alias/heading/block autocomplete, inline Properties panel, find/replace, spellcheck, auto-save, conflict handling, version history and diff. UI available in English and Turkish.
+- **Workspace:** ribbon, tabs, split panes, stacked tabs, pinned sidebars, named workspace layouts, drag-and-drop tabs/notes, per-note icons, note statistics and word count.
 
-- `Ctrl/Cmd+K` — Focus concept search
-- `Ctrl/Cmd+N` — Create new concept note
-- `Ctrl/Cmd+S` — Save note while editing
-- `F` — Fit graph to viewport
-- `R` — Cycle Recall (Occlusion) mode
-- `Space` — Toggle Network / Context Lens
-- `Esc` — Exit edit mode, clear search, or deselect
+### Graph and discovery
+- **Network view:** force-directed graph with typed relation filters, folder and hierarchical tag slicing, and a Barnes–Hut layout ($O(N \log N)$ above 64 nodes) with viewport culling.
+- **Focus (Context Lens) view:** deterministic focus graph that places broader concepts above, narrower ones below, basis/cause on the left and exception/contrast on the right.
+- **Typed relations:** semantic links from Obsidian YAML properties (`basis: ["[[Constitution]]"]`, nested `relations:`) or Dataview-style inline fields (`exception:: [[Concept]] — condition`). Relation queries via `Alt+Q`.
+- **Active recall (occlusion):** hide node labels, relation labels or both and reveal them on inspection.
+- **Local context:** backlinks (including unlinked mentions), outgoing links, outline, tag counts, properties and a per-note local mini graph.
 
-## Install on Linux (Flatpak or AppImage)
+### Search, navigation and tools
+- **Rust-powered full-text search** with operators such as `content:`, `task:`, `[key:value]`, comparisons, `OR`, regex and match-case; saved searches, history, embedded ```` ```query ```` blocks and result hover previews.
+- **Quick switcher and command palette** with pinned/recent commands, fuzzy matching and file actions.
+- **Home dashboard:** heatmap, calendar, recent notes, quick capture, tasks, vault health and RSS widgets.
+- **Built-in tools:** daily notes, templates, bookmarks and quick notes; offline English dictionary; RSS reader with OPML import, readability extraction and podcast enclosures; PDF viewer with annotations; image, CSV, DOCX and media viewers; reminders; Sketch and Canvas boards; Notion Markdown/CSV ZIP import; HTML/PDF export.
+- **Vault manager, backups and data safety:** create/rename/move vaults, configurable trash behaviour, health checks and documented recovery boundaries ([`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md)).
 
-GitHub releases ship both a single-file Flatpak bundle and a portable AppImage:
+### Modules and plugins
+- Core features are toggleable modules registered through a shared `ModuleRegistry` (Graph, Search, Files, Editor, Bookmarks, Workspace, Daily notes, Templates, Dictionary, Panels, Quick notes, PDF viewer, Media, Sketch, RSS, Home, …), each contributing commands, shortcuts, views and settings.
+- Local plugins live in `<vault>/.locus/plugins/<id>/` and run in an isolated QuickJS worker with explicit permission approval, memory limits and per-vault state. Bundled examples (`law-linker`, `smart-cards`, `flashcards-srs`, `calibre-bridge`, `vault-hygiene`, `focus-meter`, `quick-templates`) install from the Plugin Manager. See [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) and [`examples/plugins/`](examples/plugins).
+
+## Install
+
+Download the latest assets from [GitHub Releases](https://github.com/r0madeus/locus/releases).
+
+### Linux (Flatpak bundle or AppImage)
+
+<!-- Replace <version> with the release you downloaded, e.g. 0.17.1. -->
 
 ```bash
 flatpak install --user ./Locus-<version>-linux-x64.flatpak
@@ -47,24 +60,58 @@ chmod +x ./Locus-<version>-linux-x64.AppImage
 ./Locus-<version>-linux-x64.AppImage
 ```
 
-The AppImage supports signed in-app updates from GitHub releases. The Flathub
-submission is prepared in `linux/packaging/flatpak/`; once it is accepted, the
-app can be installed with:
+Both formats ship in every release. The AppImage supports signed in-app updates from GitHub Releases; the Flatpak bundle is updated by installing a newer `.flatpak` (or through Flathub once the submission in `linux/packaging/flatpak/` is accepted). See [`docs/FLATPAK.md`](docs/FLATPAK.md) for build details.
+
+### Android
+
+Download `Locus-<version>-android-arm64.apk` from Releases and install it on an arm64 device (allow installation from the file manager if prompted). Release builds are signed; updates are verified before installing.
+
+### Verify downloads
+
+Each release contains `SHA256SUMS.txt` and its Minisign signature (`SHA256SUMS.txt.minisig`):
 
 ```bash
-flatpak install flathub io.github.r0madeus.Locus
+sha256sum -c SHA256SUMS.txt
 ```
 
-Flatpak builds and updates are handled by Flathub, so Locus does not install
-updates from inside the Flatpak package. See [`docs/FLATPAK.md`](docs/FLATPAK.md)
-for building and regenerating the manifest locally.
+The public key and verification/rotation details are in [`docs/UPDATE-SIGNING.md`](docs/UPDATE-SIGNING.md).
+
+## First run and shortcuts
+
+On first launch Locus opens the vault manager: open an existing Markdown folder, create a new vault, or explore the built-in sample concept vault. All workspace state lives inside `<vault>/.locus/`; your notes are never reformatted unless you edit them.
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl/Cmd+K` | Focus graph search, or quick switcher outside the graph |
+| `Ctrl/Cmd+O` | Quick switcher |
+| `Ctrl/Cmd+P` | Command palette |
+| `Ctrl/Cmd+N` | New note |
+| `Ctrl/Cmd+T` | New tab |
+| `Ctrl/Cmd+W` | Close active tab (unpinned) |
+| `Ctrl/Cmd+Tab` / `Ctrl/Cmd+Shift+Tab` | Next / previous tab in the pane |
+| `Ctrl/Cmd+E` | Toggle editing |
+| `Ctrl/Cmd+G` | Open or focus the graph view |
+| `Ctrl/Cmd+Shift+F` | Search the vault |
+| `Ctrl/Cmd+Shift+E` | Toggle the Files sidebar |
+| `Alt+D` | Open today's daily note |
+| `Ctrl/Cmd+Alt+S` | Open Settings |
+| `Esc` | Close overlay, clear search, exit editing or deselect |
+
+Graph-only keys (when the graph is active and no overlay is open): `F` fit to view, `R` cycle recall mode, `L` toggle link mode, `Space` switch Network / Focus, `Alt+Q` relation query. All bindings can be changed in Settings → Hotkeys.
+
+### Deep links
+
+Locus accepts `locus://` URIs from the command line, Linux second-instance forwarding and Android intents:
+
+```bash
+locus 'locus://open?file=Hukuk/Anayasa.md'
+locus 'locus://search?query=istisna'
+locus 'locus://new?title=Yeni%20Not&folder=Hukuk'
+```
 
 ## Development
 
-Locus uses **Flutter + Dart** for the UI and a native **Rust core**
-(`rust/`, via `flutter_rust_bridge` 2.13.0) for vault storage, watching and
-atomic write operations. See `docs/ARCHITECTURE.md` for the layer map and
-`docs/benchmarks.md` for performance records.
+Requirements: Flutter (Dart) toolchain, Rust toolchain, Linux desktop build dependencies and the `flutter_rust_bridge_codegen` 2.13.0 CLI for FFI changes.
 
 ```bash
 flutter pub get
@@ -77,50 +124,18 @@ flutter run -d linux
 flutter build linux --release
 ```
 
-After changing the Rust FFI surface in `rust/src/api/`, regenerate bindings with
-`flutter_rust_bridge_codegen generate` (version pinned to 2.13.0).
+After changing the Rust FFI surface in `rust/src/api/`, regenerate bindings with `flutter_rust_bridge_codegen generate`.
 
-Windows, Android and Linux AppImage release updates are signed with Minisign
-and verified in-app; Flatpak updates are delivered by Flathub (or by
-reinstalling a newer `.flatpak` bundle). See `docs/UPDATE-SIGNING.md` for the
-public key, secret handling and rotation.
-
-Backups, restore safety rules, vault health checks and security boundaries are
-documented in `docs/DATA-SAFETY.md`.
-
-## Modules & plugins
-
-Core features (graph, files, search, panels, daily notes, templates, bookmarks, editor,
-command palette) are toggleable modules registered through the shared
-`ModuleRegistry`. Local plugins live in `<vault>/.locus/plugins/<id>/` and run in a
-sandboxed QuickJS worker with explicit permission approval; see
-[`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) and `examples/plugins/`. Architecture is
-documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-
-## Workspace and editing
-
-Locus 0.5 ships an Obsidian-level workspace: ribbon, tabbed split panes, left/right
-sidebars, stacked tabs, pinned sidebar notes, named workspace layouts, unified
-`workspace.json` v2 with legacy migration, Live Preview editing via `livemd_flutter`
-(Source and Reading modes included), slash commands, `[[note#heading]]` / `[[#^block]]`
-autocomplete, inline Properties, callouts/tasks/note embeds/code copy, catalogued settings,
-search operators (`content:`, `task:`, `[status:Draft OR Published]`, comparisons),
-pinned/recent commands, quick-switcher file actions, page-preview hover cards, and a
-phone shell with tab switcher, side drawers and editor toolbar. See
-[`docs/UX-PARITY.md`](docs/UX-PARITY.md) for the implemented parity checklist.
-
-## Deep links
-
-Locus accepts `locus://` URIs from the command line, Linux second-instance
-forwarding and Android intents:
-
-```bash
-locus 'locus://open?file=Hukuk/Anayasa.md'
-locus 'locus://search?query=istisna'
-locus 'locus://new?title=Yeni%20Not&folder=Hukuk'
-```
+Project docs:
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — layer map and subsystems
+- [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) — plugin API, permissions and examples
+- [`docs/UX-PARITY.md`](docs/UX-PARITY.md) — implemented Obsidian-parity checklist
+- [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md) — backups, trash and security boundaries
+- [`docs/FLATPAK.md`](docs/FLATPAK.md), [`docs/UPDATE-SIGNING.md`](docs/UPDATE-SIGNING.md), [`docs/ANDROID_SIGNING.md`](docs/ANDROID_SIGNING.md) — packaging, updates and signing
+- [`docs/benchmarks.md`](docs/benchmarks.md) — performance records
 
 ## License
 
-Locus is free software licensed under the GNU General Public License v3.0
-only (`GPL-3.0-only`). See [`LICENSE`](LICENSE).
+Locus is free software licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). See [`LICENSE`](LICENSE).
+
+> Previously known as Graphink — renamed in v0.12.0.
