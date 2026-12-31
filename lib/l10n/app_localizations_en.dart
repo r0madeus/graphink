@@ -2564,4 +2564,268 @@ class AppLocalizationsEn extends AppLocalizations {
   String pdfHighlightAddedToCanvas(Object name) {
     return 'Added to $name';
   }
+
+  @override
+  String get homeTitle => 'Home';
+
+  @override
+  String get homeModuleDesc =>
+      'Customizable dashboard with a writing heatmap, calendar, RSS highlights and quick capture.';
+
+  @override
+  String get homeEdit => 'Edit';
+
+  @override
+  String get homeDone => 'Done';
+
+  @override
+  String get homeDailyNote => 'Daily note';
+
+  @override
+  String get homeNewNote => 'Quick note';
+
+  @override
+  String get homeAddWidget => 'Add widget';
+
+  @override
+  String get homeResetLayout => 'Reset to defaults';
+
+  @override
+  String get homeEditHint =>
+      'Drag the handle to reorder · resize, hide or remove widgets';
+
+  @override
+  String get homeAddWidgetCore => 'Core widgets';
+
+  @override
+  String get homeAddWidgetModules => 'Modules & plugins';
+
+  @override
+  String get homeEmptyTitle => 'Your home is empty';
+
+  @override
+  String get homeEmptyBody => 'Add widgets to shape your calm workspace.';
+
+  @override
+  String get homeHiddenBadge => 'Hidden';
+
+  @override
+  String get homeWidgetDrag => 'Drag to reorder';
+
+  @override
+  String get homeWidgetSpan => 'Width';
+
+  @override
+  String homeWidgetSpanLabel(Object span) {
+    return '$span column(s)';
+  }
+
+  @override
+  String get homeWidgetSettings => 'Widget settings';
+
+  @override
+  String get homeWidgetSettingsDone => 'Close';
+
+  @override
+  String get homeRemoveWidget => 'Remove widget';
+
+  @override
+  String get homeHideWidget => 'Hide widget';
+
+  @override
+  String get homeShowWidget => 'Show widget';
+
+  @override
+  String get homeHeatmapTitle => 'Writing heatmap';
+
+  @override
+  String get homeHeatmapDesc =>
+      'Daily writing activity with streaks and per-day notes.';
+
+  @override
+  String get homeHeatmapSettingsWeeks => 'Weeks shown';
+
+  @override
+  String get homeHeatmapStreakLabel => 'Streak';
+
+  @override
+  String get homeHeatmapActiveLabel => 'Active days';
+
+  @override
+  String get homeHeatmapWeekLabel => 'This week';
+
+  @override
+  String homeHeatmapDaysValue(Object count) {
+    return '$count days';
+  }
+
+  @override
+  String homeHeatmapTooltip(Object count, Object date) {
+    return '$date · $count notes';
+  }
+
+  @override
+  String get homeHeatmapNoActivity => 'No activity recorded for this day.';
+
+  @override
+  String homeHeatmapNotesTitle(Object count) {
+    return '$count notes';
+  }
+
+  @override
+  String homeHeatmapWords(Object words) {
+    return '$words words';
+  }
+
+  @override
+  String get homeCalendarTitle => 'Calendar';
+
+  @override
+  String get homeCalendarDesc => 'Mini monthly calendar linked to daily notes.';
+
+  @override
+  String get homeCalendarPrevMonth => 'Previous month';
+
+  @override
+  String get homeCalendarToday => 'Today';
+
+  @override
+  String get homeCalendarNextMonth => 'Next month';
+
+  @override
+  String homeCalendarDayTooltip(Object date) {
+    return 'Open daily note for $date';
+  }
+
+  @override
+  String get homeRecentTitle => 'Recent & bookmarks';
+
+  @override
+  String get homeRecentDesc =>
+      'Continue where you left off or open a bookmark.';
+
+  @override
+  String get homeLimitSetting => 'Item limit';
+
+  @override
+  String get homeRecentTabRecent => 'Recent';
+
+  @override
+  String get homeRecentTabBookmarks => 'Bookmarks';
+
+  @override
+  String get homeRecentEmpty => 'No notes yet.';
+
+  @override
+  String get homeBookmarksEmpty => 'No bookmarks yet.';
+
+  @override
+  String get homeRssTitle => 'RSS highlights';
+
+  @override
+  String get homeRssDesc => 'Starred or unread latest RSS items.';
+
+  @override
+  String get homeRssEmpty => 'No feeds or highlights yet.';
+
+  @override
+  String get homeRssOpen => 'Open RSS';
+
+  @override
+  String get homeCaptureTitle => 'Quick capture';
+
+  @override
+  String get homeCaptureDesc =>
+      'Capture a thought into Inbox or today\'s daily note without leaving Home.';
+
+  @override
+  String get homeCaptureHint => 'Capture something quickly…';
+
+  @override
+  String get homeCaptureSubmit => 'Save capture';
+
+  @override
+  String get homeCaptureTarget => 'Target';
+
+  @override
+  String get homeCaptureTargetInbox => 'Inbox note';
+
+  @override
+  String get homeCaptureTargetDaily => 'Daily note';
+
+  @override
+  String get homeCaptureSavedInbox => 'Saved to Inbox';
+
+  @override
+  String get homeCaptureSavedDaily => 'Saved to daily note';
+
+  @override
+  String get homeTasksTitle => 'Open tasks';
+
+  @override
+  String get homeTasksDesc =>
+      'Open [ ] tasks from your vault; check them off right here.';
+
+  @override
+  String get homeTasksEmpty => 'No open tasks.';
+
+  @override
+  String get homeVaultHealthTitle => 'Vault pulse';
+
+  @override
+  String get homeVaultHealthDesc =>
+      'Note count, broken links and orphans at a glance.';
+
+  @override
+  String get homeVaultHealthNotes => 'Notes';
+
+  @override
+  String get homeVaultHealthBroken => 'Broken links';
+
+  @override
+  String get homeVaultHealthOrphans => 'Orphans';
+
+  @override
+  String get homeVaultHealthOpen => 'Open vault health';
+
+  @override
+  String get homeConceptTitle => 'Concept spotlight';
+
+  @override
+  String get homeConceptDesc =>
+      'A connected concept from today\'s vault with graph and recall shortcuts.';
+
+  @override
+  String get homeConceptEmpty => 'No connected concept to spotlight yet.';
+
+  @override
+  String get homeConceptGraph => 'Focus graph';
+
+  @override
+  String get homeConceptRecall => 'Active Recall';
+
+  @override
+  String homeConceptLinks(Object count) {
+    return '$count links';
+  }
+
+  @override
+  String get homeConceptBasis => 'basis';
+
+  @override
+  String get homeConceptException => 'exception';
+
+  @override
+  String get settingsOpenHomeOnStartup => 'Open Home on startup';
+
+  @override
+  String get settingsOpenHomeOnStartupDesc =>
+      'Start new local vaults on the Home dashboard instead of a note.';
+
+  @override
+  String get settingsHomeForNewTab => 'Home in new tabs';
+
+  @override
+  String get settingsHomeForNewTabDesc =>
+      'New tab button opens the Home dashboard.';
 }

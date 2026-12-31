@@ -10,6 +10,7 @@ import '../core/rss/rss.dart';
 import '../core/settings.dart';
 import '../state/workspace_controller.dart';
 import '../theme/app_tokens.dart';
+import '../ui/home/home_widgets.dart';
 import '../ui/rss_reader_view.dart';
 import 'builtin_modules.dart';
 
@@ -340,10 +341,72 @@ class RssReaderModule extends LocusModule {
             );
           }
           return RssReaderView(
+            key: ValueKey<String>('rss-${controller.rssOpenNonce}'),
             service: service,
+            initialItemId: controller.rssInitialItemId,
             onOpenSavedNote: actions.openSavedRssNote,
             onQuoteToNote: actions.insertRssQuote,
             onUnreadCountChanged: runtime.updateUnreadCount,
+          );
+        },
+      ),
+    );
+
+    final rssHost = HomeWidgetHost(
+      controller: controller,
+      openNote: (path, {newTab = false}) {
+        final callback = actions.openHomeNote;
+        if (callback != null) {
+          callback(path, newTab: newTab);
+        } else {
+          unawaited(controller.openNoteByPath(path, openDrawer: true));
+        }
+      },
+      openDailyNote: (date) {
+        final callback = actions.openHomeDailyNote;
+        if (callback != null) return callback(date);
+        return controller.openOrCreateDailyNoteForDate(date);
+      },
+      openNewNote: () => unawaited(actions.newNoteDialog()),
+      openVaultHealth: () {
+        final callback = actions.openVaultHealthCenter;
+        if (callback != null) {
+          callback();
+        } else {
+          controller.openVaultHealthCenter();
+        }
+      },
+      openActiveRecall: () {
+        actions.openActiveRecall?.call();
+      },
+      openGraph: (path) => actions.openHomeGraph?.call(path),
+      openRss: () {
+        open?.call();
+      },
+    );
+    ctx.registerHomeWidget(
+      HomeWidgetContribution(
+        id: 'rss_highlights',
+        moduleId: id,
+        icon: LucideIcons.rss,
+        titleBuilder: (l10n) => l10n.homeRssTitle,
+        descriptionBuilder: (l10n) => l10n.homeRssDesc,
+        defaultSpan: 2,
+        order: 35,
+        builder: (context, l10n, config, onConfigChanged) =>
+            RssHighlightsHomeWidget(host: rssHost, config: config),
+        settingsBuilder: (context, l10n, config, onConfigChanged) {
+          final raw = config['limit'];
+          final limit = raw is num
+              ? raw.toInt()
+              : int.tryParse('${raw ?? ''}') ?? 5;
+          return HomeNumberSetting(
+            label: l10n.homeLimitSetting,
+            value: limit,
+            min: 3,
+            max: 10,
+            onChanged: (value) =>
+                onConfigChanged(<String, dynamic>{...config, 'limit': value}),
           );
         },
       ),

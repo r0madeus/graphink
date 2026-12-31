@@ -294,6 +294,28 @@ class WorkspaceSession extends ChangeNotifier {
     return tab;
   }
 
+  /// Turns an existing non-pinned tab (typically Home) into a note tab so
+  /// opening a note from Home does not accumulate extra tabs.
+  WorkspaceTabV2? replaceTabWithNote(
+    String paneId,
+    String tabId,
+    String notePath,
+  ) {
+    final leaf = _state.paneById(paneId);
+    if (leaf == null) return null;
+    final index = leaf.tabs.indexWhere((tab) => tab.id == tabId);
+    if (index == -1) return null;
+    final tab = leaf.tabs[index];
+    if (tab.pinned) return null;
+    tab.kind = WorkspaceViewKind.note;
+    tab.notePath = notePath;
+    tab.viewKey = null;
+    leaf.activeTabId = tab.id;
+    _state.activePaneId = leaf.id;
+    _changed();
+    return tab;
+  }
+
   WorkspaceTabV2 openNoteInNewTab(String path) {
     final leaf = _state.activeLeaf;
     final tab = WorkspaceTabV2(

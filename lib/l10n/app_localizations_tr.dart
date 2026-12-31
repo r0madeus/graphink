@@ -2572,4 +2572,265 @@ class AppLocalizationsTr extends AppLocalizations {
   String pdfHighlightAddedToCanvas(Object name) {
     return '$name dosyasına eklendi';
   }
+
+  @override
+  String get homeTitle => 'Ana Sayfa';
+
+  @override
+  String get homeModuleDesc =>
+      'Isı haritası, takvim, RSS öne çıkanlar ve hızlı yakalamalı özelleştirilebilir çalışma masası.';
+
+  @override
+  String get homeEdit => 'Düzenle';
+
+  @override
+  String get homeDone => 'Bitti';
+
+  @override
+  String get homeDailyNote => 'Günlük not';
+
+  @override
+  String get homeNewNote => 'Hızlı not';
+
+  @override
+  String get homeAddWidget => 'Widget ekle';
+
+  @override
+  String get homeResetLayout => 'Varsayılana dön';
+
+  @override
+  String get homeEditHint =>
+      'Sıralamak için tutamaçtan sürükle · genişlet, gizle veya kaldır';
+
+  @override
+  String get homeAddWidgetCore => 'Çekirdek widget\'lar';
+
+  @override
+  String get homeAddWidgetModules => 'Modüller ve eklentiler';
+
+  @override
+  String get homeEmptyTitle => 'Ana sayfan boş';
+
+  @override
+  String get homeEmptyBody => 'Çalışma masanı kurmak için widget ekle.';
+
+  @override
+  String get homeHiddenBadge => 'Gizli';
+
+  @override
+  String get homeWidgetDrag => 'Sıralamak için sürükle';
+
+  @override
+  String get homeWidgetSpan => 'Genişlik';
+
+  @override
+  String homeWidgetSpanLabel(Object span) {
+    return '$span sütun';
+  }
+
+  @override
+  String get homeWidgetSettings => 'Widget ayarları';
+
+  @override
+  String get homeWidgetSettingsDone => 'Kapat';
+
+  @override
+  String get homeRemoveWidget => 'Widget\'ı kaldır';
+
+  @override
+  String get homeHideWidget => 'Widget\'ı gizle';
+
+  @override
+  String get homeShowWidget => 'Widget\'ı göster';
+
+  @override
+  String get homeHeatmapTitle => 'Not alma ısı haritası';
+
+  @override
+  String get homeHeatmapDesc => 'Seriler ve günlük notlarla yazma aktivitesi.';
+
+  @override
+  String get homeHeatmapSettingsWeeks => 'Gösterilecek hafta';
+
+  @override
+  String get homeHeatmapStreakLabel => 'Seri';
+
+  @override
+  String get homeHeatmapActiveLabel => 'Aktif gün';
+
+  @override
+  String get homeHeatmapWeekLabel => 'Bu hafta';
+
+  @override
+  String homeHeatmapDaysValue(Object count) {
+    return '$count gün';
+  }
+
+  @override
+  String homeHeatmapTooltip(Object count, Object date) {
+    return '$date · $count not';
+  }
+
+  @override
+  String get homeHeatmapNoActivity => 'Bu gün için kayıt yok.';
+
+  @override
+  String homeHeatmapNotesTitle(Object count) {
+    return '$count not';
+  }
+
+  @override
+  String homeHeatmapWords(Object words) {
+    return '$words kelime';
+  }
+
+  @override
+  String get homeCalendarTitle => 'Takvim';
+
+  @override
+  String get homeCalendarDesc => 'Günlük notlara bağlı mini aylık takvim.';
+
+  @override
+  String get homeCalendarPrevMonth => 'Önceki ay';
+
+  @override
+  String get homeCalendarToday => 'Bugün';
+
+  @override
+  String get homeCalendarNextMonth => 'Sonraki ay';
+
+  @override
+  String homeCalendarDayTooltip(Object date) {
+    return '$date günlük notunu aç';
+  }
+
+  @override
+  String get homeRecentTitle => 'Son notlar ve yer imleri';
+
+  @override
+  String get homeRecentDesc => 'Kaldığın yerden devam et veya yer imi aç.';
+
+  @override
+  String get homeLimitSetting => 'Öğe sayısı';
+
+  @override
+  String get homeRecentTabRecent => 'Son';
+
+  @override
+  String get homeRecentTabBookmarks => 'Yer imleri';
+
+  @override
+  String get homeRecentEmpty => 'Henüz not yok.';
+
+  @override
+  String get homeBookmarksEmpty => 'Henüz yer imi yok.';
+
+  @override
+  String get homeRssTitle => 'RSS öne çıkanlar';
+
+  @override
+  String get homeRssDesc => 'Yıldızlı veya okunmamış son RSS başlıkları.';
+
+  @override
+  String get homeRssEmpty => 'Henüz akış veya başlık yok.';
+
+  @override
+  String get homeRssOpen => 'RSS\'i aç';
+
+  @override
+  String get homeCaptureTitle => 'Hızlı yakalama';
+
+  @override
+  String get homeCaptureDesc =>
+      'Ana sayfadan ayrılmadan Inbox veya günlük nota bir düşünce ekle.';
+
+  @override
+  String get homeCaptureHint => 'Hızlıca bir şey yakala…';
+
+  @override
+  String get homeCaptureSubmit => 'Yakalamayı kaydet';
+
+  @override
+  String get homeCaptureTarget => 'Hedef';
+
+  @override
+  String get homeCaptureTargetInbox => 'Inbox notu';
+
+  @override
+  String get homeCaptureTargetDaily => 'Günlük not';
+
+  @override
+  String get homeCaptureSavedInbox => 'Inbox\'a kaydedildi';
+
+  @override
+  String get homeCaptureSavedDaily => 'Günlük nota kaydedildi';
+
+  @override
+  String get homeTasksTitle => 'Açık görevler';
+
+  @override
+  String get homeTasksDesc => 'Kasadaki açık [ ] görevleri; buradan tamamla.';
+
+  @override
+  String get homeTasksEmpty => 'Açık görev yok.';
+
+  @override
+  String get homeVaultHealthTitle => 'Kasa nabzı';
+
+  @override
+  String get homeVaultHealthDesc =>
+      'Not sayısı, kırık bağlantı ve yetim notlar bir bakışta.';
+
+  @override
+  String get homeVaultHealthNotes => 'Not';
+
+  @override
+  String get homeVaultHealthBroken => 'Kırık bağlantı';
+
+  @override
+  String get homeVaultHealthOrphans => 'Yetim not';
+
+  @override
+  String get homeVaultHealthOpen => 'Kasa sağlığını aç';
+
+  @override
+  String get homeConceptTitle => 'Günün kavramı';
+
+  @override
+  String get homeConceptDesc =>
+      'Bugünün kasasından bağlantılı bir kavram; graf ve tekrar kısayollarıyla.';
+
+  @override
+  String get homeConceptEmpty => 'Öne çıkarılacak bağlantılı kavram yok.';
+
+  @override
+  String get homeConceptGraph => 'Odak grafı';
+
+  @override
+  String get homeConceptRecall => 'Active Recall';
+
+  @override
+  String homeConceptLinks(Object count) {
+    return '$count bağlantı';
+  }
+
+  @override
+  String get homeConceptBasis => 'dayanak';
+
+  @override
+  String get homeConceptException => 'istisna';
+
+  @override
+  String get settingsOpenHomeOnStartup => 'Açılışta Ana Sayfayı aç';
+
+  @override
+  String get settingsOpenHomeOnStartupDesc =>
+      'Yeni yerel kasaları not yerine Ana Sayfa ile aç.';
+
+  @override
+  String get settingsHomeForNewTab => 'Yeni sekmede Ana Sayfa';
+
+  @override
+  String get settingsHomeForNewTabDesc =>
+      'Yeni sekme düğmesi Ana Sayfayı açar.';
 }

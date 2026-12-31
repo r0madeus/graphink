@@ -31,6 +31,7 @@ import '../vault/mobile_vault_storage.dart';
 import '../vault/models.dart';
 import 'context_panel.dart';
 import 'graph_canvas.dart';
+import 'home/home_view.dart';
 import 'palette_overlay.dart';
 import 'plugin_manager.dart';
 import 'quick_notes_board.dart';
@@ -320,6 +321,19 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           controller.setDrawerOpen(false);
         }
       },
+      openHome: () {
+        _session.openOrFocusView(WorkspaceViewKind.home);
+        if (controller.isDrawerOpen) {
+          controller.setDrawerOpen(false);
+        }
+      },
+      openHomeNote: (path, {newTab = false}) {
+        unawaited(_openNoteFromHome(path, newTab: newTab));
+      },
+      openHomeDailyNote: (date) => _openDailyNoteFromHome(date),
+      openVaultHealthCenter: () => controller.openVaultHealthCenter(),
+      openActiveRecall: _openActiveRecall,
+      openHomeGraph: _openGraphFromHome,
       openSavedRssNote: (relPath) {
         unawaited(() async {
           await controller.reloadCurrentVault();
@@ -668,6 +682,34 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 onTap: () => _session.openOrFocusPluginView(viewKey),
               ),
             );
+          } else if (view.location == 'home') {
+            _modules.registerExternalHomeWidget(
+              HomeWidgetContribution(
+                id: '$ownerId:home:${view.id}',
+                moduleId: ownerId,
+                icon: LucideIcons.puzzle,
+                titleBuilder: (_) => view.title,
+                descriptionBuilder: (_) => plugin.name,
+                defaultSpan: 1,
+                order: 200,
+                builder: (context, l10n, config, onConfigChanged) {
+                  return PluginViewPanel(
+                    pluginId: plugin.id,
+                    viewId: view.id,
+                    schemaJson: view.schemaJson,
+                    onEvent: (event) async {
+                      await controller.pluginUiEvent(
+                        plugin.id,
+                        view.id,
+                        jsonEncode(event),
+                      );
+                      await _drainAndHandlePluginEvents();
+                      await _syncPluginCommands();
+                    },
+                  );
+                },
+              ),
+            );
           }
         }
       }
@@ -685,6 +727,13 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       final fragment = controller.pendingFileOpenFragment;
       controller.clearPendingFileOpen();
       _session.openOrFocusFileViewer(pendingFile, fragment: fragment);
+      if (controller.isDrawerOpen) {
+        controller.setDrawerOpen(false);
+      }
+    }
+    if (controller.pendingRssItemId != null) {
+      controller.clearPendingRssItemOpen();
+      _session.openOrFocusView(WorkspaceViewKind.rss);
       if (controller.isDrawerOpen) {
         controller.setDrawerOpen(false);
       }
@@ -807,16 +856,21 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (!controller.snapshot.isSample && !_session.hadSavedState) {
       _syncingNoteTab = true;
       try {
-        final initialPath =
-            controller.selectedNode?.note?.relativePath ??
-            controller.snapshot.notes.firstOrNull?.relativePath;
-        if (initialPath != null && initialPath.isNotEmpty) {
-          _session.openNote(initialPath);
-          if (!controller.isDrawerOpen) {
-            controller.setDrawerOpen(true);
-          }
+        if (controller.openHomeOnStartup) {
+          _session.openView(WorkspaceViewKind.home);
+          controller.setDrawerOpen(false);
         } else {
-          _session.openNote('');
+          final initialPath =
+              controller.selectedNode?.note?.relativePath ??
+              controller.snapshot.notes.firstOrNull?.relativePath;
+          if (initialPath != null && initialPath.isNotEmpty) {
+            _session.openNote(initialPath);
+            if (!controller.isDrawerOpen) {
+              controller.setDrawerOpen(true);
+            }
+          } else {
+            _session.openNote('');
+          }
         }
         if (!_session.state.leftSidebarVisible) {
           _session.toggleLeftSidebar(visible: true);
@@ -836,6 +890,124 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         controller.openOverlay(WorkspaceOverlay.onboarding);
       }
     }
+  }
+
+  Future<void> _openNoteFromHome(String path, {bool newTab = false}) async {
+    if (path.trim().isEmpty) return;
+    if (newTab) {
+      await _openNoteInNewTab(path);
+      return;
+    }
+    final leaf = _session.state.activeLeaf;
+    final tab = leaf.activeTab;
+    _syncingNoteTab = true;
+    try {
+      if (tab != null && tab.kind == WorkspaceViewKind.home && !tab.pinned) {
+        _session.replaceTabWithNote(leaf.id, tab.id, path);
+      } else {
+        _session.openNote(path, paneId: leaf.id);
+      }
+      await widget.controller.openNoteByPath(path, openDrawer: true);
+    } finally {
+      _syncingNoteTab = false;
+    }
+  }
+
+  Future<void> _openDailyNoteFromHome(DateTime date) async {
+    final controller = widget.controller;
+    final folder = controller.dailyFolder.trim();
+    final dateStr =
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final relPath = folder.isEmpty ? '$dateStr.md' : '$folder/$dateStr.md';
+    final existing = controller.snapshot.notes
+        .where((n) => n.relativePath == relPath)
+        .firstOrNull;
+    if (existing != null) {
+      await _openNoteFromHome(existing.relativePath);
+      return;
+    }
+    _syncingNoteTab = true;
+    try {
+      final id = await controller.createNote(
+        title: dateStr,
+        folder: folder,
+        initialBody: '# $dateStr\n\n',
+        openDrawer: true,
+      );
+      if (id == null) return;
+      final created = controller.snapshot.notes
+          .where((n) => n.id == id)
+          .firstOrNull;
+      if (created == null) return;
+      final leaf = _session.state.activeLeaf;
+      final tab = leaf.activeTab;
+      if (tab != null && tab.kind == WorkspaceViewKind.home && !tab.pinned) {
+        _session.replaceTabWithNote(leaf.id, tab.id, created.relativePath);
+      } else {
+        _session.openNote(created.relativePath, paneId: leaf.id);
+      }
+    } finally {
+      _syncingNoteTab = false;
+    }
+  }
+
+  void _openActiveRecall() {
+    _session.openOrFocusPluginView('flashcards-srs:srs-recall');
+    if (widget.controller.isDrawerOpen) {
+      widget.controller.setDrawerOpen(false);
+    }
+  }
+
+  void _openHomeRss() {
+    widget.controller.clearRssInitialItem();
+    _session.openOrFocusView(WorkspaceViewKind.rss);
+    if (widget.controller.isDrawerOpen) {
+      widget.controller.setDrawerOpen(false);
+    }
+  }
+
+  void _openGraphFromHome(String? path) {
+    final controller = widget.controller;
+    _syncingNoteTab = true;
+    try {
+      if (path != null && path.isNotEmpty) {
+        final note = controller.snapshot.notes
+            .where((n) => n.relativePath == path)
+            .firstOrNull;
+        if (note != null) {
+          controller.selectNode(note.id, openDrawer: false, editing: false);
+        }
+      }
+      _session.openOrFocusView(WorkspaceViewKind.graph);
+    } finally {
+      _syncingNoteTab = false;
+    }
+  }
+
+  Widget _buildHomeView(WorkspaceController controller, AppLocalizations l10n) {
+    if (!_isModuleVisible('home')) {
+      return Center(
+        child: Text(
+          l10n.panelEmpty,
+          style: AppTheme.ui(
+            size: AppTokens.textMeta,
+            color: AppTokens.inkMuted,
+          ),
+        ),
+      );
+    }
+    return HomeView(
+      controller: controller,
+      widgets: _modules.homeWidgets,
+      onOpenNote: (path, {newTab = false}) =>
+          unawaited(_openNoteFromHome(path, newTab: newTab)),
+      onOpenDailyNote: _openDailyNoteFromHome,
+      onOpenNewNote: () => unawaited(_showNewNoteDialog()),
+      onOpenVaultHealth: () => controller.openVaultHealthCenter(),
+      onOpenActiveRecall: _openActiveRecall,
+      onOpenGraph: _openGraphFromHome,
+      onOpenRss: _openHomeRss,
+    );
   }
 
   Future<void> _openNoteInNewTab(String relativePath) async {
@@ -973,6 +1145,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   }
 
   void _openNoteTab() {
+    if (widget.controller.homeForNewTab) {
+      _session.openView(WorkspaceViewKind.home);
+      widget.controller.setDrawerOpen(false);
+      return;
+    }
     _syncingNoteTab = true;
     try {
       _session.openNote(null, inNewTab: true);
@@ -1974,6 +2151,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       return customView.builder(context, l10n, tab.notePath);
     }
     switch (tab.kind) {
+      case WorkspaceViewKind.home:
+        return _buildHomeView(controller, l10n);
       case WorkspaceViewKind.graph:
         return _buildCanvasStage(controller, l10n: l10n, tier: tier);
       case WorkspaceViewKind.note:
@@ -2602,6 +2781,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           controller: controller,
           onClose: controller.closeOverlay,
           onOpenVault: _pickVaultFolder,
+          startHealth: controller.consumePendingVaultHealthRequest(),
         );
       case WorkspaceOverlay.none:
         panel = null;
@@ -2661,6 +2841,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     Widget buildNonNoteTabView() {
       if (activeTab == null) return canvasStage;
       switch (activeTab.kind) {
+        case WorkspaceViewKind.home:
+          return _buildHomeView(controller, l10n);
         case WorkspaceViewKind.graph:
           return canvasStage;
         case WorkspaceViewKind.note:

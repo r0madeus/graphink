@@ -14,6 +14,7 @@ import '../theme/app_tokens.dart';
 import '../ui/media_player_view.dart';
 import '../ui/pdf_viewer_view.dart';
 import '../ui/sketch_view.dart';
+import 'home_module.dart';
 import 'rss_module.dart';
 
 /// Shell-level actions modules can invoke (dialogs/pickers that need context).
@@ -25,6 +26,12 @@ class ModuleShellActions {
     this.openQuickNotes,
     this.openRssReader,
     this.openSketch,
+    this.openHome,
+    this.openHomeNote,
+    this.openHomeDailyNote,
+    this.openVaultHealthCenter,
+    this.openActiveRecall,
+    this.openHomeGraph,
     this.openSavedRssNote,
     this.insertRssQuote,
   });
@@ -35,6 +42,12 @@ class ModuleShellActions {
   final VoidCallback? openQuickNotes;
   final VoidCallback? openRssReader;
   final VoidCallback? openSketch;
+  final VoidCallback? openHome;
+  final void Function(String path, {bool newTab})? openHomeNote;
+  final Future<void> Function(DateTime date)? openHomeDailyNote;
+  final VoidCallback? openVaultHealthCenter;
+  final VoidCallback? openActiveRecall;
+  final void Function(String? path)? openHomeGraph;
   final ValueChanged<String>? openSavedRssNote;
   final Future<void> Function(String markdownQuote)? insertRssQuote;
 }
@@ -788,6 +801,7 @@ List<LocusModule> buildBuiltInModules(
     _DailyNotesModule(controller),
     _TemplatesModule(controller),
     _BookmarksModule(controller),
+    HomeModule(controller, actions),
     _QuickNotesModule(actions),
     RssReaderModule(controller, actions),
     _SketchModule(controller, actions),

@@ -258,6 +258,12 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
   Widget _buildMobileModuleStrip(AppLocalizations l10n, Color subtleBorder) {
     final activeKind = widget.session.state.activeLeaf.activeTab?.kind;
     final items = <({WorkspaceViewKind kind, IconData icon, String label})>[
+      if (_enabled('home'))
+        (
+          kind: WorkspaceViewKind.home,
+          icon: LucideIcons.house,
+          label: l10n.homeTitle,
+        ),
       if (_enabled('quick-notes'))
         (
           kind: WorkspaceViewKind.quickNotes,

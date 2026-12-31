@@ -24,12 +24,14 @@ class VaultManagerOverlay extends StatefulWidget {
     required this.controller,
     required this.onClose,
     required this.onOpenVault,
+    this.startHealth = false,
     super.key,
   });
 
   final WorkspaceController controller;
   final VoidCallback onClose;
   final Future<void> Function() onOpenVault;
+  final bool startHealth;
 
   @override
   State<VaultManagerOverlay> createState() => _VaultManagerOverlayState();
@@ -55,6 +57,11 @@ class _VaultManagerOverlayState extends State<VaultManagerOverlay> {
         ? home
         : p.dirname(current.rootPath);
     _parentController = TextEditingController(text: initialParent);
+    if (widget.startHealth) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _checkHealth();
+      });
+    }
   }
 
   @override

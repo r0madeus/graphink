@@ -753,6 +753,30 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         return [
           _sectionTitle(l10n.settingsGeneral),
           if (showRow([
+            l10n.settingsOpenHomeOnStartup,
+            l10n.settingsOpenHomeOnStartupDesc,
+          ]))
+            _settingRow(
+              title: l10n.settingsOpenHomeOnStartup,
+              description: l10n.settingsOpenHomeOnStartupDesc,
+              control: Switch(
+                value: controller.openHomeOnStartup,
+                onChanged: (value) => controller.setOpenHomeOnStartup(value),
+              ),
+            ),
+          if (showRow([
+            l10n.settingsHomeForNewTab,
+            l10n.settingsHomeForNewTabDesc,
+          ]))
+            _settingRow(
+              title: l10n.settingsHomeForNewTab,
+              description: l10n.settingsHomeForNewTabDesc,
+              control: Switch(
+                value: controller.homeForNewTab,
+                onChanged: (value) => controller.setHomeForNewTab(value),
+              ),
+            ),
+          if (showRow([
             l10n.settingsLanguage,
             l10n.settingsLanguageDesc,
             l10n.languageSystem,

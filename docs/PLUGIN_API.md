@@ -58,8 +58,10 @@ A plugin is never loaded until the user approves its permissions. Approval is st
 locus.apiVersion                                        // 1 or 2
 locus.commands.register(id, title, fn)
 locus.keybindings.register(commandId, shortcut)         // v2
-locus.views.register(id, title, schema, { location })   // location: 'tab' | 'left' | 'right' | 'panel'
+locus.views.register(id, title, schema, { location })   // location: 'tab' | 'left' | 'right' | 'panel' | 'home'
 locus.views.update(id, schema)
+locus.home.registerWidget(id, title, schema)             // alias for location: 'home' (Home dashboard widget)
+locus.home.updateWidget(id, schema)
 locus.registerCodeBlock(lang, (source) => schema)       // v2 (requires 'codeblocks')
 locus.events.onNoteOpen(fn)                             // v2 (requires 'events')
 locus.events.onNoteSave(fn)                             // v2 (requires 'events')

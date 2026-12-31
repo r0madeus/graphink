@@ -75,6 +75,50 @@ class ViewTypeContribution {
   final IconData? icon;
 }
 
+/// Home dashboard widget contributed by a built-in module or plugin.
+class HomeWidgetContribution {
+  const HomeWidgetContribution({
+    required this.id,
+    required this.moduleId,
+    required this.icon,
+    required this.titleBuilder,
+    required this.builder,
+    this.descriptionBuilder,
+    this.settingsBuilder,
+    this.defaultSpan = 1,
+    this.minSpan = 1,
+    this.maxSpan = 3,
+    this.order = 100,
+  });
+
+  final String id;
+  final String moduleId;
+  final IconData icon;
+  final ModuleLabelBuilder titleBuilder;
+  final ModuleLabelBuilder? descriptionBuilder;
+  final Widget Function(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<String, dynamic> config,
+    ValueChanged<Map<String, dynamic>> onConfigChanged,
+  )
+  builder;
+
+  /// Optional widget-specific settings form shown in Home edit mode.
+  final Widget Function(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<String, dynamic> config,
+    ValueChanged<Map<String, dynamic>> onConfigChanged,
+  )?
+  settingsBuilder;
+
+  final int defaultSpan;
+  final int minSpan;
+  final int maxSpan;
+  final int order;
+}
+
 /// Status bar item contributed by a built-in module or plugin.
 class StatusBarItemContribution {
   const StatusBarItemContribution({
@@ -149,6 +193,7 @@ class ModuleContext {
     required Map<String, ViewTypeContribution> viewTypes,
     required Map<String, StatusBarItemContribution> statusBarItems,
     required Map<String, EditorToolbarContribution> editorToolbarItems,
+    required Map<String, HomeWidgetContribution> homeWidgets,
     required VoidCallback onContributionsChanged,
   }) : _settingsSchemas = settingsSchemas,
        _layoutReadyCallbacks = layoutReadyCallbacks,
@@ -157,6 +202,7 @@ class ModuleContext {
        _viewTypes = viewTypes,
        _statusBarItems = statusBarItems,
        _editorToolbarItems = editorToolbarItems,
+       _homeWidgets = homeWidgets,
        _onContributionsChanged = onContributionsChanged;
 
   final String moduleId;
@@ -171,6 +217,7 @@ class ModuleContext {
   final Map<String, ViewTypeContribution> _viewTypes;
   final Map<String, StatusBarItemContribution> _statusBarItems;
   final Map<String, EditorToolbarContribution> _editorToolbarItems;
+  final Map<String, HomeWidgetContribution> _homeWidgets;
   final VoidCallback _onContributionsChanged;
 
   /// Registers a command with optional default shortcut chords.
@@ -226,6 +273,16 @@ class ModuleContext {
     _onContributionsChanged();
     cleanups.add(() {
       _viewTypes.remove(viewType.kind);
+      _onContributionsChanged();
+    });
+  }
+
+  /// Registers a Home dashboard widget; automatically removed on disable.
+  void registerHomeWidget(HomeWidgetContribution widget) {
+    _homeWidgets[widget.id] = widget;
+    _onContributionsChanged();
+    cleanups.add(() {
+      _homeWidgets.remove(widget.id);
       _onContributionsChanged();
     });
   }
@@ -306,6 +363,8 @@ class ModuleRegistry extends ChangeNotifier {
       <String, StatusBarItemContribution>{};
   final Map<String, EditorToolbarContribution> _editorToolbarItems =
       <String, EditorToolbarContribution>{};
+  final Map<String, HomeWidgetContribution> _homeWidgets =
+      <String, HomeWidgetContribution>{};
   final List<void Function()> _layoutReadyCallbacks = <void Function()>[];
   Future<void> Function(Map<String, bool> enabledMap)? onEnabledChanged;
   bool _layoutReady = false;
@@ -324,10 +383,11 @@ class ModuleRegistry extends ChangeNotifier {
   }
 
   List<SidebarPanelContribution> sidebarPanelsFor(SidebarSide side) {
-    final list = _sidebarPanels.values
-        .where((panel) => panel.side == side)
-        .toList(growable: false)
-      ..sort((a, b) => a.order.compareTo(b.order));
+    final list =
+        _sidebarPanels.values
+            .where((panel) => panel.side == side)
+            .toList(growable: false)
+          ..sort((a, b) => a.order.compareTo(b.order));
     return list;
   }
 
@@ -347,6 +407,14 @@ class ModuleRegistry extends ChangeNotifier {
       ..sort((a, b) => a.order.compareTo(b.order));
     return list;
   }
+
+  List<HomeWidgetContribution> get homeWidgets {
+    final list = _homeWidgets.values.toList(growable: false)
+      ..sort((a, b) => a.order.compareTo(b.order));
+    return list;
+  }
+
+  HomeWidgetContribution? homeWidget(String id) => _homeWidgets[id];
 
   void _notifyContributionsChanged() {
     if (!_batching) {
@@ -372,6 +440,13 @@ class ModuleRegistry extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Registers a dynamic Home widget (e.g. from a QuickJS plugin view with
+  /// `location: 'home'`).
+  void registerExternalHomeWidget(HomeWidgetContribution widget) {
+    _homeWidgets[widget.id] = widget;
+    notifyListeners();
+  }
+
   /// Registers or updates a dynamic status bar item (e.g. from a plugin).
   void registerExternalStatusBarItem(StatusBarItemContribution item) {
     _statusBarItems[item.id] = item;
@@ -385,6 +460,7 @@ class ModuleRegistry extends ChangeNotifier {
     _viewTypes.removeWhere((_, item) => item.moduleId == moduleId);
     _statusBarItems.removeWhere((_, item) => item.moduleId == moduleId);
     _editorToolbarItems.removeWhere((_, item) => item.moduleId == moduleId);
+    _homeWidgets.removeWhere((_, item) => item.moduleId == moduleId);
     notifyListeners();
   }
 
@@ -452,6 +528,7 @@ class ModuleRegistry extends ChangeNotifier {
       viewTypes: _viewTypes,
       statusBarItems: _statusBarItems,
       editorToolbarItems: _editorToolbarItems,
+      homeWidgets: _homeWidgets,
       onContributionsChanged: _notifyContributionsChanged,
     );
     entry.context = ctx;
@@ -537,6 +614,7 @@ class ModuleRegistry extends ChangeNotifier {
       _viewTypes.clear();
       _statusBarItems.clear();
       _editorToolbarItems.clear();
+      _homeWidgets.clear();
     } finally {
       _batching = false;
     }

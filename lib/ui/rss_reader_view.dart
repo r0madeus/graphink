@@ -41,6 +41,7 @@ class RssReaderView extends StatefulWidget {
     this.onOpenExternalUrl,
     this.onPlayAudio,
     this.onUnreadCountChanged,
+    this.initialItemId,
   });
 
   final RssService service;
@@ -55,10 +56,14 @@ class RssReaderView extends StatefulWidget {
   final Future<void> Function(String url)? onOpenExternalUrl;
 
   /// Optional handler to play a podcast `<enclosure>` audio URL.
-  final Future<void> Function(RssItem item, RssEnclosure enclosure)? onPlayAudio;
+  final Future<void> Function(RssItem item, RssEnclosure enclosure)?
+  onPlayAudio;
 
   /// Notifies host (e.g. status bar module) whenever unread count changes.
   final ValueChanged<int>? onUnreadCountChanged;
+
+  /// Optional item to open directly (e.g. from a Home RSS highlight).
+  final String? initialItemId;
 
   @override
   State<RssReaderView> createState() => _RssReaderViewState();
@@ -108,9 +113,13 @@ class _RssReaderViewState extends State<RssReaderView> {
     }
     combined.sort((a, b) {
       final aDate =
-          a.publishedAt ?? a.fetchedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          a.publishedAt ??
+          a.fetchedAt ??
+          DateTime.fromMillisecondsSinceEpoch(0);
       final bDate =
-          b.publishedAt ?? b.fetchedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          b.publishedAt ??
+          b.fetchedAt ??
+          DateTime.fromMillisecondsSinceEpoch(0);
       return bDate.compareTo(aDate);
     });
 
@@ -125,6 +134,15 @@ class _RssReaderViewState extends State<RssReaderView> {
       }
     }
 
+    final initialId = widget.initialItemId;
+    if (updatedSelection == null && initialId != null && initialId.isNotEmpty) {
+      for (final item in combined) {
+        if (item.id == initialId) {
+          updatedSelection = item;
+          break;
+        }
+      }
+    }
     setState(() {
       _feeds = feeds;
       _allItems = combined;
@@ -133,6 +151,11 @@ class _RssReaderViewState extends State<RssReaderView> {
       _loading = false;
     });
     _notifyUnreadCount();
+    if (updatedSelection != null &&
+        updatedSelection.id == widget.initialItemId &&
+        _states[updatedSelection.id]?.isRead != true) {
+      await _selectItem(updatedSelection);
+    }
   }
 
   void _notifyUnreadCount() {
@@ -152,25 +175,27 @@ class _RssReaderViewState extends State<RssReaderView> {
 
   List<RssItem> get _filteredItems {
     final q = _searchQuery.trim().toLowerCase();
-    return _allItems.where((item) {
-      final st = _states[item.id] ?? const RssItemState();
-      if (st.isHidden) return false;
-      if (_selectedFeedId != null && item.feedId != _selectedFeedId) {
-        return false;
-      }
-      if (_selectedFolder != null) {
-        final feed = _feedFor(item.feedId);
-        if ((feed?.folder ?? '') != _selectedFolder) return false;
-      }
-      if (_filter == RssListFilter.unread && st.isRead) return false;
-      if (_filter == RssListFilter.starred && !st.isStarred) return false;
-      if (q.isNotEmpty) {
-        final hay =
-            '${item.title}\n${item.summary}\n${item.author ?? ''}'.toLowerCase();
-        if (!hay.contains(q)) return false;
-      }
-      return true;
-    }).toList(growable: false);
+    return _allItems
+        .where((item) {
+          final st = _states[item.id] ?? const RssItemState();
+          if (st.isHidden) return false;
+          if (_selectedFeedId != null && item.feedId != _selectedFeedId) {
+            return false;
+          }
+          if (_selectedFolder != null) {
+            final feed = _feedFor(item.feedId);
+            if ((feed?.folder ?? '') != _selectedFolder) return false;
+          }
+          if (_filter == RssListFilter.unread && st.isRead) return false;
+          if (_filter == RssListFilter.starred && !st.isStarred) return false;
+          if (q.isNotEmpty) {
+            final hay = '${item.title}\n${item.summary}\n${item.author ?? ''}'
+                .toLowerCase();
+            if (!hay.contains(q)) return false;
+          }
+          return true;
+        })
+        .toList(growable: false);
   }
 
   int _unreadCountForFeed(String feedId) {
@@ -247,10 +272,7 @@ class _RssReaderViewState extends State<RssReaderView> {
   Future<void> _handleOpml() async {
     final exported = await widget.service.exportOpml();
     if (!mounted) return;
-    final xml = await showRssOpmlDialog(
-      context,
-      currentOpmlExport: exported,
-    );
+    final xml = await showRssOpmlDialog(context, currentOpmlExport: exported);
     if (xml == null || xml.trim().isEmpty) return;
     final added = await widget.service.importOpml(xml);
     await _loadFromStore();
@@ -318,8 +340,8 @@ class _RssReaderViewState extends State<RssReaderView> {
     final current = _states[item.id]?.isRead ?? false;
     await widget.service.setRead(item.id, isRead: !current);
     final updatedStates = Map<String, RssItemState>.from(_states);
-    updatedStates[item.id] =
-        (_states[item.id] ?? const RssItemState()).copyWith(isRead: !current);
+    updatedStates[item.id] = (_states[item.id] ?? const RssItemState())
+        .copyWith(isRead: !current);
     if (!mounted) return;
     setState(() => _states = updatedStates);
     _notifyUnreadCount();
@@ -638,11 +660,7 @@ class _RssReaderViewState extends State<RssReaderView> {
     );
   }
 
-  Widget _filterChip(
-    String label,
-    bool selected,
-    VoidCallback onTap,
-  ) {
+  Widget _filterChip(String label, bool selected, VoidCallback onTap) {
     return Material(
       color: selected
           ? AppTokens.activeBg
@@ -673,12 +691,9 @@ class _RssReaderViewState extends State<RssReaderView> {
   }
 
   Widget _buildFeedSidebar(AppLocalizations l10n) {
-    final folders = _feeds
-        .map((f) => f.folder)
-        .where((f) => f.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
+    final folders =
+        _feeds.map((f) => f.folder).where((f) => f.isNotEmpty).toSet().toList()
+          ..sort();
 
     return ListView(
       padding: const EdgeInsets.symmetric(
@@ -928,10 +943,7 @@ class _RssReaderViewState extends State<RssReaderView> {
                   ),
                 )
               : items.isEmpty
-              ? LocusEmptyState(
-                  icon: LucideIcons.inbox,
-                  title: l10n.rssNoItems,
-                )
+              ? LocusEmptyState(icon: LucideIcons.inbox, title: l10n.rssNoItems)
               : ListView.separated(
                   padding: const EdgeInsets.symmetric(
                     vertical: AppTokens.space2,

@@ -492,6 +492,8 @@ class _ChromeTabCard extends StatelessWidget {
             ),
           ],
         );
+      case WorkspaceViewKind.home:
+        return _centeredBadgePreview(LucideIcons.house, l10n.homeTitle, null);
       case WorkspaceViewKind.graph:
         final nodeCount = controller.snapshot.notes.length;
         return _centeredBadgePreview(

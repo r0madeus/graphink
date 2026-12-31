@@ -20,6 +20,8 @@ class WorkspaceTabDragData {
 
 String workspaceViewTitle(AppLocalizations l10n, WorkspaceTabV2 tab) {
   switch (tab.kind) {
+    case WorkspaceViewKind.home:
+      return l10n.homeTitle;
     case WorkspaceViewKind.graph:
       return l10n.ribbonGraph;
     case WorkspaceViewKind.note:
@@ -56,6 +58,8 @@ String workspaceViewTitle(AppLocalizations l10n, WorkspaceTabV2 tab) {
 
 IconData workspaceViewIcon(WorkspaceTabV2 tab) {
   switch (tab.kind) {
+    case WorkspaceViewKind.home:
+      return LucideIcons.house;
     case WorkspaceViewKind.graph:
       return LucideIcons.network;
     case WorkspaceViewKind.note:

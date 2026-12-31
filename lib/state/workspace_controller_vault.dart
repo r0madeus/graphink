@@ -313,6 +313,7 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
       final openedNote = _graph.nodes[nodeId]?.note;
       if (openedNote != null && openedNote.relativePath.isNotEmpty) {
         _rememberOpenedNote(openedNote.relativePath);
+        _recordInsightDelta(opened: 1);
       }
       if (openDrawer) _isDrawerOpen = true;
       if (_occlusionMode == OcclusionMode.nodeLabels ||
@@ -656,6 +657,23 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
         _isEditing = false;
       }
     }
+    if (!NoteLockService.isLocked(updatedNote.rawContent)) {
+      final (_, oldBody) = MarkdownNoteParser.splitFrontmatter(note.body);
+      final (_, newBody) = MarkdownNoteParser.splitFrontmatter(updatedContent);
+      final oldWords = HomeTaskOps.countWords(oldBody);
+      final newWords = HomeTaskOps.countWords(newBody);
+      final oldLinks = RegExp(r'\[\[[^\]]+\]\]').allMatches(oldBody).length;
+      final newLinks = RegExp(r'\[\[[^\]]+\]\]').allMatches(newBody).length;
+      final oldDone = HomeTaskOps.countCompletedTasks(oldBody);
+      final newDone = HomeTaskOps.countCompletedTasks(newBody);
+      _recordInsightDelta(
+        edited: 1,
+        wordsAdded: newWords > oldWords ? newWords - oldWords : 0,
+        wordsDeleted: oldWords > newWords ? oldWords - newWords : 0,
+        links: newLinks > oldLinks ? newLinks - oldLinks : 0,
+        tasksDone: newDone > oldDone ? newDone - oldDone : 0,
+      );
+    }
     _notify();
     if (!_snapshot.isSample && _snapshot.rootPath.isNotEmpty) {
       unawaited(
@@ -886,6 +904,11 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
           _isEditing = cleanSummary.isEmpty;
         }
       }
+      final (_, createdBody) = MarkdownNoteParser.splitFrontmatter(content);
+      _recordInsightDelta(
+        created: 1,
+        wordsAdded: HomeTaskOps.countWords(createdBody),
+      );
       _notify();
       return newNote.id;
     }
@@ -923,6 +946,11 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
           _isEditing = cleanSummary.isEmpty;
         }
       }
+      final (_, createdBody) = MarkdownNoteParser.splitFrontmatter(content);
+      _recordInsightDelta(
+        created: 1,
+        wordsAdded: HomeTaskOps.countWords(createdBody),
+      );
       _notify();
     }
     return createdId;

@@ -10,6 +10,9 @@ import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../core/bridge/generated/api/vault_api.dart' as vault_bridge;
 import '../core/deep_link_service.dart';
 import '../core/file_viewer_registry.dart';
+import '../core/home_heatmap.dart';
+import '../core/home_model.dart';
+import '../core/insights_store.dart';
 import '../core/locus_core.dart';
 import '../core/note_lock_service.dart';
 import '../core/vault_state_store.dart';
@@ -65,6 +68,7 @@ class WorkspaceController extends ChangeNotifier {
     this.preferences = const VaultPreferences(),
     this.layoutStore = const VaultLayoutStore(),
     this.themeStore = const ThemeStore(),
+    this.insightsDeviceIdOverride,
   }) {
     loadSampleVault();
   }
@@ -74,6 +78,7 @@ class WorkspaceController extends ChangeNotifier {
   final VaultPreferences preferences;
   final VaultLayoutStore layoutStore;
   final ThemeStore themeStore;
+  final String? insightsDeviceIdOverride;
   final VaultStateStore stateStore = const VaultStateStore();
   final WorkspaceLayout _workspaceLayout = WorkspaceLayout.empty();
   final Set<String> _bookmarks = <String>{};
@@ -84,6 +89,14 @@ class WorkspaceController extends ChangeNotifier {
   final List<String> _recentNotePaths = <String>[];
   final Map<String, String> _unlockedNotePasswords = <String, String>{};
   final Map<String, String> _lockedDiskRaw = <String, String>{};
+  HomeLayout _homeLayout = HomeLayout.defaultLayout();
+  InsightsStore? _insights;
+  bool _openHomeOnStartup = false;
+  bool _homeForNewTab = false;
+  bool _pendingVaultHealthRequest = false;
+  String? _pendingRssItemId;
+  String? _rssInitialItemId;
+  int _rssOpenNonce = 0;
   WorkspaceOverlay _overlay = WorkspaceOverlay.none;
   bool _isSidebarOpen = false;
   double _fontScale = 1.0;
@@ -271,17 +284,34 @@ class WorkspaceController extends ChangeNotifier {
   /// Opens today's daily note (`$_dailyFolder/YYYY-MM-DD.md`), creating it if
   /// it does not exist yet.
   Future<void> openOrCreateDailyNote() async {
-    final now = DateTime.now();
-    final date =
-        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    await openOrCreateDailyNoteForDate(DateTime.now());
+  }
+
+  /// Opens or creates the daily note for an arbitrary [date] and returns its
+  /// note id (or `null` when creation failed).
+  Future<String?> openOrCreateDailyNoteForDate(
+    DateTime date, {
+    bool openDrawer = true,
+  }) async {
+    final dateStr =
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
     final folder = _dailyFolder.trim();
-    final relPath = folder.isEmpty ? '$date.md' : '$folder/$date.md';
-    final exists = _snapshot.notes.any((n) => n.relativePath == relPath);
-    if (exists) {
-      await openNoteByPath(relPath, openDrawer: true);
-    } else {
-      await createNote(title: date, folder: folder, initialBody: '# $date\n\n');
+    final relPath = folder.isEmpty ? '$dateStr.md' : '$folder/$dateStr.md';
+    final existing = _snapshot.notes
+        .where((n) => n.relativePath == relPath)
+        .firstOrNull;
+    if (existing != null) {
+      if (openDrawer) {
+        await openNoteByPath(relPath, openDrawer: true);
+      }
+      return existing.id;
     }
+    return createNote(
+      title: dateStr,
+      folder: folder,
+      initialBody: '# $dateStr\n\n',
+      openDrawer: openDrawer,
+    );
   }
 
   WorkspaceOverlay get overlay => _overlay;
@@ -316,8 +346,83 @@ class WorkspaceController extends ChangeNotifier {
   bool get spellcheckEnabled => _spellcheckEnabled;
   String get dailyFolder => _dailyFolder;
   String get templatesFolder => _templatesFolder;
+  bool get openHomeOnStartup => _openHomeOnStartup;
+  bool get homeForNewTab => _homeForNewTab;
+  HomeLayout get homeLayout => _homeLayout;
+  InsightsStore get insights => _insights ??= InsightsStore(
+    vaultRoot: '',
+    deviceId: insightsDeviceIdOverride ?? 'sample',
+  );
+  bool get pendingVaultHealthRequest => _pendingVaultHealthRequest;
+  String? get pendingRssItemId => _pendingRssItemId;
+  String? get rssInitialItemId => _rssInitialItemId;
+  int get rssOpenNonce => _rssOpenNonce;
   List<String> get trashEntries => List<String>.unmodifiable(_trashEntries);
   List<String> get vaultFolders => List<String>.unmodifiable(_vaultFolders);
+
+  Future<void> updateHomeLayout(
+    HomeLayout layout, {
+    bool persist = true,
+  }) async {
+    _homeLayout = layout;
+    _notify();
+    if (persist && !_snapshot.isSample && _snapshot.rootPath.isNotEmpty) {
+      await stateStore.saveString(
+        _snapshot.rootPath,
+        'home.json',
+        '${layout.encode()}\n',
+      );
+    }
+  }
+
+  Future<void> resetHomeLayout() async {
+    await updateHomeLayout(HomeLayout.defaultLayout());
+  }
+
+  Future<void> _loadHomeState(String rootPath) async {
+    final raw = await stateStore.loadString(rootPath, 'home.json');
+    _homeLayout = HomeLayout.decode(raw);
+    await _insights?.flush();
+    _insights?.dispose();
+    final deviceId =
+        insightsDeviceIdOverride ??
+        await preferences.loadOrCreateInsightsDeviceId();
+    final store = InsightsStore(vaultRoot: rootPath, deviceId: deviceId);
+    await store.load();
+    _insights = store;
+  }
+
+  void requestOpenRssItem(String itemId) {
+    final clean = itemId.trim();
+    if (clean.isEmpty) return;
+    _pendingRssItemId = clean;
+    _rssInitialItemId = clean;
+    _rssOpenNonce += 1;
+    _notify();
+  }
+
+  void clearPendingRssItemOpen() {
+    _pendingRssItemId = null;
+  }
+
+  void clearRssInitialItem() {
+    _pendingRssItemId = null;
+    _rssInitialItemId = null;
+    _rssOpenNonce += 1;
+    _notify();
+  }
+
+  void openVaultHealthCenter() {
+    _pendingVaultHealthRequest = true;
+    _overlay = WorkspaceOverlay.vaultManager;
+    _notify();
+  }
+
+  bool consumePendingVaultHealthRequest() {
+    final pending = _pendingVaultHealthRequest;
+    _pendingVaultHealthRequest = false;
+    return pending;
+  }
 
   void setOverlay(WorkspaceOverlay overlay) {
     if (_overlay == overlay) return;
@@ -445,6 +550,8 @@ class WorkspaceController extends ChangeNotifier {
         'defaultLivePreview': _defaultLivePreview,
         'defaultEditMode': _defaultEditMode,
         'spellcheckEnabled': _spellcheckEnabled,
+        'openHomeOnStartup': _openHomeOnStartup,
+        'homeForNewTab': _homeForNewTab,
       },
     );
   }
@@ -510,6 +617,20 @@ class WorkspaceController extends ChangeNotifier {
     await _saveUiSettings();
   }
 
+  Future<void> setOpenHomeOnStartup(bool value) async {
+    if (_openHomeOnStartup == value) return;
+    _openHomeOnStartup = value;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
+  Future<void> setHomeForNewTab(bool value) async {
+    if (_homeForNewTab == value) return;
+    _homeForNewTab = value;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
   Future<void> setTemplatesFolder(String folder) async {
     final cleaned = folder
         .trim()
@@ -522,6 +643,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> _loadVaultUiState(String rootPath) async {
+    await _loadHomeState(rootPath);
     final settings = await stateStore.loadMap(rootPath, 'settings.json');
     _fontScale =
         (settings['fontScale'] as num?)?.toDouble().clamp(0.85, 1.35) ?? 1.0;
@@ -535,6 +657,8 @@ class WorkspaceController extends ChangeNotifier {
     _defaultLivePreview = settings['defaultLivePreview'] != false;
     _defaultEditMode = settings['defaultEditMode'] != false;
     _spellcheckEnabled = settings['spellcheckEnabled'] != false;
+    _openHomeOnStartup = settings['openHomeOnStartup'] == true;
+    _homeForNewTab = settings['homeForNewTab'] == true;
     final daily = settings['dailyFolder'];
     _dailyFolder = daily is String && daily.trim().isNotEmpty
         ? daily.trim()
@@ -1561,8 +1685,53 @@ class WorkspaceController extends ChangeNotifier {
     _vaultFolders = const <String>[];
     _customThemes = const <LocusPalette>[];
     _workspaceLayout.root = WorkspaceLayout.empty().root;
+    _homeLayout = HomeLayout.defaultLayout();
+    _pendingVaultHealthRequest = false;
+    _pendingRssItemId = null;
+    _rssInitialItemId = null;
+    _insights?.dispose();
+    _insights = InsightsStore(
+      vaultRoot: '',
+      deviceId: insightsDeviceIdOverride ?? 'sample',
+    );
     _applySnapshot(SampleVault.build());
-    notifyListeners();
+    _notify();
+  }
+
+  void _recordInsightDelta({
+    int created = 0,
+    int edited = 0,
+    int opened = 0,
+    int wordsAdded = 0,
+    int wordsDeleted = 0,
+    int links = 0,
+    int tasksDone = 0,
+    String? relationType,
+  }) {
+    final store = _insights;
+    if (store == null) return;
+    if (created == 0 &&
+        edited == 0 &&
+        opened == 0 &&
+        wordsAdded == 0 &&
+        wordsDeleted == 0 &&
+        links == 0 &&
+        tasksDone == 0 &&
+        relationType == null) {
+      return;
+    }
+    unawaited(
+      store.record(
+        created: created,
+        edited: edited,
+        opened: opened,
+        wordsAdded: wordsAdded,
+        wordsDeleted: wordsDeleted,
+        links: links,
+        tasksDone: tasksDone,
+        relationType: relationType,
+      ),
+    );
   }
 
   bool _disposed = false;
@@ -1576,6 +1745,11 @@ class WorkspaceController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _watchSub?.cancel();
+    final insightsStore = _insights;
+    _insights = null;
+    if (insightsStore != null) {
+      unawaited(insightsStore.flush().whenComplete(insightsStore.dispose));
+    }
     super.dispose();
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -23,6 +24,7 @@ class VaultPreferences {
   static const String _localeKey = 'locale';
   static const String _themeIdKey = 'themeId';
   static const String _onboardingSeenKey = 'onboardingSeen';
+  static const String _insightsDeviceIdKey = 'insightsDeviceId';
 
   final File? fileOverride;
 
@@ -144,6 +146,25 @@ class VaultPreferences {
     } catch (_) {
       // Ignore I/O failures in read-only or sandboxed environments.
     }
+  }
+
+  /// Returns a stable anonymous six-character device id for local insights
+  /// `.locus/insights/<deviceId>.jsonl` files, creating and persisting it on
+  /// first use. Contains no hostname, account or hardware identifier.
+  Future<String> loadOrCreateInsightsDeviceId() async {
+    final data = await _readData();
+    final existing = data[_insightsDeviceIdKey]?.toString().trim() ?? '';
+    if (RegExp(r'^[a-z0-9]{6}$').hasMatch(existing)) return existing;
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    final random = Random.secure();
+    final generated = List<String>.generate(
+      6,
+      (_) => alphabet[random.nextInt(alphabet.length)],
+    ).join();
+    await _updateData((data) {
+      data[_insightsDeviceIdKey] = generated;
+    });
+    return generated;
   }
 
   /// Loads the last opened vault path, or returns `null` if unavailable,

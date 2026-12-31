@@ -168,6 +168,7 @@ fn normalize_view_location(location: &str) -> String {
         "tab" => "tab".to_string(),
         "left" => "left".to_string(),
         "right" => "right".to_string(),
+        "home" => "home".to_string(),
         _ => "panel".to_string(),
     }
 }
@@ -713,6 +714,16 @@ const JS_WRAPPER: &str = r#"
         views[String(id)] = schema || {};
       },
       update(id, schema) {
+        call('__host_updateView', String(id), JSON.stringify(schema || {}));
+        views[String(id)] = schema || {};
+      },
+    },
+    home: {
+      registerWidget(id, title, schema) {
+        call('__host_registerView', String(id), String(title), JSON.stringify(schema || {}), 'home');
+        views[String(id)] = schema || {};
+      },
+      updateWidget(id, schema) {
         call('__host_updateView', String(id), JSON.stringify(schema || {}));
         views[String(id)] = schema || {};
       },

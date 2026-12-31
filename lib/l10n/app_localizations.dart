@@ -4858,6 +4858,486 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added to {name}'**
   String pdfHighlightAddedToCanvas(Object name);
+
+  /// No description provided for @homeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get homeTitle;
+
+  /// No description provided for @homeModuleDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Customizable dashboard with a writing heatmap, calendar, RSS highlights and quick capture.'**
+  String get homeModuleDesc;
+
+  /// No description provided for @homeEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get homeEdit;
+
+  /// No description provided for @homeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get homeDone;
+
+  /// No description provided for @homeDailyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily note'**
+  String get homeDailyNote;
+
+  /// No description provided for @homeNewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick note'**
+  String get homeNewNote;
+
+  /// No description provided for @homeAddWidget.
+  ///
+  /// In en, this message translates to:
+  /// **'Add widget'**
+  String get homeAddWidget;
+
+  /// No description provided for @homeResetLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to defaults'**
+  String get homeResetLayout;
+
+  /// No description provided for @homeEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the handle to reorder · resize, hide or remove widgets'**
+  String get homeEditHint;
+
+  /// No description provided for @homeAddWidgetCore.
+  ///
+  /// In en, this message translates to:
+  /// **'Core widgets'**
+  String get homeAddWidgetCore;
+
+  /// No description provided for @homeAddWidgetModules.
+  ///
+  /// In en, this message translates to:
+  /// **'Modules & plugins'**
+  String get homeAddWidgetModules;
+
+  /// No description provided for @homeEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your home is empty'**
+  String get homeEmptyTitle;
+
+  /// No description provided for @homeEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add widgets to shape your calm workspace.'**
+  String get homeEmptyBody;
+
+  /// No description provided for @homeHiddenBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get homeHiddenBadge;
+
+  /// No description provided for @homeWidgetDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder'**
+  String get homeWidgetDrag;
+
+  /// No description provided for @homeWidgetSpan.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get homeWidgetSpan;
+
+  /// No description provided for @homeWidgetSpanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{span} column(s)'**
+  String homeWidgetSpanLabel(Object span);
+
+  /// No description provided for @homeWidgetSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Widget settings'**
+  String get homeWidgetSettings;
+
+  /// No description provided for @homeWidgetSettingsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get homeWidgetSettingsDone;
+
+  /// No description provided for @homeRemoveWidget.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove widget'**
+  String get homeRemoveWidget;
+
+  /// No description provided for @homeHideWidget.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide widget'**
+  String get homeHideWidget;
+
+  /// No description provided for @homeShowWidget.
+  ///
+  /// In en, this message translates to:
+  /// **'Show widget'**
+  String get homeShowWidget;
+
+  /// No description provided for @homeHeatmapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing heatmap'**
+  String get homeHeatmapTitle;
+
+  /// No description provided for @homeHeatmapDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily writing activity with streaks and per-day notes.'**
+  String get homeHeatmapDesc;
+
+  /// No description provided for @homeHeatmapSettingsWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks shown'**
+  String get homeHeatmapSettingsWeeks;
+
+  /// No description provided for @homeHeatmapStreakLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak'**
+  String get homeHeatmapStreakLabel;
+
+  /// No description provided for @homeHeatmapActiveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Active days'**
+  String get homeHeatmapActiveLabel;
+
+  /// No description provided for @homeHeatmapWeekLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get homeHeatmapWeekLabel;
+
+  /// No description provided for @homeHeatmapDaysValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days'**
+  String homeHeatmapDaysValue(Object count);
+
+  /// No description provided for @homeHeatmapTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {count} notes'**
+  String homeHeatmapTooltip(Object count, Object date);
+
+  /// No description provided for @homeHeatmapNoActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity recorded for this day.'**
+  String get homeHeatmapNoActivity;
+
+  /// No description provided for @homeHeatmapNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} notes'**
+  String homeHeatmapNotesTitle(Object count);
+
+  /// No description provided for @homeHeatmapWords.
+  ///
+  /// In en, this message translates to:
+  /// **'{words} words'**
+  String homeHeatmapWords(Object words);
+
+  /// No description provided for @homeCalendarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get homeCalendarTitle;
+
+  /// No description provided for @homeCalendarDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Mini monthly calendar linked to daily notes.'**
+  String get homeCalendarDesc;
+
+  /// No description provided for @homeCalendarPrevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get homeCalendarPrevMonth;
+
+  /// No description provided for @homeCalendarToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get homeCalendarToday;
+
+  /// No description provided for @homeCalendarNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get homeCalendarNextMonth;
+
+  /// No description provided for @homeCalendarDayTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Open daily note for {date}'**
+  String homeCalendarDayTooltip(Object date);
+
+  /// No description provided for @homeRecentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent & bookmarks'**
+  String get homeRecentTitle;
+
+  /// No description provided for @homeRecentDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue where you left off or open a bookmark.'**
+  String get homeRecentDesc;
+
+  /// No description provided for @homeLimitSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Item limit'**
+  String get homeLimitSetting;
+
+  /// No description provided for @homeRecentTabRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get homeRecentTabRecent;
+
+  /// No description provided for @homeRecentTabBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get homeRecentTabBookmarks;
+
+  /// No description provided for @homeRecentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes yet.'**
+  String get homeRecentEmpty;
+
+  /// No description provided for @homeBookmarksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks yet.'**
+  String get homeBookmarksEmpty;
+
+  /// No description provided for @homeRssTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'RSS highlights'**
+  String get homeRssTitle;
+
+  /// No description provided for @homeRssDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Starred or unread latest RSS items.'**
+  String get homeRssDesc;
+
+  /// No description provided for @homeRssEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No feeds or highlights yet.'**
+  String get homeRssEmpty;
+
+  /// No description provided for @homeRssOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open RSS'**
+  String get homeRssOpen;
+
+  /// No description provided for @homeCaptureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick capture'**
+  String get homeCaptureTitle;
+
+  /// No description provided for @homeCaptureDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture a thought into Inbox or today\'s daily note without leaving Home.'**
+  String get homeCaptureDesc;
+
+  /// No description provided for @homeCaptureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture something quickly…'**
+  String get homeCaptureHint;
+
+  /// No description provided for @homeCaptureSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save capture'**
+  String get homeCaptureSubmit;
+
+  /// No description provided for @homeCaptureTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get homeCaptureTarget;
+
+  /// No description provided for @homeCaptureTargetInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox note'**
+  String get homeCaptureTargetInbox;
+
+  /// No description provided for @homeCaptureTargetDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily note'**
+  String get homeCaptureTargetDaily;
+
+  /// No description provided for @homeCaptureSavedInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Inbox'**
+  String get homeCaptureSavedInbox;
+
+  /// No description provided for @homeCaptureSavedDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to daily note'**
+  String get homeCaptureSavedDaily;
+
+  /// No description provided for @homeTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open tasks'**
+  String get homeTasksTitle;
+
+  /// No description provided for @homeTasksDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Open [ ] tasks from your vault; check them off right here.'**
+  String get homeTasksDesc;
+
+  /// No description provided for @homeTasksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No open tasks.'**
+  String get homeTasksEmpty;
+
+  /// No description provided for @homeVaultHealthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault pulse'**
+  String get homeVaultHealthTitle;
+
+  /// No description provided for @homeVaultHealthDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Note count, broken links and orphans at a glance.'**
+  String get homeVaultHealthDesc;
+
+  /// No description provided for @homeVaultHealthNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get homeVaultHealthNotes;
+
+  /// No description provided for @homeVaultHealthBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Broken links'**
+  String get homeVaultHealthBroken;
+
+  /// No description provided for @homeVaultHealthOrphans.
+  ///
+  /// In en, this message translates to:
+  /// **'Orphans'**
+  String get homeVaultHealthOrphans;
+
+  /// No description provided for @homeVaultHealthOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open vault health'**
+  String get homeVaultHealthOpen;
+
+  /// No description provided for @homeConceptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Concept spotlight'**
+  String get homeConceptTitle;
+
+  /// No description provided for @homeConceptDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A connected concept from today\'s vault with graph and recall shortcuts.'**
+  String get homeConceptDesc;
+
+  /// No description provided for @homeConceptEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No connected concept to spotlight yet.'**
+  String get homeConceptEmpty;
+
+  /// No description provided for @homeConceptGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus graph'**
+  String get homeConceptGraph;
+
+  /// No description provided for @homeConceptRecall.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Recall'**
+  String get homeConceptRecall;
+
+  /// No description provided for @homeConceptLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} links'**
+  String homeConceptLinks(Object count);
+
+  /// No description provided for @homeConceptBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'basis'**
+  String get homeConceptBasis;
+
+  /// No description provided for @homeConceptException.
+  ///
+  /// In en, this message translates to:
+  /// **'exception'**
+  String get homeConceptException;
+
+  /// No description provided for @settingsOpenHomeOnStartup.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Home on startup'**
+  String get settingsOpenHomeOnStartup;
+
+  /// No description provided for @settingsOpenHomeOnStartupDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Start new local vaults on the Home dashboard instead of a note.'**
+  String get settingsOpenHomeOnStartupDesc;
+
+  /// No description provided for @settingsHomeForNewTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Home in new tabs'**
+  String get settingsHomeForNewTab;
+
+  /// No description provided for @settingsHomeForNewTabDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'New tab button opens the Home dashboard.'**
+  String get settingsHomeForNewTabDesc;
 }
 
 class _AppLocalizationsDelegate

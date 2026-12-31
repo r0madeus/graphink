@@ -4,6 +4,7 @@ import 'workspace_layout.dart' show SplitAxis;
 
 /// View types that can live inside a workspace tab.
 enum WorkspaceViewKind {
+  home,
   graph,
   note,
   search,
