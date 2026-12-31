@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/icon/locus_logo.svg" alt="Locus logo" width="96" height="96" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/icon/locus_wordmark_dark.svg" />
+    <img src="assets/icon/locus_wordmark_light.svg" alt="Locus" width="300" />
+  </picture>
 </p>
 
 # Locus

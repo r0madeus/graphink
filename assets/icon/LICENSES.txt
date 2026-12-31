@@ -1,0 +1,4 @@
+EB Garamond (Italic, Medium instance) — used only to derive vector outlines of the "locus." wordmark.
+Source: https://github.com/google/fonts/tree/main/ofl/ebgaramond
+Author: Georg Duffner, Octavio Pardo
+License: SIL Open Font License 1.1 (OFL-1.1) — https://openfontlicense.org
