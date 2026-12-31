@@ -61,6 +61,6 @@ modules:
     sources:
       - type: git
         url: https://github.com/r0madeus/locus.git
-        commit: 35853ab8f843e083e8aaf87b38e571e904ee2ae3
+        commit: eefa7617d35e8d72353bbb4abef1dbf17a557615
       - generated/sources/cargo.json
       - generated/sources/pubspec.json
