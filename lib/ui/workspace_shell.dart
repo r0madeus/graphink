@@ -76,13 +76,14 @@ class WorkspaceShell extends StatefulWidget {
     required this.controller,
     this.updater,
     this.autoCheckUpdates = false,
-    this.enableAmbientMotion = true,
+    this.enableAmbientMotion = false,
     super.key,
   });
 
   final WorkspaceController controller;
   final AppUpdater? updater;
   final bool autoCheckUpdates;
+  /// Ambient graph sway; off by default to avoid idle GPU/CPU wakeups (K34).
   final bool enableAmbientMotion;
 
   @override
@@ -1923,28 +1924,33 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                                     },
                                     children: [
                                       for (final stackedTab in leaf.tabs)
-                                        _buildTabContent(
-                                          controller,
-                                          l10n,
-                                          tier,
-                                          stackedTab,
-                                          leaf: leaf,
-                                          isActivePane:
+                                        TickerMode(
+                                          enabled:
                                               isActivePane &&
                                               stackedTab.id == leaf.activeTabId,
+                                          child: _buildTabContent(
+                                            controller,
+                                            l10n,
+                                            tier,
+                                            stackedTab,
+                                            leaf: leaf,
+                                            isActivePane:
+                                                isActivePane &&
+                                                stackedTab.id ==
+                                                    leaf.activeTabId,
+                                          ),
                                         ),
                                     ],
                                   )
-                                : AnimatedSwitcher(
-                                    duration: AppTokens.duration(
-                                      AppTokens.motionMicro,
-                                      reducedMotion: controller.reducedMotion,
+                                : KeyedSubtree(
+                                    // Instant tab swaps: animating the whole tab
+                                    // content retained ~150 MB of GPU raster
+                                    // cache in Skia/Impeller (K34).
+                                    key: ValueKey<String>(
+                                      'tab-${tab?.id ?? 'empty'}-${tab?.kind.name ?? 'none'}',
                                     ),
-                                    switchInCurve: AppTokens.curveStandard,
-                                    child: KeyedSubtree(
-                                      key: ValueKey<String>(
-                                        'tab-${tab?.id ?? 'empty'}-${tab?.kind.name ?? 'none'}',
-                                      ),
+                                    child: TickerMode(
+                                      enabled: isActivePane,
                                       child: _buildTabContent(
                                         controller,
                                         l10n,

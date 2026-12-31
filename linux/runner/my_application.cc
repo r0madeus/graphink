@@ -220,6 +220,14 @@ static void my_application_activate(GApplication* application) {
   }
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
+  // Flutter 3.50 Impeller OpenGLES keeps dramatically more idle VRAM than
+  // Skia on Linux (especially AMD/Mesa Wayland; flutter/flutter #194433,
+  // #191497, #190613). Default to Skia; set LOCUS_RENDERER=impeller to opt in.
+  const gchar* locus_renderer = g_getenv("LOCUS_RENDERER");
+  const gboolean use_impeller =
+      locus_renderer != nullptr &&
+      g_ascii_strcasecmp(locus_renderer, "impeller") == 0;
+  fl_dart_project_set_enable_impeller(project, use_impeller);
   if (self->dart_entrypoint_arguments != nullptr) {
     fl_dart_project_set_dart_entrypoint_arguments(
         project, self->dart_entrypoint_arguments);

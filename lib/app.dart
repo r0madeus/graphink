@@ -14,7 +14,7 @@ class LocusApp extends StatefulWidget {
   const LocusApp({
     this.controller,
     this.locale,
-    this.enableAmbientMotion = true,
+    this.enableAmbientMotion = false,
     super.key,
   });
 
@@ -24,6 +24,7 @@ class LocusApp extends StatefulWidget {
   final Locale? locale;
 
   /// Enables gentle Obsidian-style ambient node sway on the graph canvas.
+  /// Disabled by default to avoid idle GPU/CPU wakeups (K34).
   final bool enableAmbientMotion;
 
   @override

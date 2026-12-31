@@ -63,7 +63,7 @@ class GraphCanvas extends StatefulWidget {
   const GraphCanvas({
     required this.controller,
     this.bottomControlInset = AppTokens.space4,
-    this.enableAmbientMotion = true,
+    this.enableAmbientMotion = false,
     super.key,
   });
 
@@ -73,6 +73,7 @@ class GraphCanvas extends StatefulWidget {
   final double bottomControlInset;
 
   /// Enables gentle Obsidian-style ambient sway on unlocked overview dots.
+  /// Off by default: continuous idle rendering costs GPU memory (K34).
   final bool enableAmbientMotion;
 
   @override
@@ -96,6 +97,7 @@ class _GraphCanvasState extends State<GraphCanvas>
   double _targetScale = 1.0;
   Offset _targetTranslation = Offset.zero;
   bool _hasInitializedCamera = false;
+  bool _appResumed = true;
   bool _reduceMotion = false;
   double _ambientTime = 0.0;
   Duration _lastTickElapsed = Duration.zero;
@@ -156,14 +158,11 @@ class _GraphCanvasState extends State<GraphCanvas>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.inactive) {
+    _appResumed = state == AppLifecycleState.resumed;
+    if (!_appResumed) {
       _stopTicker();
-    } else if (state == AppLifecycleState.resumed) {
-      if (_needsTick) {
-        _startTicker();
-      }
+    } else if (_needsTick) {
+      _startTicker();
     }
   }
 
@@ -379,6 +378,9 @@ class _GraphCanvasState extends State<GraphCanvas>
   }
 
   void _startTicker() {
+    // Never restart an animation/ambient ticker while the window is hidden or
+    // unfocused; controller notifications can arrive while inactive.
+    if (!_appResumed) return;
     if (!_ticker.isActive) {
       _lastTickElapsed = Duration.zero;
       _ticker.start();
