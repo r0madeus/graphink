@@ -48,6 +48,19 @@
   <url type="vcs-browser">https://github.com/r0madeus/locus</url>
   <url type="faq">https://github.com/r0madeus/locus/blob/main/README.md</url>
 
+  <screenshots>
+    <screenshot type="default">
+      <image type="source">https://raw.githubusercontent.com/r0madeus/locus/main/linux/packaging/flatpak/screenshots/graph.png</image>
+      <caption>Knowledge graph with typed relations</caption>
+      <caption xml:lang="tr">Tipli ilişkilerle bilgi grafiği</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/r0madeus/locus/main/linux/packaging/flatpak/screenshots/note.png</image>
+      <caption>Markdown note with properties, backlinks and local graph</caption>
+      <caption xml:lang="tr">Özellikler, geri bağlantılar ve yerel grafikle Markdown notu</caption>
+    </screenshot>
+  </screenshots>
+
   <content_rating type="oars-1.1"/>
 
   <branding>
