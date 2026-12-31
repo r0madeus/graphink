@@ -43,6 +43,7 @@ import 'file_viewers.dart';
 import 'latex_math.dart';
 import 'media_player_view.dart';
 import 'plugin_manager.dart';
+import 'note_stats_dialog.dart';
 import 'workspace/note_properties.dart';
 import 'markdown_editing_controller.dart';
 import 'responsive_utils.dart';
@@ -139,6 +140,7 @@ class NoteDrawerState extends State<NoteDrawer> {
   String? _saveError;
   Timer? _autoSaveTimer;
   final Set<String> _foldedHeadings = <String>{};
+  final Map<String, bool> _foldedCallouts = <String, bool>{};
 
   // Dictionary lookup popover state.
   final GlobalKey _dictionaryStackKey = GlobalKey();
@@ -1063,6 +1065,147 @@ class NoteDrawerState extends State<NoteDrawer> {
     );
   }
 
+  Future<void> _copyNoteText(String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    _showComposerNotice(AppLocalizations.of(context)!.copyPathDone);
+  }
+
+  Future<void> _openNoteInDefaultApp(NoteDocument note) async {
+    if (note.absolutePath.isEmpty) return;
+    try {
+      if (Platform.isLinux) {
+        await Process.start('xdg-open', [note.absolutePath]);
+      } else if (Platform.isMacOS) {
+        await Process.start('open', [note.absolutePath]);
+      } else if (Platform.isWindows) {
+        await Process.start('cmd', ['/c', 'start', '', note.absolutePath]);
+      }
+    } catch (_) {
+      // Headless/test environments may not have an opener available.
+    }
+  }
+
+  Future<void> _revealNoteInFilesystem(NoteDocument note) async {
+    if (note.absolutePath.isEmpty) return;
+    final target = p.dirname(note.absolutePath);
+    try {
+      if (Platform.isLinux) {
+        await Process.start('xdg-open', [target]);
+      } else if (Platform.isMacOS) {
+        await Process.start('open', [target]);
+      } else if (Platform.isWindows) {
+        await Process.start('explorer', [target]);
+      }
+    } catch (_) {
+      // Ignore opener failures.
+    }
+  }
+
+  Future<void> _showNoteIconPicker(GraphNode node) async {
+    final note = node.note;
+    if (note == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final controller = TextEditingController(
+      text: widget.controller.noteIconFor(note.relativePath) ?? '',
+    );
+    const presets = <String>[
+      '📄', '📝', '📌', '⭐', '🔥', '💡', '✅', '⚠️', '📚', '🧠',
+      '🔍', '🧩', '📅', '🚀', '❤️', '🎯', '📊', '🗂️', '📎', '🔒',
+      '🌱', '⚖️', '🧭', '🏛️', '💬', '🧪', '🎨', '🎵', '🎬', '🛠️',
+    ];
+    final current = controller.text.trim();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          side: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+        ),
+        title: Text(
+          l10n.noteIconPickerTitle,
+          style: AppTheme.ui(
+            size: AppTokens.textSection,
+            weight: FontWeight.w600,
+          ),
+        ),
+        content: SizedBox(
+          width: 360,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: AppTokens.space1,
+                runSpacing: AppTokens.space1,
+                children: [
+                  for (final emoji in presets)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
+                      onTap: () => Navigator.of(dialogContext).pop(emoji),
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: emoji == current
+                              ? AppTokens.activeBg
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusSm,
+                          ),
+                        ),
+                        child: Text(
+                          emoji,
+                          style: const TextStyle(fontSize: 20, height: 1.0),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppTokens.space4),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                decoration: InputDecoration(
+                  labelText: l10n.noteIconCustomHint,
+                  isDense: true,
+                ),
+                onSubmitted: (value) =>
+                    Navigator.of(dialogContext).pop(value.trim()),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          if (current.isNotEmpty)
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(''),
+              child: Text(l10n.noteIconClear),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: Text(l10n.noteIconApply),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(
+      const Duration(milliseconds: 300),
+      controller.dispose,
+    );
+    if (result == null || !mounted) return;
+    await widget.controller.setNoteIcon(note.relativePath, result);
+  }
+
   Future<void> _extractSelectionToNote() async {
     final l10n = AppLocalizations.of(context)!;
     final selection = _activeSelection;
@@ -1076,6 +1219,21 @@ class NoteDrawerState extends State<NoteDrawer> {
       return;
     }
     final selected = text.substring(selection.start, selection.end);
+    await _extractSelectionFlow(
+      selected,
+      editing: true,
+      selectionStart: selection.start,
+      selectionEnd: selection.end,
+    );
+  }
+
+  Future<void> _extractSelectionFlow(
+    String selected, {
+    required bool editing,
+    int? selectionStart,
+    int? selectionEnd,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
     if (selected.trim().isEmpty) {
       _showComposerNotice(l10n.extractNoSelection);
       return;
@@ -1119,18 +1277,13 @@ class NoteDrawerState extends State<NoteDrawer> {
     final note = widget.controller.selectedNode?.note;
     if (note == null) return;
     final unique = _uniqueNoteTitle(title.trim());
-    final replaced = NoteComposer.replaceSelectionWithLink(
-      text,
-      selection.start,
-      selection.end,
-      unique,
+    await _replaceSelection(
+      selected: selected,
+      replacement: '[[$unique]]',
+      editing: editing,
+      selectionStart: selectionStart,
+      selectionEnd: selectionEnd,
     );
-    _lastObservedText = replaced.text;
-    _setActiveValue(
-      replaced.text,
-      TextSelection.collapsed(offset: replaced.cursorOffset),
-    );
-    await _saveEdit(exitEditMode: false);
     await widget.controller.createNote(
       title: unique,
       folder: note.folder,
@@ -1138,7 +1291,7 @@ class NoteDrawerState extends State<NoteDrawer> {
       openDrawer: false,
       select: false,
     );
-    _showComposerNotice(l10n.extractSuccess(unique));
+    if (mounted) _showComposerNotice(l10n.extractSuccess(unique));
   }
 
   Future<void> _mergeNoteIntoCurrent() async {
@@ -2811,14 +2964,752 @@ class NoteDrawerState extends State<NoteDrawer> {
   Widget _buildSourceContextMenu(
     BuildContext context,
     EditableTextState editable,
-  ) {
-    final items = List<ContextMenuButtonItem>.of(
-      editable.contextMenuButtonItems,
+  ) => _buildSelectionContextMenu(context, editable, editing: true);
+
+  Widget _buildSelectionContextMenu(
+    BuildContext context,
+    EditableTextState editable, {
+    required bool editing,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final value = editable.textEditingValue;
+    final selection = value.selection;
+    final selected = selection.isValid &&
+            !selection.isCollapsed &&
+            selection.end <= value.text.length
+        ? value.text.substring(selection.start, selection.end)
+        : '';
+    final clean = selected.trim();
+    final entries = <_SelectionMenuItem>[];
+    for (final item in editable.contextMenuButtonItems) {
+      final label = item.label;
+      final action = item.onPressed;
+      if (label == null || label.trim().isEmpty || action == null) continue;
+      entries.add(_SelectionMenuItem(label: label, onSelected: action));
+    }
+    final int? start = editing && selection.isValid ? selection.start : null;
+    final int? end = editing && selection.isValid ? selection.end : null;
+    if (editing) {
+      entries.add(
+        _SelectionMenuItem(
+          label: l10n.selectionPastePlain,
+          icon: LucideIcons.clipboardPaste,
+          onSelected: () => unawaited(
+            _pastePlainFromClipboard(
+              selected,
+              selectionStart: start,
+              selectionEnd: end,
+            ),
+          ),
+        ),
+      );
+    }
+    if (clean.isNotEmpty) {
+      final dictionaryAnchor = _selectionAnchor(editable, selection);
+      final suggestions = _suggestLinkedNotes(clean);
+      entries.addAll(<_SelectionMenuItem>[
+        _SelectionMenuItem(
+          label: l10n.dictionaryLookupAction,
+          icon: LucideIcons.bookOpen,
+          onSelected: () => unawaited(
+            _lookupDictionary(clean, globalAnchor: dictionaryAnchor),
+          ),
+        ),
+        _SelectionMenuItem(
+          label: l10n.selectionAddLink,
+          icon: LucideIcons.link,
+          onSelected: () => unawaited(
+            _addWikilinkFromSelection(
+              selected,
+              editing: editing,
+              selectionStart: start,
+              selectionEnd: end,
+            ),
+          ),
+        ),
+        if (suggestions.isNotEmpty)
+          _SelectionMenuItem(
+            label: l10n.selectionSuggestLinked,
+            icon: LucideIcons.sparkles,
+            onSelected: () => unawaited(
+              _suggestLinkedNoteForSelection(
+                selected,
+                editing: editing,
+                selectionStart: start,
+                selectionEnd: end,
+              ),
+            ),
+          ),
+        _SelectionMenuItem(
+          label: l10n.selectionAddExternalLink,
+          icon: LucideIcons.externalLink,
+          onSelected: () => unawaited(
+            _addExternalLinkFromSelection(
+              selected,
+              editing: editing,
+              selectionStart: start,
+              selectionEnd: end,
+            ),
+          ),
+        ),
+        _SelectionMenuItem(
+          label: l10n.selectionSearchVault,
+          icon: LucideIcons.search,
+          onSelected: () =>
+              widget.controller.openSearchOverlay(query: clean),
+        ),
+        _SelectionMenuItem(
+          label: l10n.extractSelectionToNote,
+          icon: LucideIcons.filePlus,
+          onSelected: () => unawaited(
+            _extractSelectionFlow(
+              selected,
+              editing: editing,
+              selectionStart: start,
+              selectionEnd: end,
+            ),
+          ),
+        ),
+        _SelectionMenuItem(
+          label: l10n.selectionHeadingMenu,
+          icon: LucideIcons.heading,
+          children: [
+            _SelectionMenuItem(
+              label: l10n.selectionHeadingNormal,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => _transformSelectionLines(
+                    s,
+                    (line, _) => line.replaceFirst(
+                      RegExp(r'^#{1,6}\s+'),
+                      '',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            for (final (label, prefix) in <(String, String)>[
+              (l10n.mobileH1, '# '),
+              (l10n.mobileH2, '## '),
+              (l10n.mobileH3, '### '),
+            ])
+              _SelectionMenuItem(
+                label: label,
+                onSelected: () => unawaited(
+                  _applySelectionTextTransform(
+                    selected,
+                    editing: editing,
+                    selectionStart: start,
+                    selectionEnd: end,
+                    transform: (s) => _transformSelectionLines(
+                      s,
+                      (line, _) =>
+                          '$prefix${line.replaceFirst(RegExp(r'^#{1,6}\s+'), '')}',
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        _SelectionMenuItem(
+          label: l10n.selectionFormatMenu,
+          icon: LucideIcons.bold,
+          children: [
+            _SelectionMenuItem(
+              label: l10n.selectionFormatBold,
+              icon: LucideIcons.bold,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => _wrapSelectionText(s, '**'),
+                ),
+              ),
+            ),
+            _SelectionMenuItem(
+              label: l10n.selectionFormatItalic,
+              icon: LucideIcons.italic,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => _wrapSelectionText(s, '*'),
+                ),
+              ),
+            ),
+            _SelectionMenuItem(
+              label: l10n.selectionFormatStrike,
+              icon: LucideIcons.strikethrough,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => _wrapSelectionText(s, '~~'),
+                ),
+              ),
+            ),
+            _SelectionMenuItem(
+              label: l10n.selectionFormatCode,
+              icon: LucideIcons.code,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => _wrapSelectionText(s, '`'),
+                ),
+              ),
+            ),
+            _SelectionMenuItem(
+              label: l10n.selectionFormatQuote,
+              icon: LucideIcons.textQuote,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => _transformSelectionLines(
+                    s,
+                    (line, _) =>
+                        line.startsWith('> ') ? line.substring(2) : '> $line',
+                  ),
+                ),
+              ),
+            ),
+            _SelectionMenuItem(
+              label: l10n.selectionFormatBulletList,
+              icon: LucideIcons.list,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => _prefixSelectionLines(s, '- '),
+                ),
+              ),
+            ),
+            _SelectionMenuItem(
+              label: l10n.selectionFormatNumberedList,
+              icon: LucideIcons.listOrdered,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => _transformSelectionLines(
+                    s,
+                    (line, i) => '${i + 1}. '
+                        '${line.replaceFirst(RegExp(r'^(\d+\.\s+|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+)'), '')}',
+                  ),
+                ),
+              ),
+            ),
+            _SelectionMenuItem(
+              label: l10n.selectionFormatTaskList,
+              icon: LucideIcons.listChecks,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => _prefixSelectionLines(s, '- [ ] '),
+                ),
+              ),
+            ),
+          ],
+        ),
+        _SelectionMenuItem(
+          label: l10n.selectionInsertMenu,
+          icon: LucideIcons.plus,
+          children: [
+            _SelectionMenuItem(
+              label: l10n.selectionInsertCallout,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) =>
+                      '> [!note]\n${_transformSelectionLines(s, (line, _) => '> $line')}',
+                ),
+              ),
+            ),
+            _SelectionMenuItem(
+              label: l10n.selectionInsertMath,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => '\$\$\n$s\n\$\$',
+                ),
+              ),
+            ),
+            _SelectionMenuItem(
+              label: l10n.selectionInsertTable,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => '| ${s.replaceAll('\n', ' ')} |\n| --- |',
+                ),
+              ),
+            ),
+            _SelectionMenuItem(
+              label: l10n.selectionInsertCodeBlock,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => '```\n$s\n```',
+                ),
+              ),
+            ),
+            _SelectionMenuItem(
+              label: l10n.selectionInsertDivider,
+              onSelected: () => unawaited(
+                _applySelectionTextTransform(
+                  selected,
+                  editing: editing,
+                  selectionStart: start,
+                  selectionEnd: end,
+                  transform: (s) => '$s\n\n---',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ]);
+    }
+    return _SelectionMenuOverlay(
+      anchor: editable.contextMenuAnchors.primaryAnchor,
+      entries: entries,
+      onDismiss: editable.hideToolbar,
     );
-    items.addAll(_dictionaryContextMenuItems(context, editable));
-    return AdaptiveTextSelectionToolbar.buttonItems(
-      anchors: editable.contextMenuAnchors,
-      buttonItems: items,
+  }
+
+  String _transformSelectionLines(
+    String source,
+    String Function(String line, int index) transform,
+  ) {
+    final lines = source.split('\n');
+    return [
+      for (var i = 0; i < lines.length; i++) transform(lines[i], i),
+    ].join('\n');
+  }
+
+  String _prefixSelectionLines(String source, String prefix) {
+    return _transformSelectionLines(
+      source,
+      (line, _) => line.trim().isEmpty ? line : '$prefix$line',
+    );
+  }
+
+  String _wrapSelectionText(String source, String token) {
+    if (source.startsWith(token) &&
+        source.endsWith(token) &&
+        source.length >= token.length * 2) {
+      return source.substring(token.length, source.length - token.length);
+    }
+    return '$token$source$token';
+  }
+
+  List<NoteDocument> _suggestLinkedNotes(String selected) {
+    final q = selected.toLowerCase();
+    final words = q
+        .split(RegExp(r'\s+'))
+        .where((word) => word.length >= 3)
+        .toList(growable: false);
+    final currentPath = widget.controller.selectedNode?.note?.relativePath;
+    final scored = <({NoteDocument note, int score})>[];
+    for (final note in widget.controller.snapshot.notes) {
+      if (note.relativePath == currentPath) continue;
+      final title = note.title.toLowerCase();
+      var score = 0;
+      if (title == q) score += 100;
+      if (title.contains(q) || q.contains(title)) score += 40;
+      for (final alias in note.aliases) {
+        final a = alias.toLowerCase();
+        if (a == q) score += 80;
+        if (a.contains(q) || q.contains(a)) score += 25;
+      }
+      for (final word in words) {
+        if (title.contains(word)) score += 10;
+        if (note.tags.any((tag) => tag.toLowerCase() == word)) score += 6;
+        if (note.body.toLowerCase().contains(word)) score += 2;
+      }
+      if (score > 0) scored.add((note: note, score: score));
+    }
+    scored.sort((a, b) => b.score.compareTo(a.score));
+    return scored.take(5).map((entry) => entry.note).toList(growable: false);
+  }
+
+  Future<void> _applySelectionTextTransform(
+    String selected, {
+    required bool editing,
+    required int? selectionStart,
+    required int? selectionEnd,
+    required String Function(String selected) transform,
+  }) {
+    final replacement = transform(selected);
+    return _replaceSelection(
+      selected: selected,
+      replacement: replacement,
+      editing: editing,
+      selectionStart: selectionStart,
+      selectionEnd: selectionEnd,
+    );
+  }
+
+  Future<void> _replaceSelection({
+    required String selected,
+    required String replacement,
+    required bool editing,
+    required int? selectionStart,
+    required int? selectionEnd,
+  }) async {
+    if (editing && widget.controller.isEditing) {
+      final text = _activeText;
+      var start = selectionStart;
+      var end = selectionEnd;
+      if (start == null ||
+          end == null ||
+          start < 0 ||
+          end > text.length ||
+          start > end ||
+          text.substring(start, end) != selected) {
+        final found = selected.isEmpty ? -1 : text.indexOf(selected);
+        if (found == -1) {
+          if (mounted) {
+            _showComposerNotice(
+              AppLocalizations.of(context)!.selectionSourceNotFound,
+            );
+          }
+          return;
+        }
+        start = found;
+        end = found + selected.length;
+      }
+      final updated = text.replaceRange(start, end, replacement);
+      _lastObservedText = updated;
+      _setActiveValue(
+        updated,
+        TextSelection.collapsed(offset: start + replacement.length),
+      );
+      if (mounted) setState(() {});
+      await _saveEdit(exitEditMode: false);
+      return;
+    }
+    final note = widget.controller.selectedNode?.note;
+    if (note == null) return;
+    final raw = note.rawContent;
+    var needle = selected;
+    var index = needle.isEmpty ? -1 : raw.indexOf(needle);
+    if (index == -1) {
+      needle = selected.trim();
+      index = needle.isEmpty ? -1 : raw.indexOf(needle);
+    }
+    if (index == -1) {
+      if (mounted) {
+        _showComposerNotice(
+          AppLocalizations.of(context)!.selectionSourceNotFound,
+        );
+      }
+      return;
+    }
+    final updated = raw.replaceRange(index, index + needle.length, replacement);
+    await widget.controller.saveSelectedNote(updated, exitEditMode: false);
+  }
+
+  Future<void> _pastePlainFromClipboard(
+    String selected, {
+    int? selectionStart,
+    int? selectionEnd,
+  }) async {
+    if (!widget.controller.isEditing) return;
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text;
+    if (text == null || text.isEmpty) return;
+    await _replaceSelection(
+      selected: selected,
+      replacement: text,
+      editing: true,
+      selectionStart: selectionStart,
+      selectionEnd: selectionEnd,
+    );
+  }
+
+  Future<String?> _promptSelectionText({
+    required String title,
+    required String label,
+    required String initial,
+  }) async {
+    final controller = TextEditingController(text: initial);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(
+          title,
+          style: AppTheme.ui(
+            size: AppTokens.textSection,
+            weight: FontWeight.w600,
+          ),
+        ),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+            decoration: InputDecoration(labelText: label),
+            onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(AppLocalizations.of(context)!.cancel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text),
+            child: Text(AppLocalizations.of(context)!.confirmLabel),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(
+      const Duration(milliseconds: 300),
+      controller.dispose,
+    );
+    if (result == null || result.trim().isEmpty) return null;
+    return result.trim();
+  }
+
+  Future<void> _addWikilinkFromSelection(
+    String selected, {
+    required bool editing,
+    required int? selectionStart,
+    required int? selectionEnd,
+  }) async {
+    final clean = selected.trim();
+    if (clean.isEmpty) return;
+    final name = await _promptSelectionText(
+      title: AppLocalizations.of(context)!.linkNoteDialogTitle,
+      label: AppLocalizations.of(context)!.linkNoteDialogLabel,
+      initial: clean.replaceAll(RegExp(r'\s+'), ' '),
+    );
+    if (name == null || !mounted) return;
+    final controller = widget.controller;
+    final existing = controller.snapshot.notes
+        .where(
+          (note) =>
+              note.title.toLowerCase() == name.toLowerCase() ||
+              note.relativePath.toLowerCase() == name.toLowerCase() ||
+              note.relativePath
+                      .toLowerCase() ==
+                  '${name.toLowerCase()}.md' ||
+              note.aliases.any(
+                (alias) => alias.toLowerCase() == name.toLowerCase(),
+              ),
+        )
+        .firstOrNull;
+    final linkTitle = existing?.title ?? name;
+    final replacement = linkTitle.toLowerCase() == clean.toLowerCase()
+        ? '[[$linkTitle]]'
+        : '[[$linkTitle|$clean]]';
+    await _replaceSelection(
+      selected: selected,
+      replacement: replacement,
+      editing: editing,
+      selectionStart: selectionStart,
+      selectionEnd: selectionEnd,
+    );
+    if (existing == null) {
+      try {
+        await controller.createNote(
+          title: name,
+          initialBody: '# $name\n\n',
+          openDrawer: false,
+          select: false,
+        );
+      } catch (_) {
+        // The link remains valid even if the note file could not be created.
+      }
+    }
+  }
+
+  Future<void> _addExternalLinkFromSelection(
+    String selected, {
+    required bool editing,
+    required int? selectionStart,
+    required int? selectionEnd,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final clean = selected.trim();
+    if (clean.isEmpty) return;
+    final urlController = TextEditingController();
+    final labelController = TextEditingController(text: clean);
+    final result = await showDialog<(String, String)>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(
+          l10n.externalLinkDialogTitle,
+          style: AppTheme.ui(
+            size: AppTokens.textSection,
+            weight: FontWeight.w600,
+          ),
+        ),
+        content: SizedBox(
+          width: 380,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: urlController,
+                autofocus: true,
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                decoration: InputDecoration(labelText: l10n.externalLinkUrlLabel),
+              ),
+              const SizedBox(height: AppTokens.space2),
+              TextField(
+                controller: labelController,
+                style: AppTheme.ui(size: AppTokens.textMeta),
+                decoration: InputDecoration(labelText: l10n.externalLinkTextLabel),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final url = urlController.text.trim();
+              if (url.isEmpty) return;
+              Navigator.of(dialogContext).pop((url, labelController.text.trim()));
+            },
+            child: Text(l10n.confirmLabel),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(
+      const Duration(milliseconds: 300),
+      urlController.dispose,
+    );
+    Future<void>.delayed(
+      const Duration(milliseconds: 300),
+      labelController.dispose,
+    );
+    if (result == null || !mounted) return;
+    final url = result.$1;
+    final label = result.$2.isEmpty ? clean : result.$2;
+    final destination = url.contains('://') ? url : 'https://$url';
+    await _replaceSelection(
+      selected: selected,
+      replacement: '[$label]($destination)',
+      editing: editing,
+      selectionStart: selectionStart,
+      selectionEnd: selectionEnd,
+    );
+  }
+
+  Future<void> _suggestLinkedNoteForSelection(
+    String selected, {
+    required bool editing,
+    required int? selectionStart,
+    required int? selectionEnd,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final suggestions = _suggestLinkedNotes(selected.trim());
+    if (suggestions.isEmpty) {
+      _showComposerNotice(l10n.linkedNoteNoSuggestions);
+      return;
+    }
+    final choice = await showDialog<NoteDocument>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(
+          l10n.linkedNoteSuggestionsTitle,
+          style: AppTheme.ui(
+            size: AppTokens.textSection,
+            weight: FontWeight.w600,
+          ),
+        ),
+        children: [
+          for (final note in suggestions)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(note),
+              child: Row(
+                children: [
+                  Icon(
+                    LucideIcons.fileText,
+                    size: AppTokens.iconXs,
+                    color: AppTokens.inkMuted,
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  Expanded(
+                    child: Text(
+                      note.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.ui(size: AppTokens.textMeta),
+                    ),
+                  ),
+                  if (note.folder.isNotEmpty)
+                    Text(
+                      note.folder,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final clean = selected.trim();
+    final replacement = choice.title.toLowerCase() == clean.toLowerCase()
+        ? '[[${choice.title}]]'
+        : '[[${choice.title}|$clean]]';
+    await _replaceSelection(
+      selected: selected,
+      replacement: replacement,
+      editing: editing,
+      selectionStart: selectionStart,
+      selectionEnd: selectionEnd,
     );
   }
 
@@ -3348,6 +4239,45 @@ class NoteDrawerState extends State<NoteDrawer> {
                   controller.focusNodeInLens(node.id);
                 case 'bookmark':
                   controller.toggleBookmark();
+                case 'stats':
+                  unawaited(
+                    showNoteStatsDialog(
+                      context: context,
+                      controller: controller,
+                      node: node,
+                      l10n: l10n,
+                    ),
+                  );
+                case 'changeIcon':
+                  unawaited(_showNoteIconPicker(node));
+                case 'copyRelative':
+                  if (node.note != null) {
+                    unawaited(_copyNoteText(node.note!.relativePath));
+                  }
+                case 'copyAbsolute':
+                  if (node.note != null) {
+                    unawaited(_copyNoteText(node.note!.absolutePath));
+                  }
+                case 'copyUrl':
+                  if (node.note != null) {
+                    unawaited(
+                      _copyNoteText(
+                        'locus://open?vault=${Uri.encodeQueryComponent(controller.snapshot.rootPath)}&file=${Uri.encodeQueryComponent(node.note!.relativePath)}',
+                      ),
+                    );
+                  }
+                case 'openDefault':
+                  if (node.note != null) {
+                    unawaited(_openNoteInDefaultApp(node.note!));
+                  }
+                case 'revealFs':
+                  if (node.note != null) {
+                    unawaited(_revealNoteInFilesystem(node.note!));
+                  }
+                case 'showExplorer':
+                  widget.onRevealInExplorer?.call();
+                case 'localGraph':
+                  controller.focusNodeInLens(node.id);
                 case 'mode':
                   _setLiveMode(!_liveMode);
                 case 'find':
@@ -3396,6 +4326,53 @@ class NoteDrawerState extends State<NoteDrawer> {
                   height: 36,
                   child: Text(l10n.toggleBookmarkCommand),
                 ),
+              if (node.note != null) ...[
+                PopupMenuItem<String>(
+                  value: 'stats',
+                  height: 36,
+                  child: Text(l10n.fileStatsTitle),
+                ),
+                PopupMenuItem<String>(
+                  value: 'changeIcon',
+                  height: 36,
+                  child: Text(l10n.noteMenuChangeIcon),
+                ),
+                PopupMenuItem<String>(
+                  value: 'copyRelative',
+                  height: 36,
+                  child: Text(l10n.copyRelativePath),
+                ),
+                PopupMenuItem<String>(
+                  value: 'copyAbsolute',
+                  height: 36,
+                  child: Text(l10n.copyAbsolutePath),
+                ),
+                PopupMenuItem<String>(
+                  value: 'copyUrl',
+                  height: 36,
+                  child: Text(l10n.copyLocusUrlCommand),
+                ),
+                PopupMenuItem<String>(
+                  value: 'openDefault',
+                  height: 36,
+                  child: Text(l10n.openInDefaultApp),
+                ),
+                PopupMenuItem<String>(
+                  value: 'revealFs',
+                  height: 36,
+                  child: Text(l10n.revealInFilesystem),
+                ),
+                PopupMenuItem<String>(
+                  value: 'showExplorer',
+                  height: 36,
+                  child: Text(l10n.showInExplorer),
+                ),
+              ],
+              PopupMenuItem<String>(
+                value: 'localGraph',
+                height: 36,
+                child: Text(l10n.openInLocalGraph),
+              ),
               if (controller.isEditing) ...[
                 const PopupMenuDivider(height: 1),
                 PopupMenuItem<String>(
@@ -3780,6 +4757,45 @@ class NoteDrawerState extends State<NoteDrawer> {
                   ),
                   onSelected: (action) {
                     switch (action) {
+                      case 'stats':
+                        unawaited(
+                          showNoteStatsDialog(
+                            context: context,
+                            controller: controller,
+                            node: node,
+                            l10n: l10n,
+                          ),
+                        );
+                      case 'changeIcon':
+                        unawaited(_showNoteIconPicker(node));
+                      case 'copyRelative':
+                        if (node.note != null) {
+                          unawaited(_copyNoteText(node.note!.relativePath));
+                        }
+                      case 'copyAbsolute':
+                        if (node.note != null) {
+                          unawaited(_copyNoteText(node.note!.absolutePath));
+                        }
+                      case 'copyUrl':
+                        if (node.note != null) {
+                          unawaited(
+                            _copyNoteText(
+                              'locus://open?vault=${Uri.encodeQueryComponent(controller.snapshot.rootPath)}&file=${Uri.encodeQueryComponent(node.note!.relativePath)}',
+                            ),
+                          );
+                        }
+                      case 'openDefault':
+                        if (node.note != null) {
+                          unawaited(_openNoteInDefaultApp(node.note!));
+                        }
+                      case 'revealFs':
+                        if (node.note != null) {
+                          unawaited(_revealNoteInFilesystem(node.note!));
+                        }
+                      case 'showExplorer':
+                        widget.onRevealInExplorer?.call();
+                      case 'localGraph':
+                        controller.focusNodeInLens(node.id);
                       case 'mode':
                         _setLiveMode(!_liveMode);
                       case 'find':
@@ -3817,6 +4833,54 @@ class NoteDrawerState extends State<NoteDrawer> {
                     }
                   },
                   itemBuilder: (context) => [
+                    if (node.note != null) ...[
+                      PopupMenuItem<String>(
+                        value: 'stats',
+                        height: 36,
+                        child: Text(l10n.fileStatsTitle),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'changeIcon',
+                        height: 36,
+                        child: Text(l10n.noteMenuChangeIcon),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'copyRelative',
+                        height: 36,
+                        child: Text(l10n.copyRelativePath),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'copyAbsolute',
+                        height: 36,
+                        child: Text(l10n.copyAbsolutePath),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'copyUrl',
+                        height: 36,
+                        child: Text(l10n.copyLocusUrlCommand),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'openDefault',
+                        height: 36,
+                        child: Text(l10n.openInDefaultApp),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'revealFs',
+                        height: 36,
+                        child: Text(l10n.revealInFilesystem),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'showExplorer',
+                        height: 36,
+                        child: Text(l10n.showInExplorer),
+                      ),
+                      const PopupMenuDivider(height: 1),
+                    ],
+                    PopupMenuItem<String>(
+                      value: 'localGraph',
+                      height: 36,
+                      child: Text(l10n.openInLocalGraph),
+                    ),
                     if (controller.isEditing) ...[
                       PopupMenuItem<String>(
                         value: 'mode',
@@ -4411,6 +5475,12 @@ class NoteDrawerState extends State<NoteDrawer> {
                                         autofocus: true,
                                         contextMenuItemsBuilder:
                                             _dictionaryContextMenuItems,
+                                        contextMenuBuilder: (context, editable) =>
+                                            _buildSelectionContextMenu(
+                                              context,
+                                              editable,
+                                              editing: true,
+                                            ),
                                         videoBuilder:
                                             (context, destination, alt) {
                                               final notePath =

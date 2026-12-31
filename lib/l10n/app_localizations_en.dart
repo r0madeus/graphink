@@ -2868,4 +2868,174 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get moduleDictionaryDesc =>
       'Offline English dictionary lookup for selected words';
+
+  @override
+  String get selectionAddLink => 'Add link';
+
+  @override
+  String get selectionAddExternalLink => 'Add external link';
+
+  @override
+  String get selectionSearchVault => 'Search vault for selection';
+
+  @override
+  String get selectionPastePlain => 'Paste as plain text';
+
+  @override
+  String get selectionSuggestLinked => 'Suggest linked note';
+
+  @override
+  String get selectionHeadingMenu => 'Heading';
+
+  @override
+  String get selectionFormatMenu => 'Format';
+
+  @override
+  String get selectionInsertMenu => 'Insert';
+
+  @override
+  String get selectionHeadingNormal => 'Normal text';
+
+  @override
+  String get selectionFormatBold => 'Bold';
+
+  @override
+  String get selectionFormatItalic => 'Italic';
+
+  @override
+  String get selectionFormatStrike => 'Strikethrough';
+
+  @override
+  String get selectionFormatCode => 'Inline code';
+
+  @override
+  String get selectionFormatQuote => 'Quote';
+
+  @override
+  String get selectionFormatBulletList => 'Bullet list';
+
+  @override
+  String get selectionFormatNumberedList => 'Numbered list';
+
+  @override
+  String get selectionFormatTaskList => 'Task list';
+
+  @override
+  String get selectionInsertCallout => 'Callout';
+
+  @override
+  String get selectionInsertMath => 'Math block';
+
+  @override
+  String get selectionInsertTable => 'Table';
+
+  @override
+  String get selectionInsertCodeBlock => 'Code block';
+
+  @override
+  String get selectionInsertDivider => 'Divider';
+
+  @override
+  String get selectionSourceNotFound =>
+      'Selection could not be matched to the note source.';
+
+  @override
+  String get linkNoteDialogTitle => 'Link to note';
+
+  @override
+  String get linkNoteDialogLabel => 'Note name';
+
+  @override
+  String get externalLinkDialogTitle => 'Add external link';
+
+  @override
+  String get externalLinkUrlLabel => 'URL';
+
+  @override
+  String get linkedNoteSuggestionsTitle => 'Suggested linked notes';
+
+  @override
+  String get linkedNoteNoSuggestions => 'No matching notes found.';
+
+  @override
+  String get vaultSwitcherTooltip => 'Switch vault';
+
+  @override
+  String get vaultRecent => 'Recent vaults';
+
+  @override
+  String statusCharacters(Object count) {
+    return '$count characters';
+  }
+
+  @override
+  String get fileStatsTitle => 'File statistics';
+
+  @override
+  String get fileStatsWords => 'Words';
+
+  @override
+  String get fileStatsCharacters => 'Characters';
+
+  @override
+  String get fileStatsReadingTime => 'Reading time';
+
+  @override
+  String get fileStatsSize => 'File size';
+
+  @override
+  String get fileStatsCreated => 'Created';
+
+  @override
+  String get fileStatsModified => 'Modified';
+
+  @override
+  String get fileStatsBacklinks => 'Backlinks';
+
+  @override
+  String get fileStatsOutgoing => 'Outgoing links';
+
+  @override
+  String get fileStatsPath => 'Path';
+
+  @override
+  String fileStatsReadingMinutes(Object minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get tabMenuOptions => 'Tab options';
+
+  @override
+  String get tabMenuBookmarkTabs => 'Bookmark tabs…';
+
+  @override
+  String get noteMenuChangeIcon => 'Change note icon';
+
+  @override
+  String get copyRelativePath => 'Copy relative path';
+
+  @override
+  String get copyAbsolutePath => 'Copy absolute path';
+
+  @override
+  String get openInLocalGraph => 'Open in linked view';
+
+  @override
+  String get showInExplorer => 'Show in explorer';
+
+  @override
+  String get noteIconPickerTitle => 'Choose note icon';
+
+  @override
+  String get noteIconClear => 'Remove icon';
+
+  @override
+  String get noteIconCustomHint => 'Emoji or short text';
+
+  @override
+  String get noteIconApply => 'Apply';
+
+  @override
+  String get externalLinkTextLabel => 'Link text';
 }

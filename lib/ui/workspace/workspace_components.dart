@@ -104,6 +104,8 @@ class WorkspaceTabStrip extends StatefulWidget {
     this.leading,
     this.dragHandle,
     this.trailing,
+    this.onBookmarkTabs,
+    this.noteIconResolver,
   });
 
   final WorkspaceSession session;
@@ -120,6 +122,8 @@ class WorkspaceTabStrip extends StatefulWidget {
   /// Empty draggable window-title region (desktop frameless shells only).
   final Widget? dragHandle;
   final Widget? trailing;
+  final VoidCallback? onBookmarkTabs;
+  final String? Function(String? path)? noteIconResolver;
 
   @override
   State<WorkspaceTabStrip> createState() => _WorkspaceTabStripState();
@@ -137,6 +141,215 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
   @override
   Widget build(BuildContext context) {
     final activeId = widget.leaf.activeTab?.id;
+    final strip = Row(
+      children: [
+        if (widget.leading != null) widget.leading!,
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  fit: FlexFit.loose,
+                  child: Listener(
+                    onPointerSignal: (signal) {
+                      if (signal is PointerScrollEvent &&
+                          _tabScroll.hasClients) {
+                        final delta = signal.scrollDelta.dy != 0
+                            ? signal.scrollDelta.dy
+                            : signal.scrollDelta.dx;
+                        final target = (_tabScroll.offset + delta).clamp(
+                          0.0,
+                          _tabScroll.position.maxScrollExtent,
+                        );
+                        _tabScroll.jumpTo(target);
+                      }
+                    },
+                    child: ListView.builder(
+                      controller: _tabScroll,
+                      shrinkWrap: true,
+                      scrollDirection: Axis.horizontal,
+                      itemCount: widget.leaf.tabs.length,
+                      itemBuilder: (context, index) {
+                        final tab = widget.leaf.tabs[index];
+                        return _WorkspaceTabItem(
+                          session: widget.session,
+                          leaf: widget.leaf,
+                          tab: tab,
+                          index: index,
+                          selected: tab.id == activeId,
+                          isActivePane: widget.isActivePane,
+                          l10n: widget.l10n,
+                          noteIcon: widget.noteIconResolver?.call(
+                            tab.notePath,
+                          ),
+                          onActivate: widget.onActivate,
+                          onClose: widget.onClose,
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                Tooltip(
+                  message: widget.l10n.newTab,
+                  waitDuration: const Duration(milliseconds: 320),
+                  exitDuration: const Duration(milliseconds: 80),
+                  child: InkWell(
+                    key: const ValueKey('workspace-new-tab'),
+                    onTap: widget.onNewTab,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    hoverColor: AppTokens.hoverBg,
+                    child: SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: Icon(
+                        LucideIcons.plus,
+                        size: AppTokens.iconSm,
+                        color: AppTokens.inkSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: widget.l10n.tabMenuOptions,
+                  padding: EdgeInsets.zero,
+                  iconSize: AppTokens.iconXs,
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                  icon: Icon(
+                    LucideIcons.chevronDown,
+                    size: AppTokens.iconXs,
+                    color: AppTokens.inkMuted,
+                  ),
+                  onSelected: (value) {
+                    if (value.startsWith('tab:')) {
+                      final tabId = value.substring(4);
+                      final tab = widget.leaf.tabs
+                          .where((t) => t.id == tabId)
+                          .firstOrNull;
+                      if (tab != null) widget.onActivate(tab);
+                    } else if (value == 'bookmarkTabs') {
+                      widget.onBookmarkTabs?.call();
+                    } else if (value == 'closeAll') {
+                      widget.session.closeAllTabs(widget.leaf.id);
+                    } else if (value == 'stack') {
+                      widget.session.toggleStacked(widget.leaf.id);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    for (final t in widget.leaf.tabs)
+                      PopupMenuItem<String>(
+                        value: 'tab:${t.id}',
+                        height: 36,
+                        child: Row(
+                          children: [
+                            Icon(
+                              workspaceViewIcon(t),
+                              size: AppTokens.iconSm,
+                              color: t.id == activeId
+                                  ? AppTokens.accentPrimary
+                                  : AppTokens.inkSecondary,
+                            ),
+                            const SizedBox(width: AppTokens.space2 + 2),
+                            Expanded(
+                              child: Text(
+                                workspaceViewTitle(widget.l10n, t),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.ui(
+                                  size: AppTokens.textMeta,
+                                  weight: t.id == activeId
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                            if (t.pinned)
+                              Icon(
+                                LucideIcons.pin,
+                                size: AppTokens.iconXs,
+                                color: AppTokens.inkMuted,
+                              ),
+                            if (t.id == activeId)
+                              Icon(
+                                LucideIcons.check,
+                                size: AppTokens.iconXs,
+                                color: AppTokens.accentPrimary,
+                              ),
+                          ],
+                        ),
+                      ),
+                    const PopupMenuDivider(height: 1),
+                    PopupMenuItem<String>(
+                      value: 'bookmarkTabs',
+                      height: 36,
+                      child: Row(
+                        children: [
+                          Icon(
+                            LucideIcons.bookmark,
+                            size: AppTokens.iconSm,
+                            color: AppTokens.inkSecondary,
+                          ),
+                          const SizedBox(width: AppTokens.space2 + 2),
+                          Text(
+                            widget.l10n.tabMenuBookmarkTabs,
+                            style: AppTheme.ui(size: AppTokens.textMeta),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'stack',
+                      height: 36,
+                      child: Row(
+                        children: [
+                          Icon(
+                            widget.leaf.stacked
+                                ? LucideIcons.rows2
+                                : LucideIcons.layoutGrid,
+                            size: AppTokens.iconSm,
+                            color: AppTokens.inkSecondary,
+                          ),
+                          const SizedBox(width: AppTokens.space2 + 2),
+                          Text(
+                            widget.leaf.stacked
+                                ? widget.l10n.tabMenuUnstack
+                                : widget.l10n.tabMenuStack,
+                            style: AppTheme.ui(size: AppTokens.textMeta),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'closeAll',
+                      height: 36,
+                      child: Row(
+                        children: [
+                          Icon(
+                            LucideIcons.x,
+                            size: AppTokens.iconSm,
+                            color: AppTokens.inkSecondary,
+                          ),
+                          const SizedBox(width: AppTokens.space2 + 2),
+                          Text(
+                            widget.l10n.tabMenuCloseAll,
+                            style: AppTheme.ui(size: AppTokens.textMeta),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (widget.trailing != null) widget.trailing!,
+      ],
+    );
     return Container(
       height: AppTokens.topBarHeight,
       padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
@@ -146,121 +359,9 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
           bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
         ),
       ),
-      child: Row(
-        children: [
-          if (widget.leading != null) widget.leading!,
-          Expanded(
-            child: Listener(
-              onPointerSignal: (signal) {
-                if (signal is PointerScrollEvent && _tabScroll.hasClients) {
-                  final delta = signal.scrollDelta.dy != 0
-                      ? signal.scrollDelta.dy
-                      : signal.scrollDelta.dx;
-                  final target = (_tabScroll.offset + delta).clamp(
-                    0.0,
-                    _tabScroll.position.maxScrollExtent,
-                  );
-                  _tabScroll.jumpTo(target);
-                }
-              },
-              child: ListView.builder(
-                controller: _tabScroll,
-                scrollDirection: Axis.horizontal,
-                itemCount: widget.leaf.tabs.length,
-                itemBuilder: (context, index) {
-                  final tab = widget.leaf.tabs[index];
-                  return _WorkspaceTabItem(
-                    session: widget.session,
-                    leaf: widget.leaf,
-                    tab: tab,
-                    index: index,
-                    selected: tab.id == activeId,
-                    isActivePane: widget.isActivePane,
-                    l10n: widget.l10n,
-                    onActivate: widget.onActivate,
-                    onClose: widget.onClose,
-                  );
-                },
-              ),
-            ),
-          ),
-          Tooltip(
-            message: widget.l10n.newTab,
-            child: InkWell(
-              onTap: widget.onNewTab,
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              hoverColor: AppTokens.hoverBg,
-              child: SizedBox(
-                width: 30,
-                height: 30,
-                child: Icon(
-                  LucideIcons.plus,
-                  size: AppTokens.iconXs,
-                  color: AppTokens.inkSecondary,
-                ),
-              ),
-            ),
-          ),
-          if (widget.dragHandle != null) widget.dragHandle!,
-          if (widget.leaf.tabs.length > 1)
-            PopupMenuButton<String>(
-              tooltip: widget.l10n.tabMenuStack,
-              padding: EdgeInsets.zero,
-              iconSize: AppTokens.iconXs,
-              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-              icon: Icon(
-                LucideIcons.chevronDown,
-                size: AppTokens.iconXs,
-                color: AppTokens.inkMuted,
-              ),
-              onSelected: (tabId) {
-                final tab = widget.leaf.tabs
-                    .where((t) => t.id == tabId)
-                    .firstOrNull;
-                if (tab != null) widget.onActivate(tab);
-              },
-              itemBuilder: (context) => [
-                for (final t in widget.leaf.tabs)
-                  PopupMenuItem<String>(
-                    value: t.id,
-                    height: 36,
-                    child: Row(
-                      children: [
-                        Icon(
-                          workspaceViewIcon(t),
-                          size: AppTokens.iconSm,
-                          color: t.id == activeId
-                              ? AppTokens.accentPrimary
-                              : AppTokens.inkSecondary,
-                        ),
-                        const SizedBox(width: AppTokens.space2 + 2),
-                        Expanded(
-                          child: Text(
-                            workspaceViewTitle(widget.l10n, t),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.ui(
-                              size: AppTokens.textMeta,
-                              weight: t.id == activeId
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                        ),
-                        if (t.pinned)
-                          Icon(
-                            LucideIcons.pin,
-                            size: AppTokens.iconXs,
-                            color: AppTokens.inkMuted,
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          if (widget.trailing != null) widget.trailing!,
-        ],
-      ),
+      child: widget.dragHandle == null
+          ? strip
+          : Stack(fit: StackFit.expand, children: [widget.dragHandle!, strip]),
     );
   }
 }
@@ -276,6 +377,7 @@ class _WorkspaceTabItem extends StatefulWidget {
     required this.l10n,
     required this.onActivate,
     required this.onClose,
+    this.noteIcon,
   });
 
   final WorkspaceSession session;
@@ -285,6 +387,7 @@ class _WorkspaceTabItem extends StatefulWidget {
   final bool selected;
   final bool isActivePane;
   final AppLocalizations l10n;
+  final String? noteIcon;
   final ValueChanged<WorkspaceTabV2> onActivate;
   final ValueChanged<WorkspaceTabV2> onClose;
 
@@ -470,15 +573,25 @@ class _WorkspaceTabItemState extends State<_WorkspaceTabItem> {
                           alignment: Alignment.centerLeft,
                           child: Row(
                             children: [
-                              Icon(
-                                workspaceViewIcon(tab),
-                                size: AppTokens.iconXs,
-                                color: selected && widget.isActivePane
-                                    ? AppTokens.accentPrimary
-                                    : selected
-                                    ? AppTokens.inkPrimary
-                                    : AppTokens.inkMuted,
-                              ),
+                              if ((widget.noteIcon ?? '').trim().isNotEmpty)
+                                Text(
+                                  widget.noteIcon!.trim(),
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    height: 1.0,
+                                  ),
+                                )
+                              else
+                                Icon(
+                                  workspaceViewIcon(tab),
+                                  size: AppTokens.iconXs,
+                                  color: selected && widget.isActivePane
+                                      ? AppTokens.accentPrimary
+                                      : selected
+                                      ? AppTokens.inkPrimary
+                                      : AppTokens.inkMuted,
+                                ),
                               const SizedBox(width: AppTokens.space1 + 2),
                               Expanded(
                                 child: Text(
@@ -519,8 +632,13 @@ class _WorkspaceTabItemState extends State<_WorkspaceTabItem> {
                                   ),
                                 )
                               else
-                                Opacity(
-                                  opacity: selected || _hovered ? 1.0 : 0.45,
+                                AnimatedOpacity(
+                                  duration: AppTokens.duration(
+                                    AppTokens.motionMicro,
+                                    reducedMotion:
+                                        MediaQuery.disableAnimationsOf(context),
+                                  ),
+                                  opacity: selected || _hovered ? 1.0 : 0.0,
                                   child: Tooltip(
                                     message: widget.l10n.closeTab,
                                     child: InkWell(
@@ -986,9 +1104,11 @@ class WorkspaceStatusBar extends StatelessWidget {
     required this.noteLabel,
     required this.backlinks,
     required this.words,
+    this.chars = 0,
     required this.modeLabel,
     this.showNoteMetrics = true,
     this.rightSidebarVisible = false,
+    this.onTapStats,
     this.onTapBacklinks,
     this.onTapMode,
     this.onToggleRightSidebar,
@@ -1003,9 +1123,11 @@ class WorkspaceStatusBar extends StatelessWidget {
   final String? noteLabel;
   final int backlinks;
   final int words;
+  final int chars;
   final String modeLabel;
   final bool showNoteMetrics;
   final bool rightSidebarVisible;
+  final VoidCallback? onTapStats;
   final VoidCallback? onTapBacklinks;
   final VoidCallback? onTapMode;
   final VoidCallback? onToggleRightSidebar;
@@ -1069,13 +1191,22 @@ class WorkspaceStatusBar extends StatelessWidget {
       );
       children.add(sep());
       children.add(
-        Text(
-          '${l10n.wordCountOnly(words)} · '
-          '${l10n.readingTimeShort((words / 200).ceil().clamp(1, 999))}',
-          style: AppTheme.ui(
-            size: AppTokens.textKicker,
-            color: AppTokens.inkMuted,
-            tabular: true,
+        InkWell(
+          key: const ValueKey('status-note-stats'),
+          onTap: onTapStats,
+          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+          hoverColor: AppTokens.hoverBg,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+            child: Text(
+              '${l10n.wordCountLabel(words, chars)} · '
+              '${l10n.readingTimeShort((words / 200).ceil().clamp(1, 999))}',
+              style: AppTheme.ui(
+                size: AppTokens.textKicker,
+                color: AppTokens.inkMuted,
+                tabular: true,
+              ),
+            ),
           ),
         ),
       );
@@ -1107,19 +1238,19 @@ class WorkspaceStatusBar extends StatelessWidget {
     }
 
     return Container(
+      width: double.infinity,
       height: AppTokens.statusBarHeight,
-      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
       decoration: BoxDecoration(
-        color: AppTokens.surface.withValues(alpha: 0.94),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(AppTokens.radiusSm),
-        ),
+        color: AppTokens.surface,
         border: Border(
           top: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
-          left: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
         ),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: children),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+        child: Row(mainAxisSize: MainAxisSize.min, children: children),
+      ),
     );
   }
 }

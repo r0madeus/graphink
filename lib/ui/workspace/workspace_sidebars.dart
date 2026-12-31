@@ -15,6 +15,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/app_tokens.dart';
 import '../file_explorer.dart';
 import '../search_overlay.dart';
+import '../vault_switcher.dart';
 import 'note_hover_preview.dart';
 import 'note_properties.dart';
 import '../responsive_utils.dart';
@@ -193,41 +194,50 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
           Expanded(
             child: Tooltip(
               message: l10n.vaultManagerTitle,
-              child: InkWell(
-                onTap: () => openOverlay(WorkspaceOverlay.vaultManager),
-                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                hoverColor: AppTokens.hoverBg,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space2,
-                    vertical: 6,
+              child: Builder(
+                builder: (buttonContext) => InkWell(
+                  onTap: () => unawaited(
+                    showVaultSwitcherMenu(
+                      anchorContext: buttonContext,
+                      controller: widget.controller,
+                      l10n: l10n,
+                      onOpenFolder: widget.onOpenVault,
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        LucideIcons.folderGit2,
-                        size: AppTokens.iconXs,
-                        color: AppTokens.inkSecondary,
-                      ),
-                      const SizedBox(width: AppTokens.space2),
-                      Expanded(
-                        child: Text(
-                          vaultLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTheme.ui(
-                            size: AppTokens.textKicker,
-                            weight: FontWeight.w500,
-                            color: AppTokens.inkSecondary,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  hoverColor: AppTokens.hoverBg,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space2,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          LucideIcons.folderGit2,
+                          size: AppTokens.iconXs,
+                          color: AppTokens.inkSecondary,
+                        ),
+                        const SizedBox(width: AppTokens.space2),
+                        Expanded(
+                          child: Text(
+                            vaultLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
+                              size: AppTokens.textKicker,
+                              weight: FontWeight.w500,
+                              color: AppTokens.inkSecondary,
+                            ),
                           ),
                         ),
-                      ),
-                      Icon(
-                        LucideIcons.chevronsUpDown,
-                        size: AppTokens.iconXs,
-                        color: AppTokens.inkMuted,
-                      ),
-                    ],
+                        Icon(
+                          LucideIcons.chevronsUpDown,
+                          size: AppTokens.iconXs,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

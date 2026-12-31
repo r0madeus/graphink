@@ -54,6 +54,7 @@ import '../state/workspace_session.dart';
 import 'mobile_tab_switcher.dart';
 import 'motion_primitives.dart';
 import 'note_drawer.dart';
+import 'note_stats_dialog.dart';
 import 'update_dialog.dart';
 import 'vault_manager.dart';
 import 'workspace/workspace_layouts_overlay.dart';
@@ -83,6 +84,7 @@ class WorkspaceShell extends StatefulWidget {
   final WorkspaceController controller;
   final AppUpdater? updater;
   final bool autoCheckUpdates;
+
   /// Ambient graph sway; off by default to avoid idle GPU/CPU wakeups (K34).
   final bool enableAmbientMotion;
 
@@ -1160,6 +1162,30 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     }
   }
 
+  Future<void> _bookmarkOpenTabs() async {
+    final leaf = _session.state.activeLeaf;
+    var added = 0;
+    for (final tab in leaf.tabs) {
+      if (tab.kind != WorkspaceViewKind.note) continue;
+      final path = tab.notePath ?? '';
+      if (path.isEmpty || widget.controller.isBookmarked(path)) continue;
+      await widget.controller.addBookmark(path);
+      added++;
+    }
+    if (added > 0 && mounted) {
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          backgroundColor: AppTokens.overlay,
+          content: Text(
+            l10n.bookmarkAdded,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
+        ),
+      );
+    }
+  }
+
   void _cycleActivePaneTab(int delta) {
     final leaf = _session.state.activeLeaf;
     if (leaf.tabs.length < 2) return;
@@ -1205,8 +1231,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   Future<void> _toggleWindowMaximize() async {
     final next = !_windowMaximized;
-    await PlatformWindowChrome.toggleMaximize();
     if (mounted) setState(() => _windowMaximized = next);
+    await PlatformWindowChrome.toggleMaximize();
     await Future<void>.delayed(const Duration(milliseconds: 60));
     await _refreshWindowMaximized();
   }
@@ -1222,7 +1248,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         behavior: HitTestBehavior.opaque,
         onPanStart: (_) => unawaited(PlatformWindowChrome.startDrag()),
         onDoubleTap: () => unawaited(_toggleWindowMaximize()),
-        child: const SizedBox(width: 56, height: AppTokens.topBarHeight),
+        child: const SizedBox.expand(),
       ),
     );
   }
@@ -1502,46 +1528,23 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (!PlatformWindowChrome.usesCustomTitleBar) {
       return const SizedBox.shrink();
     }
-    Widget button({
-      required IconData icon,
-      required String tooltip,
-      required VoidCallback onTap,
-      bool destructive = false,
-    }) {
-      return Tooltip(
-        message: tooltip,
-        child: InkWell(
-          onTap: onTap,
-          hoverColor: destructive
-              ? AppTokens.signalRec.withValues(alpha: 0.16)
-              : AppTokens.hoverBg,
-          child: SizedBox(
-            width: 44,
-            height: AppTokens.topBarHeight,
-            child: Icon(
-              icon,
-              size: AppTokens.iconXs,
-              color: destructive ? AppTokens.inkSecondary : AppTokens.inkMuted,
-            ),
-          ),
-        ),
-      );
-    }
-
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        button(
+        _WindowControlButton(
+          buttonKey: const ValueKey('window-minimize'),
           icon: LucideIcons.minus,
           tooltip: l10n.windowMinimize,
           onTap: () => unawaited(PlatformWindowChrome.minimize()),
         ),
-        button(
+        _WindowControlButton(
+          buttonKey: const ValueKey('window-maximize'),
           icon: _windowMaximized ? LucideIcons.copy : LucideIcons.square,
           tooltip: _windowMaximized ? l10n.windowRestore : l10n.windowMaximize,
           onTap: () => unawaited(_toggleWindowMaximize()),
         ),
-        button(
+        _WindowControlButton(
+          buttonKey: const ValueKey('window-close'),
           icon: LucideIcons.x,
           tooltip: l10n.close,
           destructive: true,
@@ -1604,10 +1607,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final hasStatusItems = statusItems.any(
       (item) => item.textBuilder(l10n).trim().isNotEmpty,
     );
-    final showStatusPill = isNoteTab || hasStatusItems;
-    final main = Stack(
+    final showStatusBar = isNoteTab || hasStatusItems;
+    final main = Column(
       children: [
-        Positioned.fill(
+        Expanded(
           child: WorkspacePaneTree(
             session: _session,
             node: state.root,
@@ -1615,34 +1618,41 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 _buildWorkspacePane(controller, l10n, tier, leaf, isActive),
           ),
         ),
-        if (showStatusPill)
-          Positioned(
-            right: AppTokens.space2,
-            bottom: AppTokens.space2,
-            child: WorkspaceStatusBar(
-              l10n: l10n,
-              vaultLabel: controller.snapshot.name.split('·').first.trim(),
-              noteLabel: isNoteTab ? controller.selectedNode?.label : null,
-              showNoteMetrics: isNoteTab && controller.selectedNode != null,
-              rightSidebarVisible: state.rightSidebarVisible,
-              backlinks: controller.selectedNode == null
-                  ? 0
-                  : (controller
-                            .graph
-                            .incoming[controller.selectedNode!.id]
-                            ?.length ??
-                        0),
-              words: isNoteTab
-                  ? _wordCount(controller.selectedNode?.note?.body ?? '')
-                  : 0,
-              modeLabel: controller.isEditing
-                  ? l10n.statusEditing
-                  : l10n.statusReading,
-              onTapBacklinks: () =>
-                  _session.setRightPanel(WorkspaceRightPanel.backlinks),
-              onTapMode: () => controller.toggleEditing(),
-              extraItems: statusItems,
-            ),
+        if (showStatusBar)
+          WorkspaceStatusBar(
+            l10n: l10n,
+            vaultLabel: controller.snapshot.name.split('·').first.trim(),
+            noteLabel: isNoteTab ? controller.selectedNode?.label : null,
+            showNoteMetrics: isNoteTab && controller.selectedNode != null,
+            rightSidebarVisible: state.rightSidebarVisible,
+            backlinks: controller.selectedNode == null
+                ? 0
+                : (controller
+                          .graph
+                          .incoming[controller.selectedNode!.id]
+                          ?.length ??
+                      0),
+            words: isNoteTab
+                ? _wordCount(controller.selectedNode?.note?.body ?? '')
+                : 0,
+            chars: isNoteTab
+                ? noteCharCount(controller.selectedNode?.note?.body ?? '')
+                : 0,
+            modeLabel: controller.isEditing
+                ? l10n.statusEditing
+                : l10n.statusReading,
+            onTapStats: controller.selectedNode == null
+                ? null
+                : () => showNoteStatsDialog(
+                    context: context,
+                    controller: controller,
+                    node: controller.selectedNode!,
+                    l10n: l10n,
+                  ),
+            onTapBacklinks: () =>
+                _session.setRightPanel(WorkspaceRightPanel.backlinks),
+            onTapMode: () => controller.toggleEditing(),
+            extraItems: statusItems,
           ),
       ],
     );
@@ -1872,6 +1882,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 onActivate: (tab) => _activateWorkspaceTab(leaf, tab),
                 onClose: (tab) => _closeWorkspaceTab(leaf, tab),
                 onNewTab: _openNoteTab,
+                onBookmarkTabs: () => unawaited(_bookmarkOpenTabs()),
+                noteIconResolver: (path) => controller.noteIconFor(path),
                 dragHandle: isActivePane ? _buildWindowDragHandle() : null,
                 trailing: isActivePane
                     ? _buildDesktopTabActions(controller, l10n)
@@ -2937,4 +2949,102 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   }
 
   void _updateState(VoidCallback fn) => setState(fn);
+}
+
+class _WindowControlButton extends StatefulWidget {
+  const _WindowControlButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.destructive = false,
+    this.buttonKey,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final bool destructive;
+  final Key? buttonKey;
+
+  @override
+  State<_WindowControlButton> createState() => _WindowControlButtonState();
+}
+
+class _WindowControlButtonState extends State<_WindowControlButton> {
+  bool _hovered = false;
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final duration = AppTokens.duration(
+      const Duration(milliseconds: 90),
+      reducedMotion: reducedMotion,
+    );
+    final active = _hovered || _pressed;
+    final background = widget.destructive
+        ? (_pressed
+              ? AppTokens.signalRec
+              : _hovered
+              ? AppTokens.signalRec.withValues(alpha: 0.9)
+              : Colors.transparent)
+        : _pressed
+        ? AppTokens.activeBg
+        : _hovered
+        ? AppTokens.hoverBg
+        : Colors.transparent;
+    final iconColor = widget.destructive
+        ? (active ? Colors.white : AppTokens.inkSecondary)
+        : (active ? AppTokens.inkPrimary : AppTokens.inkMuted);
+    return Semantics(
+      button: true,
+      label: widget.tooltip,
+      child: Tooltip(
+        message: widget.tooltip,
+        waitDuration: const Duration(milliseconds: 320),
+        exitDuration: const Duration(milliseconds: 80),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) {
+            setState(() {
+              _hovered = false;
+              _pressed = false;
+            });
+          },
+          child: GestureDetector(
+            key: widget.buttonKey,
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (_) => _setPressed(true),
+            onTapUp: (_) => _setPressed(false),
+            onTapCancel: () => _setPressed(false),
+            onTap: widget.onTap,
+            child: AnimatedScale(
+              scale: _pressed ? 0.92 : 1.0,
+              duration: duration,
+              curve: AppTokens.curveStandard,
+              child: AnimatedContainer(
+                duration: duration,
+                curve: AppTokens.curveStandard,
+                width: 44,
+                height: AppTokens.topBarHeight,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: background),
+                child: Icon(
+                  widget.icon,
+                  size: AppTokens.iconXs,
+                  color: iconColor,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

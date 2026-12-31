@@ -710,6 +710,10 @@ extension _NoteDrawerReader on NoteDrawerState {
           flush();
           final type = calloutMatch.group(1)!.toLowerCase();
           final titleRaw = calloutMatch.group(3)!.trim();
+          final foldKey = '${node.id}:${lineOffset + i}:$type';
+          final foldMarker = calloutMatch.group(2) ?? '';
+          final collapsed =
+              _foldedCallouts[foldKey] ?? (foldMarker == '-');
           final calloutLines = <String>[];
           i += 1;
           while (i < lines.length && lines[i].trimLeft().startsWith('>')) {
@@ -723,7 +727,11 @@ extension _NoteDrawerReader on NoteDrawerState {
           widgets.add(
             _ReadingCallout(
               type: type,
-              foldMarker: calloutMatch.group(2) ?? '',
+              foldable: foldMarker.isNotEmpty,
+              collapsed: collapsed,
+              onToggle: () => _updateState(() {
+                _foldedCallouts[foldKey] = !collapsed;
+              }),
               title: titleRaw.isEmpty
                   ? type[0].toUpperCase() + type.substring(1)
                   : titleRaw,
@@ -947,6 +955,8 @@ extension _NoteDrawerReader on NoteDrawerState {
     return MarkdownBody(
       data: prepared,
       selectable: true,
+      contextMenuBuilder: (context, editable) =>
+          _buildSelectionContextMenu(context, editable, editing: false),
       inlineSyntaxes: [LatexInlineSyntax()],
       builders: <String, MarkdownElementBuilder>{
         'locus-math': LatexElementBuilder(),

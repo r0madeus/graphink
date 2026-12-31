@@ -381,6 +381,17 @@ class WorkspaceSession extends ChangeNotifier {
     _changed();
   }
 
+  void closeAllTabs(String paneId) {
+    final leaf = _state.paneById(paneId);
+    if (leaf == null) return;
+    for (final tab in leaf.tabs.toList()) {
+      if (!tab.pinned) {
+        _state.closeTab(paneId, tab.id);
+      }
+    }
+    _changed();
+  }
+
   void closeTabsToRight(String paneId, String tabId) {
     final leaf = _state.paneById(paneId);
     if (leaf == null) return;

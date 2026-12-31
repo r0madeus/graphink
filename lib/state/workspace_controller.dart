@@ -82,6 +82,7 @@ class WorkspaceController extends ChangeNotifier {
   final VaultStateStore stateStore = const VaultStateStore();
   final WorkspaceLayout _workspaceLayout = WorkspaceLayout.empty();
   final Set<String> _bookmarks = <String>{};
+  final Map<String, String> _noteIcons = <String, String>{};
   final List<String> _searchHistory = <String>[];
   final List<String> _savedSearches = <String>[];
   final List<String> _recentCommandIds = <String>[];
@@ -443,6 +444,93 @@ class WorkspaceController extends ChangeNotifier {
 
   bool isBookmarked(String path) => _bookmarks.contains(path);
 
+  /// Note-level custom emoji/icon: `.locus/note-icons.json` override first,
+  /// then YAML frontmatter `icon:` fallback.
+  String? noteIconFor(String? relativePath) {
+    if (relativePath == null || relativePath.trim().isEmpty) return null;
+    final path = relativePath.replaceAll('\\', '/');
+    final stored = _noteIcons[path]?.trim();
+    if (stored != null && stored.isNotEmpty) return stored;
+    final note = _snapshot.notes
+        .where((item) => item.relativePath == path)
+        .firstOrNull;
+    final frontmatterIcon = note?.frontmatter['icon'];
+    if (frontmatterIcon is String && frontmatterIcon.trim().isNotEmpty) {
+      return frontmatterIcon.trim();
+    }
+    return null;
+  }
+
+  Future<void> setNoteIcon(String relativePath, String? icon) async {
+    final path = relativePath.replaceAll('\\', '/');
+    final cleaned = icon?.trim() ?? '';
+    if (cleaned.isEmpty) {
+      if (_noteIcons.remove(path) == null) return;
+    } else {
+      if (_noteIcons[path] == cleaned) return;
+      _noteIcons[path] = cleaned;
+    }
+    notifyListeners();
+    await _saveNoteIcons();
+  }
+
+  Future<void> _saveNoteIcons() async {
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return;
+    await stateStore.saveMap(
+      _snapshot.rootPath,
+      'note-icons.json',
+      <String, dynamic>{'icons': Map<String, String>.of(_noteIcons)},
+    );
+  }
+
+  Future<void> addBookmark(String path) async {
+    final target = path.trim();
+    if (target.isEmpty || !_bookmarks.add(target)) return;
+    notifyListeners();
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return;
+    await stateStore.saveMap(
+      _snapshot.rootPath,
+      'bookmarks.json',
+      <String, dynamic>{'paths': _bookmarks.toList()..sort()},
+    );
+  }
+
+  Future<void> _renameNoteIcons(String oldRelativePath, String newRelativePath) async {
+    final oldPath = oldRelativePath.replaceAll('\\', '/');
+    final newPath = newRelativePath.replaceAll('\\', '/');
+    var changed = false;
+    final next = <String, String>{};
+    for (final entry in _noteIcons.entries) {
+      if (entry.key == oldPath) {
+        next[newPath] = entry.value;
+        changed = true;
+      } else if (entry.key.startsWith('$oldPath/')) {
+        next['$newPath/${entry.key.substring(oldPath.length + 1)}'] =
+            entry.value;
+        changed = true;
+      } else {
+        next[entry.key] = entry.value;
+      }
+    }
+    if (!changed) return;
+    _noteIcons
+      ..clear()
+      ..addAll(next);
+    await _saveNoteIcons();
+  }
+
+  Future<void> _removeNoteIconsUnder(String relativePath) async {
+    final path = relativePath.replaceAll('\\', '/');
+    final removed = _noteIcons.keys
+        .where((key) => key == path || key.startsWith('$path/'))
+        .toList(growable: false);
+    if (removed.isEmpty) return;
+    for (final key in removed) {
+      _noteIcons.remove(key);
+    }
+    await _saveNoteIcons();
+  }
+
   Future<void> toggleBookmark([String? path]) async {
     final target = path ?? selectedNode?.note?.relativePath;
     if (target == null || target.isEmpty) return;
@@ -700,6 +788,16 @@ class WorkspaceController extends ChangeNotifier {
         (commandData['recent'] as List<dynamic>? ?? const <dynamic>[])
             .whereType<String>(),
       );
+    final iconData = await stateStore.loadMap(rootPath, 'note-icons.json');
+    _noteIcons.clear();
+    final rawIcons = iconData['icons'];
+    if (rawIcons is Map) {
+      for (final entry in rawIcons.entries) {
+        if (entry.key is String && entry.value is String) {
+          _noteIcons[entry.key as String] = entry.value as String;
+        }
+      }
+    }
     // v2 workspace layout lives in workspace.json and is owned by
     // WorkspaceSession; keep the in-memory legacy tree for old overlay APIs.
     _workspaceLayout.root = WorkspaceLayout.empty().root;
@@ -872,6 +970,7 @@ class WorkspaceController extends ChangeNotifier {
       oldRelativePath: oldRelativePath,
       newRelativePath: newRelativePath,
     );
+    await _renameNoteIcons(oldRelativePath, newRelativePath);
     await reloadCurrentVault();
     await openNoteByPath(newRelativePath, openDrawer: true);
   }
@@ -881,6 +980,7 @@ class WorkspaceController extends ChangeNotifier {
       _snapshot.rootPath,
       relativePath,
     );
+    await _removeNoteIconsUnder(relativePath);
     if (selectedNode?.note?.relativePath == relativePath) {
       _selectedNodeId = null;
       _isDrawerOpen = false;
@@ -899,6 +999,7 @@ class WorkspaceController extends ChangeNotifier {
     if (_trashBehavior == TrashBehavior.systemTrash) {
       final moved = await _moveToSystemTrash(relativePath);
       if (moved) {
+        await _removeNoteIconsUnder(relativePath);
         final selectedPath = selectedNode?.note?.relativePath;
         if (selectedPath != null &&
             (selectedPath == relativePath ||
@@ -914,6 +1015,7 @@ class WorkspaceController extends ChangeNotifier {
     }
     if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return null;
     await scanner.deletePermanently(_snapshot.rootPath, relativePath);
+    await _removeNoteIconsUnder(relativePath);
     final selectedPath = selectedNode?.note?.relativePath;
     if (selectedPath != null &&
         (selectedPath == relativePath ||
@@ -1680,6 +1782,7 @@ class WorkspaceController extends ChangeNotifier {
     _activeFolder = null;
     _excludedFolders.clear();
     _pinnedPositions.clear();
+    _noteIcons.clear();
     _overlay = WorkspaceOverlay.none;
     _isSidebarOpen = false;
     _vaultFolders = const <String>[];

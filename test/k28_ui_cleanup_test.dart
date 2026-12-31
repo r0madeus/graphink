@@ -198,6 +198,9 @@ void main() {
       final header = find.byKey(const ValueKey('note-view-header'));
       expect(header, findsOneWidget);
       expect(tester.getSize(header).height, 36);
+      final drawerRect = tester.getRect(find.byType(NoteDrawer));
+      final headerRect = tester.getRect(header);
+      expect(headerRect.width, closeTo(drawerRect.width, 1));
       expect(find.byTooltip('Edit'), findsOneWidget);
       expect(find.text('Edit'), findsNothing);
       expect(find.text('Save'), findsNothing);
@@ -261,7 +264,7 @@ void main() {
   );
 
   testWidgets(
-    'K28: floating status pill sits bottom-right without repeating vault/note names',
+    'K28: status bar is docked full-width along the bottom without repeating vault/note names',
     (tester) async {
       final controller = await pumpDesktop(tester);
       controller.selectNode('constitution');
@@ -270,9 +273,10 @@ void main() {
       final status = find.byType(WorkspaceStatusBar);
       expect(status, findsOneWidget);
       final rect = tester.getRect(status);
-      expect(rect.width, lessThan(700));
-      expect(rect.right, closeTo(1440 - AppTokens.space2, 2));
-      expect(rect.bottom, closeTo(900 - AppTokens.space2, 2));
+      expect(rect.width, greaterThan(700));
+      expect(rect.right, closeTo(1440, 1));
+      expect(rect.bottom, closeTo(900, 1));
+      expect(rect.height, closeTo(AppTokens.statusBarHeight, 1));
 
       final inside = find.descendant(of: status, matching: find.byType(Text));
       final labels = tester

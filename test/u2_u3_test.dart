@@ -73,6 +73,9 @@ void main() {
     }
     await tester.tap(find.byTooltip('Manage vaults').first);
     await tester.pumpAndSettle();
+    // The footer now opens the compact vault switcher popup first.
+    await tester.tap(find.text('Manage vaults').last);
+    await tester.pumpAndSettle();
     expect(find.byType(VaultManagerOverlay), findsOneWidget);
     expect(find.text('Create new vault'), findsOneWidget);
     expect(find.text('Open folder as vault'), findsOneWidget);

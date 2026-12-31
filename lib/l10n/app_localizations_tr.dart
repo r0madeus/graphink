@@ -2873,4 +2873,173 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get moduleDictionaryDesc =>
       'Seçili sözcükler için çevrimdışı İngilizce sözlük';
+
+  @override
+  String get selectionAddLink => 'Bağlantı ekle';
+
+  @override
+  String get selectionAddExternalLink => 'Harici bağlantı ekle';
+
+  @override
+  String get selectionSearchVault => 'Seçili metni kasada ara';
+
+  @override
+  String get selectionPastePlain => 'Düz metin olarak yapıştır';
+
+  @override
+  String get selectionSuggestLinked => 'Bağlantılı not öner';
+
+  @override
+  String get selectionHeadingMenu => 'Başlık';
+
+  @override
+  String get selectionFormatMenu => 'Biçim';
+
+  @override
+  String get selectionInsertMenu => 'Ekle';
+
+  @override
+  String get selectionHeadingNormal => 'Normal metin';
+
+  @override
+  String get selectionFormatBold => 'Kalın';
+
+  @override
+  String get selectionFormatItalic => 'İtalik';
+
+  @override
+  String get selectionFormatStrike => 'Üstü çizili';
+
+  @override
+  String get selectionFormatCode => 'Satır içi kod';
+
+  @override
+  String get selectionFormatQuote => 'Alıntı';
+
+  @override
+  String get selectionFormatBulletList => 'Madde listesi';
+
+  @override
+  String get selectionFormatNumberedList => 'Numaralı liste';
+
+  @override
+  String get selectionFormatTaskList => 'Görev listesi';
+
+  @override
+  String get selectionInsertCallout => 'Callout';
+
+  @override
+  String get selectionInsertMath => 'Matematik bloğu';
+
+  @override
+  String get selectionInsertTable => 'Tablo';
+
+  @override
+  String get selectionInsertCodeBlock => 'Kod bloğu';
+
+  @override
+  String get selectionInsertDivider => 'Ayırıcı';
+
+  @override
+  String get selectionSourceNotFound => 'Seçim not kaynağıyla eşleştirilemedi.';
+
+  @override
+  String get linkNoteDialogTitle => 'Nota bağlantı ver';
+
+  @override
+  String get linkNoteDialogLabel => 'Not adı';
+
+  @override
+  String get externalLinkDialogTitle => 'Harici bağlantı ekle';
+
+  @override
+  String get externalLinkUrlLabel => 'URL';
+
+  @override
+  String get linkedNoteSuggestionsTitle => 'Önerilen bağlantılı notlar';
+
+  @override
+  String get linkedNoteNoSuggestions => 'Eşleşen not bulunamadı.';
+
+  @override
+  String get vaultSwitcherTooltip => 'Kasa değiştir';
+
+  @override
+  String get vaultRecent => 'Son kasalar';
+
+  @override
+  String statusCharacters(Object count) {
+    return '$count karakter';
+  }
+
+  @override
+  String get fileStatsTitle => 'Dosya istatistikleri';
+
+  @override
+  String get fileStatsWords => 'Kelime';
+
+  @override
+  String get fileStatsCharacters => 'Karakter';
+
+  @override
+  String get fileStatsReadingTime => 'Okuma süresi';
+
+  @override
+  String get fileStatsSize => 'Dosya boyutu';
+
+  @override
+  String get fileStatsCreated => 'Oluşturulma';
+
+  @override
+  String get fileStatsModified => 'Değiştirilme';
+
+  @override
+  String get fileStatsBacklinks => 'Geri bağlantılar';
+
+  @override
+  String get fileStatsOutgoing => 'Giden bağlantılar';
+
+  @override
+  String get fileStatsPath => 'Yol';
+
+  @override
+  String fileStatsReadingMinutes(Object minutes) {
+    return '$minutes dk';
+  }
+
+  @override
+  String get tabMenuOptions => 'Sekme seçenekleri';
+
+  @override
+  String get tabMenuBookmarkTabs => 'Sekmeleri yer imlerine ekle…';
+
+  @override
+  String get noteMenuChangeIcon => 'Not simgesini değiştir';
+
+  @override
+  String get copyRelativePath => 'Göreli yolu kopyala';
+
+  @override
+  String get copyAbsolutePath => 'Mutlak yolu kopyala';
+
+  @override
+  String get openInLocalGraph => 'Bağlantılı görünümde aç';
+
+  @override
+  String get showInExplorer => 'Gezginde göster';
+
+  @override
+  String get noteIconPickerTitle => 'Not simgesi seç';
+
+  @override
+  String get noteIconClear => 'Simgeyi kaldır';
+
+  @override
+  String get noteIconCustomHint => 'Emoji veya kısa metin';
+
+  @override
+  String get noteIconApply => 'Uygula';
+
+  @override
+  String get externalLinkTextLabel => 'Bağlantı metni';
 }

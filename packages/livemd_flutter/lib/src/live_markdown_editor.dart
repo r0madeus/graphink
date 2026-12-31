@@ -87,6 +87,7 @@ class LiveMarkdownEditor extends StatefulWidget {
     this.autofocus = false,
     this.showLineNumbers = false,
     this.contextMenuItemsBuilder,
+    this.contextMenuBuilder,
   });
 
   /// Source, selection, composition, and undo history. Not disposed by this widget.
@@ -176,6 +177,9 @@ class LiveMarkdownEditor extends StatefulWidget {
 
   /// Optional host-provided entries appended to the text selection toolbar.
   final LiveMarkdownContextMenuItemsBuilder? contextMenuItemsBuilder;
+
+  /// Optional complete override for the text selection context menu builder.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   @override
   State<LiveMarkdownEditor> createState() => _LiveMarkdownEditorState();
@@ -1587,6 +1591,10 @@ class _LiveMarkdownEditorState extends State<LiveMarkdownEditor> {
                     field: TextField(
                       key: const ValueKey('livemd-document-field'),
                       contextMenuBuilder: (context, editable) {
+                        final override = widget.contextMenuBuilder;
+                        if (override != null) {
+                          return override(context, editable);
+                        }
                         final extra =
                             widget.contextMenuItemsBuilder?.call(
                               context,

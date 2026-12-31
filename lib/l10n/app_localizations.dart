@@ -5410,6 +5410,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline English dictionary lookup for selected words'**
   String get moduleDictionaryDesc;
+
+  /// No description provided for @selectionAddLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Add link'**
+  String get selectionAddLink;
+
+  /// No description provided for @selectionAddExternalLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Add external link'**
+  String get selectionAddExternalLink;
+
+  /// No description provided for @selectionSearchVault.
+  ///
+  /// In en, this message translates to:
+  /// **'Search vault for selection'**
+  String get selectionSearchVault;
+
+  /// No description provided for @selectionPastePlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste as plain text'**
+  String get selectionPastePlain;
+
+  /// No description provided for @selectionSuggestLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest linked note'**
+  String get selectionSuggestLinked;
+
+  /// No description provided for @selectionHeadingMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading'**
+  String get selectionHeadingMenu;
+
+  /// No description provided for @selectionFormatMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get selectionFormatMenu;
+
+  /// No description provided for @selectionInsertMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get selectionInsertMenu;
+
+  /// No description provided for @selectionHeadingNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal text'**
+  String get selectionHeadingNormal;
+
+  /// No description provided for @selectionFormatBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get selectionFormatBold;
+
+  /// No description provided for @selectionFormatItalic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get selectionFormatItalic;
+
+  /// No description provided for @selectionFormatStrike.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikethrough'**
+  String get selectionFormatStrike;
+
+  /// No description provided for @selectionFormatCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Inline code'**
+  String get selectionFormatCode;
+
+  /// No description provided for @selectionFormatQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get selectionFormatQuote;
+
+  /// No description provided for @selectionFormatBulletList.
+  ///
+  /// In en, this message translates to:
+  /// **'Bullet list'**
+  String get selectionFormatBulletList;
+
+  /// No description provided for @selectionFormatNumberedList.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbered list'**
+  String get selectionFormatNumberedList;
+
+  /// No description provided for @selectionFormatTaskList.
+  ///
+  /// In en, this message translates to:
+  /// **'Task list'**
+  String get selectionFormatTaskList;
+
+  /// No description provided for @selectionInsertCallout.
+  ///
+  /// In en, this message translates to:
+  /// **'Callout'**
+  String get selectionInsertCallout;
+
+  /// No description provided for @selectionInsertMath.
+  ///
+  /// In en, this message translates to:
+  /// **'Math block'**
+  String get selectionInsertMath;
+
+  /// No description provided for @selectionInsertTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get selectionInsertTable;
+
+  /// No description provided for @selectionInsertCodeBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Code block'**
+  String get selectionInsertCodeBlock;
+
+  /// No description provided for @selectionInsertDivider.
+  ///
+  /// In en, this message translates to:
+  /// **'Divider'**
+  String get selectionInsertDivider;
+
+  /// No description provided for @selectionSourceNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Selection could not be matched to the note source.'**
+  String get selectionSourceNotFound;
+
+  /// No description provided for @linkNoteDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to note'**
+  String get linkNoteDialogTitle;
+
+  /// No description provided for @linkNoteDialogLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note name'**
+  String get linkNoteDialogLabel;
+
+  /// No description provided for @externalLinkDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add external link'**
+  String get externalLinkDialogTitle;
+
+  /// No description provided for @externalLinkUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'URL'**
+  String get externalLinkUrlLabel;
+
+  /// No description provided for @linkedNoteSuggestionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested linked notes'**
+  String get linkedNoteSuggestionsTitle;
+
+  /// No description provided for @linkedNoteNoSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching notes found.'**
+  String get linkedNoteNoSuggestions;
+
+  /// No description provided for @vaultSwitcherTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch vault'**
+  String get vaultSwitcherTooltip;
+
+  /// No description provided for @vaultRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent vaults'**
+  String get vaultRecent;
+
+  /// No description provided for @statusCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} characters'**
+  String statusCharacters(Object count);
+
+  /// No description provided for @fileStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File statistics'**
+  String get fileStatsTitle;
+
+  /// No description provided for @fileStatsWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get fileStatsWords;
+
+  /// No description provided for @fileStatsCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Characters'**
+  String get fileStatsCharacters;
+
+  /// No description provided for @fileStatsReadingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading time'**
+  String get fileStatsReadingTime;
+
+  /// No description provided for @fileStatsSize.
+  ///
+  /// In en, this message translates to:
+  /// **'File size'**
+  String get fileStatsSize;
+
+  /// No description provided for @fileStatsCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get fileStatsCreated;
+
+  /// No description provided for @fileStatsModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified'**
+  String get fileStatsModified;
+
+  /// No description provided for @fileStatsBacklinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Backlinks'**
+  String get fileStatsBacklinks;
+
+  /// No description provided for @fileStatsOutgoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing links'**
+  String get fileStatsOutgoing;
+
+  /// No description provided for @fileStatsPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Path'**
+  String get fileStatsPath;
+
+  /// No description provided for @fileStatsReadingMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String fileStatsReadingMinutes(Object minutes);
+
+  /// No description provided for @tabMenuOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab options'**
+  String get tabMenuOptions;
+
+  /// No description provided for @tabMenuBookmarkTabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark tabs…'**
+  String get tabMenuBookmarkTabs;
+
+  /// No description provided for @noteMenuChangeIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Change note icon'**
+  String get noteMenuChangeIcon;
+
+  /// No description provided for @copyRelativePath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy relative path'**
+  String get copyRelativePath;
+
+  /// No description provided for @copyAbsolutePath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy absolute path'**
+  String get copyAbsolutePath;
+
+  /// No description provided for @openInLocalGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in linked view'**
+  String get openInLocalGraph;
+
+  /// No description provided for @showInExplorer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in explorer'**
+  String get showInExplorer;
+
+  /// No description provided for @noteIconPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose note icon'**
+  String get noteIconPickerTitle;
+
+  /// No description provided for @noteIconClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove icon'**
+  String get noteIconClear;
+
+  /// No description provided for @noteIconCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji or short text'**
+  String get noteIconCustomHint;
+
+  /// No description provided for @noteIconApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get noteIconApply;
+
+  /// No description provided for @externalLinkTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Link text'**
+  String get externalLinkTextLabel;
 }
 
 class _AppLocalizationsDelegate

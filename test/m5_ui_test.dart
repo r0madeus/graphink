@@ -4,6 +4,7 @@ import 'package:locus/app.dart';
 import 'package:locus/core/locus_core.dart';
 import 'package:locus/state/workspace_controller.dart';
 import 'package:locus/ui/local_graph.dart';
+import 'package:locus/ui/note_drawer.dart';
 import 'package:locus/ui/relation_query.dart';
 
 void main() {
@@ -30,6 +31,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     controller.selectNode('constitution');
+    await tester.pumpAndSettle();
+    // Connections + local graph live at the quiet footer below the note body.
+    await tester.drag(find.byType(NoteDrawer), const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(find.byType(LocalMiniGraph), findsOneWidget);
 

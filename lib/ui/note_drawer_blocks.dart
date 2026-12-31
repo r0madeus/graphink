@@ -1,5 +1,199 @@
 part of 'note_drawer.dart';
 
+class _SelectionMenuItem {
+  const _SelectionMenuItem({
+    required this.label,
+    this.icon,
+    this.onSelected,
+    this.children = const <_SelectionMenuItem>[],
+  });
+
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onSelected;
+  final List<_SelectionMenuItem> children;
+
+  bool get hasSubmenu => children.isNotEmpty;
+}
+
+/// Obsidian-style vertical right-click menu positioned at the selection anchor,
+/// with hover/tap submenus for Heading / Format / Insert actions.
+class _SelectionMenuOverlay extends StatefulWidget {
+  const _SelectionMenuOverlay({
+    required this.anchor,
+    required this.entries,
+    required this.onDismiss,
+  });
+
+  final Offset anchor;
+  final List<_SelectionMenuItem> entries;
+  final VoidCallback onDismiss;
+
+  @override
+  State<_SelectionMenuOverlay> createState() => _SelectionMenuOverlayState();
+}
+
+class _SelectionMenuOverlayState extends State<_SelectionMenuOverlay> {
+  static const double _menuWidth = 226;
+  static const double _itemHeight = 32;
+  int? _openSubmenu;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth;
+        final maxHeight = constraints.maxHeight;
+        final estimatedHeight = math.min(
+          widget.entries.length * _itemHeight + 12,
+          maxHeight - 16,
+        );
+        final left = widget.anchor.dx
+            .clamp(8.0, math.max(8.0, maxWidth - _menuWidth - 8))
+            .toDouble();
+        final top = widget.anchor.dy
+            .clamp(8.0, math.max(8.0, maxHeight - estimatedHeight - 8))
+            .toDouble();
+        Widget buildColumn(List<_SelectionMenuItem> items) {
+          return Material(
+            color: AppTokens.overlay,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              side: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: math.max(120, maxHeight - 24),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      _buildItem(items[i], i, items.length),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        final openIndex = _openSubmenu;
+        final openItem = openIndex != null &&
+                openIndex >= 0 &&
+                openIndex < widget.entries.length &&
+                widget.entries[openIndex].hasSubmenu
+            ? widget.entries[openIndex]
+            : null;
+        double? submenuLeft;
+        double? submenuTop;
+        if (openItem != null) {
+          var candidateLeft = left + _menuWidth + 4;
+          if (candidateLeft + _menuWidth > maxWidth - 8) {
+            candidateLeft = math.max(8.0, left - _menuWidth - 4);
+          }
+          submenuLeft = candidateLeft;
+          final subHeight = openItem.children.length * _itemHeight + 12;
+          submenuTop = (top + (openIndex! * _itemHeight) + 6)
+              .clamp(8.0, math.max(8.0, maxHeight - subHeight - 8))
+              .toDouble();
+        }
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: widget.onDismiss,
+                onSecondaryTap: widget.onDismiss,
+              ),
+            ),
+            Positioned(
+              left: left,
+              top: top,
+              child: SizedBox(
+                width: _menuWidth,
+                child: buildColumn(widget.entries),
+              ),
+            ),
+            if (openItem != null && submenuLeft != null && submenuTop != null)
+              Positioned(
+                left: submenuLeft,
+                top: submenuTop,
+                child: SizedBox(
+                  width: _menuWidth,
+                  child: buildColumn(openItem.children),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildItem(_SelectionMenuItem item, int index, int total) {
+    final selected = _openSubmenu == index && item.hasSubmenu;
+    return MouseRegion(
+      onEnter: (_) {
+        if (item.hasSubmenu) {
+          if (_openSubmenu != index) setState(() => _openSubmenu = index);
+        } else if (_openSubmenu != null) {
+          setState(() => _openSubmenu = null);
+        }
+      },
+      child: InkWell(
+        onTap: () {
+          if (item.hasSubmenu) {
+            setState(() => _openSubmenu = _openSubmenu == index ? null : index);
+          } else {
+            widget.onDismiss();
+            item.onSelected?.call();
+          }
+        },
+        hoverColor: AppTokens.hoverBg,
+        child: Container(
+          height: _itemHeight,
+          padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+          color: selected
+              ? AppTokens.activeBg
+              : Colors.transparent,
+          child: Row(
+            children: [
+              if (item.icon != null) ...[
+                Icon(
+                  item.icon!,
+                  size: AppTokens.iconXs,
+                  color: AppTokens.inkSecondary,
+                ),
+                const SizedBox(width: AppTokens.space2),
+              ],
+              Expanded(
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: AppTokens.textMeta,
+                    color: AppTokens.inkPrimary,
+                  ),
+                ),
+              ),
+              if (item.hasSubmenu)
+                Icon(
+                  LucideIcons.chevronRight,
+                  size: AppTokens.iconXs,
+                  color: AppTokens.inkMuted,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ReadingQueryEmbed extends StatefulWidget {
   const _ReadingQueryEmbed({
     required this.controller,
@@ -388,122 +582,77 @@ class _ReadingCodeBlock extends StatelessWidget {
   }
 }
 
-class _ReadingCallout extends StatefulWidget {
+class _ReadingCallout extends StatelessWidget {
   const _ReadingCallout({
     required this.type,
     required this.title,
     required this.child,
-    this.foldMarker = '',
+    required this.foldable,
+    required this.collapsed,
+    required this.onToggle,
   });
 
   final String type;
   final String title;
   final Widget child;
-  final String foldMarker;
+  final bool foldable;
+  final bool collapsed;
+  final VoidCallback onToggle;
 
-  @override
-  State<_ReadingCallout> createState() => _ReadingCalloutState();
-}
-
-class _ReadingCalloutState extends State<_ReadingCallout> {
-  late bool _collapsed;
-
-  @override
-  void initState() {
-    super.initState();
-    _collapsed = widget.foldMarker == '-';
-  }
-
-  @override
-  void didUpdateWidget(covariant _ReadingCallout oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.foldMarker != widget.foldMarker) {
-      _collapsed = widget.foldMarker == '-';
-    }
-  }
-
+  /// Consistent semantic icon per callout kind; all callouts share the single
+  /// Calm Paper accent instead of traffic-light colors.
   IconData _icon() {
-    switch (widget.type) {
+    switch (type) {
       case 'warning':
       case 'caution':
       case 'attention':
+        return LucideIcons.triangleAlert;
       case 'danger':
       case 'error':
       case 'failure':
       case 'fail':
       case 'missing':
       case 'bug':
-        return LucideIcons.triangleAlert;
+        return LucideIcons.octagonAlert;
       case 'success':
       case 'check':
       case 'done':
+      case 'todo':
         return LucideIcons.shieldCheck;
       case 'tip':
       case 'hint':
       case 'important':
-        return LucideIcons.sparkles;
+        return LucideIcons.lightbulb;
       case 'question':
       case 'help':
       case 'faq':
         return LucideIcons.compass;
-      case 'example':
       case 'quote':
       case 'cite':
+        return LucideIcons.quote;
+      case 'example':
       case 'abstract':
       case 'summary':
       case 'tldr':
         return LucideIcons.bookOpen;
-      case 'todo':
-        return LucideIcons.check;
+      case 'info':
+      case 'note':
+        return LucideIcons.info;
       default:
         return LucideIcons.fileText;
     }
   }
 
-  Color _accent() {
-    switch (widget.type) {
-      case 'danger':
-      case 'error':
-      case 'failure':
-      case 'fail':
-      case 'missing':
-      case 'bug':
-        return AppTokens.signalRec;
-      case 'warning':
-      case 'caution':
-      case 'attention':
-        return AppTokens.statusWarn;
-      case 'success':
-      case 'check':
-      case 'done':
-      case 'tip':
-      case 'hint':
-      case 'important':
-        return AppTokens.statusOk;
-      case 'note':
-      case 'info':
-      case 'todo':
-      case 'question':
-      case 'abstract':
-      case 'summary':
-      case 'tldr':
-        return AppTokens.accentPrimary;
-      default:
-        return AppTokens.inkSecondary;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final accent = _accent();
-    final foldable = widget.foldMarker.isNotEmpty;
+    final accent = AppTokens.accentPrimary;
     final header = Row(
       children: [
         Icon(_icon(), size: AppTokens.iconXs, color: accent),
         const SizedBox(width: AppTokens.space2),
         Expanded(
           child: Text(
-            widget.title,
+            title,
             style: AppTheme.ui(
               size: AppTokens.textMeta,
               weight: FontWeight.w600,
@@ -513,7 +662,7 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
         ),
         if (foldable)
           Icon(
-            _collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
+            collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
             size: AppTokens.iconXs,
             color: AppTokens.inkMuted,
           ),
@@ -535,7 +684,7 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
         children: [
           if (foldable)
             InkWell(
-              onTap: () => setState(() => _collapsed = !_collapsed),
+              onTap: onToggle,
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               hoverColor: AppTokens.hoverBg,
               child: Padding(
@@ -545,9 +694,9 @@ class _ReadingCalloutState extends State<_ReadingCallout> {
             )
           else
             header,
-          if (!_collapsed) ...[
+          if (!collapsed) ...[
             const SizedBox(height: AppTokens.space2),
-            widget.child,
+            child,
           ],
         ],
       ),

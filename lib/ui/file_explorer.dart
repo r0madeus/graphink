@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import '../theme/app_tokens.dart';
 import '../vault/models.dart';
 import 'workspace/note_hover_preview.dart';
 import 'responsive_utils.dart';
+import 'vault_switcher.dart';
 
 enum _ExplorerSort { nameAsc, nameDesc, modifiedNew, modifiedOld }
 
@@ -1154,39 +1156,48 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
                   top: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
                 ),
               ),
-              child: InkWell(
-                hoverColor: AppTokens.hoverBg,
-                onTap: widget.onOpenVault,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space3,
+              child: Builder(
+                builder: (buttonContext) => InkWell(
+                  hoverColor: AppTokens.hoverBg,
+                  onTap: () => unawaited(
+                    showVaultSwitcherMenu(
+                      anchorContext: buttonContext,
+                      controller: controller,
+                      l10n: l10n,
+                      onOpenFolder: widget.onOpenVault ?? () {},
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        LucideIcons.folderKanban,
-                        size: AppTokens.iconSm,
-                        color: AppTokens.inkMuted,
-                      ),
-                      const SizedBox(width: AppTokens.space2),
-                      Expanded(
-                        child: Text(
-                          vaultLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTheme.ui(
-                            size: AppTokens.textMeta,
-                            color: AppTokens.inkSecondary,
-                            weight: FontWeight.w500,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space3,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          LucideIcons.folderKanban,
+                          size: AppTokens.iconSm,
+                          color: AppTokens.inkMuted,
+                        ),
+                        const SizedBox(width: AppTokens.space2),
+                        Expanded(
+                          child: Text(
+                            vaultLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              color: AppTokens.inkSecondary,
+                              weight: FontWeight.w500,
+                            ),
                           ),
                         ),
-                      ),
-                      Icon(
-                        LucideIcons.chevronsUpDown,
-                        size: AppTokens.iconXs,
-                        color: AppTokens.inkMuted,
-                      ),
-                    ],
+                        Icon(
+                          LucideIcons.chevronsUpDown,
+                          size: AppTokens.iconXs,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1665,6 +1676,13 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
               LucideIcons.check,
               size: AppTokens.iconXs,
               color: AppTokens.accentPrimary,
+            )
+          : (controller.noteIconFor(note.relativePath)?.trim().isNotEmpty ??
+                false)
+          ? Text(
+              controller.noteIconFor(note.relativePath)!.trim(),
+              maxLines: 1,
+              style: const TextStyle(fontSize: 13, height: 1.0),
             )
           : Icon(
               LucideIcons.fileText,
