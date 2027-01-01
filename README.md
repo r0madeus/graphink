@@ -11,6 +11,8 @@ Locus turns a plain folder of Markdown notes into a connected workspace: writing
 
 Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_bridge`) for vault storage, watching and search, and **QuickJS** for sandboxed local plugins. Published builds target **Linux desktop (x64)** and **Android (arm64)**.
 
+**Status:** Beta (0.18.0). Interfaces, plugin API and UI may change between minor releases. Windows support is in the source tree but is not part of official releases right now. Backup and recovery details are in [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md). See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for how to report issues.
+
 <p align="center">
   <img src="docs/screenshots/desktop-note.png" alt="Locus desktop — reading view with properties, backlinks and local graph" width="760" />
   <img src="docs/screenshots/mobile-note.png" alt="Locus mobile — note view" width="200" />
@@ -133,6 +135,8 @@ Project docs:
 - [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md) — backups, trash and security boundaries
 - [`docs/FLATPAK.md`](docs/FLATPAK.md), [`docs/UPDATE-SIGNING.md`](docs/UPDATE-SIGNING.md), [`docs/ANDROID_SIGNING.md`](docs/ANDROID_SIGNING.md) — packaging, updates and signing
 - [`docs/benchmarks.md`](docs/benchmarks.md) — performance records
+
+Some code and documentation in this repository is written with AI coding agents under the maintainer's direction and review. The maintainer reviews every change and is responsible for each release.
 
 ## License
 

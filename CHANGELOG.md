@@ -1,12 +1,57 @@
+# Changelog
+
+All notable changes to Locus are documented here. Versions follow
+`vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`, newest first.
+
+## 0.18.0+27 — Offline Dictionary & UI Polish (2027-01-01)
+- **Offline English dictionary:** look up English words from a bundled dictionary pack without a network connection.
+- **Obsidian-style UI actions:** selection context menu with Heading / Format / Insert submenus, compact vault switcher popup, note statistics dialog, tab quick actions, per-note icons and foldable single-accent callouts.
+- **Mobile polish:** graph overview fit, cleaner note header, hanging-indent nested lists, reordered formatting toolbar, tab previews, full-width drawer, full-screen Settings, right-aligned switches, language chips and hidden inactive back/forward arrows.
+- **Desktop chrome:** consistent window chrome and table/status bar refinements.
+- **Stability and docs:** dense-folder cleanup and PDF render test stabilization; README rewritten with desktop/mobile screenshots and current feature overview.
+
+## 0.17.1+25 — Linux VRAM Fix & Flatpak Release (2026-12-31)
+- **Much lower Linux VRAM usage:** Linux defaults to Skia (`LOCUS_RENDERER=impeller` opts in), ambient graph sway is off by default, hidden tabs pause tickers and the tab-switch animation layer was removed; idle VRAM dropped from ~502–521 MB to ~133–160 MB on the test laptop.
+- **Flatpak + AppImage releases:** Linux releases now ship both a Flatpak bundle and the portable AppImage; AppImage keeps signed in-app updates while Flatpak updates through a newer bundle (or Flathub once accepted).
+- **Desktop identity:** updated `.desktop` identity and the new "locus." wordmark icon, including `X-AppImage-Version` metadata.
+
+## 0.17.0+24 — Home Dashboard & Insights (2026-12-31)
+- **Customizable Home dashboard:** responsive 1/2/3-column widget grid persisted in `.locus/home.json`; reorder, resize, configure, hide, remove and reset widgets from a categorized add-widget drawer.
+- **Writing heatmap and insights:** 26-week writing heatmap with streaks and totals, plus a local `.locus/insights/<device>.jsonl` store that merges across devices without telemetry.
+- **Eight Home widgets:** heatmap, compact calendar, recent notes/bookmarks, RSS highlights, quick capture, open tasks, vault pulse and concept spotlight; QuickJS plugins can contribute widgets via `locus.home.registerWidget`.
+
+## 0.16.1+23 — AppImage & Security Hardening (2026-12-30)
+- **Linux AppImage with self-update:** Linux releases switched from `tar.gz` to a Minisign-verified AppImage with atomic in-place self-update via `$APPIMAGE`.
+- **External video playback:** removed `media_kit` / `libmpv`; video cards open in the system player, dropping the Linux runtime dependency and shrinking the Android APK.
+- **Security and data integrity:** fixed nine audit findings across attachment health, locked-note protection and vault replace, external file launch, export path containment, PBKDF2 lock envelope validation, Notion ZIP/UUID import safety, DOCX ZIP-bomb and bold parsing, and the version history dialog.
+- **Release scope:** Windows CI/release jobs were removed for now so releases focus on Linux AppImage and Android APK.
+
+## 0.16.0+22 — Core Gaps, Formats & Sketch (2026-12-30)
+- **Daily-use gaps:** OS drag-and-drop import, interactive Markdown tables, vault-wide find/replace with diff preview, HTML/PDF export and print, local Turkish/English spellcheck, URL-over-selection links, Note Composer extract/merge, dated task reminders, attachment cleanup, snapshot diff viewer, onboarding with Notion ZIP import, PDF text selection and embedded video.
+- **Formats and viewers:** editable `.txt`/`.log`, JSON/YAML/XML/HTML previews, SVG viewer, CSV tables with `.base` conversion, HEIC/HEIF fallback, read-only DOCX preview with Markdown import, and a generic card for unsupported files.
+- **PDF, Sketch and vault features:** PDF highlights to Canvas cards with Tidy Up, smart folders, focus mode/typewriter scrolling/auto-pair, supertag YAML schemas, per-note PBKDF2 + AES-256-GCM password locks, and a pure-Flutter Sketch module using `.excalidraw` files with SVG export.
+- **Editor, plugins and tests:** nested list guides and inline/display math in Live Preview, Flashcards SRS 1.1.0 (SM-2), 10k-note Linux benchmark harness, and fixes for table carets, regex replacement, Notion UUID filenames and atomic saves (245 Flutter tests, 45 Rust tests).
+
+## 0.15.1+21 — Calm Paper Design System (2026-12-30)
+- **Unified design system:** standardized desktop/mobile geometry (44/52px bars, 28px status bar, 46px ribbon, 52px modal header), concentric radii, a 4-tier icon scale and hairline dividers.
+- **Shared UI kit:** introduced `LocusViewToolbar`, `LocusIconButton`, `LocusPillChip`, `LocusSegmentedSwitch`, `LocusBadge`, `LocusSectionLabel`, `LocusEmptyState` and an upgraded modal shell.
+- **Visual cohesion pass:** removed boxy borders, hardcoded colors, raw text styles and fractional icon sizes across all shell, editor and studio surfaces; fixed dialog/blockquote border assertions and narrow sidebar tab fitting (206 Flutter tests, 45 Rust tests).
+
+## 0.15.0+20 — Settings, Mobile & Studio Polish (2026-12-29)
+- **Settings, vault and plugins:** two-column Settings with reactive core-plugin schemas, key-capture shortcut recorder, embedded Plugin Manager, two-column Vault Switcher with actionable Vault Health Center, localized relation queries and a cancellable Markdown update dialog.
+- **Tablet and mobile ergonomics:** large tablets (`>= 960px`) use the multi-pane workspace while keeping 44px touch targets; swipe-to-close drawers, improved Markdown gamepad with undo/redo/long-press repeat and a pin-protected tab switcher.
+- **Canvas, Bases and studio views:** lossless Obsidian JSON Canvas round-tripping, live-syncing Bases, labeled local graph with depth 1–2, quick-note capture, PDF zoom and side-by-side annotations, media playback offsets and RSS feed refresh/delete.
+
+## 0.14.0+19 — Editing & Workspace Polish (2026-12-29)
+- **Theme, motion and performance:** unified semantic palette tokens, compact Obsidian controls, isolated `ThemeData` rebuilds, proper exit animations and debounced workspace persistence.
+- **Desktop shell, tabs and splits:** unified 40px top bars, top-rounded tabs with wheel scroll, middle-click close, pinned-tab protection, cross-pane drag-and-drop, hairline split dividers and horizontal stacked tabs.
+- **Editor, reader and properties:** per-note isolated undo history, IME composing fix, formatting shortcuts, non-jumping `[[` and `/` popovers, unified Live Preview/Reading typography, copyable code blocks, semantic callouts, compact Properties panel and Markdown pop-out windows.
+- **Palettes, search, explorer and sidebars:** route-guarded command palette, keyboard-navigable global search and file explorer, scrollable hover previews, state-preserving sidebar `IndexedStack` and clickable Outline (194 Flutter tests, 45 Rust tests).
+
 ## 0.13.0+18 — PDF Highlights & Turkish/Fuzzy Search (2026-12-28)
 - **PDF highlights & annotations:** draw highlight rectangles on PDF pages on Linux, Windows and Android; add optional quote/note, persist them in `<vault>/.locus/pdf-annotations.json`, edit/delete them, jump to their page, and send highlights to the active note (or a new Inbox note) with a `[[file.pdf#page=N]]` link. The PDF toolbar is now horizontally scrollable with 44px touch targets and localized labels.
 - **Turkish & fuzzy search:** lexical search now tolerates Turkish suffixes (`istisna` ↔ `istisnanın`), final-consonant softening (`ağaç` ↔ `ağacı`, `kitap` ↔ `kitabı`, `renk` ↔ `rengi`), and single/double-edit typos while FTS still provides ranking candidates and span highlighting. Search input remains folded for Turkish dotted/dotless I and diacritics.
 - **Tests:** added PDF annotation model/store tests and Turkish suffix/consonant/typo search tests.
-
-# Changelog
-
-All notable changes to Locus are documented here. Versions follow
-`vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`.
 
 ## 0.12.0+17 — Locus Rebrand (Graphink → Locus) (2026-12-28)
 - **Renamed to Locus:** application name, UI/l10n strings (EN/TR), Dart package (`locus`) and imports, public classes/files (`LocusCore`, `LocusPalette`, `LocusModule`, …), Rust crate (`rust_lib_locus`), icon asset, installers (`locus.iss`), release assets (`Locus-*`), updater repository (`r0madeus/locus`), CI workflows and documentation.
