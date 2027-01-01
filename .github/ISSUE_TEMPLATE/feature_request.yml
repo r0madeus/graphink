@@ -1,0 +1,46 @@
+name: Feature request
+description: Suggest an idea or improvement for Locus.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Locus stays local-first and Obsidian-compatible: plain Markdown files, no account, no cloud dependency, no telemetry.
+        Describe the problem first; large features and plugin API changes need the maintainer's decision before code is written.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what makes it hard or impossible today?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: What would you like Locus to do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve this, or how Obsidian/other tools handle it.
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: Where should this work?
+      multiple: true
+      options:
+        - Linux desktop
+        - Android
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope checks
+      options:
+        - label: This works on plain local Markdown files and does not require an account.
+          required: true
+        - label: This does not add telemetry or a cloud dependency.
+          required: true
+        - label: I searched existing issues and this is not a duplicate.
+          required: true

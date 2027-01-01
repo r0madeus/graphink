@@ -1,0 +1,73 @@
+name: Bug report
+description: Report something that is broken or behaves unexpectedly.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing a bug, check the latest release and search existing issues.
+        For security problems, use SECURITY.md instead of a public issue.
+  - type: input
+    id: version
+    attributes:
+      label: Locus version
+      description: Shown in Settings → About (for example 0.18.0+27).
+      placeholder: "0.18.0+27"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Linux (Flatpak)
+        - Linux (AppImage)
+        - Android
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and device
+      description: For example Fedora 45 (GNOME Wayland), Pixel 8 / Android 16.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, in order?
+      placeholder: |
+        1. Open vault ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the exact error message and a screenshot if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or extra context
+      description: Terminal output from a source build, plugin details, or whether the bug also happens in the sample vault.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: The bug still happens in a fresh sample vault or with plugins disabled.
+          required: false
