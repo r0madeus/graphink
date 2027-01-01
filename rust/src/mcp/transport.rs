@@ -293,8 +293,10 @@ mod windows_impl {
             if event.is_null() {
                 return Err(last_error());
             }
-            let mut overlapped = OVERLAPPED::default();
-            overlapped.hEvent = event;
+            let mut overlapped = OVERLAPPED {
+                hEvent: event,
+                ..Default::default()
+            };
             let mut transferred = 0u32;
             let started_ok = if write {
                 WriteFile(
@@ -599,8 +601,10 @@ mod windows_impl {
                 return Err(last_error());
             }
             let result = (|| -> io::Result<Option<()>> {
-                let mut overlapped = OVERLAPPED::default();
-                overlapped.hEvent = event;
+                let mut overlapped = OVERLAPPED {
+                    hEvent: event,
+                    ..Default::default()
+                };
                 let ok = ConnectNamedPipe(handle, &mut overlapped);
                 if ok != 0 {
                     return Ok(Some(()));
