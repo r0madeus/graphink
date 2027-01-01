@@ -2714,7 +2714,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPlugins.
   ///
   /// In en, this message translates to:
-  /// **'Plugins'**
+  /// **'Community plugins'**
   String get settingsPlugins;
 
   /// No description provided for @settingsAbout.
@@ -6004,6 +6004,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mermaid diagram'**
   String get slashMermaid;
+
+  /// No description provided for @settingsModuleNoSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'No settings'**
+  String get settingsModuleNoSettings;
+
+  /// No description provided for @settingsGraphAmbientMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient graph motion'**
+  String get settingsGraphAmbientMotion;
+
+  /// No description provided for @settingsGraphAmbientMotionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle variable sway on overview graph nodes. Off by default to avoid idle GPU/CPU wakeups.'**
+  String get settingsGraphAmbientMotionDesc;
+
+  /// No description provided for @settingsInlineBacklinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Show backlinks below note'**
+  String get settingsInlineBacklinks;
+
+  /// No description provided for @settingsInlineBacklinksDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a collapsible backlinks section at the end of the reading view.'**
+  String get settingsInlineBacklinksDesc;
+
+  /// No description provided for @moduleRandomName.
+  ///
+  /// In en, this message translates to:
+  /// **'Random note'**
+  String get moduleRandomName;
+
+  /// No description provided for @moduleRandomDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a random note from the current vault.'**
+  String get moduleRandomDesc;
+
+  /// No description provided for @commandRandomNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Open random note'**
+  String get commandRandomNote;
+
+  /// No description provided for @panelFootnotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Footnotes'**
+  String get panelFootnotes;
+
+  /// No description provided for @splitNoteCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Split note…'**
+  String get splitNoteCommand;
+
+  /// No description provided for @splitNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Split note'**
+  String get splitNoteTitle;
+
+  /// No description provided for @splitAtCursor.
+  ///
+  /// In en, this message translates to:
+  /// **'At cursor'**
+  String get splitAtCursor;
+
+  /// No description provided for @splitAtHeadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where to split'**
+  String get splitAtHeadingHint;
+
+  /// No description provided for @splitNoTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Place the cursor or add a heading to split.'**
+  String get splitNoTargets;
+
+  /// No description provided for @splitEmptyAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no content after the split point.'**
+  String get splitEmptyAfter;
+
+  /// No description provided for @splitSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into [[{title}]]'**
+  String splitSuccess(String title);
+
+  /// No description provided for @openSlidesCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Start slideshow'**
+  String get openSlidesCommand;
+
+  /// No description provided for @slidesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Slides'**
+  String get slidesTitle;
+
+  /// No description provided for @slidesNoSlides.
+  ///
+  /// In en, this message translates to:
+  /// **'No slides found. Separate slides with ---.'**
+  String get slidesNoSlides;
+
+  /// No description provided for @slidesPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous slide'**
+  String get slidesPrev;
+
+  /// No description provided for @slidesNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next slide'**
+  String get slidesNext;
+
+  /// No description provided for @slidesCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}'**
+  String slidesCounter(int current, int total);
+
+  /// No description provided for @uniqueNoteCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Create unique note'**
+  String get uniqueNoteCommand;
+
+  /// No description provided for @uniqueNoteGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Unique note'**
+  String get uniqueNoteGroup;
+
+  /// No description provided for @uniqueNoteDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a Zettelkasten-style note with a YYYYMMDDHHmm title and optional template.'**
+  String get uniqueNoteDesc;
+
+  /// No description provided for @uniqueNoteDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unique note'**
+  String get uniqueNoteDialogTitle;
+
+  /// No description provided for @uniqueNoteTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Template'**
+  String get uniqueNoteTemplate;
+
+  /// No description provided for @uniqueNoteBlankTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank'**
+  String get uniqueNoteBlankTemplate;
+
+  /// No description provided for @pluginNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get pluginNotInstalled;
+
+  /// No description provided for @pluginExperimental.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental'**
+  String get pluginExperimental;
+
+  /// No description provided for @collapseSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse section'**
+  String get collapseSection;
+
+  /// No description provided for @expandSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand section'**
+  String get expandSection;
 }
 
 class _AppLocalizationsDelegate

@@ -25,6 +25,7 @@ Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_
 - **Three view modes:** Live Preview (default, powered by `livemd_flutter`), Source mode and Reading view with callouts, task checkboxes, tables, note embeds, math and copyable code blocks.
 - **Mermaid diagrams:** ` ```mermaid ` blocks render natively in Reading and Live Preview with pan/zoom, fullscreen, source toggle, SVG/PNG/Sketch export and HTML/PDF/print embedding; 28 diagram types, no WebView or network ([`docs/MERMAID.md`](docs/MERMAID.md)).
 - **Editing assistance:** slash commands, wikilink/alias/heading/block autocomplete, inline Properties panel, find/replace, spellcheck, auto-save, conflict handling, version history and diff. UI available in English and Turkish.
+- **Note tools:** random note, split note at cursor/heading, unique `YYYYMMDDHHmm` note creator, `---` slideshow presentation mode, and a right-sidebar footnotes panel with source jumps.
 - **Workspace:** ribbon, tabs, split panes, stacked tabs, pinned sidebars, named workspace layouts, drag-and-drop tabs/notes, per-note icons, note statistics and word count.
 
 ### Graph and discovery
@@ -39,6 +40,7 @@ Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_
 - **Quick switcher and command palette** with pinned/recent commands, fuzzy matching and file actions.
 - **Home dashboard:** heatmap, calendar, recent notes, quick capture, tasks, vault health and RSS widgets.
 - **Built-in tools:** daily notes, templates, bookmarks and quick notes; offline English dictionary; RSS reader with OPML import, readability extraction and podcast enclosures; PDF viewer with annotations; image, CSV, DOCX and media viewers; reminders; Sketch and Canvas boards; Notion Markdown/CSV ZIP import; HTML/PDF export.
+- **Local secrets:** AES-256-GCM encrypted per-vault secret store for plugin/RSS tokens ([`docs/SECRETS.md`](docs/SECRETS.md)).
 - **Vault manager, backups and data safety:** create/rename/move vaults, configurable trash behaviour, health checks and documented recovery boundaries ([`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md)).
 
 ### Modules and plugins

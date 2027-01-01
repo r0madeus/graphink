@@ -408,7 +408,8 @@ extension _NoteDrawerReader on NoteDrawerState {
         ...blocks,
         if (parsedFootnotes.footnotes.isNotEmpty)
           _FootnotesSection(footnotes: parsedFootnotes.footnotes),
-        _InlineBacklinksSection(node: node, controller: controller, l10n: l10n),
+        if (controller.inlineBacklinks)
+          _InlineBacklinksSection(node: node, controller: controller, l10n: l10n),
       ],
     );
   }

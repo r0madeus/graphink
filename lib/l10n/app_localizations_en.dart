@@ -1383,7 +1383,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsCorePlugins => 'Core plugins';
 
   @override
-  String get settingsPlugins => 'Plugins';
+  String get settingsPlugins => 'Community plugins';
 
   @override
   String get settingsAbout => 'About';
@@ -3180,4 +3180,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get slashMermaid => 'Mermaid diagram';
+
+  @override
+  String get settingsModuleNoSettings => 'No settings';
+
+  @override
+  String get settingsGraphAmbientMotion => 'Ambient graph motion';
+
+  @override
+  String get settingsGraphAmbientMotionDesc =>
+      'Gentle variable sway on overview graph nodes. Off by default to avoid idle GPU/CPU wakeups.';
+
+  @override
+  String get settingsInlineBacklinks => 'Show backlinks below note';
+
+  @override
+  String get settingsInlineBacklinksDesc =>
+      'Show a collapsible backlinks section at the end of the reading view.';
+
+  @override
+  String get moduleRandomName => 'Random note';
+
+  @override
+  String get moduleRandomDesc => 'Open a random note from the current vault.';
+
+  @override
+  String get commandRandomNote => 'Open random note';
+
+  @override
+  String get panelFootnotes => 'Footnotes';
+
+  @override
+  String get splitNoteCommand => 'Split note…';
+
+  @override
+  String get splitNoteTitle => 'Split note';
+
+  @override
+  String get splitAtCursor => 'At cursor';
+
+  @override
+  String get splitAtHeadingHint => 'Choose where to split';
+
+  @override
+  String get splitNoTargets => 'Place the cursor or add a heading to split.';
+
+  @override
+  String get splitEmptyAfter => 'There is no content after the split point.';
+
+  @override
+  String splitSuccess(String title) {
+    return 'Split into [[$title]]';
+  }
+
+  @override
+  String get openSlidesCommand => 'Start slideshow';
+
+  @override
+  String get slidesTitle => 'Slides';
+
+  @override
+  String get slidesNoSlides => 'No slides found. Separate slides with ---.';
+
+  @override
+  String get slidesPrev => 'Previous slide';
+
+  @override
+  String get slidesNext => 'Next slide';
+
+  @override
+  String slidesCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get uniqueNoteCommand => 'Create unique note';
+
+  @override
+  String get uniqueNoteGroup => 'Unique note';
+
+  @override
+  String get uniqueNoteDesc =>
+      'Create a Zettelkasten-style note with a YYYYMMDDHHmm title and optional template.';
+
+  @override
+  String get uniqueNoteDialogTitle => 'Unique note';
+
+  @override
+  String get uniqueNoteTemplate => 'Template';
+
+  @override
+  String get uniqueNoteBlankTemplate => 'Blank';
+
+  @override
+  String get pluginNotInstalled => 'Not installed';
+
+  @override
+  String get pluginExperimental => 'Experimental';
+
+  @override
+  String get collapseSection => 'Collapse section';
+
+  @override
+  String get expandSection => 'Expand section';
 }

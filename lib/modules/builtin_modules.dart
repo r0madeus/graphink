@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -35,6 +36,9 @@ class ModuleShellActions {
     this.openHomeGraph,
     this.openSavedRssNote,
     this.insertRssQuote,
+    this.splitNoteDialog,
+    this.openSlides,
+    this.createUniqueNote,
   });
 
   final Future<void> Function() newNoteDialog;
@@ -51,6 +55,9 @@ class ModuleShellActions {
   final void Function(String? path)? openHomeGraph;
   final ValueChanged<String>? openSavedRssNote;
   final Future<void> Function(String markdownQuote)? insertRssQuote;
+  final Future<void> Function()? splitNoteDialog;
+  final VoidCallback? openSlides;
+  final Future<void> Function()? createUniqueNote;
 }
 
 class _GraphModule extends LocusModule {
@@ -70,6 +77,35 @@ class _GraphModule extends LocusModule {
 
   @override
   Future<void> enable(ModuleContext ctx) async {
+    ctx.registerSettings(
+      SettingsSchema(
+        moduleId: id,
+        fields: <SettingField>[
+          SettingField(
+            key: 'graph.ambientMotion',
+            label: (l10n) => l10n.settingsGraphAmbientMotion,
+            kind: SettingKind.toggle,
+            defaultValue: false,
+          ),
+          SettingField(
+            key: 'graph.inlineBacklinks',
+            label: (l10n) => l10n.settingsInlineBacklinks,
+            kind: SettingKind.toggle,
+            defaultValue: true,
+          ),
+        ],
+      ),
+    );
+    void syncGraphSettings() {
+      final ambient = ctx.settings.get<bool>('graph.ambientMotion');
+      if (ambient != null) unawaited(controller.setGraphAmbientMotion(ambient));
+      final inline = ctx.settings.get<bool>('graph.inlineBacklinks');
+      if (inline != null) unawaited(controller.setInlineBacklinks(inline));
+    }
+
+    ctx.settings.addListener(syncGraphSettings);
+    ctx.cleanups.add(() => ctx.settings.removeListener(syncGraphSettings));
+    syncGraphSettings();
     ctx.registerCommand(
       AppCommand(
         id: 'graph.toggleView',
@@ -271,8 +307,9 @@ class _FilesModule extends LocusModule {
 }
 
 class _EditorModule extends LocusModule {
-  const _EditorModule(this.controller);
+  const _EditorModule(this.controller, this.actions);
   final WorkspaceController controller;
+  final ModuleShellActions actions;
 
   @override
   String get id => 'editor';
@@ -295,6 +332,115 @@ class _EditorModule extends LocusModule {
         callback: () async => controller.toggleBookmark(),
       ),
       defaults: const <String>['Alt+B'],
+    );
+    if (actions.splitNoteDialog != null) {
+      ctx.registerCommand(
+        AppCommand(
+          id: 'editor.splitNote',
+          labelBuilder: (l10n) => l10n.splitNoteCommand,
+          groupBuilder: (l10n) => l10n.moduleEditorName,
+          callback: () async => actions.splitNoteDialog?.call(),
+        ),
+      );
+    }
+    if (actions.openSlides != null) {
+      ctx.registerCommand(
+        AppCommand(
+          id: 'editor.slides',
+          labelBuilder: (l10n) => l10n.openSlidesCommand,
+          groupBuilder: (l10n) => l10n.moduleEditorName,
+          callback: () async => actions.openSlides?.call(),
+        ),
+      );
+    }
+  }
+}
+
+class _RandomNoteModule extends LocusModule {
+  const _RandomNoteModule(this.controller);
+  final WorkspaceController controller;
+
+  @override
+  String get id => 'random-note';
+  @override
+  ModuleLabelBuilder get nameBuilder => (l10n) => l10n.moduleRandomName;
+  @override
+  ModuleLabelBuilder get descriptionBuilder =>
+      (l10n) => l10n.moduleRandomDesc;
+  @override
+  IconData get icon => LucideIcons.shuffle;
+
+  @override
+  Future<void> enable(ModuleContext ctx) async {
+    Future<void> openRandom() async {
+      final notes = controller.snapshot.notes
+          .where((note) => note.relativePath.isNotEmpty)
+          .toList(growable: false);
+      if (notes.isEmpty) return;
+      final currentId = controller.selectedNode?.id;
+      final pool = notes.length > 1 && currentId != null
+          ? notes.where((note) => note.id != currentId).toList(growable: false)
+          : notes;
+      final pick = pool[math.Random().nextInt(pool.length)];
+      controller.selectNode(pick.id, openDrawer: true);
+    }
+
+    ctx.registerCommand(
+      AppCommand(
+        id: 'randomNote.open',
+        labelBuilder: (l10n) => l10n.commandRandomNote,
+        groupBuilder: (l10n) => l10n.moduleRandomName,
+        callback: openRandom,
+      ),
+    );
+    ctx.registerRibbonAction(
+      RibbonActionContribution(
+        id: 'module.randomNote',
+        moduleId: id,
+        icon: LucideIcons.shuffle,
+        tooltipBuilder: (l10n) => l10n.moduleRandomName,
+        order: 25,
+        onTap: () => unawaited(openRandom()),
+      ),
+    );
+  }
+}
+
+class _UniqueNoteModule extends LocusModule {
+  const _UniqueNoteModule(this.actions);
+  final ModuleShellActions actions;
+
+  @override
+  String get id => 'unique-note';
+  @override
+  ModuleLabelBuilder get nameBuilder => (l10n) => l10n.uniqueNoteGroup;
+  @override
+  ModuleLabelBuilder get descriptionBuilder =>
+      (l10n) => l10n.uniqueNoteDesc;
+  @override
+  IconData get icon => LucideIcons.fileClock;
+
+  @override
+  Future<void> enable(ModuleContext ctx) async {
+    final create = actions.createUniqueNote;
+    if (create == null) return;
+    ctx.registerCommand(
+      AppCommand(
+        id: 'uniqueNote.create',
+        labelBuilder: (l10n) => l10n.uniqueNoteCommand,
+        groupBuilder: (l10n) => l10n.uniqueNoteGroup,
+        callback: create,
+      ),
+    );
+    ctx.registerRibbonAction(
+      RibbonActionContribution(
+        id: 'module.uniqueNote',
+        moduleId: id,
+        icon: LucideIcons.fileClock,
+        tooltipBuilder: (l10n) => l10n.uniqueNoteCommand,
+        order: 26,
+        onTap: () => unawaited(create()),
+      ),
     );
   }
 }
@@ -827,7 +973,7 @@ List<LocusModule> buildBuiltInModules(
     _FilesModule(controller, actions),
     _SearchModule(controller),
     _CommandPaletteModule(controller),
-    _EditorModule(controller),
+    _EditorModule(controller, actions),
     const _DictionaryModule(),
     _PanelsModule(controller),
     _DailyNotesModule(controller),
@@ -840,6 +986,8 @@ List<LocusModule> buildBuiltInModules(
     const _PdfViewerModule(),
     _MediaModule(controller),
     _CameraModule(controller),
+    _RandomNoteModule(controller),
+    _UniqueNoteModule(actions),
     _WorkspaceModule(controller),
     _UpdatesModule(actions),
   ];

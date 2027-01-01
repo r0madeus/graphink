@@ -14,6 +14,7 @@ class BundledPluginMeta {
     required this.description,
     required this.category,
     required this.version,
+    this.experimental = false,
   });
 
   final String id;
@@ -21,6 +22,7 @@ class BundledPluginMeta {
   final String description;
   final String category;
   final String version;
+  final bool experimental;
 }
 
 /// Catalog and 1-click installer for official bundled QuickJS API v2 plugins.

@@ -1480,6 +1480,291 @@ class NoteDrawerState extends State<NoteDrawer> {
     _showComposerNotice(l10n.mergeSuccess(source.title));
   }
 
+  Future<void> openSplitNoteDialog() async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final controller = widget.controller;
+    if (controller.isEditing && _hasUnsavedChanges) {
+      await _saveEdit(exitEditMode: false);
+    }
+    if (!mounted) return;
+    final note = controller.selectedNode?.note;
+    if (note == null) return;
+    final (_, body) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
+    final lines = body.split('\n');
+    final targets = <({String label, int line})>[];
+    if (controller.isEditing) {
+      final text = _activeText;
+      final selection = _activeSelection;
+      final offset = selection.isValid
+          ? selection.extentOffset.clamp(0, text.length)
+          : text.length;
+      final line = '\n'.allMatches(text.substring(0, offset)).length;
+      if (line > 0 && line < lines.length) {
+        targets.add((label: l10n.splitAtCursor, line: line));
+      }
+    }
+    final headingRe = RegExp(r'^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$');
+    var inFence = false;
+    for (var i = 0; i < lines.length; i++) {
+      final trimmed = lines[i].trimLeft();
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+      final match = headingRe.firstMatch(lines[i]);
+      if (match != null && i > 0) {
+        targets.add((label: match.group(1)!.trim(), line: i));
+      }
+    }
+    if (targets.isEmpty) {
+      _showComposerNotice(l10n.splitNoTargets);
+      return;
+    }
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(l10n.splitNoteTitle),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.splitAtHeadingHint,
+                style: AppTheme.ui(
+                  size: AppTokens.textMeta,
+                  color: AppTokens.inkMuted,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space2),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 280),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final target in targets)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          target.label == l10n.splitAtCursor
+                              ? LucideIcons.textCursorInput
+                              : LucideIcons.heading,
+                          size: AppTokens.iconSm,
+                          color: AppTokens.inkSecondary,
+                        ),
+                        title: Text(
+                          target.label,
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                        ),
+                        onTap: () => Navigator.of(dialogContext).pop(target.line),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+        ],
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    final unique = await controller.splitNoteAtLine(note.id, chosen);
+    if (!mounted) return;
+    if (unique == null) {
+      _showComposerNotice(l10n.splitEmptyAfter);
+      return;
+    }
+    _showComposerNotice(l10n.splitSuccess(unique));
+  }
+
+  void openSlides() {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final controller = widget.controller;
+    final node = controller.selectedNode;
+    final note = node?.note;
+    if (node == null || note == null) return;
+    final (_, body) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
+    final slides = NoteComposer.slides(body);
+    if (slides.isEmpty) {
+      _showComposerNotice(l10n.slidesNoSlides);
+      return;
+    }
+    var index = 0;
+    showDialog<void>(
+      context: context,
+      barrierColor: AppTokens.scrimColor,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          void go(int next) {
+            if (next < 0 || next >= slides.length) return;
+            setDialogState(() => index = next);
+          }
+
+          final prepared = _prepareMarkdownForReading(
+            slides[index],
+            controller.snapshot.rootPath,
+          );
+          return Dialog.fullscreen(
+            key: const ValueKey<String>('slides-dialog'),
+            backgroundColor: AppTokens.canvas,
+            child: Focus(
+              autofocus: true,
+              onKeyEvent: (focusNode, event) {
+                if (event is! KeyDownEvent) return KeyEventResult.ignored;
+                final key = event.logicalKey;
+                if (key == LogicalKeyboardKey.arrowRight ||
+                    key == LogicalKeyboardKey.arrowDown ||
+                    key == LogicalKeyboardKey.space) {
+                  go(index + 1);
+                  return KeyEventResult.handled;
+                }
+                if (key == LogicalKeyboardKey.arrowLeft ||
+                    key == LogicalKeyboardKey.arrowUp) {
+                  go(index - 1);
+                  return KeyEventResult.handled;
+                }
+                if (key == LogicalKeyboardKey.escape) {
+                  Navigator.of(dialogContext).pop();
+                  return KeyEventResult.handled;
+                }
+                return KeyEventResult.ignored;
+              },
+              child: SafeArea(
+                child: Column(
+                  children: [
+                    Container(
+                      height: AppTokens.modalHeaderHeight,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTokens.surface,
+                        border: Border(
+                          bottom: BorderSide(
+                            color: AppTokens.borderSubtle,
+                            width: 0.75,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            LucideIcons.presentation,
+                            size: AppTokens.iconSm,
+                            color: AppTokens.inkSecondary,
+                          ),
+                          const SizedBox(width: AppTokens.space2),
+                          Expanded(
+                            child: Text(
+                              '${note.title} · ${l10n.slidesTitle}',
+                              style: AppTheme.ui(
+                                size: AppTokens.textSection,
+                                weight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            l10n.slidesCounter(index + 1, slides.length),
+                            style: AppTheme.ui(
+                              size: AppTokens.textKicker,
+                              color: AppTokens.inkMuted,
+                              tabular: true,
+                            ),
+                          ),
+                          const SizedBox(width: AppTokens.space2),
+                          IconButton(
+                            tooltip: l10n.close,
+                            iconSize: AppTokens.iconSm,
+                            onPressed: () => Navigator.of(dialogContext).pop(),
+                            icon: Icon(
+                              LucideIcons.x,
+                              color: AppTokens.inkSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 900),
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(AppTokens.space6),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: _buildPreparedMarkdownBody(
+                                node,
+                                controller,
+                                l10n,
+                                prepared,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space4,
+                        vertical: AppTokens.space2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTokens.surface,
+                        border: Border(
+                          top: BorderSide(
+                            color: AppTokens.borderSubtle,
+                            width: 0.75,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          TextButton.icon(
+                            key: const ValueKey<String>('slides-prev'),
+                            onPressed: index > 0 ? () => go(index - 1) : null,
+                            icon: const Icon(
+                              LucideIcons.chevronLeft,
+                              size: AppTokens.iconSm,
+                            ),
+                            label: Text(l10n.slidesPrev),
+                          ),
+                          const SizedBox(width: AppTokens.space4),
+                          TextButton.icon(
+                            key: const ValueKey<String>('slides-next'),
+                            onPressed: index < slides.length - 1
+                                ? () => go(index + 1)
+                                : null,
+                            icon: const Icon(
+                              LucideIcons.chevronRight,
+                              size: AppTokens.iconSm,
+                            ),
+                            label: Text(l10n.slidesNext),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _applySpellReplacement(
     String misspelled,
     String replacement,
@@ -4391,6 +4676,10 @@ class NoteDrawerState extends State<NoteDrawer> {
                   unawaited(_extractSelectionToNote());
                 case 'mergeNote':
                   unawaited(_mergeNoteIntoCurrent());
+                case 'splitNote':
+                  unawaited(openSplitNoteDialog());
+                case 'slides':
+                  openSlides();
                 case 'spellcheck':
                   unawaited(_openSpellcheck());
                 case 'focusMode':
@@ -4565,6 +4854,18 @@ class NoteDrawerState extends State<NoteDrawer> {
                 height: 36,
                 child: Text(l10n.mergeNoteCommand),
               ),
+              if (node.note != null) ...[
+                PopupMenuItem<String>(
+                  value: 'splitNote',
+                  height: 36,
+                  child: Text(l10n.splitNoteCommand),
+                ),
+                PopupMenuItem<String>(
+                  value: 'slides',
+                  height: 36,
+                  child: Text(l10n.openSlidesCommand),
+                ),
+              ],
               PopupMenuItem<String>(
                 value: 'spellcheck',
                 height: 36,
@@ -4909,6 +5210,10 @@ class NoteDrawerState extends State<NoteDrawer> {
                         unawaited(_extractSelectionToNote());
                       case 'mergeNote':
                         unawaited(_mergeNoteIntoCurrent());
+                      case 'splitNote':
+                        unawaited(openSplitNoteDialog());
+                      case 'slides':
+                        openSlides();
                       case 'spellcheck':
                         unawaited(_openSpellcheck());
                       case 'focusMode':
@@ -5083,6 +5388,18 @@ class NoteDrawerState extends State<NoteDrawer> {
                       height: 36,
                       child: Text(l10n.mergeNoteCommand),
                     ),
+                    if (node.note != null) ...[
+                      PopupMenuItem<String>(
+                        value: 'splitNote',
+                        height: 36,
+                        child: Text(l10n.splitNoteCommand),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'slides',
+                        height: 36,
+                        child: Text(l10n.openSlidesCommand),
+                      ),
+                    ],
                     PopupMenuItem<String>(
                       value: 'spellcheck',
                       height: 36,

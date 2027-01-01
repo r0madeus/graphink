@@ -1683,6 +1683,18 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
                     },
                   ),
                   _RightPanelTab(
+                    icon: LucideIcons.fileText,
+                    tooltip: l10n.panelFootnotes,
+                    touch: touch,
+                    selected:
+                        activeExtra == null &&
+                        panel == WorkspaceRightPanel.footnotes,
+                    onTap: () {
+                      setState(() => _activeExtraPanelId = null);
+                      session.setRightPanel(WorkspaceRightPanel.footnotes);
+                    },
+                  ),
+                  _RightPanelTab(
                     icon: LucideIcons.arrowUpRight,
                     tooltip: l10n.panelOutgoing,
                     touch: touch,
@@ -1763,6 +1775,8 @@ class _WorkspaceRightSidebarState extends State<WorkspaceRightSidebar> {
     switch (panel) {
       case WorkspaceRightPanel.backlinks:
         return _BacklinksPanel(controller: controller, node: node, l10n: l10n);
+      case WorkspaceRightPanel.footnotes:
+        return _FootnotesPanel(controller: controller, node: node, l10n: l10n);
       case WorkspaceRightPanel.outgoing:
         return _OutgoingPanel(controller: controller, node: node, l10n: l10n);
       case WorkspaceRightPanel.outline:
@@ -2145,6 +2159,101 @@ class _TagsPanelState extends State<_TagsPanel> {
                           weight: FontWeight.w600,
                           color: AppTokens.inkMuted,
                           tabular: true,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _FootnotesPanel extends StatelessWidget {
+  const _FootnotesPanel({
+    required this.controller,
+    required this.node,
+    required this.l10n,
+  });
+
+  final WorkspaceController controller;
+  final GraphNode node;
+  final AppLocalizations l10n;
+
+  List<({String id, String text, int line})> _parse(String body) {
+    final result = <({String id, String text, int line})>[];
+    final defRe = RegExp(r'^\s*\[\^([^\]]+)\]:\s*(.+)$');
+    var inFence = false;
+    final lines = body.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      final trimmed = lines[i].trimLeft();
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+      final match = defRe.firstMatch(lines[i]);
+      if (match != null) {
+        result.add((
+          id: match.group(1)!.trim(),
+          text: match.group(2)!.trim(),
+          line: i,
+        ));
+      }
+    }
+    return result;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final footnotes = _parse(node.note?.body ?? '');
+    if (footnotes.isEmpty) {
+      return _SidebarMessage(text: l10n.panelEmpty);
+    }
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
+      children: [
+        for (final footnote in footnotes)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space2,
+              vertical: 1,
+            ),
+            child: InkWell(
+              key: ValueKey<String>('footnote-${footnote.id}'),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              hoverColor: AppTokens.hoverBg,
+              onTap: () {
+                controller.selectNode(node.id, openDrawer: true);
+                controller.requestJumpToLine(footnote.line + 1);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space2,
+                  vertical: AppTokens.space2,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '[${footnote.id}] ',
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        weight: FontWeight.w600,
+                        color: AppTokens.accentPrimary,
+                        tabular: true,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        footnote.text,
+                        style: AppTheme.ui(
+                          size: AppTokens.textMeta,
+                          color: AppTokens.inkSecondary,
+                          height: 1.4,
                         ),
                       ),
                     ),

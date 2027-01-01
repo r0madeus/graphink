@@ -1387,7 +1387,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsCorePlugins => 'Çekirdek eklentiler';
 
   @override
-  String get settingsPlugins => 'Eklentiler';
+  String get settingsPlugins => 'Topluluk eklentileri';
 
   @override
   String get settingsAbout => 'Hakkında';
@@ -3184,4 +3184,110 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get slashMermaid => 'Mermaid diyagramı';
+
+  @override
+  String get settingsModuleNoSettings => 'Ayar yok';
+
+  @override
+  String get settingsGraphAmbientMotion => 'Grafikte hafif hareket';
+
+  @override
+  String get settingsGraphAmbientMotionDesc =>
+      'Genel grafik düğümlerinde hafif salınım. Boşta GPU/CPU uyanmasını önlemek için varsayılan kapalı.';
+
+  @override
+  String get settingsInlineBacklinks =>
+      'Geri bağlantıları notun altında göster';
+
+  @override
+  String get settingsInlineBacklinksDesc =>
+      'Okuma görünümünün sonunda katlanabilir geri bağlantılar bölümü göster.';
+
+  @override
+  String get moduleRandomName => 'Rastgele not';
+
+  @override
+  String get moduleRandomDesc => 'Geçerli kasadan rastgele bir not açar.';
+
+  @override
+  String get commandRandomNote => 'Rastgele not aç';
+
+  @override
+  String get panelFootnotes => 'Dipnotlar';
+
+  @override
+  String get splitNoteCommand => 'Notu ikiye böl…';
+
+  @override
+  String get splitNoteTitle => 'Notu ikiye böl';
+
+  @override
+  String get splitAtCursor => 'İmleçten';
+
+  @override
+  String get splitAtHeadingHint => 'Bölme noktasını seç';
+
+  @override
+  String get splitNoTargets =>
+      'Bölmek için imleci yerleştir veya bir başlık ekle.';
+
+  @override
+  String get splitEmptyAfter => 'Bölme noktasından sonra içerik yok.';
+
+  @override
+  String splitSuccess(String title) {
+    return '[[$title]] notuna bölündü';
+  }
+
+  @override
+  String get openSlidesCommand => 'Sunumu başlat';
+
+  @override
+  String get slidesTitle => 'Sunum';
+
+  @override
+  String get slidesNoSlides =>
+      'Sunum sayfası bulunamadı. Sayfaları --- ile ayırın.';
+
+  @override
+  String get slidesPrev => 'Önceki sayfa';
+
+  @override
+  String get slidesNext => 'Sonraki sayfa';
+
+  @override
+  String slidesCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get uniqueNoteCommand => 'Benzersiz not oluştur';
+
+  @override
+  String get uniqueNoteGroup => 'Benzersiz not';
+
+  @override
+  String get uniqueNoteDesc =>
+      'YYYYMMDDHHmm başlıklı Zettelkasten tarzı not ve isteğe bağlı şablon oluşturur.';
+
+  @override
+  String get uniqueNoteDialogTitle => 'Benzersiz not';
+
+  @override
+  String get uniqueNoteTemplate => 'Şablon';
+
+  @override
+  String get uniqueNoteBlankTemplate => 'Boş';
+
+  @override
+  String get pluginNotInstalled => 'Yüklü değil';
+
+  @override
+  String get pluginExperimental => 'Deneysel';
+
+  @override
+  String get collapseSection => 'Bölümü daralt';
+
+  @override
+  String get expandSection => 'Bölümü genişlet';
 }

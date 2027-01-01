@@ -620,7 +620,7 @@
   "workspaceLayoutsTitle": "Workspace layouts",
   "settingsHotkeys": "Hotkeys",
   "settingsCorePlugins": "Core plugins",
-  "settingsPlugins": "Plugins",
+  "settingsPlugins": "Community plugins",
   "settingsAbout": "About",
   "settingsSearchHint": "Search settings…",
   "settingsNoResults": "No settings match",
@@ -1508,5 +1508,56 @@
     }
   },
   "mermaidExportFailed": "Could not export diagram",
-  "slashMermaid": "Mermaid diagram"
+  "slashMermaid": "Mermaid diagram",
+  "settingsModuleNoSettings": "No settings",
+  "settingsGraphAmbientMotion": "Ambient graph motion",
+  "settingsGraphAmbientMotionDesc": "Gentle variable sway on overview graph nodes. Off by default to avoid idle GPU/CPU wakeups.",
+  "settingsInlineBacklinks": "Show backlinks below note",
+  "settingsInlineBacklinksDesc": "Show a collapsible backlinks section at the end of the reading view.",
+  "moduleRandomName": "Random note",
+  "moduleRandomDesc": "Open a random note from the current vault.",
+  "commandRandomNote": "Open random note",
+  "panelFootnotes": "Footnotes",
+  "splitNoteCommand": "Split note…",
+  "splitNoteTitle": "Split note",
+  "splitAtCursor": "At cursor",
+  "splitAtHeadingHint": "Choose where to split",
+  "splitNoTargets": "Place the cursor or add a heading to split.",
+  "splitEmptyAfter": "There is no content after the split point.",
+  "splitSuccess": "Split into [[{title}]]",
+  "@splitSuccess": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@splitSuccess": {"placeholders": {"title": {"type": "String"}}},
+  "openSlidesCommand": "Start slideshow",
+  "slidesTitle": "Slides",
+  "slidesNoSlides": "No slides found. Separate slides with ---.",
+  "slidesPrev": "Previous slide",
+  "slidesNext": "Next slide",
+  "slidesCounter": "{current} / {total}",
+  "@slidesCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@slidesCounter": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+  "uniqueNoteCommand": "Create unique note",
+  "uniqueNoteGroup": "Unique note",
+  "uniqueNoteDesc": "Create a Zettelkasten-style note with a YYYYMMDDHHmm title and optional template.",
+  "uniqueNoteDialogTitle": "Unique note",
+  "uniqueNoteTemplate": "Template",
+  "uniqueNoteBlankTemplate": "Blank",
+  "pluginNotInstalled": "Not installed",
+  "pluginExperimental": "Experimental",
+  "collapseSection": "Collapse section",
+  "expandSection": "Expand section"
 }

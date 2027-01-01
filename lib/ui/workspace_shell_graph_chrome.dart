@@ -247,7 +247,8 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     return GraphCanvas(
       controller: controller,
       enableAmbientMotion:
-          widget.enableAmbientMotion && !controller.reducedMotion,
+          (widget.enableAmbientMotion || controller.graphAmbientMotion) &&
+          !controller.reducedMotion,
     );
   }
 

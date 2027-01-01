@@ -175,7 +175,7 @@ void main() {
                           onPlugins: () {},
                         ),
                         SizedBox(
-                          width: 240,
+                          width: 280,
                           child: WorkspaceRightSidebar(
                             controller: vault.controller,
                             session: session,

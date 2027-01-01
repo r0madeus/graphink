@@ -488,7 +488,7 @@
   "workspaceLayoutsTitle": "Çalışma alanı düzenleri",
   "settingsHotkeys": "Kısayollar",
   "settingsCorePlugins": "Çekirdek eklentiler",
-  "settingsPlugins": "Eklentiler",
+  "settingsPlugins": "Topluluk eklentileri",
   "settingsAbout": "Hakkında",
   "settingsSearchHint": "Ayarlarda ara…",
   "settingsNoResults": "Eşleşen ayar yok",
@@ -1185,5 +1185,54 @@
     }
   },
   "mermaidExportFailed": "Diyagram dışa aktarılamadı",
-  "slashMermaid": "Mermaid diyagramı"
+  "slashMermaid": "Mermaid diyagramı",
+  "settingsModuleNoSettings": "Ayar yok",
+  "settingsGraphAmbientMotion": "Grafikte hafif hareket",
+  "settingsGraphAmbientMotionDesc": "Genel grafik düğümlerinde hafif salınım. Boşta GPU/CPU uyanmasını önlemek için varsayılan kapalı.",
+  "settingsInlineBacklinks": "Geri bağlantıları notun altında göster",
+  "settingsInlineBacklinksDesc": "Okuma görünümünün sonunda katlanabilir geri bağlantılar bölümü göster.",
+  "moduleRandomName": "Rastgele not",
+  "moduleRandomDesc": "Geçerli kasadan rastgele bir not açar.",
+  "commandRandomNote": "Rastgele not aç",
+  "panelFootnotes": "Dipnotlar",
+  "splitNoteCommand": "Notu ikiye böl…",
+  "splitNoteTitle": "Notu ikiye böl",
+  "splitAtCursor": "İmleçten",
+  "splitAtHeadingHint": "Bölme noktasını seç",
+  "splitNoTargets": "Bölmek için imleci yerleştir veya bir başlık ekle.",
+  "splitEmptyAfter": "Bölme noktasından sonra içerik yok.",
+  "splitSuccess": "[[{title}]] notuna bölündü",
+  "@splitSuccess": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openSlidesCommand": "Sunumu başlat",
+  "slidesTitle": "Sunum",
+  "slidesNoSlides": "Sunum sayfası bulunamadı. Sayfaları --- ile ayırın.",
+  "slidesPrev": "Önceki sayfa",
+  "slidesNext": "Sonraki sayfa",
+  "slidesCounter": "{current} / {total}",
+  "@slidesCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "uniqueNoteCommand": "Benzersiz not oluştur",
+  "uniqueNoteGroup": "Benzersiz not",
+  "uniqueNoteDesc": "YYYYMMDDHHmm başlıklı Zettelkasten tarzı not ve isteğe bağlı şablon oluşturur.",
+  "uniqueNoteDialogTitle": "Benzersiz not",
+  "uniqueNoteTemplate": "Şablon",
+  "uniqueNoteBlankTemplate": "Boş",
+  "pluginNotInstalled": "Yüklü değil",
+  "pluginExperimental": "Deneysel",
+  "collapseSection": "Bölümü daralt",
+  "expandSection": "Bölümü genişlet"
 }

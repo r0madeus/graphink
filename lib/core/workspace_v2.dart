@@ -23,7 +23,7 @@ enum WorkspaceViewKind {
 enum WorkspaceLeftSection { files, search, bookmarks }
 
 /// Panels available in the right sidebar.
-enum WorkspaceRightPanel { backlinks, outgoing, outline, tags, properties }
+enum WorkspaceRightPanel { backlinks, footnotes, outgoing, outline, tags, properties }
 
 /// A single tab inside a workspace pane.
 class WorkspaceTabV2 {

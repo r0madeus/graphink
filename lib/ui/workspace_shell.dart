@@ -370,6 +370,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         await controller.reloadCurrentVault();
         _openNoteInNewTab(fallbackRel);
       },
+      splitNoteDialog: _openSplitNoteDialog,
+      openSlides: _openSlides,
+      createUniqueNote: _createUniqueNoteDialog,
     );
     await _modules.load(
       buildBuiltInModules(controller, actions),
@@ -389,6 +392,125 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     } else {
       unawaited(_syncPluginCommands());
     }
+  }
+
+  NoteDrawerState? _activeNoteDrawerState() =>
+      _noteDrawerKey.currentState ?? _mobileNoteDrawerKey.currentState;
+
+  Future<void> _openSplitNoteDialog() async {
+    await _activeNoteDrawerState()?.openSplitNoteDialog();
+  }
+
+  void _openSlides() {
+    _activeNoteDrawerState()?.openSlides();
+  }
+
+  String _uniqueTitleFor(String base) {
+    final existing = widget.controller.snapshot.notes
+        .map((note) => note.title.toLowerCase())
+        .toSet();
+    var candidate = base.trim();
+    if (candidate.isEmpty) candidate = 'Yeni Not';
+    if (!existing.contains(candidate.toLowerCase())) return candidate;
+    var counter = 2;
+    while (existing.contains('$candidate $counter'.toLowerCase())) {
+      counter++;
+    }
+    return '$candidate $counter';
+  }
+
+  Future<void> _createUniqueNoteDialog() async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = widget.controller;
+    final templates = controller.templateNotes();
+    final now = DateTime.now();
+    String two(int value) => value.toString().padLeft(2, '0');
+    final stamp =
+        '${now.year}${two(now.month)}${two(now.day)}${two(now.hour)}${two(now.minute)}';
+    final titleController = TextEditingController(text: stamp);
+    var selectedTemplateId = '';
+    final result = await showDialog<(String, String?)>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: AppTokens.overlay,
+          title: Text(l10n.uniqueNoteDialogTitle),
+          content: SizedBox(
+            width: 400,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: titleController,
+                  autofocus: true,
+                  style: AppTheme.ui(size: AppTokens.textMeta),
+                  decoration: InputDecoration(labelText: l10n.nameLabel),
+                ),
+                if (templates.isNotEmpty) ...[
+                  const SizedBox(height: AppTokens.space3),
+                  DropdownButton<String>(
+                    isExpanded: true,
+                    value: selectedTemplateId,
+                    dropdownColor: AppTokens.overlay,
+                    items: [
+                      DropdownMenuItem<String>(
+                        value: '',
+                        child: Text(
+                          l10n.uniqueNoteBlankTemplate,
+                          style: AppTheme.ui(size: AppTokens.textMeta),
+                        ),
+                      ),
+                      for (final template in templates)
+                        DropdownMenuItem<String>(
+                          value: template.id,
+                          child: Text(
+                            template.title,
+                            style: AppTheme.ui(size: AppTokens.textMeta),
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) => setDialogState(
+                      () => selectedTemplateId = value ?? '',
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop((
+                titleController.text,
+                selectedTemplateId.isEmpty ? null : selectedTemplateId,
+              )),
+              child: Text(l10n.create),
+            ),
+          ],
+        ),
+      ),
+    );
+    Future<void>.delayed(
+      const Duration(milliseconds: 300),
+      titleController.dispose,
+    );
+    if (result == null || !mounted) return;
+    final title = _uniqueTitleFor(result.$1);
+    final template = templates
+        .where((item) => item.id == result.$2)
+        .firstOrNull;
+    final body = template == null
+        ? '# $title\n\n'
+        : controller.renderTemplate(template.rawContent, title: title);
+    await controller.createNote(
+      title: title,
+      folder: controller.defaultNewNoteFolder,
+      initialBody: body,
+    );
   }
 
   Future<void> _drainAndHandlePluginEvents() async {

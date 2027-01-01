@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../core/commands.dart';
 import '../core/module.dart';
 import '../core/settings.dart';
@@ -59,6 +61,10 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   _SettingsCategory _category = _SettingsCategory.general;
   String _query = '';
   String _appVersion = '';
+  List<plugin_bridge.PluginInfo> _installedPlugins =
+      const <plugin_bridge.PluginInfo>[];
+  bool _pluginsGroupExpanded = true;
+  String? _focusedPluginId;
 
   @override
   void initState() {
@@ -72,6 +78,17 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     widget.registry.settings.addListener(_onRegistryChanged);
     widget.registry.keybindings.addListener(_onRegistryChanged);
     unawaited(_loadAppVersion());
+    unawaited(_loadInstalledPlugins());
+  }
+
+  Future<void> _loadInstalledPlugins() async {
+    try {
+      final plugins = await widget.controller.listPlugins();
+      if (!mounted) return;
+      setState(() => _installedPlugins = plugins);
+    } catch (_) {
+      // Plugin listing is best-effort in settings navigation.
+    }
   }
 
   void _onRegistryChanged() {
@@ -398,9 +415,60 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           ..write(' ')
           ..write(l10n.pluginsTitle)
           ..write(' ')
+          ..write(l10n.settingsPlugins)
+          ..write(' ')
           ..write(l10n.settingsPluginCenterHint)
           ..write(' ')
           ..write(l10n.settingsOpenPluginManager);
+        for (final plugin in _installedPlugins) {
+          buffer
+            ..write(' ')
+            ..write(plugin.id)
+            ..write(' ')
+            ..write(plugin.name)
+            ..write(' ')
+            ..write(plugin.description)
+            ..write(' ')
+            ..write(plugin.author)
+            ..write(' ')
+            ..write(plugin.statusText)
+            ..write(' ')
+            ..write(plugin.permissions.join(' '))
+            ..write(' ')
+            ..write(plugin.error ?? '');
+          for (final permission in plugin.permissions) {
+            buffer
+              ..write(' ')
+              ..write(permission);
+          }
+          for (final command in plugin.commands) {
+            buffer
+              ..write(' ')
+              ..write(command.title);
+          }
+          for (final view in plugin.views) {
+            buffer
+              ..write(' ')
+              ..write(view.title);
+          }
+          buffer
+            ..write(' ')
+            ..write(plugin.settingsSchemaJson);
+          try {
+            final decoded = jsonDecode(plugin.settingsSchemaJson);
+            if (decoded is Map<String, dynamic> && decoded['fields'] is List) {
+              for (final field in decoded['fields'] as List) {
+                if (field is Map) {
+                  buffer
+                    ..write(' ')
+                    ..write(field['label'] ?? '')
+                    ..write(' ')
+                    ..write(field['key'] ?? '');
+                }
+              }
+            }
+          } catch (_) {}
+        }
         break;
       case _SettingsCategory.about:
         buffer
@@ -453,6 +521,168 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     );
   }
 
+  List<plugin_bridge.PluginInfo> _sidebarPlugins(AppLocalizations l10n) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return _installedPlugins;
+    final matched = _installedPlugins.where((plugin) {
+      final haystack = <String>[
+        plugin.name,
+        plugin.id,
+        plugin.description,
+        plugin.author,
+        plugin.statusText,
+        plugin.error ?? '',
+        ...plugin.permissions,
+        plugin.settingsSchemaJson,
+        for (final command in plugin.commands) command.title,
+        for (final view in plugin.views) view.title,
+      ].join(' ').toLowerCase();
+      return haystack.contains(q);
+    }).toList(growable: false);
+    if (matched.isNotEmpty) return matched;
+    final categoryMatch = _categoryLabel(l10n, _SettingsCategory.plugins)
+        .toLowerCase()
+        .contains(q);
+    return categoryMatch ? _installedPlugins : const <plugin_bridge.PluginInfo>[];
+  }
+
+  Widget _sidebarCategoryTile({
+    required AppLocalizations l10n,
+    required _SettingsCategory category,
+    required bool active,
+    required VoidCallback onTap,
+    bool expandable = false,
+    bool expanded = false,
+    VoidCallback? onToggleExpand,
+  }) {
+    return Container(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space2,
+        vertical: 2,
+      ),
+      child: Material(
+        color: active ? AppTokens.activeBg : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        child: InkWell(
+          canRequestFocus: true,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          hoverColor: AppTokens.hoverBg,
+          onTap: onTap,
+          child: Semantics(
+            button: true,
+            selected: active,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space3,
+                vertical: 9,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _categoryIcon(category),
+                    size: AppTokens.iconSm,
+                    color: active
+                        ? AppTokens.accentPrimary
+                        : AppTokens.inkSecondary,
+                  ),
+                  const SizedBox(width: AppTokens.space2 + 2),
+                  Expanded(
+                    child: Text(
+                      _categoryLabel(l10n, category),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        weight: active ? FontWeight.w600 : FontWeight.w500,
+                        color: active
+                            ? AppTokens.accentPrimary
+                            : AppTokens.inkSecondary,
+                      ),
+                    ),
+                  ),
+                  if (expandable)
+                    IconButton(
+                      tooltip: expanded
+                          ? l10n.collapseSection
+                          : l10n.expandSection,
+                      iconSize: AppTokens.iconXs,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                      onPressed: onToggleExpand,
+                      icon: Icon(
+                        expanded
+                            ? LucideIcons.chevronDown
+                            : LucideIcons.chevronRight,
+                        color: AppTokens.inkMuted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sidebarPluginTile(
+    plugin_bridge.PluginInfo plugin,
+    bool active,
+    VoidCallback onTap,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(left: AppTokens.space5, right: AppTokens.space2),
+      child: Material(
+        color: active ? AppTokens.activeBg : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        child: InkWell(
+          canRequestFocus: true,
+          key: ValueKey<String>('settings-plugin-${plugin.id}'),
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          hoverColor: AppTokens.hoverBg,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space3,
+              vertical: 7,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  plugin.error != null
+                      ? LucideIcons.triangleAlert
+                      : LucideIcons.puzzle,
+                  size: AppTokens.iconXs,
+                  color: plugin.error != null
+                      ? AppTokens.signalRec
+                      : AppTokens.inkMuted,
+                ),
+                const SizedBox(width: AppTokens.space2),
+                Expanded(
+                  child: Text(
+                    plugin.name.isEmpty ? plugin.id : plugin.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      weight: active ? FontWeight.w600 : FontWeight.w500,
+                      color: active
+                          ? AppTokens.accentPrimary
+                          : AppTokens.inkSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildContentPane(
     BuildContext context,
     AppLocalizations l10n,
@@ -473,9 +703,12 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     }
     if (active == _SettingsCategory.plugins) {
       return PluginManagerOverlay(
+        key: ValueKey<String>('settings-plugins-${_focusedPluginId ?? 'all'}'),
         controller: controller,
         onClose: widget.onClose,
         embedded: true,
+        focusPluginId: _focusedPluginId,
+        onPluginsChanged: () => unawaited(_loadInstalledPlugins()),
       );
     }
     return ListView(
@@ -614,7 +847,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                                   ),
                                   child: Row(
                                     children: [
-                                      for (final category in matching)
+                                      for (final category in matching) ...[
                                         Padding(
                                           padding: const EdgeInsets.only(
                                             right: AppTokens.space1 + 2,
@@ -622,11 +855,38 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                                           child: _choiceChip(
                                             _categoryLabel(l10n, category),
                                             active == category,
-                                            () => setState(
-                                              () => _category = category,
-                                            ),
+                                            () => setState(() {
+                                              _category = category;
+                                              if (category !=
+                                                  _SettingsCategory.plugins) {
+                                                _focusedPluginId = null;
+                                              }
+                                            }),
                                           ),
                                         ),
+                                        if (category ==
+                                                _SettingsCategory.plugins &&
+                                            active ==
+                                                _SettingsCategory.plugins)
+                                          for (final plugin
+                                              in _sidebarPlugins(l10n))
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                right: AppTokens.space1 + 2,
+                                              ),
+                                              child: _choiceChip(
+                                                plugin.name.isEmpty
+                                                    ? plugin.id
+                                                    : plugin.name,
+                                                _focusedPluginId == plugin.id,
+                                                () => setState(() {
+                                                  _focusedPluginId = plugin.id;
+                                                  _searchController.clear();
+                                                  _query = '';
+                                                }),
+                                              ),
+                                            ),
+                                      ],
                                     ],
                                   ),
                                 ),
@@ -678,72 +938,45 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                                   vertical: AppTokens.space1,
                                 ),
                                 children: [
-                                  for (final category in matching)
-                                    Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        horizontal: AppTokens.space2,
-                                        vertical: 2,
+                                  for (final category in matching) ...[
+                                    _sidebarCategoryTile(
+                                      l10n: l10n,
+                                      category: category,
+                                      active: active == category,
+                                      expandable:
+                                          category == _SettingsCategory.plugins,
+                                      expanded: _pluginsGroupExpanded,
+                                      onToggleExpand: () => setState(
+                                        () => _pluginsGroupExpanded =
+                                            !_pluginsGroupExpanded,
                                       ),
-                                      child: Material(
-                                        color: active == category
-                                            ? AppTokens.activeBg
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(
-                                          AppTokens.radiusSm,
-                                        ),
-                                        child: InkWell(
-                                          borderRadius: BorderRadius.circular(
-                                            AppTokens.radiusSm,
-                                          ),
-                                          hoverColor: AppTokens.hoverBg,
-                                          onTap: () => setState(
-                                            () => _category = category,
-                                          ),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: AppTokens.space3,
-                                              vertical: 9,
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  _categoryIcon(category),
-                                                  size: AppTokens.iconSm,
-                                                  color: active == category
-                                                      ? AppTokens.accentPrimary
-                                                      : AppTokens.inkSecondary,
-                                                ),
-                                                const SizedBox(
-                                                  width: AppTokens.space2 + 2,
-                                                ),
-                                                Expanded(
-                                                  child: Text(
-                                                    _categoryLabel(
-                                                      l10n,
-                                                      category,
-                                                    ),
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: AppTheme.ui(
-                                                      size: AppTokens.textMeta,
-                                                      weight: active == category
-                                                          ? FontWeight.w600
-                                                          : FontWeight.w500,
-                                                      color: active == category
-                                                          ? AppTokens
-                                                                .accentPrimary
-                                                          : AppTokens
-                                                                .inkSecondary,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
+                                      onTap: () => setState(() {
+                                        _category = category;
+                                        if (category !=
+                                            _SettingsCategory.plugins) {
+                                          _focusedPluginId = null;
+                                        }
+                                      }),
                                     ),
+                                    if (category ==
+                                            _SettingsCategory.plugins &&
+                                        _pluginsGroupExpanded)
+                                      for (final plugin
+                                          in _sidebarPlugins(l10n))
+                                        _sidebarPluginTile(
+                                          plugin,
+                                          _category ==
+                                                  _SettingsCategory.plugins &&
+                                              _focusedPluginId == plugin.id,
+                                          () => setState(() {
+                                            _category =
+                                                _SettingsCategory.plugins;
+                                            _focusedPluginId = plugin.id;
+                                            _searchController.clear();
+                                            _query = '';
+                                          }),
+                                        ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -1592,6 +1825,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     LocusModule module,
     AppLocalizations l10n,
   ) {
+    final touch = isTouchLayout(context);
     final enabled = registry.isEnabled(module.id);
     final requiredBy = registry.modules
         .where(
@@ -1651,10 +1885,13 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
-                        l10n.settingsModuleContributions(
-                          moduleCommands.length,
-                          moduleViews,
-                        ),
+                        [
+                          l10n.settingsModuleContributions(
+                            moduleCommands.length,
+                            moduleViews,
+                          ),
+                          if (!hasSettings) l10n.settingsModuleNoSettings,
+                        ].join(' · '),
                         style: AppTheme.ui(
                           size: AppTokens.textKicker,
                           color: AppTokens.inkMuted,
@@ -1682,9 +1919,9 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                   tooltip: l10n.settingsModuleSettings,
                   iconSize: AppTokens.iconSm,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 36,
-                    height: 36,
+                  constraints: BoxConstraints.tightFor(
+                    width: touch ? kMinTouchTarget : 36,
+                    height: touch ? kMinTouchTarget : 36,
                   ),
                   onPressed: () {
                     if (controllerManaged) {
@@ -1708,9 +1945,9 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                   tooltip: l10n.settingsModuleCommands,
                   iconSize: AppTokens.iconSm,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 36,
-                    height: 36,
+                  constraints: BoxConstraints.tightFor(
+                    width: touch ? kMinTouchTarget : 36,
+                    height: touch ? kMinTouchTarget : 36,
                   ),
                   onPressed: () => _showModuleCommands(
                     context,

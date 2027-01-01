@@ -354,6 +354,7 @@ class PluginManagerOverlay extends StatefulWidget {
     required this.onClose,
     this.onPluginsChanged,
     this.embedded = false,
+    this.focusPluginId,
     super.key,
   });
 
@@ -361,6 +362,7 @@ class PluginManagerOverlay extends StatefulWidget {
   final VoidCallback onClose;
   final VoidCallback? onPluginsChanged;
   final bool embedded;
+  final String? focusPluginId;
 
   @override
   State<PluginManagerOverlay> createState() => _PluginManagerOverlayState();
@@ -378,11 +380,43 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
   bool _autoUpdateChecked = false;
   final Map<String, Map<String, dynamic>> _pluginData =
       <String, Map<String, dynamic>>{};
+  final Map<String, GlobalKey> _pluginKeys = <String, GlobalKey>{};
 
   @override
   void initState() {
     super.initState();
+    final focus = widget.focusPluginId;
+    if (focus != null && focus.isNotEmpty) {
+      _expandedSettings.add(focus);
+    }
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant PluginManagerOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final focus = widget.focusPluginId;
+    if (focus != null &&
+        focus.isNotEmpty &&
+        focus != oldWidget.focusPluginId) {
+      _expandedSettings.add(focus);
+      _tab = _PluginManagerTab.installed;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollToFocusedPlugin();
+      });
+    }
+  }
+
+  void _scrollToFocusedPlugin() {
+    final focus = widget.focusPluginId;
+    if (focus == null) return;
+    final target = _pluginKeys[focus]?.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      alignment: 0.05,
+      duration: const Duration(milliseconds: 180),
+    );
   }
 
   @override
@@ -424,6 +458,9 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
           ..clear()
           ..addAll(dataMap);
         _loading = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollToFocusedPlugin();
       });
       if (!_autoUpdateChecked && widget.controller.pluginAutoUpdateCheck) {
         _autoUpdateChecked = true;
@@ -1577,24 +1614,50 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                         ],
                       )
                     else
-                      OutlinedButton(
-                        onPressed: () async {
-                          try {
-                            final info = await BundledPlugins.installToVault(
-                              item.id,
-                              widget.controller,
-                            );
-                            if (info != null && mounted) {
-                              await _load(reload: true);
-                              widget.onPluginsChanged?.call();
-                            }
-                          } catch (err) {
-                            if (mounted) {
-                              setState(() => _error = err.toString());
-                            }
-                          }
-                        },
-                        child: Text(l10n.pluginInstall),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTokens.elevated.withValues(alpha: 0.85),
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusFull,
+                              ),
+                            ),
+                            child: Text(
+                              l10n.pluginNotInstalled,
+                              style: AppTheme.ui(
+                                size: AppTokens.textKicker,
+                                color: AppTokens.inkMuted,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppTokens.space1),
+                          OutlinedButton(
+                            onPressed: () async {
+                              try {
+                                final info = await BundledPlugins.installToVault(
+                                  item.id,
+                                  widget.controller,
+                                );
+                                if (info != null && mounted) {
+                                  await _load(reload: true);
+                                  widget.onPluginsChanged?.call();
+                                }
+                              } catch (err) {
+                                if (mounted) {
+                                  setState(() => _error = err.toString());
+                                }
+                              }
+                            },
+                            child: Text(l10n.pluginInstall),
+                          ),
+                        ],
                       ),
                   ],
                 ),
@@ -1629,6 +1692,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
           ),
         for (final plugin in filteredPlugins)
           Padding(
+            key: _pluginKeys.putIfAbsent(plugin.id, () => GlobalKey()),
             padding: const EdgeInsets.only(bottom: AppTokens.space2 + 2),
             child: _buildPluginCard(plugin, l10n),
           ),
@@ -1703,6 +1767,21 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                             ),
                           ),
                         ),
+                        if (plugin.error != null) ...[
+                          const SizedBox(width: AppTokens.space1),
+                          _PluginStatusBadge(
+                            label: l10n.errorTitle,
+                            color: AppTokens.signalRec,
+                          ),
+                        ] else if (BundledPlugins.catalogEntry(plugin.id)
+                                ?.experimental ==
+                            true) ...[
+                          const SizedBox(width: AppTokens.space1),
+                          _PluginStatusBadge(
+                            label: l10n.pluginExperimental,
+                            color: AppTokens.statusWarn,
+                          ),
+                        ],
                       ],
                     ),
                     if (plugin.author.isNotEmpty)
@@ -2034,6 +2113,35 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+
+class _PluginStatusBadge extends StatelessWidget {
+  const _PluginStatusBadge({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.35), width: 0.75),
+        borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+      ),
+      child: Text(
+        label,
+        style: AppTheme.ui(
+          size: AppTokens.textKicker,
+          weight: FontWeight.w500,
+          color: color,
+          tabular: true,
+        ),
       ),
     );
   }

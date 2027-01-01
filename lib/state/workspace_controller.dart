@@ -14,6 +14,7 @@ import '../core/home_heatmap.dart';
 import '../core/home_model.dart';
 import '../core/insights_store.dart';
 import '../core/locus_core.dart';
+import '../core/note_composer.dart';
 import '../core/note_lock_service.dart';
 import '../core/vault_state_store.dart';
 import '../core/workspace_layout.dart';
@@ -111,6 +112,8 @@ class WorkspaceController extends ChangeNotifier {
   bool _pluginSafeMode = false;
   bool _pluginAutoUpdateCheck = false;
   List<String> _suspendedPluginIds = const <String>[];
+  bool _graphAmbientMotion = false;
+  bool _inlineBacklinks = true;
   String _dailyFolder = 'Günlük';
   String _templatesFolder = 'Templates';
   List<String> _trashEntries = const <String>[];
@@ -334,6 +337,8 @@ class WorkspaceController extends ChangeNotifier {
       List<String>.unmodifiable(_recentNotePaths);
   double get fontScale => _fontScale;
   bool get reducedMotion => _reducedMotion || _systemReducedMotion;
+  bool get graphAmbientMotion => _graphAmbientMotion;
+  bool get inlineBacklinks => _inlineBacklinks;
 
   /// Mirrors the platform/OS "disable animations" accessibility setting
   /// without persisting it as a user preference.
@@ -646,6 +651,8 @@ class WorkspaceController extends ChangeNotifier {
         'pluginAutoUpdateCheck': _pluginAutoUpdateCheck,
         'pluginSafeMode': _pluginSafeMode,
         'suspendedPluginIds': _suspendedPluginIds,
+        'graphAmbientMotion': _graphAmbientMotion,
+        'inlineBacklinks': _inlineBacklinks,
       },
     );
   }
@@ -661,6 +668,20 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> setReducedMotion(bool value) async {
     if (_reducedMotion == value) return;
     _reducedMotion = value;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
+  Future<void> setGraphAmbientMotion(bool value) async {
+    if (_graphAmbientMotion == value) return;
+    _graphAmbientMotion = value;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
+  Future<void> setInlineBacklinks(bool value) async {
+    if (_inlineBacklinks == value) return;
+    _inlineBacklinks = value;
     notifyListeners();
     await _saveUiSettings();
   }
@@ -755,6 +776,8 @@ class WorkspaceController extends ChangeNotifier {
     _homeForNewTab = settings['homeForNewTab'] == true;
     _pluginAutoUpdateCheck = settings['pluginAutoUpdateCheck'] == true;
     _pluginSafeMode = settings['pluginSafeMode'] == true;
+    _graphAmbientMotion = settings['graphAmbientMotion'] == true;
+    _inlineBacklinks = settings['inlineBacklinks'] != false;
     _suspendedPluginIds =
         (settings['suspendedPluginIds'] as List<dynamic>? ?? const <dynamic>[])
             .whereType<String>()
@@ -1515,6 +1538,38 @@ class WorkspaceController extends ChangeNotifier {
     }
     notifyListeners();
     await _saveUiSettings();
+  }
+
+  /// Splits the note with [noteId] at the zero-based body [splitLine],
+  /// keeps the first half in place and creates a new note with the second.
+  /// Returns the created note title, or null when the split is invalid.
+  Future<String?> splitNoteAtLine(String noteId, int splitLine) async {
+    final note = _snapshot.notes.where((n) => n.id == noteId).firstOrNull;
+    if (note == null) return null;
+    final split = NoteComposer.splitContent(note.rawContent, splitLine);
+    if (split == null) return null;
+    final existing = _snapshot.notes
+        .map((n) => n.title.toLowerCase())
+        .toSet();
+    var unique = split.suggestedTitle.trim();
+    if (unique.isEmpty) unique = 'Part 2';
+    if (existing.contains(unique.toLowerCase())) {
+      final base = unique;
+      var counter = 2;
+      while (existing.contains('$base $counter'.toLowerCase())) {
+        counter++;
+      }
+      unique = '$base $counter';
+    }
+    await saveNoteById(note.id, split.before, exitEditMode: false);
+    await createNote(
+      title: unique,
+      folder: note.folder,
+      initialBody: split.after,
+      openDrawer: false,
+      select: false,
+    );
+    return unique;
   }
 
   Future<void> setSelectedNoteProperty(String key, Object? value) async {
