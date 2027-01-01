@@ -16,6 +16,7 @@ import '../core/insights_store.dart';
 import '../core/locus_core.dart';
 import '../core/note_composer.dart';
 import '../core/note_lock_service.dart';
+import '../core/spellcheck_service.dart';
 import '../core/vault_state_store.dart';
 import '../core/workspace_layout.dart';
 import '../graph/graph_builder.dart';
@@ -112,6 +113,7 @@ class WorkspaceController extends ChangeNotifier {
   bool _defaultLivePreview = true;
   bool _defaultEditMode = true;
   bool _spellcheckEnabled = true;
+  Set<String> _spellcheckLanguages = <String>{'tr_TR', 'en_US'};
   bool _pluginSafeMode = false;
   bool _pluginAutoUpdateCheck = false;
   List<String> _suspendedPluginIds = const <String>[];
@@ -356,6 +358,8 @@ class WorkspaceController extends ChangeNotifier {
   bool get defaultLivePreview => _defaultLivePreview;
   bool get defaultEditMode => _defaultEditMode;
   bool get spellcheckEnabled => _spellcheckEnabled;
+  Set<String> get spellcheckLanguages =>
+      Set<String>.unmodifiable(_spellcheckLanguages);
   String get dailyFolder => _dailyFolder;
   String get templatesFolder => _templatesFolder;
   bool get openHomeOnStartup => _openHomeOnStartup;
@@ -652,6 +656,7 @@ class WorkspaceController extends ChangeNotifier {
         'defaultLivePreview': _defaultLivePreview,
         'defaultEditMode': _defaultEditMode,
         'spellcheckEnabled': _spellcheckEnabled,
+        'spellcheckLanguages': _spellcheckLanguages.toList()..sort(),
         'openHomeOnStartup': _openHomeOnStartup,
         'homeForNewTab': _homeForNewTab,
         'pluginAutoUpdateCheck': _pluginAutoUpdateCheck,
@@ -738,6 +743,82 @@ class WorkspaceController extends ChangeNotifier {
     await _saveUiSettings();
   }
 
+  Future<void> setSpellcheckLanguages(Iterable<String> languages) async {
+    final next = languages
+        .where(LocalSpellCheckService.supportedLanguages.contains)
+        .toSet();
+    if (next.isEmpty) return;
+    if (next.length == _spellcheckLanguages.length &&
+        next.containsAll(_spellcheckLanguages)) {
+      return;
+    }
+    _spellcheckLanguages = next;
+    LocalSpellCheckService.instance.setActiveLanguages(_spellcheckLanguages);
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
+  Future<void> addSpellcheckPersonalWord(String word) async {
+    final trimmed = word.trim();
+    if (trimmed.isEmpty) return;
+    LocalSpellCheckService.instance.addPersonalWord(trimmed);
+    if (_snapshot.isSample || _snapshot.rootPath.isEmpty) return;
+    final root = _snapshot.rootPath;
+    final data = await stateStore.loadMap(root, 'spellcheck.json');
+    final rawWords = data['words'];
+    final wordsMap = <String, dynamic>{
+      if (rawWords is Map)
+        for (final entry in rawWords.entries)
+          if (entry.key is String) entry.key.toString(): entry.value,
+    };
+    final lang = RegExp(r'[çğıöşüÇĞİÖŞÜ]').hasMatch(trimmed)
+        ? 'tr_TR'
+        : 'en_US';
+    final existing = wordsMap[lang];
+    final list = <String>[
+      if (existing is List)
+        for (final item in existing)
+          if (item is String) item,
+    ];
+    if (!list.any(
+      (item) => _normalizeSpellWord(item) == _normalizeSpellWord(trimmed),
+    )) {
+      list.add(trimmed);
+    }
+    wordsMap[lang] = list;
+    data['version'] = 1;
+    data['words'] = wordsMap;
+    await stateStore.saveMap(root, 'spellcheck.json', data);
+  }
+
+  static String _normalizeSpellWord(String raw) =>
+      raw.trim().replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase();
+
+  Future<void> _loadSpellcheckState(String rootPath) async {
+    LocalSpellCheckService.instance.setActiveLanguages(_spellcheckLanguages);
+    final data = await stateStore.loadMap(rootPath, 'spellcheck.json');
+    final rawWords = data['words'];
+    final words = <String>{};
+    void collect(dynamic value) {
+      if (value is List) {
+        for (final item in value) {
+          if (item is String && item.trim().isNotEmpty) {
+            words.add(item.trim());
+          }
+        }
+      }
+    }
+
+    if (rawWords is List) {
+      collect(rawWords);
+    } else if (rawWords is Map) {
+      for (final value in rawWords.values) {
+        collect(value);
+      }
+    }
+    LocalSpellCheckService.instance.replacePersonalWords(words);
+  }
+
   Future<void> setOpenHomeOnStartup(bool value) async {
     if (_openHomeOnStartup == value) return;
     _openHomeOnStartup = value;
@@ -778,6 +859,15 @@ class WorkspaceController extends ChangeNotifier {
     _defaultLivePreview = settings['defaultLivePreview'] != false;
     _defaultEditMode = settings['defaultEditMode'] != false;
     _spellcheckEnabled = settings['spellcheckEnabled'] != false;
+    final storedSpellLanguages = settings['spellcheckLanguages'];
+    if (storedSpellLanguages is List) {
+      final parsed = storedSpellLanguages
+          .whereType<String>()
+          .where(LocalSpellCheckService.supportedLanguages.contains)
+          .toSet();
+      if (parsed.isNotEmpty) _spellcheckLanguages = parsed;
+    }
+    await _loadSpellcheckState(rootPath);
     _openHomeOnStartup = settings['openHomeOnStartup'] == true;
     _homeForNewTab = settings['homeForNewTab'] == true;
     _pluginAutoUpdateCheck = settings['pluginAutoUpdateCheck'] == true;
@@ -1910,6 +2000,11 @@ class WorkspaceController extends ChangeNotifier {
     _customThemes = const <LocusPalette>[];
     _workspaceLayout.root = WorkspaceLayout.empty().root;
     _homeLayout = HomeLayout.defaultLayout();
+    _spellcheckEnabled = true;
+    _spellcheckLanguages = <String>{'tr_TR', 'en_US'};
+    LocalSpellCheckService.instance
+      ..setActiveLanguages(_spellcheckLanguages)
+      ..replacePersonalWords(const <String>[]);
     _pendingVaultHealthRequest = false;
     _pendingRssItemId = null;
     _rssInitialItemId = null;

@@ -91,6 +91,7 @@ class LiveMarkdownEditor extends StatefulWidget {
     this.showLineNumbers = false,
     this.contextMenuItemsBuilder,
     this.contextMenuBuilder,
+    this.spellCheckConfiguration,
   });
 
   /// Source, selection, composition, and undo history. Not disposed by this widget.
@@ -185,6 +186,9 @@ class LiveMarkdownEditor extends StatefulWidget {
 
   /// Whether to request editing focus automatically; defaults to false.
   final bool autofocus;
+
+  /// Optional spelling check configuration forwarded to the inner TextField.
+  final SpellCheckConfiguration? spellCheckConfiguration;
 
   /// Optional host-provided entries appended to the text selection toolbar.
   final LiveMarkdownContextMenuItemsBuilder? contextMenuItemsBuilder;
@@ -1656,6 +1660,7 @@ class _LiveMarkdownEditorState extends State<LiveMarkdownEditor> {
                       keyboardType: TextInputType.multiline,
                       textInputAction: TextInputAction.newline,
                       textAlignVertical: TextAlignVertical.top,
+                      spellCheckConfiguration: widget.spellCheckConfiguration,
                       style: baseStyle,
                       cursorColor:
                           _renderedTableStart == null &&

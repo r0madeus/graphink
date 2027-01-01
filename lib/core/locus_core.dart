@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'bridge/generated/api/core_api.dart' as core_api;
 import 'bridge/generated/api/note_api.dart' as note_bridge;
 import 'bridge/generated/api/plugin_api.dart' as plugin_bridge;
+import 'bridge/generated/api/syndication_api.dart' as syndication_bridge;
 import 'bridge/generated/api/vault_api.dart' as rust;
 import 'bridge/generated/frb_generated.dart';
 import 'legacy_migration.dart';
@@ -50,6 +51,7 @@ class LocusCore {
         cacheDir: dirs.cacheDir,
       ),
     );
+    syndication_bridge.rssWarmUp();
     _initialized = true;
   }
 

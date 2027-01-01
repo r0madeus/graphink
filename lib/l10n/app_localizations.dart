@@ -4481,6 +4481,24 @@ abstract class AppLocalizations {
   /// **'{count} files could not be imported'**
   String droppedImportErrors(int count);
 
+  /// No description provided for @settingsSpellcheckLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Active spellcheck languages'**
+  String get settingsSpellcheckLanguages;
+
+  /// No description provided for @settingsSpellcheckLanguagesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A word is accepted when it is valid in any active language.'**
+  String get settingsSpellcheckLanguagesDesc;
+
+  /// No description provided for @spellcheckAddToDictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to dictionary'**
+  String get spellcheckAddToDictionary;
+
   /// No description provided for @settingsSpellcheck.
   ///
   /// In en, this message translates to:

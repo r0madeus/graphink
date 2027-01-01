@@ -2367,6 +2367,16 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get settingsSpellcheckLanguages => 'Etkin yazım denetimi dilleri';
+
+  @override
+  String get settingsSpellcheckLanguagesDesc =>
+      'Bir kelime etkin dillerden herhangi birinde geçerliyse doğru sayılır.';
+
+  @override
+  String get spellcheckAddToDictionary => 'Sözlüğe ekle';
+
+  @override
   String get settingsSpellcheck => 'Yazım denetimi (Türkçe + İngilizce)';
 
   @override

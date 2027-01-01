@@ -1,11 +1,13 @@
 pub mod api;
 pub mod archive;
 pub mod doc;
+pub mod feeds;
 mod frb_generated;
 pub mod graph;
 pub mod index;
 pub mod plugin;
 pub mod security;
 pub mod sidecar;
+pub mod spellcheck;
 pub mod update;
 pub mod vault;

@@ -2,12 +2,17 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:locus/core/locus_core.dart';
 import 'package:locus/core/rss/rss.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
+  setUpAll(() async {
+    await LocusCore.ensureInitialized();
+  });
+
   group('RssParser — Multi-format & Discovery', () {
     test('parses RSS 2.0 with CDATA, podcast enclosure, and deduplicates', () {
       const rss2Xml = '''

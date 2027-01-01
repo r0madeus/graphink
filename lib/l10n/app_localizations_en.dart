@@ -2359,6 +2359,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsSpellcheckLanguages => 'Active spellcheck languages';
+
+  @override
+  String get settingsSpellcheckLanguagesDesc =>
+      'A word is accepted when it is valid in any active language.';
+
+  @override
+  String get spellcheckAddToDictionary => 'Add to dictionary';
+
+  @override
   String get settingsSpellcheck => 'Spellcheck (Turkish + English)';
 
   @override

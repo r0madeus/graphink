@@ -1138,6 +1138,47 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                 onChanged: (value) => controller.setSpellcheckEnabled(value),
               ),
             ),
+          if (controller.spellcheckEnabled &&
+              showRow([
+                l10n.settingsSpellcheckLanguages,
+                l10n.settingsSpellcheckLanguagesDesc,
+              ]))
+            _settingRow(
+              title: l10n.settingsSpellcheckLanguages,
+              description: l10n.settingsSpellcheckLanguagesDesc,
+              control: Wrap(
+                spacing: AppTokens.space1 + 2,
+                runSpacing: AppTokens.space1 + 2,
+                children: [
+                  _choiceChip(
+                    l10n.languageTurkish,
+                    controller.spellcheckLanguages.contains('tr_TR'),
+                    () {
+                      final next = Set<String>.of(
+                        controller.spellcheckLanguages,
+                      );
+                      if (!next.remove('tr_TR')) next.add('tr_TR');
+                      if (next.isNotEmpty) {
+                        controller.setSpellcheckLanguages(next);
+                      }
+                    },
+                  ),
+                  _choiceChip(
+                    l10n.languageEnglish,
+                    controller.spellcheckLanguages.contains('en_US'),
+                    () {
+                      final next = Set<String>.of(
+                        controller.spellcheckLanguages,
+                      );
+                      if (!next.remove('en_US')) next.add('en_US');
+                      if (next.isNotEmpty) {
+                        controller.setSpellcheckLanguages(next);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
           if (showRow([
             l10n.settingsEditorDefaultView,
             l10n.settingsEditorViewEdit,

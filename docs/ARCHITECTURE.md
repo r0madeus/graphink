@@ -36,6 +36,13 @@ Rust core (rust/src)
     docx.rs       DOCX/OOXML `word/document.xml` → Markdown converter
     notion.rs     Notion Markdown/CSV ZIP importer (UUID cleanup, allow-list)
     export_path.rs symlink-aware vault embed path resolver for HTML/PDF export
+  spellcheck/
+    mod.rs        ferrolex Hunspell engine (tr_TR + en fallback), check/suggest,
+                  Markdown masking and UTF-16 issue offsets
+  feeds/
+    parser.rs     RSS 2.0/RDF/Atom/JSON Feed + HTML feed discovery + dates
+    readability.rs boilerplate extraction, HTML → Markdown, URL resolution
+    ics.rs        RFC 5545 VEVENT parse/build, escaping and line folding
   vault/
     paths.rs      Path normalization (POSIX, NFC, NBSP), validation, traversal guards
     filters.rs    Obsidian `.obsidian/app.json` userIgnoreFilters (prefix + /regex/)
@@ -251,8 +258,19 @@ First two items of the Rust module migration plan are implemented:
   resolves embedded vault files through the Rust symlink-aware containment
   check. Dart `archive` moved to dev dependencies; the `xml` dependency was
   dropped from production dependencies.
-- Remaining planned candidates (not started): spellcheck engine, RSS/ICS/
-  Readability parser, live editor parser unification.
+- **Spellcheck engine → Rust:** `rust/src/spellcheck/` uses pure-Rust
+  `ferrolex` with the MIT Turkish Hunspell `tr_TR` dictionary and the MIT
+  FrequencyWords English fallback; sync FFI check/suggest with Markdown-aware
+  masking and UTF-16 offsets. `LocalSpellCheckService` keeps the Flutter
+  `SpellCheckService` API; Settings has active-language chips, personal words
+  persist in `.locus/spellcheck.json`, and Live Preview passes
+  `SpellCheckConfiguration` through the local `livemd_flutter` fork. See
+  `docs/SPELLCHECK.md`.
+- **RSS/ICS/Readability parsing → Rust:** `rust/src/feeds/` parses RSS 2.0/RDF/
+  Atom/JSON Feed, HTML feed discovery, Readability extraction + HTML→Markdown,
+  and RFC 5545 ICS parse/build; Dart facades keep the existing public APIs and
+  HTTP/storage/UI stay in Dart. See `docs/RSS-ICS.md`.
+- Remaining planned candidate (not started): live editor parser unification.
 
 ## Roadmap state
 

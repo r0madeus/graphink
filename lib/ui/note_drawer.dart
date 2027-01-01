@@ -1886,8 +1886,34 @@ class NoteDrawerState extends State<NoteDrawer> {
                                           }
                                         : null,
                                   ),
-                              ],
+                                Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () async {
+                                await widget.controller
+                                    .addSpellcheckPersonalWord(issue.word);
+                                if (dialogContext.mounted) {
+                                  Navigator.of(dialogContext).pop();
+                                }
+                              },
+                              child: Text(l10n.spellcheckAddToDictionary),
                             ),
+                          ),
+                        ],
+                            ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () async {
+                                await widget.controller
+                                    .addSpellcheckPersonalWord(issue.word);
+                                if (dialogContext.mounted) {
+                                  Navigator.of(dialogContext).pop();
+                                }
+                              },
+                              child: Text(l10n.spellcheckAddToDictionary),
+                            ),
+                          ),
                         ],
                       ),
                     );
@@ -5914,6 +5940,33 @@ class NoteDrawerState extends State<NoteDrawer> {
                                             _buildLiveMermaidPreview,
                                         codeFencePreviewLanguages:
                                             const <String>{'mermaid'},
+                                        spellCheckConfiguration:
+                                            widget.controller.spellcheckEnabled
+                                            ? SpellCheckConfiguration(
+                                                spellCheckService:
+                                                    LocalSpellCheckService
+                                                        .instance,
+                                                misspelledTextStyle:
+                                                    AppTheme.ui(
+                                                      size: editorFontSize,
+                                                      color:
+                                                          AppTokens.inkPrimary,
+                                                      height: AppTokens
+                                                          .editorLineHeight,
+                                                    ).copyWith(
+                                                      decoration: TextDecoration
+                                                          .underline,
+                                                      decorationStyle:
+                                                          TextDecorationStyle
+                                                              .wavy,
+                                                      decorationColor: AppTokens
+                                                          .signalRec
+                                                          .withValues(
+                                                            alpha: 0.7,
+                                                          ),
+                                                    ),
+                                              )
+                                            : null,
                                         contextMenuItemsBuilder:
                                             _dictionaryContextMenuItems,
                                         contextMenuBuilder: (context, editable) =>

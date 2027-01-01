@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
+import 'package:locus/core/locus_core.dart';
 import 'package:locus/core/rss/rss.dart';
 import 'package:locus/l10n/app_localizations.dart';
 import 'package:locus/theme/app_theme.dart';
@@ -28,6 +29,10 @@ Widget _wrapRssView(Widget child, {Size size = const Size(1280, 800)}) {
 
 void main() {
   late Directory tempVault;
+
+  setUpAll(() async {
+    await LocusCore.ensureInitialized();
+  });
 
   setUp(() async {
     tempVault = await Directory.systemTemp.createTemp('locus_rss_ui_');

@@ -1168,6 +1168,9 @@
       }
     }
   },
+  "settingsSpellcheckLanguages": "Active spellcheck languages",
+  "settingsSpellcheckLanguagesDesc": "A word is accepted when it is valid in any active language.",
+  "spellcheckAddToDictionary": "Add to dictionary",
   "settingsSpellcheck": "Spellcheck (Turkish + English)",
   "settingsSpellcheckDesc": "Underline unknown words locally with bundled offline dictionaries; no data leaves your device.",
   "spellcheckCommand": "Spellcheck",

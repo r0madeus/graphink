@@ -10,6 +10,8 @@ import 'api/note_api.dart';
 import 'api/plugin_api.dart';
 import 'api/security_api.dart';
 import 'api/sidecar_api.dart';
+import 'api/spellcheck_api.dart';
+import 'api/syndication_api.dart';
 import 'api/update_api.dart';
 import 'api/vault_api.dart';
 
@@ -51,12 +53,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreConfig dco_decode_box_autoadd_core_config(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  IcsDateData dco_decode_box_autoadd_ics_date_data(dynamic raw);
+
+  @protected
   ParsedNote dco_decode_box_autoadd_parsed_note(dynamic raw);
 
   @protected
   PluginCodeBlockResult dco_decode_box_autoadd_plugin_code_block_result(
     dynamic raw,
   );
+
+  @protected
+  RssEnclosureData dco_decode_box_autoadd_rss_enclosure_data(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
@@ -107,6 +118,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  IcsBuildEvent dco_decode_ics_build_event(dynamic raw);
+
+  @protected
+  IcsDateData dco_decode_ics_date_data(dynamic raw);
+
+  @protected
+  IcsEventData dco_decode_ics_event_data(dynamic raw);
+
+  @protected
   IndexSyncSummary dco_decode_index_sync_summary(dynamic raw);
 
   @protected
@@ -141,6 +161,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HeadingInfo> dco_decode_list_heading_info(dynamic raw);
+
+  @protected
+  List<IcsBuildEvent> dco_decode_list_ics_build_event(dynamic raw);
+
+  @protected
+  List<IcsEventData> dco_decode_list_ics_event_data(dynamic raw);
 
   @protected
   List<InsightsDayData> dco_decode_list_insights_day_data(dynamic raw);
@@ -199,10 +225,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RecoveryEntry> dco_decode_list_recovery_entry(dynamic raw);
 
   @protected
+  List<RssDiscoveredLink> dco_decode_list_rss_discovered_link(dynamic raw);
+
+  @protected
+  List<RssItemData> dco_decode_list_rss_item_data(dynamic raw);
+
+  @protected
   List<SearchHit> dco_decode_list_search_hit(dynamic raw);
 
   @protected
   List<SearchSpan> dco_decode_list_search_span(dynamic raw);
+
+  @protected
+  List<SpellIssueData> dco_decode_list_spell_issue_data(dynamic raw);
 
   @protected
   List<TagCount> dco_decode_list_tag_count(dynamic raw);
@@ -228,12 +263,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  IcsDateData? dco_decode_opt_box_autoadd_ics_date_data(dynamic raw);
+
+  @protected
   ParsedNote? dco_decode_opt_box_autoadd_parsed_note(dynamic raw);
 
   @protected
   PluginCodeBlockResult? dco_decode_opt_box_autoadd_plugin_code_block_result(
     dynamic raw,
   );
+
+  @protected
+  RssEnclosureData? dco_decode_opt_box_autoadd_rss_enclosure_data(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -246,6 +290,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OutlineEntry dco_decode_outline_entry(dynamic raw);
+
+  @protected
+  ParsedFeedData dco_decode_parsed_feed_data(dynamic raw);
 
   @protected
   ParsedNote dco_decode_parsed_note(dynamic raw);
@@ -293,6 +340,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RestoreInfo dco_decode_restore_info(dynamic raw);
 
   @protected
+  RssDiscoveredLink dco_decode_rss_discovered_link(dynamic raw);
+
+  @protected
+  RssEnclosureData dco_decode_rss_enclosure_data(dynamic raw);
+
+  @protected
+  RssItemData dco_decode_rss_item_data(dynamic raw);
+
+  @protected
   SearchHit dco_decode_search_hit(dynamic raw);
 
   @protected
@@ -300,6 +356,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SearchSpan dco_decode_search_span(dynamic raw);
+
+  @protected
+  SpellIssueData dco_decode_spell_issue_data(dynamic raw);
 
   @protected
   TagCount dco_decode_tag_count(dynamic raw);
@@ -364,10 +423,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreConfig sse_decode_box_autoadd_core_config(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  IcsDateData sse_decode_box_autoadd_ics_date_data(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ParsedNote sse_decode_box_autoadd_parsed_note(SseDeserializer deserializer);
 
   @protected
   PluginCodeBlockResult sse_decode_box_autoadd_plugin_code_block_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RssEnclosureData sse_decode_box_autoadd_rss_enclosure_data(
     SseDeserializer deserializer,
   );
 
@@ -424,6 +496,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
+  IcsBuildEvent sse_decode_ics_build_event(SseDeserializer deserializer);
+
+  @protected
+  IcsDateData sse_decode_ics_date_data(SseDeserializer deserializer);
+
+  @protected
+  IcsEventData sse_decode_ics_event_data(SseDeserializer deserializer);
+
+  @protected
   IndexSyncSummary sse_decode_index_sync_summary(SseDeserializer deserializer);
 
   @protected
@@ -470,6 +551,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HeadingInfo> sse_decode_list_heading_info(SseDeserializer deserializer);
+
+  @protected
+  List<IcsBuildEvent> sse_decode_list_ics_build_event(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<IcsEventData> sse_decode_list_ics_event_data(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<InsightsDayData> sse_decode_list_insights_day_data(
@@ -550,10 +641,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<RssDiscoveredLink> sse_decode_list_rss_discovered_link(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RssItemData> sse_decode_list_rss_item_data(SseDeserializer deserializer);
+
+  @protected
   List<SearchHit> sse_decode_list_search_hit(SseDeserializer deserializer);
 
   @protected
   List<SearchSpan> sse_decode_list_search_span(SseDeserializer deserializer);
+
+  @protected
+  List<SpellIssueData> sse_decode_list_spell_issue_data(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<TagCount> sse_decode_list_tag_count(SseDeserializer deserializer);
@@ -583,12 +687,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  IcsDateData? sse_decode_opt_box_autoadd_ics_date_data(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ParsedNote? sse_decode_opt_box_autoadd_parsed_note(
     SseDeserializer deserializer,
   );
 
   @protected
   PluginCodeBlockResult? sse_decode_opt_box_autoadd_plugin_code_block_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RssEnclosureData? sse_decode_opt_box_autoadd_rss_enclosure_data(
     SseDeserializer deserializer,
   );
 
@@ -605,6 +722,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OutlineEntry sse_decode_outline_entry(SseDeserializer deserializer);
+
+  @protected
+  ParsedFeedData sse_decode_parsed_feed_data(SseDeserializer deserializer);
 
   @protected
   ParsedNote sse_decode_parsed_note(SseDeserializer deserializer);
@@ -658,6 +778,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RestoreInfo sse_decode_restore_info(SseDeserializer deserializer);
 
   @protected
+  RssDiscoveredLink sse_decode_rss_discovered_link(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RssEnclosureData sse_decode_rss_enclosure_data(SseDeserializer deserializer);
+
+  @protected
+  RssItemData sse_decode_rss_item_data(SseDeserializer deserializer);
+
+  @protected
   SearchHit sse_decode_search_hit(SseDeserializer deserializer);
 
   @protected
@@ -665,6 +796,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SearchSpan sse_decode_search_span(SseDeserializer deserializer);
+
+  @protected
+  SpellIssueData sse_decode_spell_issue_data(SseDeserializer deserializer);
 
   @protected
   TagCount sse_decode_tag_count(SseDeserializer deserializer);
@@ -740,6 +874,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_ics_date_data(
+    IcsDateData self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_parsed_note(
     ParsedNote self,
     SseSerializer serializer,
@@ -748,6 +894,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_plugin_code_block_result(
     PluginCodeBlockResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_rss_enclosure_data(
+    RssEnclosureData self,
     SseSerializer serializer,
   );
 
@@ -810,6 +962,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ics_build_event(IcsBuildEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ics_date_data(IcsDateData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ics_event_data(IcsEventData self, SseSerializer serializer);
 
   @protected
   void sse_encode_index_sync_summary(
@@ -877,6 +1038,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_heading_info(
     List<HeadingInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_ics_build_event(
+    List<IcsBuildEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_ics_event_data(
+    List<IcsEventData> self,
     SseSerializer serializer,
   );
 
@@ -986,6 +1159,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_rss_discovered_link(
+    List<RssDiscoveredLink> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_rss_item_data(
+    List<RssItemData> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_search_hit(
     List<SearchHit> self,
     SseSerializer serializer,
@@ -994,6 +1179,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_search_span(
     List<SearchSpan> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_spell_issue_data(
+    List<SpellIssueData> self,
     SseSerializer serializer,
   );
 
@@ -1031,6 +1222,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_ics_date_data(
+    IcsDateData? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_parsed_note(
     ParsedNote? self,
     SseSerializer serializer,
@@ -1039,6 +1242,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_plugin_code_block_result(
     PluginCodeBlockResult? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_rss_enclosure_data(
+    RssEnclosureData? self,
     SseSerializer serializer,
   );
 
@@ -1056,6 +1265,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_outline_entry(OutlineEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_parsed_feed_data(
+    ParsedFeedData self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_parsed_note(ParsedNote self, SseSerializer serializer);
@@ -1130,6 +1345,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_restore_info(RestoreInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_rss_discovered_link(
+    RssDiscoveredLink self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_rss_enclosure_data(
+    RssEnclosureData self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_rss_item_data(RssItemData self, SseSerializer serializer);
+
+  @protected
   void sse_encode_search_hit(SearchHit self, SseSerializer serializer);
 
   @protected
@@ -1137,6 +1367,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_search_span(SearchSpan self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_spell_issue_data(
+    SpellIssueData self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_tag_count(TagCount self, SseSerializer serializer);

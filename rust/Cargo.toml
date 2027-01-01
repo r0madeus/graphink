@@ -14,6 +14,7 @@ anyhow = "1"
 base64 = "0.22"
 crc32fast = "1"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+ferrolex = "=0.8.0"
 flutter_rust_bridge = "=2.13.0"
 hex = "0.4"
 minisign-verify = "0.3.2"
@@ -28,6 +29,7 @@ rustls = { version = "0.23", default-features = false, features = ["std", "tls12
 rustls-rustcrypto = "0.0.2-alpha"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha1 = "0.10"
 sha2 = "0.10"
 serde_yaml_ng = "0.10"
 unicode-normalization = "0.1"
