@@ -8,6 +8,9 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
   }) {
     final isPhone = tier == _LayoutTier.phone;
     final isDesktop = tier == _LayoutTier.desktop;
+    // Non-desktop phone chrome overlays a 44px floating action pill (and FAB)
+    // at the bottom; keep canvas controls and stats above it.
+    final floatingBottomInset = isDesktop ? AppTokens.space4 : 88.0;
     final hasActiveModes =
         (controller.viewMode == GraphViewMode.lens &&
             controller.selectedNode != null) ||
@@ -22,7 +25,13 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
         );
         return Stack(
           children: [
-            Positioned.fill(child: _buildCanvasContent(controller, l10n: l10n)),
+            Positioned.fill(
+              child: _buildCanvasContent(
+                controller,
+                l10n: l10n,
+                bottomControlInset: floatingBottomInset,
+              ),
+            ),
 
             if (_isFiltersOpen)
               Positioned.fill(
@@ -120,7 +129,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
               if (!isPhone && controller.graph.nodeCount > 0)
                 Positioned(
                   right: AppTokens.space4,
-                  bottom: AppTokens.space4,
+                  bottom: floatingBottomInset,
                   child: _buildBottomRightPill(controller, l10n: l10n),
                 ),
             ],
@@ -214,6 +223,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
   Widget _buildCanvasContent(
     WorkspaceController controller, {
     required AppLocalizations l10n,
+    double bottomControlInset = AppTokens.space4,
   }) {
     if (controller.isLoading) {
       return _buildStateBox(
@@ -246,6 +256,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
 
     return GraphCanvas(
       controller: controller,
+      bottomControlInset: bottomControlInset,
       enableAmbientMotion:
           (widget.enableAmbientMotion || controller.graphAmbientMotion) &&
           !controller.reducedMotion,

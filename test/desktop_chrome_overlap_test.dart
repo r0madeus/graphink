@@ -84,4 +84,62 @@ void main() {
     final zoomRect = tester.getRect(zoom.first);
     expect(statsRect.overlaps(zoomRect), isFalse);
   });
+
+
+  testWidgets('phone graph zoom controls clear the floating action pill', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final controller = WorkspaceController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      LocusApp(
+        controller: controller,
+        locale: const Locale('en'),
+        enableAmbientMotion: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final zoom = find.byTooltip('Zoom in');
+    final tabs = find.byKey(const ValueKey<String>('mobile-tabs-pill'));
+    final fab = find.byKey(const ValueKey<String>('mobile-new-note-fab'));
+    expect(zoom, findsOneWidget);
+    expect(tabs, findsOneWidget);
+    expect(fab, findsOneWidget);
+    final zoomRect = tester.getRect(zoom);
+    expect(zoomRect.overlaps(tester.getRect(tabs)), isFalse);
+    expect(zoomRect.overlaps(tester.getRect(fab)), isFalse);
+  });
+
+  testWidgets('tablet graph stats pill clears zoom and floating actions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final controller = WorkspaceController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      LocusApp(
+        controller: controller,
+        locale: const Locale('en'),
+        enableAmbientMotion: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final stats = find.textContaining('notes ·');
+    final zoom = find.byTooltip('Zoom in');
+    final tabs = find.byKey(const ValueKey<String>('mobile-tabs-pill'));
+    final fab = find.byKey(const ValueKey<String>('mobile-new-note-fab'));
+    expect(stats, findsOneWidget);
+    expect(zoom, findsOneWidget);
+    expect(tabs, findsOneWidget);
+    expect(fab, findsOneWidget);
+    final statsRect = tester.getRect(stats);
+    expect(statsRect.overlaps(tester.getRect(zoom)), isFalse);
+    expect(statsRect.overlaps(tester.getRect(tabs)), isFalse);
+    expect(statsRect.overlaps(tester.getRect(fab)), isFalse);
+  });
 }
