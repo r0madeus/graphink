@@ -181,6 +181,19 @@ typedef LiveMarkdownAudioBuilder = Widget Function(
 );
 
 /// Builds an inline widget for rendered LaTeX math (`$...$`). Return null to show source.
+/// Builds an interactive preview for an inactive fenced code block whose
+/// language is listed in the host's preview languages.
+///
+/// [revealSource] moves the caret into the fence so the editor shows the
+/// editable source projection again.
+typedef LiveMarkdownCodeFencePreviewBuilder =
+    Widget Function(
+      BuildContext context,
+      String language,
+      String source,
+      VoidCallback revealSource,
+    );
+
 typedef LiveMarkdownMathBuilder = Widget? Function(
   BuildContext context,
   String expression,
@@ -262,6 +275,8 @@ class DocumentMarkdownEditingController extends TextEditingController {
     LiveMarkdownVideoBuilder? videoBuilder,
     LiveMarkdownAudioBuilder? audioBuilder,
     LiveMarkdownMathBuilder? mathBuilder,
+    LiveMarkdownCodeFencePreviewBuilder? codeFencePreviewBuilder,
+    Set<String> codeFencePreviewLanguages = const <String>{},
   }) {
     _baseStyle = baseStyle;
     _headingStyles = List.unmodifiable(headingStyles);
@@ -285,7 +300,12 @@ class DocumentMarkdownEditingController extends TextEditingController {
     _videoBuilder = videoBuilder;
     _audioBuilder = audioBuilder;
     _mathBuilder = mathBuilder;
+    _codeFencePreviewBuilder = codeFencePreviewBuilder;
+    _codeFencePreviewLanguages = codeFencePreviewLanguages;
   }
+
+  LiveMarkdownCodeFencePreviewBuilder? _codeFencePreviewBuilder;
+  Set<String> _codeFencePreviewLanguages = const <String>{};
 
   /// Called when a rendered list row is tapped with its document offset.
   void Function(int offset)? onListLineTap;
@@ -332,6 +352,8 @@ class DocumentMarkdownEditingController extends TextEditingController {
       videoBuilder: _videoBuilder,
       audioBuilder: _audioBuilder,
       mathBuilder: _mathBuilder,
+      codeFencePreviewBuilder: _codeFencePreviewBuilder,
+      codeFencePreviewLanguages: _codeFencePreviewLanguages,
       complexBlocks: _complexBlocks(),
     );
     return TextSpan(style: base, children: builder.build());
@@ -433,6 +455,8 @@ class _DocumentProjectionBuilder {
     this.videoBuilder,
     this.audioBuilder,
     this.mathBuilder,
+    this.codeFencePreviewBuilder,
+    this.codeFencePreviewLanguages = const <String>{},
   });
 
   final BuildContext context;
@@ -466,6 +490,8 @@ class _DocumentProjectionBuilder {
   final LiveMarkdownVideoBuilder? videoBuilder;
   final LiveMarkdownAudioBuilder? audioBuilder;
   final LiveMarkdownMathBuilder? mathBuilder;
+  final LiveMarkdownCodeFencePreviewBuilder? codeFencePreviewBuilder;
+  final Set<String> codeFencePreviewLanguages;
 
   final List<InlineSpan> _result = [];
   late final _InlineProjectionCore _inlineProjection = _InlineProjectionCore(
@@ -520,7 +546,12 @@ class _DocumentProjectionBuilder {
           block.type == MarkdownBlockType.callout &&
           renderedCalloutStart == block.sourceStart;
       if (block.type == MarkdownBlockType.codeFence) {
-        _appendCodeBlock(block, active: active);
+        final preview = active ? null : _buildCodeFencePreview(block);
+        if (preview != null) {
+          _appendCodeFencePreview(block, preview);
+        } else {
+          _appendCodeBlock(block, active: active);
+        }
       } else if (active && !keepRenderedTable && !keepRenderedCallout) {
         _appendActiveComplexBlock(block);
       } else {
@@ -571,6 +602,46 @@ class _DocumentProjectionBuilder {
         active ? _syntaxStyle(style) : _invisibleStyle(style),
       );
     }
+  }
+
+  Widget? _buildCodeFencePreview(MarkdownBlock block) {
+    final builder = codeFencePreviewBuilder;
+    if (builder == null || codeFencePreviewLanguages.isEmpty) return null;
+    final fence = CodeFenceSource.parse(block.source);
+    if (fence == null ||
+        !codeFencePreviewLanguages.contains(fence.language)) {
+      return null;
+    }
+    return builder(
+      context,
+      fence.language,
+      fence.source,
+      () => onBlockInteraction?.call(block),
+    );
+  }
+
+  void _appendCodeFencePreview(MarkdownBlock block, Widget preview) {
+    _result.add(
+      WidgetSpan(
+        alignment: PlaceholderAlignment.top,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.text,
+          child: SizedBox(
+            width: contentWidth,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () => onBlockInteraction?.call(block),
+              child: preview,
+            ),
+          ),
+        ),
+      ),
+    );
+    _appendCollapsedComplexSource(
+      block.sourceStart + 1,
+      block.sourceEnd,
+      _codeSourceStyle(),
+    );
   }
 
   void _appendComplexBlock(MarkdownBlock block) {

@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
+import 'mermaid_export.dart';
 
 /// Exports Locus notes to self-contained HTML and styled PDF documents.
 class NoteExporter {
@@ -154,13 +155,58 @@ class NoteExporter {
     return text;
   }
 
+  static String _embedMermaidHtml(String body) {
+    final lines = body.split('\n');
+    final out = <String>[];
+    var i = 0;
+    while (i < lines.length) {
+      final trimmed = lines[i].trimLeft();
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+        final fence = trimmed.startsWith('```') ? '```' : '~~~';
+        final info = trimmed.substring(3).trim();
+        final language = info.isEmpty
+            ? ''
+            : info.split(RegExp(r'\s+')).first.toLowerCase();
+        final start = i;
+        final blockLines = <String>[];
+        i++;
+        while (i < lines.length &&
+            !lines[i].trimLeft().startsWith(fence)) {
+          blockLines.add(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        if (language == 'mermaid') {
+          try {
+            final svg = renderMermaidSvg(
+              blockLines.join('\n'),
+              theme: exportMermaidTheme,
+            );
+            out
+              ..add('')
+              ..add('<figure class="mermaid-diagram">$svg</figure>')
+              ..add('');
+            continue;
+          } catch (_) {
+            // Fall back to the original source fence below.
+          }
+        }
+        out.addAll(lines.sublist(start, i));
+      } else {
+        out.add(lines[i]);
+        i++;
+      }
+    }
+    return out.join('\n');
+  }
+
   /// Builds a self-contained HTML document with inline Calm Paper styling.
   static String buildStandaloneHtml(
     NoteDocument note, {
     required String vaultRoot,
   }) {
     final (_, body) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
-    final prepared = _prepareHtmlMarkdown(body, vaultRoot);
+    final prepared = _prepareHtmlMarkdown(_embedMermaidHtml(body), vaultRoot);
     final rendered = md.markdownToHtml(
       prepared,
       extensionSet: md.ExtensionSet.gitHubWeb,
@@ -193,6 +239,8 @@ class NoteExporter {
   hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
   img { max-width: 100%; height: auto; border-radius: 8px; }
   .wikilink { text-decoration: none; border-bottom: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); }
+  .mermaid-diagram { margin: 1.2em 0; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  .mermaid-diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
   @media print { body { background: #fff; } main { max-width: none; padding: 0; } }
 </style>
 </head>
@@ -318,6 +366,10 @@ $rendered
       if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
         flushParagraph();
         final fence = trimmed.substring(0, 3);
+        final info = trimmed.substring(3).trim();
+        final language = info.isEmpty
+            ? ''
+            : info.split(RegExp(r'\s+')).first.toLowerCase();
         final codeLines = <String>[];
         index++;
         while (index < lines.length &&
@@ -326,6 +378,29 @@ $rendered
           index++;
         }
         if (index < lines.length) index++;
+        if (language == 'mermaid') {
+          try {
+            final bytes = await renderMermaidPng(
+              codeLines.join('\n'),
+              theme: exportMermaidTheme,
+            );
+            widgets.add(
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 8),
+                child: pw.Center(
+                  child: pw.Image(
+                    pw.MemoryImage(bytes),
+                    width: 480,
+                    fit: pw.BoxFit.contain,
+                  ),
+                ),
+              ),
+            );
+            continue;
+          } catch (_) {
+            // Fall back to a plain code block below.
+          }
+        }
         widgets.add(
           pw.Container(
             width: double.infinity,

@@ -3135,8 +3135,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mermaidRenderError => 'Could not render Mermaid diagram';
 
   @override
-  String get mermaidUnsupported =>
-      'Only flowchart diagrams are supported for now.';
+  String get mermaidUnsupported => 'This diagram type is not supported yet.';
 
   @override
   String get mermaidShowSource => 'Show source';
@@ -3152,4 +3151,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mermaidExitFullscreen => 'Exit fullscreen';
+
+  @override
+  String get mermaidEditSource => 'Edit source';
+
+  @override
+  String get mermaidCopySvg => 'Copy SVG';
+
+  @override
+  String get mermaidCopySvgDone => 'SVG copied to clipboard';
+
+  @override
+  String get mermaidExportSvg => 'Export SVG';
+
+  @override
+  String get mermaidExportPng => 'Export PNG';
+
+  @override
+  String get mermaidExportSketch => 'Export to Sketch';
+
+  @override
+  String mermaidExported(String name) {
+    return 'Exported $name';
+  }
+
+  @override
+  String get mermaidExportFailed => 'Could not export diagram';
+
+  @override
+  String get slashMermaid => 'Mermaid diagram';
 }

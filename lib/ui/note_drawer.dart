@@ -24,6 +24,7 @@ import '../core/note_composer.dart';
 import '../core/file_formats.dart';
 import '../core/auto_pair.dart';
 import '../core/note_lock_service.dart';
+import '../core/mermaid_export.dart';
 import '../core/note_exporter.dart';
 import '../core/spellcheck_service.dart';
 import '../graph/graph_models.dart';
@@ -1710,6 +1711,65 @@ class NoteDrawerState extends State<NoteDrawer> {
     }
   }
 
+  Future<void> _exportMermaidBytes(
+    String extension,
+    String label,
+    List<int> bytes,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final note = widget.controller.selectedNode?.note;
+    final stem = NoteExporter.sanitizeFileName(note?.title ?? 'Diagram');
+    final path = await _chooseExportPath(
+      suggestedName: '$stem - Mermaid',
+      extension: extension,
+      label: label,
+    );
+    if (path == null) return;
+    try {
+      await File(path).writeAsBytes(bytes, flush: true);
+      _exportNotice(l10n.mermaidExported(p.basename(path)));
+    } catch (_) {
+      _exportNotice(l10n.mermaidExportFailed);
+    }
+  }
+
+  Future<void> _exportMermaidToSketch(String source) async {
+    final l10n = AppLocalizations.of(context)!;
+    final root = widget.controller.snapshot.rootPath;
+    if (root.trim().isEmpty || widget.controller.snapshot.isSample) {
+      _exportNotice(l10n.mermaidExportFailed);
+      return;
+    }
+    try {
+      final scene = mermaidToSketchScene(
+        source,
+        theme: mermaidThemeForPalette(AppTokens.palette),
+      );
+      if (scene == null) {
+        _exportNotice(l10n.mermaidExportFailed);
+        return;
+      }
+      final note = widget.controller.selectedNode?.note;
+      final stem = NoteExporter.sanitizeFileName(note?.title ?? 'Diagram');
+      var folder = root;
+      final rel = note?.relativePath;
+      if (rel != null && p.dirname(rel) != '.') {
+        folder = p.join(root, p.dirname(rel));
+      }
+      var file = File(p.join(folder, '$stem - Mermaid.excalidraw'));
+      var counter = 2;
+      while (file.existsSync()) {
+        file = File(p.join(folder, '$stem - Mermaid $counter.excalidraw'));
+        counter++;
+      }
+      await scene.saveFile(file);
+      _exportNotice(l10n.mermaidExported(p.basename(file.path)));
+      await widget.controller.reloadCurrentVault();
+    } catch (_) {
+      _exportNotice(l10n.mermaidExportFailed);
+    }
+  }
+
   Future<void> _lockCurrentNote() async {
     final l10n = AppLocalizations.of(context)!;
     final note = widget.controller.selectedNode?.note;
@@ -2338,6 +2398,16 @@ class NoteDrawerState extends State<NoteDrawer> {
                     _insertSnippet('> [!note] ');
                   },
                 ),
+                _insertSheetTile(
+                  icon: LucideIcons.waypoints,
+                  label: l10n.slashMermaid,
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    _insertSnippet(
+                      '```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```',
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -2504,6 +2574,20 @@ class NoteDrawerState extends State<NoteDrawer> {
     _setActiveValue(updated, TextSelection.collapsed(offset: nextCursor));
   }
 
+  Widget _buildLiveMermaidPreview(
+    BuildContext context,
+    String language,
+    String source,
+    VoidCallback revealSource,
+  ) {
+    return MermaidDiagramCard(
+      key: ValueKey<String>('live-mermaid-${source.hashCode}'),
+      source: source,
+      l10n: AppLocalizations.of(context)!,
+      onEditSource: revealSource,
+    );
+  }
+
   List<({String label, String snippet, String keywords, int cursorBack})>
   _slashCommands(AppLocalizations l10n) {
     final all =
@@ -2555,6 +2639,12 @@ class NoteDrawerState extends State<NoteDrawer> {
             snippet: '```\n\n```',
             keywords: 'code fence snippet',
             cursorBack: 4,
+          ),
+          (
+            label: l10n.slashMermaid,
+            snippet: '```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```',
+            keywords: 'mermaid diagram flowchart akış diyagramı',
+            cursorBack: 0,
           ),
           (
             label: l10n.slashTable,
@@ -5474,6 +5564,10 @@ class NoteDrawerState extends State<NoteDrawer> {
                                         controller: _liveController,
                                         padding: editorPadding,
                                         autofocus: true,
+                                        codeFencePreviewBuilder:
+                                            _buildLiveMermaidPreview,
+                                        codeFencePreviewLanguages:
+                                            const <String>{'mermaid'},
                                         contextMenuItemsBuilder:
                                             _dictionaryContextMenuItems,
                                         contextMenuBuilder: (context, editable) =>

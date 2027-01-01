@@ -1164,10 +1164,26 @@
   "pluginCatalogInstalled": "Yüklü",
   "mermaidDiagramTitle": "Mermaid diyagramı",
   "mermaidRenderError": "Mermaid diyagramı çizilemedi",
-  "mermaidUnsupported": "Şimdilik yalnız akış diyagramları destekleniyor.",
+  "mermaidUnsupported": "Bu diyagram türü henüz desteklenmiyor.",
   "mermaidShowSource": "Kaynağı göster",
   "mermaidHideSource": "Kaynağı gizle",
   "mermaidResetZoom": "Yakınlaştırmayı sıfırla",
   "mermaidFullscreen": "Tam ekran",
-  "mermaidExitFullscreen": "Tam ekrandan çık"
+  "mermaidExitFullscreen": "Tam ekrandan çık",
+  "mermaidEditSource": "Kaynağı düzenle",
+  "mermaidCopySvg": "SVG kopyala",
+  "mermaidCopySvgDone": "SVG panoya kopyalandı",
+  "mermaidExportSvg": "SVG dışa aktar",
+  "mermaidExportPng": "PNG dışa aktar",
+  "mermaidExportSketch": "Sketch'e aktar",
+  "mermaidExported": "Dışa aktarıldı: {name}",
+  "@mermaidExported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mermaidExportFailed": "Diyagram dışa aktarılamadı",
+  "slashMermaid": "Mermaid diyagramı"
 }

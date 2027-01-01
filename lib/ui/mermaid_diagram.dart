@@ -1,29 +1,44 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:mermaid_flowchart/mermaid_flowchart.dart';
+import 'package:mermaid_core/mermaid_core.dart' as core;
+import 'package:mermaid_flutter/mermaid_flutter.dart';
 
+import '../core/mermaid_export.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import '../theme/locus_palette.dart';
+
+typedef MermaidExportCallback =
+    Future<void> Function(String extension, String label, List<int> bytes);
+typedef MermaidSketchExportCallback = Future<void> Function(String source);
 
 /// Renders a Mermaid fenced block as a native, pan/zoomable diagram card.
 ///
-/// Uses the pure-Dart `mermaid_flowchart` engine (no WebView or JavaScript).
-/// Flowcharts render directly; other diagram types and invalid syntax fall
-/// back to an error card that still exposes the source and copy action.
+/// Uses the pure-Dart `mermaid_flutter`/`mermaid_core` engine (no WebView or
+/// JavaScript) and supports all diagram types the engine detects (flowcharts,
+/// sequence, state, class, ER, Gantt and more). Invalid syntax falls back to
+/// an error card that still exposes the source and copy action.
 class MermaidDiagramCard extends StatefulWidget {
   const MermaidDiagramCard({
     required this.source,
     required this.l10n,
+    this.onExport,
+    this.onExportToSketch,
+    this.onEditSource,
     super.key,
   });
 
   final String source;
   final AppLocalizations l10n;
+  final MermaidExportCallback? onExport;
+  final MermaidSketchExportCallback? onExportToSketch;
+  final VoidCallback? onEditSource;
 
   @override
   State<MermaidDiagramCard> createState() => _MermaidDiagramCardState();
@@ -31,15 +46,90 @@ class MermaidDiagramCard extends StatefulWidget {
 
 class _MermaidDiagramCardState extends State<MermaidDiagramCard> {
   bool _showSource = false;
+  LocusPalette? _themePalette;
+  String? _sceneSource;
+  core.RenderScene? _scene;
+  Object? _sceneError;
+  core.MermaidTheme? _mermaidTheme;
+
+  void _ensureScene() {
+    final palette = AppTokens.palette;
+    if (_themePalette == palette && _sceneSource == widget.source) return;
+    _themePalette = palette;
+    _sceneSource = widget.source;
+    _mermaidTheme = mermaidThemeForPalette(palette);
+    try {
+      _scene = renderMermaidScene(widget.source, theme: _mermaidTheme);
+      _sceneError = null;
+    } catch (err) {
+      _scene = null;
+      _sceneError = err;
+    }
+  }
+
+  void _notice(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        backgroundColor: AppTokens.overlay,
+        content: Text(message, style: AppTheme.ui(size: AppTokens.textMeta)),
+      ),
+    );
+  }
+
+  Future<void> _copySvg() async {
+    final l10n = widget.l10n;
+    try {
+      final svg = renderMermaidSvg(widget.source, theme: _mermaidTheme);
+      await Clipboard.setData(ClipboardData(text: svg));
+      _notice(l10n.mermaidCopySvgDone);
+    } catch (_) {
+      _notice(l10n.mermaidExportFailed);
+    }
+  }
+
+  Future<void> _exportSvg() async {
+    final callback = widget.onExport;
+    if (callback == null) return;
+    try {
+      final svg = renderMermaidSvg(widget.source, theme: _mermaidTheme);
+      await callback('svg', 'SVG', utf8.encode(svg));
+    } catch (_) {
+      _notice(widget.l10n.mermaidExportFailed);
+    }
+  }
+
+  Future<void> _exportPng() async {
+    final callback = widget.onExport;
+    if (callback == null) return;
+    try {
+      final bytes = await renderMermaidPng(
+        widget.source,
+        theme: _mermaidTheme,
+      );
+      await callback('png', 'PNG', bytes);
+    } catch (_) {
+      _notice(widget.l10n.mermaidExportFailed);
+    }
+  }
+
+  Future<void> _exportSketch() async {
+    final callback = widget.onExportToSketch;
+    if (callback == null) return;
+    try {
+      await callback(widget.source);
+    } catch (_) {
+      _notice(widget.l10n.mermaidExportFailed);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    _ensureScene();
     final l10n = widget.l10n;
-    final broken = _hasBrokenBrackets(widget.source);
-    final isFlowchart = FlowchartParser.isFlowchart(widget.source);
-    final chart = broken
-        ? null
-        : const FlowchartParser().parse(widget.source);
+    final valid = _scene != null;
+    final unsupported = _sceneError is UnsupportedError;
+    final theme = _mermaidTheme!;
     return Container(
       key: const ValueKey<String>('mermaid-card'),
       margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
@@ -80,6 +170,13 @@ class _MermaidDiagramCardState extends State<MermaidDiagramCard> {
                     ),
                   ),
                 ),
+                if (widget.onEditSource != null)
+                  _MermaidToolbarButton(
+                    key: const ValueKey<String>('mermaid-edit-source'),
+                    tooltip: l10n.mermaidEditSource,
+                    icon: LucideIcons.pencil,
+                    onTap: widget.onEditSource!,
+                  ),
                 _MermaidToolbarButton(
                   key: const ValueKey<String>('mermaid-toggle-source'),
                   tooltip: _showSource
@@ -87,6 +184,54 @@ class _MermaidDiagramCardState extends State<MermaidDiagramCard> {
                       : l10n.mermaidShowSource,
                   icon: _showSource ? LucideIcons.eyeOff : LucideIcons.code,
                   onTap: () => setState(() => _showSource = !_showSource),
+                ),
+                PopupMenuButton<String>(
+                  key: const ValueKey<String>('mermaid-export-menu'),
+                  tooltip: l10n.exportPdf,
+                  color: AppTokens.overlay,
+                  padding: EdgeInsets.zero,
+                  iconSize: AppTokens.iconXs,
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                  icon: Icon(
+                    LucideIcons.download,
+                    color: AppTokens.inkSecondary,
+                  ),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'copySvg':
+                        unawaited(_copySvg());
+                      case 'exportSvg':
+                        unawaited(_exportSvg());
+                      case 'exportPng':
+                        unawaited(_exportPng());
+                      case 'exportSketch':
+                        unawaited(_exportSketch());
+                    }
+                  },
+                  itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      value: 'copySvg',
+                      child: Text(l10n.mermaidCopySvg),
+                    ),
+                    if (widget.onExport != null) ...[
+                      PopupMenuItem<String>(
+                        value: 'exportSvg',
+                        child: Text(l10n.mermaidExportSvg),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'exportPng',
+                        child: Text(l10n.mermaidExportPng),
+                      ),
+                    ],
+                    if (widget.onExportToSketch != null)
+                      PopupMenuItem<String>(
+                        value: 'exportSketch',
+                        child: Text(l10n.mermaidExportSketch),
+                      ),
+                  ],
                 ),
                 _MermaidToolbarButton(
                   key: const ValueKey<String>('mermaid-fullscreen'),
@@ -97,26 +242,26 @@ class _MermaidDiagramCardState extends State<MermaidDiagramCard> {
               ],
             ),
           ),
-          if (chart == null)
+          if (!valid)
             _MermaidErrorView(
-              source: widget.source,
               l10n: l10n,
-              unsupported: !broken && !isFlowchart,
+              unsupported: unsupported,
             )
           else
             _MermaidCanvas(
               source: widget.source,
               l10n: l10n,
+              theme: theme,
               height: (MediaQuery.sizeOf(context).height * 0.32).clamp(
                 200.0,
                 340.0,
               ),
             ),
-          if (_showSource || chart == null)
+          if (_showSource || !valid)
             _MermaidSourceView(
               source: widget.source,
               copyLabel: l10n.copyCode,
-              showHeader: chart != null,
+              showHeader: valid,
             ),
         ],
       ),
@@ -180,6 +325,7 @@ class _MermaidDiagramCardState extends State<MermaidDiagramCard> {
                 child: _MermaidCanvas(
                   source: widget.source,
                   l10n: widget.l10n,
+                  theme: _mermaidTheme!,
                   height: double.infinity,
                 ),
               ),
@@ -191,57 +337,17 @@ class _MermaidDiagramCardState extends State<MermaidDiagramCard> {
   }
 }
 
-bool _hasBrokenBrackets(String source) {
-  var round = 0;
-  var square = 0;
-  var curly = 0;
-  String? quote;
-  var escaped = false;
-  for (final rune in source.runes) {
-    final ch = String.fromCharCode(rune);
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (quote != null) {
-      if (ch == r'\') {
-        escaped = true;
-      } else if (ch == quote) {
-        quote = null;
-      }
-      continue;
-    }
-    if (ch == '"' || ch == "'") {
-      quote = ch;
-      continue;
-    }
-    if (ch == '(') {
-      round++;
-    } else if (ch == ')') {
-      round--;
-    } else if (ch == '[') {
-      square++;
-    } else if (ch == ']') {
-      square--;
-    } else if (ch == '{') {
-      curly++;
-    } else if (ch == '}') {
-      curly--;
-    }
-    if (round < 0 || square < 0 || curly < 0) return true;
-  }
-  return quote != null || round != 0 || square != 0 || curly != 0;
-}
-
 class _MermaidCanvas extends StatefulWidget {
   const _MermaidCanvas({
     required this.source,
     required this.l10n,
+    required this.theme,
     required this.height,
   });
 
   final String source;
   final AppLocalizations l10n;
+  final core.MermaidTheme theme;
   final double height;
 
   @override
@@ -252,6 +358,23 @@ class _MermaidCanvasState extends State<_MermaidCanvas> {
   final TransformationController _transform = TransformationController();
   final GlobalKey _diagramKey = GlobalKey();
   Size _viewport = Size.zero;
+  bool _fitPending = true;
+
+  @override
+  void didUpdateWidget(covariant _MermaidCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.source != widget.source) {
+      _fitPending = true;
+    }
+  }
+
+  void _scheduleInitialFit() {
+    if (!_fitPending) return;
+    _fitPending = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fit();
+    });
+  }
 
   @override
   void dispose() {
@@ -283,13 +406,14 @@ class _MermaidCanvasState extends State<_MermaidCanvas> {
       _reset();
       return;
     }
+    final availableWidth = math.max(80.0, _viewport.width - 40);
     final scale = math
         .min(
-          _viewport.width / (child.width + 2 * AppTokens.space3),
+          availableWidth / (child.width + 2 * AppTokens.space3),
           _viewport.height / (child.height + 2 * AppTokens.space3),
         )
         .clamp(0.25, 4.0);
-    final dx = (_viewport.width - child.width * scale) / 2;
+    final dx = 8 + (availableWidth - child.width * scale) / 2;
     final dy = (_viewport.height - child.height * scale) / 2;
     _transform.value = Matrix4.identity()
       ..translateByDouble(dx, dy, 0, 1)
@@ -298,37 +422,10 @@ class _MermaidCanvasState extends State<_MermaidCanvas> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = FlowchartPalette(
-      background: AppTokens.canvas,
-      nodeFill: AppTokens.surface,
-      nodeStroke: AppTokens.inkSecondary,
-      text: AppTokens.inkPrimary,
-      edge: AppTokens.inkSecondary,
-      labelBackground: AppTokens.elevated,
-      clusterFills: <Color>[
-        AppTokens.elevated.withValues(alpha: 0.55),
-        AppTokens.surface,
-        AppTokens.elevated.withValues(alpha: 0.35),
-        AppTokens.activeBg,
-      ],
-      clusterStrokes: <Color>[
-        AppTokens.borderSubtle,
-        AppTokens.border,
-        AppTokens.borderStrong,
-        AppTokens.borderSubtle,
-      ],
-    );
-    final baseText =
-        Theme.of(context).textTheme.bodyMedium ??
-        DefaultTextStyle.of(context).style;
-    final textStyles = FlowchartTextStyles.from(
-      baseText,
-      nodeFontSize: 13,
-      labelFontSize: 12,
-    );
     final body = LayoutBuilder(
       builder: (context, constraints) {
         _viewport = Size(constraints.maxWidth, constraints.maxHeight);
+        _scheduleInitialFit();
         return Stack(
           children: [
             Positioned.fill(
@@ -338,17 +435,17 @@ class _MermaidCanvasState extends State<_MermaidCanvas> {
                   minScale: 0.25,
                   maxScale: 4,
                   constrained: false,
-                  alignment: Alignment.center,
                   boundaryMargin: const EdgeInsets.all(160),
                   child: RepaintBoundary(
                     key: _diagramKey,
                     child: Padding(
                       padding: const EdgeInsets.all(AppTokens.space3),
-                      child: MermaidFlowchart(
+                      child: MermaidDiagram(
                         source: widget.source,
-                        palette: palette,
-                        textStyles: textStyles,
-                        semanticLabel: widget.l10n.mermaidDiagramTitle,
+                        theme: widget.theme,
+                        keepLastGoodSceneOnError: false,
+                        errorBuilder: (context, error) =>
+                            const SizedBox(width: 120, height: 60),
                       ),
                     ),
                   ),
@@ -453,7 +550,11 @@ class _MermaidToolbarButton extends StatelessWidget {
         hoverColor: AppTokens.hoverBg,
         child: Padding(
           padding: const EdgeInsets.all(AppTokens.space1 + 2),
-          child: Icon(icon, size: AppTokens.iconXs, color: AppTokens.inkSecondary),
+          child: Icon(
+            icon,
+            size: AppTokens.iconXs,
+            color: AppTokens.inkSecondary,
+          ),
         ),
       ),
     );
@@ -462,12 +563,10 @@ class _MermaidToolbarButton extends StatelessWidget {
 
 class _MermaidErrorView extends StatelessWidget {
   const _MermaidErrorView({
-    required this.source,
     required this.l10n,
     required this.unsupported,
   });
 
-  final String source;
   final AppLocalizations l10n;
   final bool unsupported;
 

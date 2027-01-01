@@ -42,3 +42,43 @@ class MarkdownBlock {
   String toString() =>
       'MarkdownBlock($type, $sourceStart..$sourceEnd, ${source.length} chars)';
 }
+
+
+/// Parsed opening language and body of a fenced code block.
+class CodeFenceSource {
+  const CodeFenceSource({required this.language, required this.source});
+
+  final String language;
+  final String source;
+
+  static final RegExp _opening = RegExp(r'^ {0,3}(`{3,}|~{3,})[ \t]*(.*)$');
+  static final RegExp _closing = RegExp(r'^ {0,3}(`+|~+)[ \t]*$');
+
+  /// Returns null when [blockSource] does not start with a code fence.
+  static CodeFenceSource? parse(String blockSource) {
+    final rawLines = blockSource.split('\n');
+    if (rawLines.isEmpty) return null;
+    final first = rawLines.first.replaceAll('\r', '');
+    final opening = _opening.firstMatch(first);
+    if (opening == null) return null;
+    final marker = opening.group(1)!;
+    final info = (opening.group(2) ?? '').trim();
+    final language = info.isEmpty
+        ? ''
+        : info.split(RegExp(r'\s+')).first.toLowerCase();
+    var end = rawLines.length;
+    if (rawLines.length > 1) {
+      final last = rawLines.last.replaceAll('\r', '');
+      final closing = _closing.firstMatch(last);
+      if (closing != null &&
+          closing.group(1)![0] == marker[0] &&
+          closing.group(1)!.length >= marker.length) {
+        end = rawLines.length - 1;
+      }
+    }
+    final content = rawLines.sublist(1, end).map((line) {
+      return line.endsWith('\r') ? line.substring(0, line.length - 1) : line;
+    }).join('\n');
+    return CodeFenceSource(language: language, source: content);
+  }
+}

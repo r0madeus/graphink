@@ -23,6 +23,7 @@ Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_
 ### Notes and writing
 - **Obsidian-compatible Markdown:** open any local folder of `.md` notes. Standard `[[Note]]`, `[[Note|Alias]]`, `[[Note#Heading]]`, block refs (`#^block`), note/image embeds, `aliases` and YAML properties work directly on the source; `.obsidian/` settings such as `userIgnoreFilters` are respected.
 - **Three view modes:** Live Preview (default, powered by `livemd_flutter`), Source mode and Reading view with callouts, task checkboxes, tables, note embeds, math and copyable code blocks.
+- **Mermaid diagrams:** ` ```mermaid ` blocks render natively in Reading and Live Preview with pan/zoom, fullscreen, source toggle, SVG/PNG/Sketch export and HTML/PDF/print embedding; 28 diagram types, no WebView or network ([`docs/MERMAID.md`](docs/MERMAID.md)).
 - **Editing assistance:** slash commands, wikilink/alias/heading/block autocomplete, inline Properties panel, find/replace, spellcheck, auto-save, conflict handling, version history and diff. UI available in English and Turkish.
 - **Workspace:** ribbon, tabs, split panes, stacked tabs, pinned sidebars, named workspace layouts, drag-and-drop tabs/notes, per-note icons, note statistics and word count.
 

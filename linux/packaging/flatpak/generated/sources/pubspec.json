@@ -268,6 +268,20 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
+        "url": "https://pub.dev/api/archives/elk-0.5.0.tar.gz",
+        "sha256": "5cbe904aac4ccab3b06000c3bc018abb8eaadf4a24c8272dd67e809ad229eb01",
+        "strip-components": 0,
+        "dest": ".pub-cache/hosted/pub.dev/elk-0.5.0"
+    },
+    {
+        "type": "inline",
+        "contents": "5cbe904aac4ccab3b06000c3bc018abb8eaadf4a24c8272dd67e809ad229eb01",
+        "dest": ".pub-cache/hosted-hashes/pub.dev",
+        "dest-filename": "elk-0.5.0.sha256"
+    },
+    {
+        "type": "archive",
+        "archive-type": "tar-gzip",
         "url": "https://pub.dev/api/archives/fake_async-1.3.3.tar.gz",
         "sha256": "5368f224a74523e8d2e7399ea1638b37aecfca824a3cc4dfdf77bf1fa905ac44",
         "strip-components": 0,
@@ -646,6 +660,20 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
+        "url": "https://pub.dev/api/archives/katex_dart-0.1.1.tar.gz",
+        "sha256": "9ffb18e394a3817f4cdfa04fd497ca30d3e3b45661e3e17f7705b8ae68dd5be9",
+        "strip-components": 0,
+        "dest": ".pub-cache/hosted/pub.dev/katex_dart-0.1.1"
+    },
+    {
+        "type": "inline",
+        "contents": "9ffb18e394a3817f4cdfa04fd497ca30d3e3b45661e3e17f7705b8ae68dd5be9",
+        "dest": ".pub-cache/hosted-hashes/pub.dev",
+        "dest-filename": "katex_dart-0.1.1.sha256"
+    },
+    {
+        "type": "archive",
+        "archive-type": "tar-gzip",
         "url": "https://pub.dev/api/archives/leak_tracker-11.0.2.tar.gz",
         "sha256": "33e2e26bdd85a0112ec15400c8cbffea70d0f9c3407491f672a2fad47915e2de",
         "strip-components": 0,
@@ -800,16 +828,30 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/mermaid_flowchart-0.1.1.tar.gz",
-        "sha256": "9579ca7149aa25867de0cc46dc401de8e6dc53a7c9b0a77adda66ba25ba8a406",
+        "url": "https://pub.dev/api/archives/mermaid_core-0.8.0.tar.gz",
+        "sha256": "d42859dfb0426a9996d271c0fdc85ed4d1dc065bdd206b2ab46b0e281929a10e",
         "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/mermaid_flowchart-0.1.1"
+        "dest": ".pub-cache/hosted/pub.dev/mermaid_core-0.8.0"
     },
     {
         "type": "inline",
-        "contents": "9579ca7149aa25867de0cc46dc401de8e6dc53a7c9b0a77adda66ba25ba8a406",
+        "contents": "d42859dfb0426a9996d271c0fdc85ed4d1dc065bdd206b2ab46b0e281929a10e",
         "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "mermaid_flowchart-0.1.1.sha256"
+        "dest-filename": "mermaid_core-0.8.0.sha256"
+    },
+    {
+        "type": "archive",
+        "archive-type": "tar-gzip",
+        "url": "https://pub.dev/api/archives/mermaid_flutter-0.8.0.tar.gz",
+        "sha256": "258ec66f0421a4d7a472406534e9895393e60b9aba63b147fa9d87470b2a30a0",
+        "strip-components": 0,
+        "dest": ".pub-cache/hosted/pub.dev/mermaid_flutter-0.8.0"
+    },
+    {
+        "type": "inline",
+        "contents": "258ec66f0421a4d7a472406534e9895393e60b9aba63b147fa9d87470b2a30a0",
+        "dest": ".pub-cache/hosted-hashes/pub.dev",
+        "dest-filename": "mermaid_flutter-0.8.0.sha256"
     },
     {
         "type": "archive",

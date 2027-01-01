@@ -5918,7 +5918,7 @@ abstract class AppLocalizations {
   /// No description provided for @mermaidUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'Only flowchart diagrams are supported for now.'**
+  /// **'This diagram type is not supported yet.'**
   String get mermaidUnsupported;
 
   /// No description provided for @mermaidShowSource.
@@ -5950,6 +5950,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exit fullscreen'**
   String get mermaidExitFullscreen;
+
+  /// No description provided for @mermaidEditSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit source'**
+  String get mermaidEditSource;
+
+  /// No description provided for @mermaidCopySvg.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy SVG'**
+  String get mermaidCopySvg;
+
+  /// No description provided for @mermaidCopySvgDone.
+  ///
+  /// In en, this message translates to:
+  /// **'SVG copied to clipboard'**
+  String get mermaidCopySvgDone;
+
+  /// No description provided for @mermaidExportSvg.
+  ///
+  /// In en, this message translates to:
+  /// **'Export SVG'**
+  String get mermaidExportSvg;
+
+  /// No description provided for @mermaidExportPng.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PNG'**
+  String get mermaidExportPng;
+
+  /// No description provided for @mermaidExportSketch.
+  ///
+  /// In en, this message translates to:
+  /// **'Export to Sketch'**
+  String get mermaidExportSketch;
+
+  /// No description provided for @mermaidExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported {name}'**
+  String mermaidExported(String name);
+
+  /// No description provided for @mermaidExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export diagram'**
+  String get mermaidExportFailed;
+
+  /// No description provided for @slashMermaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mermaid diagram'**
+  String get slashMermaid;
 }
 
 class _AppLocalizationsDelegate

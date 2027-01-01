@@ -24,6 +24,7 @@ export 'document_markdown_editing_controller.dart'
         LiveMarkdownImageResolver,
         LiveMarkdownVideoBuilder,
         LiveMarkdownAudioBuilder,
+        LiveMarkdownCodeFencePreviewBuilder,
         defaultLiveMarkdownImageResolver,
         isMarkdownVideoDestination,
         isMarkdownAudioDestination;
@@ -82,6 +83,8 @@ class LiveMarkdownEditor extends StatefulWidget {
     this.videoBuilder,
     this.audioBuilder,
     this.mathBuilder,
+    this.codeFencePreviewBuilder,
+    this.codeFencePreviewLanguages = const <String>{},
     this.pasteConfiguration,
     this.mediaTypeResolver,
     this.autofocus = false,
@@ -158,6 +161,14 @@ class LiveMarkdownEditor extends StatefulWidget {
   /// Builds the inline widget for rendered `$...$` LaTeX math. When omitted,
   /// math source stays visible as ordinary text.
   final LiveMarkdownMathBuilder? mathBuilder;
+
+  /// Optional preview builder for fenced code blocks while the caret is
+  /// outside the block. While the caret is inside, the editable source is
+  /// shown instead.
+  final LiveMarkdownCodeFencePreviewBuilder? codeFencePreviewBuilder;
+
+  /// Lower-case fence info languages handled by [codeFencePreviewBuilder].
+  final Set<String> codeFencePreviewLanguages;
 
   /// Optional clipboard image import. The host saves/uploads media and returns
   /// a destination; the editor owns source insertion, selection, and undo.
@@ -273,6 +284,26 @@ class _LiveMarkdownEditorState extends State<LiveMarkdownEditor> {
     return editable;
   }
 
+  bool _codeFenceUsesPreview(MarkdownBlock block) {
+    if (widget.codeFencePreviewBuilder == null ||
+        widget.codeFencePreviewLanguages.isEmpty) {
+      return false;
+    }
+    final fence = CodeFenceSource.parse(block.source);
+    if (fence == null ||
+        !widget.codeFencePreviewLanguages.contains(fence.language)) {
+      return false;
+    }
+    final selection = _textController.selection;
+    if (!selection.isValid) return true;
+    if (selection.isCollapsed) {
+      final offset = selection.extentOffset;
+      return !(offset > block.sourceStart && offset < block.sourceEnd);
+    }
+    return !(selection.start < block.sourceEnd &&
+        selection.end > block.sourceStart);
+  }
+
   void _measureCodeBackgrounds() {
     final stackObject = _editorStackKey.currentContext?.findRenderObject();
     if (stackObject is! RenderBox || !stackObject.hasSize) return;
@@ -282,7 +313,8 @@ class _LiveMarkdownEditorState extends State<LiveMarkdownEditor> {
     final blocks = _textController.blockParser.parse(_textController.text);
     for (final block in blocks) {
       if (block.type != MarkdownBlockType.codeFence ||
-          block.sourceEnd <= block.sourceStart) {
+          block.sourceEnd <= block.sourceStart ||
+          _codeFenceUsesPreview(block)) {
         continue;
       }
       var finalCharacter = block.sourceEnd - 1;
@@ -1495,6 +1527,8 @@ class _LiveMarkdownEditorState extends State<LiveMarkdownEditor> {
               videoBuilder: widget.videoBuilder,
               audioBuilder: widget.audioBuilder,
               mathBuilder: widget.mathBuilder,
+              codeFencePreviewBuilder: widget.codeFencePreviewBuilder,
+              codeFencePreviewLanguages: widget.codeFencePreviewLanguages,
               textScaler: MediaQuery.textScalerOf(context),
             );
             // The presentation values are ready only after the update above, so

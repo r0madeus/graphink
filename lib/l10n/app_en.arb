@@ -1487,10 +1487,26 @@
   "pluginCatalogInstalled": "Installed",
   "mermaidDiagramTitle": "Mermaid diagram",
   "mermaidRenderError": "Could not render Mermaid diagram",
-  "mermaidUnsupported": "Only flowchart diagrams are supported for now.",
+  "mermaidUnsupported": "This diagram type is not supported yet.",
   "mermaidShowSource": "Show source",
   "mermaidHideSource": "Hide source",
   "mermaidResetZoom": "Reset zoom",
   "mermaidFullscreen": "Fullscreen",
-  "mermaidExitFullscreen": "Exit fullscreen"
+  "mermaidExitFullscreen": "Exit fullscreen",
+  "mermaidEditSource": "Edit source",
+  "mermaidCopySvg": "Copy SVG",
+  "mermaidCopySvgDone": "SVG copied to clipboard",
+  "mermaidExportSvg": "Export SVG",
+  "mermaidExportPng": "Export PNG",
+  "mermaidExportSketch": "Export to Sketch",
+  "mermaidExported": "Exported {name}",
+  "@mermaidExported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mermaidExportFailed": "Could not export diagram",
+  "slashMermaid": "Mermaid diagram"
 }

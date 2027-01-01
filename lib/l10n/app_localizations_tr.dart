@@ -3139,8 +3139,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get mermaidRenderError => 'Mermaid diyagramı çizilemedi';
 
   @override
-  String get mermaidUnsupported =>
-      'Şimdilik yalnız akış diyagramları destekleniyor.';
+  String get mermaidUnsupported => 'Bu diyagram türü henüz desteklenmiyor.';
 
   @override
   String get mermaidShowSource => 'Kaynağı göster';
@@ -3156,4 +3155,33 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get mermaidExitFullscreen => 'Tam ekrandan çık';
+
+  @override
+  String get mermaidEditSource => 'Kaynağı düzenle';
+
+  @override
+  String get mermaidCopySvg => 'SVG kopyala';
+
+  @override
+  String get mermaidCopySvgDone => 'SVG panoya kopyalandı';
+
+  @override
+  String get mermaidExportSvg => 'SVG dışa aktar';
+
+  @override
+  String get mermaidExportPng => 'PNG dışa aktar';
+
+  @override
+  String get mermaidExportSketch => 'Sketch\'e aktar';
+
+  @override
+  String mermaidExported(String name) {
+    return 'Dışa aktarıldı: $name';
+  }
+
+  @override
+  String get mermaidExportFailed => 'Diyagram dışa aktarılamadı';
+
+  @override
+  String get slashMermaid => 'Mermaid diyagramı';
 }

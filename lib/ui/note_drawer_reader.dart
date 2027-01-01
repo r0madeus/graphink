@@ -675,6 +675,8 @@ extension _NoteDrawerReader on NoteDrawerState {
             MermaidDiagramCard(
               source: codeLines.join('\n'),
               l10n: l10n,
+              onExport: _exportMermaidBytes,
+              onExportToSketch: _exportMermaidToSketch,
             ),
           );
         } else if (language.toLowerCase() == 'query') {
