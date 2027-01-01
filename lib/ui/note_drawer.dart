@@ -18,6 +18,7 @@ import '../core/dictionary_lookup_coordinator.dart';
 import '../core/dictionary_service.dart';
 import '../core/file_viewer_registry.dart';
 import '../core/markdown_table_editor.dart';
+import '../core/mcp_service.dart';
 import '../core/media_service.dart';
 import '../core/module.dart';
 import '../core/note_composer.dart';
@@ -466,6 +467,7 @@ class NoteDrawerState extends State<NoteDrawer> {
             )
           : TextSelection.collapsed(offset: 0);
       _loadBothControllers(nextText, selection: restoredSelection);
+      _reportMcpSelection();
       final targetOffset = noteChanged
           ? (savedState?.scrollOffset ?? 0.0)
           : prevScrollOffset;
@@ -721,6 +723,52 @@ class NoteDrawerState extends State<NoteDrawer> {
   TextSelection get _activeSelection =>
       _liveMode ? _liveController.selection : _editorController.selection;
 
+  void _reportMcpSelection() {
+    final note = widget.controller.selectedNode?.note;
+    if (note == null) return;
+    final selection = _activeSelection;
+    String? selectedText;
+    if (selection.isValid && !selection.isCollapsed) {
+      final text = _activeText;
+      final start = selection.start.clamp(0, text.length);
+      final end = selection.end.clamp(0, text.length);
+      if (end > start) selectedText = text.substring(start, end);
+    }
+    McpService.instance.setSelection(
+      path: note.relativePath,
+      start: selection.isValid ? selection.start : null,
+      end: selection.isValid ? selection.end : null,
+      text: selectedText,
+    );
+  }
+
+  /// Inserts [text] at the active editor selection and saves the note.
+  /// Returns the note path, or null when no note is selected.
+  Future<String?> insertAtSelection(String text) async {
+    final note = widget.controller.selectedNode?.note;
+    if (note == null) return null;
+    final current = _activeText;
+    final selection = _activeSelection;
+    final start = selection.isValid
+        ? selection.start.clamp(0, current.length)
+        : current.length;
+    final end = selection.isValid
+        ? selection.end.clamp(0, current.length)
+        : start;
+    final nextText = current.replaceRange(
+      start < end ? start : end,
+      start < end ? end : start,
+      text,
+    );
+    final cursor = (start < end ? start : end) + text.length;
+    _setActiveValue(nextText, TextSelection.collapsed(offset: cursor));
+    _hasUnsavedChanges = true;
+    _editRevision++;
+    _reportMcpSelection();
+    await _saveEdit(exitEditMode: false);
+    return note.relativePath;
+  }
+
   void _setActiveValue(String text, TextSelection selection) {
     if (_liveMode) {
       _liveController.setValue(
@@ -798,6 +846,7 @@ class NoteDrawerState extends State<NoteDrawer> {
     if (_isSyncingControllers || !widget.controller.isEditing) return;
     _maybeConvertPastedTable();
     _lastObservedSelection = _activeSelection;
+    _reportMcpSelection();
 
     // 1. Detect active unclosed `[[query` and `/slash` at cursor.
     final text = _activeText;

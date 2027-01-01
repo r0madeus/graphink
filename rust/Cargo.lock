@@ -1716,6 +1716,7 @@ dependencies = [
  "flate2",
  "flutter_rust_bridge",
  "hex",
+ "libc",
  "minisign-verify",
  "notify",
  "pbkdf2",
@@ -1734,6 +1735,7 @@ dependencies = [
  "tempfile",
  "unicode-normalization",
  "webpki-roots 0.26.11",
+ "windows-sys 0.61.2",
  "zip",
 ]
 

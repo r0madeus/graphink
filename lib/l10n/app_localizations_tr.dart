@@ -3482,4 +3482,205 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get calendarNoSourcesHint =>
       'Yerel notlar, görevler ve tarihli alanlar her zaman dahildir.';
+
+  @override
+  String get settingsAi => 'AI erişimi';
+
+  @override
+  String get settingsAiDesc =>
+      'Harici AI istemcilerinin kasayı okuyup sizin denetiminizde değişiklik önerebildiği ya da uygulayabildiği yerel MCP köprüsü.';
+
+  @override
+  String get mcpEnable => 'AI erişimini aç (MCP)';
+
+  @override
+  String get mcpEnableDesc =>
+      'Ana anahtar. Kapalıyken yerel köprü soketi kapanır ve hiçbir istemci bağlanamaz.';
+
+  @override
+  String get mcpStatusRunning => 'Köprü çalışıyor';
+
+  @override
+  String get mcpStatusStopped => 'Köprü kapalı';
+
+  @override
+  String mcpEndpointLabel(String path) {
+    return 'Uç nokta: $path';
+  }
+
+  @override
+  String get mcpDefaultModeHint =>
+      'Yeni istemciler her zaman Öneren moduyla başlar: okuyabilir ve değişiklik önerebilir; her yazma sizin onayınızı bekler.';
+
+  @override
+  String get mcpClients => 'Onaylı istemciler';
+
+  @override
+  String get mcpNoClients => 'Henüz onaylı AI istemcisi yok.';
+
+  @override
+  String get mcpClientName => 'İstemci adı';
+
+  @override
+  String get mcpAddClient => 'İstemci ekle';
+
+  @override
+  String get mcpRevoke => 'İptal et';
+
+  @override
+  String get mcpUnrevoke => 'Yeniden aç';
+
+  @override
+  String get mcpRemove => 'Kaldır';
+
+  @override
+  String get mcpRevoked => 'İptal edildi';
+
+  @override
+  String get mcpModeReader => 'Okuyucu';
+
+  @override
+  String get mcpModeProposer => 'Öneren';
+
+  @override
+  String get mcpModeWriter => 'Yazan';
+
+  @override
+  String get mcpModeReaderDesc =>
+      'Notlara, aramaya ve graf ilişkilerine salt-okunur erişim.';
+
+  @override
+  String get mcpModeProposerDesc =>
+      'Okuyabilir ve düzenleme önerebilir; her değişiklik Locus\'ta onayınızı bekler.';
+
+  @override
+  String get mcpModeWriterDesc =>
+      'Notları doğrudan yazabilir, yeniden adlandırabilir ve çöpe taşıyabilir; snapshot ve geri alma vardır.';
+
+  @override
+  String get mcpWriteScope => 'Yazma kapsamı klasörleri';
+
+  @override
+  String get mcpWriteScopeHint =>
+      'Virgülle ayrılmış kasa klasörleri (örnek: Inbox, Ders). Boş bırakılırsa tüm kasa.';
+
+  @override
+  String get mcpPendingConnections => 'Bekleyen bağlantı istekleri';
+
+  @override
+  String get mcpNoPendingConnections => 'Bekleyen bağlantı isteği yok.';
+
+  @override
+  String mcpPendingConnectionItem(String name) {
+    return '$name erişim istiyor';
+  }
+
+  @override
+  String get mcpApprove => 'Onayla';
+
+  @override
+  String get mcpReject => 'Reddet';
+
+  @override
+  String get mcpProposals => 'Bekleyen düzenleme önerileri';
+
+  @override
+  String get mcpNoProposals => 'Bekleyen öneri yok.';
+
+  @override
+  String get mcpAccept => 'Kabul et';
+
+  @override
+  String mcpProposalBy(String name) {
+    return 'Öneren: $name';
+  }
+
+  @override
+  String get mcpResolvedProposals => 'Sonuçlanan öneriler';
+
+  @override
+  String get mcpProposalAccepted => 'Kabul edildi';
+
+  @override
+  String get mcpProposalRejected => 'Reddedildi';
+
+  @override
+  String get mcpProposalFailed => 'Başarısız';
+
+  @override
+  String get mcpProposalKindEdit => 'Düzenleme';
+
+  @override
+  String get mcpProposalKindCreate => 'Not oluşturma';
+
+  @override
+  String get mcpProposalKindAppend => 'Ekleme';
+
+  @override
+  String get mcpProposalKindRename => 'Yeniden adlandırma / taşıma';
+
+  @override
+  String get mcpProposalKindTrash => 'Çöpe taşıma';
+
+  @override
+  String get mcpAuditLog => 'AI etkinliği';
+
+  @override
+  String get mcpNoAudit => 'Henüz AI etkinliği yok.';
+
+  @override
+  String get mcpUndo => 'Geri al';
+
+  @override
+  String get mcpUndoFailed => 'Bu işlem geri alınamadı';
+
+  @override
+  String get mcpAttentionConnection =>
+      'Bir AI istemcisi Locus\'a bağlanmak istiyor.';
+
+  @override
+  String get mcpAttentionProposal =>
+      'Bir AI düzenleme önerisi onayınızı bekliyor.';
+
+  @override
+  String get mcpOpenSettings => 'AI ayarlarını aç';
+
+  @override
+  String get mcpShimTitle => 'AI istemcisi bağla';
+
+  @override
+  String get mcpShimHint =>
+      'Bu komutu AI istemcinizde yerel stdio MCP sunucusu olarak ekleyin. Locus bu kasa açıkken çalışıyor olmalı:';
+
+  @override
+  String mcpShimCommand(String path) {
+    return 'locus-mcp --vault $path';
+  }
+
+  @override
+  String get mcpCopyCommand => 'Komutu kopyala';
+
+  @override
+  String get mcpCopied => 'Kopyalandı';
+
+  @override
+  String get mcpTokenTitle => 'İstemci token\'ı oluşturuldu';
+
+  @override
+  String get mcpTokenBody =>
+      'Bu token\'ı şimdi kopyalayın; yalnızca bir kez gösterilir. Stdio köprüsü ilk onaylı bağlantıdan sonra onu kendisi saklar.';
+
+  @override
+  String get mcpSaveFailed => 'AI erişim ayarları güncellenemedi';
+
+  @override
+  String get mcpScopeWholeVault => 'Tüm kasa';
+
+  @override
+  String mcpScopeFolders(String folders) {
+    return 'Yazma kapsamı: $folders';
+  }
+
+  @override
+  String get mcpNoActiveEditor => 'Etkin not düzenleyicisi yok';
 }

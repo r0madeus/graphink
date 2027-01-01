@@ -9,6 +9,7 @@
 import 'api/archive_api.dart';
 import 'api/core_api.dart';
 import 'api/graph_api.dart';
+import 'api/mcp_api.dart';
 import 'api/note_api.dart';
 import 'api/plugin_api.dart';
 import 'api/security_api.dart';
@@ -180,6 +181,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MarkdownFileData> dco_decode_list_markdown_file_data(dynamic raw);
 
   @protected
+  List<McpAuditInfo> dco_decode_list_mcp_audit_info(dynamic raw);
+
+  @protected
+  List<McpClientInfo> dco_decode_list_mcp_client_info(dynamic raw);
+
+  @protected
+  List<McpPendingConnectionInfo> dco_decode_list_mcp_pending_connection_info(
+    dynamic raw,
+  );
+
+  @protected
+  List<McpProposalInfo> dco_decode_list_mcp_proposal_info(dynamic raw);
+
+  @protected
+  List<McpUiActionInfo> dco_decode_list_mcp_ui_action_info(dynamic raw);
+
+  @protected
   List<OutgoingLinkEntry> dco_decode_list_outgoing_link_entry(dynamic raw);
 
   @protected
@@ -254,6 +272,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MarkdownFileData dco_decode_markdown_file_data(dynamic raw);
+
+  @protected
+  McpAuditInfo dco_decode_mcp_audit_info(dynamic raw);
+
+  @protected
+  McpClientInfo dco_decode_mcp_client_info(dynamic raw);
+
+  @protected
+  McpCreatedClient dco_decode_mcp_created_client(dynamic raw);
+
+  @protected
+  McpPendingConnectionInfo dco_decode_mcp_pending_connection_info(dynamic raw);
+
+  @protected
+  McpProposalInfo dco_decode_mcp_proposal_info(dynamic raw);
+
+  @protected
+  McpStatusInfo dco_decode_mcp_status_info(dynamic raw);
+
+  @protected
+  McpUiActionInfo dco_decode_mcp_ui_action_info(dynamic raw);
 
   @protected
   NoteStats dco_decode_note_stats(dynamic raw);
@@ -580,6 +619,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<McpAuditInfo> sse_decode_list_mcp_audit_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<McpClientInfo> sse_decode_list_mcp_client_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<McpPendingConnectionInfo> sse_decode_list_mcp_pending_connection_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<McpProposalInfo> sse_decode_list_mcp_proposal_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<McpUiActionInfo> sse_decode_list_mcp_ui_action_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<OutgoingLinkEntry> sse_decode_list_outgoing_link_entry(
     SseDeserializer deserializer,
   );
@@ -676,6 +740,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MarkdownFileData sse_decode_markdown_file_data(SseDeserializer deserializer);
+
+  @protected
+  McpAuditInfo sse_decode_mcp_audit_info(SseDeserializer deserializer);
+
+  @protected
+  McpClientInfo sse_decode_mcp_client_info(SseDeserializer deserializer);
+
+  @protected
+  McpCreatedClient sse_decode_mcp_created_client(SseDeserializer deserializer);
+
+  @protected
+  McpPendingConnectionInfo sse_decode_mcp_pending_connection_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  McpProposalInfo sse_decode_mcp_proposal_info(SseDeserializer deserializer);
+
+  @protected
+  McpStatusInfo sse_decode_mcp_status_info(SseDeserializer deserializer);
+
+  @protected
+  McpUiActionInfo sse_decode_mcp_ui_action_info(SseDeserializer deserializer);
 
   @protected
   NoteStats sse_decode_note_stats(SseDeserializer deserializer);
@@ -1074,6 +1161,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_mcp_audit_info(
+    List<McpAuditInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_mcp_client_info(
+    List<McpClientInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_mcp_pending_connection_info(
+    List<McpPendingConnectionInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_mcp_proposal_info(
+    List<McpProposalInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_mcp_ui_action_info(
+    List<McpUiActionInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_outgoing_link_entry(
     List<OutgoingLinkEntry> self,
     SseSerializer serializer,
@@ -1208,6 +1325,39 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_markdown_file_data(
     MarkdownFileData self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mcp_audit_info(McpAuditInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mcp_client_info(McpClientInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mcp_created_client(
+    McpCreatedClient self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mcp_pending_connection_info(
+    McpPendingConnectionInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mcp_proposal_info(
+    McpProposalInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mcp_status_info(McpStatusInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mcp_ui_action_info(
+    McpUiActionInfo self,
     SseSerializer serializer,
   );
 

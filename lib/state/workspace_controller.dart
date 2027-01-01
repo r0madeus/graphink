@@ -1303,6 +1303,23 @@ class WorkspaceController extends ChangeNotifier {
     return core.ensureVaultId(_snapshot.rootPath);
   }
 
+  /// Public vault id for integrations (MCP bridge, plugins) when a real vault
+  /// is open; null for the sample vault or before a vault is loaded.
+  Future<String?> currentVaultId() => _vaultIdForQueries();
+
+  String? _pendingSettingsCategory;
+
+  String? takePendingSettingsCategory() {
+    final category = _pendingSettingsCategory;
+    _pendingSettingsCategory = null;
+    return category;
+  }
+
+  void openSettings({String? category}) {
+    _pendingSettingsCategory = category;
+    openOverlay(WorkspaceOverlay.settings);
+  }
+
   Future<note_bridge.SearchResults> searchNotes(
     String query, {
     int limit = 50,
