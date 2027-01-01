@@ -41,6 +41,7 @@ import 'onboarding_overlay.dart';
 import 'relation_query.dart';
 import 'search_overlay.dart';
 import 'base_view.dart';
+import 'calendar_view.dart';
 import 'canvas_board.dart';
 import 'floating_note_window.dart';
 import 'mobile_markdown_gamepad.dart';
@@ -112,6 +113,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   DateTime? _lastPluginScannedAt;
   StreamSubscription<Uri>? _deepLinkSubscription;
   String _moduleStateRoot = '';
+  DateTime? _calendarFocusDate;
+  int _calendarFocusNonce = 0;
   String _pendingModuleRoot = '';
   late final WorkspaceSession _session;
   bool _syncingNoteTab = false;
@@ -330,6 +333,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           controller.setDrawerOpen(false);
         }
       },
+      openCalendar: _openCalendarFromAnywhere,
       openHomeNote: (path, {newTab = false}) {
         unawaited(_openNoteFromHome(path, newTab: newTab));
       },
@@ -1020,7 +1024,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     }
   }
 
-  Future<void> _openNoteFromHome(String path, {bool newTab = false}) async {
+  Future<void> _openNoteFromHome(
+    String path, {
+    bool newTab = false,
+    int? line,
+  }) async {
     if (path.trim().isEmpty) return;
     if (newTab) {
       await _openNoteInNewTab(path);
@@ -1035,10 +1043,50 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       } else {
         _session.openNote(path, paneId: leaf.id);
       }
-      await widget.controller.openNoteByPath(path, openDrawer: true);
+      await widget.controller.openNoteByPath(
+        path,
+        openDrawer: true,
+        line: line,
+      );
     } finally {
       _syncingNoteTab = false;
     }
+  }
+
+  void _openCalendarFromAnywhere(DateTime date) {
+    final normalized = DateTime(date.year, date.month, date.day);
+    _calendarFocusDate = normalized;
+    _calendarFocusNonce++;
+    _session.openOrFocusView(WorkspaceViewKind.calendar);
+    if (widget.controller.isDrawerOpen) {
+      widget.controller.setDrawerOpen(false);
+    }
+    if (mounted) setState(() {});
+  }
+
+  Widget _buildCalendarView(
+    WorkspaceController controller,
+    AppLocalizations l10n,
+  ) {
+    if (!_isModuleVisible('calendar')) {
+      return Center(
+        child: Text(
+          l10n.panelEmpty,
+          style: AppTheme.ui(
+            size: AppTokens.textMeta,
+            color: AppTokens.inkMuted,
+          ),
+        ),
+      );
+    }
+    return CalendarView(
+      key: ValueKey<String>('calendar-${_calendarFocusNonce}'),
+      controller: controller,
+      initialDate: _calendarFocusDate,
+      openNote: (path, {int? line}) =>
+          _openNoteFromHome(path, line: line),
+      openDailyNote: _openDailyNoteFromHome,
+    );
   }
 
   Future<void> _openDailyNoteFromHome(DateTime date) async {
@@ -2296,6 +2344,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     switch (tab.kind) {
       case WorkspaceViewKind.home:
         return _buildHomeView(controller, l10n);
+      case WorkspaceViewKind.calendar:
+        return _buildCalendarView(controller, l10n);
       case WorkspaceViewKind.graph:
         return _buildCanvasStage(controller, l10n: l10n, tier: tier);
       case WorkspaceViewKind.note:
@@ -2986,6 +3036,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       switch (activeTab.kind) {
         case WorkspaceViewKind.home:
           return _buildHomeView(controller, l10n);
+        case WorkspaceViewKind.calendar:
+          return _buildCalendarView(controller, l10n);
         case WorkspaceViewKind.graph:
           return canvasStage;
         case WorkspaceViewKind.note:

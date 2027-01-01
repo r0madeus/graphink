@@ -16,6 +16,7 @@ import '../theme/app_tokens.dart';
 import '../ui/media_player_view.dart';
 import '../ui/pdf_viewer_view.dart';
 import '../ui/sketch_view.dart';
+import 'calendar_module.dart';
 import 'home_module.dart';
 import 'rss_module.dart';
 
@@ -29,6 +30,7 @@ class ModuleShellActions {
     this.openRssReader,
     this.openSketch,
     this.openHome,
+    this.openCalendar,
     this.openHomeNote,
     this.openHomeDailyNote,
     this.openVaultHealthCenter,
@@ -48,6 +50,7 @@ class ModuleShellActions {
   final VoidCallback? openRssReader;
   final VoidCallback? openSketch;
   final VoidCallback? openHome;
+  final void Function(DateTime date)? openCalendar;
   final void Function(String path, {bool newTab})? openHomeNote;
   final Future<void> Function(DateTime date)? openHomeDailyNote;
   final VoidCallback? openVaultHealthCenter;
@@ -980,6 +983,7 @@ List<LocusModule> buildBuiltInModules(
     _TemplatesModule(controller),
     _BookmarksModule(controller),
     HomeModule(controller, actions),
+    CalendarModule(actions),
     _QuickNotesModule(actions),
     RssReaderModule(controller, actions),
     _SketchModule(controller, actions),

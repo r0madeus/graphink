@@ -2685,7 +2685,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCalendarTitle => 'Calendar';
 
   @override
-  String get homeCalendarDesc => 'Mini monthly calendar linked to daily notes.';
+  String get homeCalendarDesc =>
+      'Mini monthly calendar with daily notes, tasks and dated notes.';
 
   @override
   String get homeCalendarPrevMonth => 'Previous month';
@@ -2698,7 +2699,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeCalendarDayTooltip(Object date) {
-    return 'Open daily note for $date';
+    return 'Open $date in calendar';
   }
 
   @override
@@ -3283,4 +3284,185 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expandSection => 'Expand section';
+
+  @override
+  String get calendarTitle => 'Calendar';
+
+  @override
+  String get calendarModuleDesc =>
+      'Full-screen month, week and agenda view of notes, tasks and calendar subscriptions.';
+
+  @override
+  String get calendarViewMonth => 'Month';
+
+  @override
+  String get calendarViewWeek => 'Week';
+
+  @override
+  String get calendarViewAgenda => 'Agenda';
+
+  @override
+  String get calendarPrevious => 'Previous';
+
+  @override
+  String get calendarNext => 'Next';
+
+  @override
+  String get calendarToday => 'Today';
+
+  @override
+  String get calendarAdd => 'Add entry';
+
+  @override
+  String get calendarQuickAddTitle => 'New calendar entry';
+
+  @override
+  String get calendarQuickAddTask => 'Task';
+
+  @override
+  String get calendarQuickAddNote => 'Note';
+
+  @override
+  String get calendarQuickAddTitleLabel => 'Title';
+
+  @override
+  String get calendarQuickAddTime => 'Time (HH:MM, optional)';
+
+  @override
+  String get calendarQuickAddType => 'Template';
+
+  @override
+  String get calendarTemplateNote => 'Note';
+
+  @override
+  String get calendarTemplateLecture => 'Lecture';
+
+  @override
+  String get calendarTemplateMeeting => 'Meeting';
+
+  @override
+  String get calendarTemplateExam => 'Exam';
+
+  @override
+  String get calendarQuickAddSave => 'Add';
+
+  @override
+  String get calendarQuickAddTaskAdded => 'Task added to the daily note';
+
+  @override
+  String get calendarQuickAddNoteCreated => 'Context note created';
+
+  @override
+  String get calendarDailyNote => 'Daily note';
+
+  @override
+  String get calendarOpenDailyNote => 'Open daily note';
+
+  @override
+  String get calendarNoEvents => 'No entries for this day.';
+
+  @override
+  String get calendarAgendaEmpty => 'No upcoming entries.';
+
+  @override
+  String get calendarAllDay => 'All day';
+
+  @override
+  String get calendarTaskSource => 'Task';
+
+  @override
+  String get calendarFrontmatterSource => 'Note field';
+
+  @override
+  String get calendarExternalSource => 'Subscription';
+
+  @override
+  String get calendarCompleteTask => 'Mark task complete';
+
+  @override
+  String get calendarRescheduleHint => 'Drag to another day to reschedule';
+
+  @override
+  String get calendarSources => 'Calendar sources';
+
+  @override
+  String get calendarSubscriptions => 'Subscriptions (.ics)';
+
+  @override
+  String get calendarAddSubscription => 'Add subscription';
+
+  @override
+  String get calendarSubscriptionName => 'Name';
+
+  @override
+  String get calendarSubscriptionUrl => 'ICS URL';
+
+  @override
+  String get calendarSubscriptionRefresh => 'Refresh';
+
+  @override
+  String get calendarSubscriptionRemove => 'Remove';
+
+  @override
+  String get calendarSubscriptionEmpty =>
+      'No external calendar subscriptions yet.';
+
+  @override
+  String get calendarSubscriptionRealVaultHint =>
+      'Subscriptions are stored in the vault\'s .locus/calendar folder.';
+
+  @override
+  String get calendarSubscriptionRefreshAll => 'Refresh all';
+
+  @override
+  String get calendarSubscriptionInvalidUrl => 'Enter a valid http(s) URL';
+
+  @override
+  String get calendarSubscriptionAdded => 'Subscription added';
+
+  @override
+  String get calendarSubscriptionRemoved => 'Subscription removed';
+
+  @override
+  String calendarSubscriptionRefreshed(Object count) {
+    return 'Refreshed: $count events';
+  }
+
+  @override
+  String calendarSubscriptionRefreshError(Object message) {
+    return 'Could not refresh: $message';
+  }
+
+  @override
+  String get calendarExportIcs => 'Export .ics';
+
+  @override
+  String calendarExportDone(Object path) {
+    return 'Exported to $path';
+  }
+
+  @override
+  String get calendarExportFailed => 'Could not export calendar';
+
+  @override
+  String get calendarEventDialogCreateNote => 'Create note';
+
+  @override
+  String get calendarEventDialogLocation => 'Location';
+
+  @override
+  String get calendarEventDialogCalendar => 'Calendar';
+
+  @override
+  String get calendarMoveFailed => 'Could not move entry';
+
+  @override
+  String get calendarCompleteFailed => 'Could not complete task';
+
+  @override
+  String get calendarSelectedDay => 'Selected day';
+
+  @override
+  String get calendarNoSourcesHint =>
+      'Local notes, tasks and dated fields are always included.';
 }

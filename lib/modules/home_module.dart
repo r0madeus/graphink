@@ -69,6 +69,14 @@ class HomeModule extends LocusModule {
     openRss: () {
       actions.openRssReader?.call();
     },
+    openCalendar: (date) {
+      final callback = actions.openCalendar;
+      if (callback != null) {
+        callback(date);
+      } else {
+        unawaited(controller.openOrCreateDailyNoteForDate(date));
+      }
+    },
   );
 
   @override

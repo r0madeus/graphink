@@ -5072,7 +5072,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeCalendarDesc.
   ///
   /// In en, this message translates to:
-  /// **'Mini monthly calendar linked to daily notes.'**
+  /// **'Mini monthly calendar with daily notes, tasks and dated notes.'**
   String get homeCalendarDesc;
 
   /// No description provided for @homeCalendarPrevMonth.
@@ -5096,7 +5096,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeCalendarDayTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Open daily note for {date}'**
+  /// **'Open {date} in calendar'**
   String homeCalendarDayTooltip(Object date);
 
   /// No description provided for @homeRecentTitle.
@@ -6196,6 +6196,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expand section'**
   String get expandSection;
+
+  /// No description provided for @calendarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get calendarTitle;
+
+  /// No description provided for @calendarModuleDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Full-screen month, week and agenda view of notes, tasks and calendar subscriptions.'**
+  String get calendarModuleDesc;
+
+  /// No description provided for @calendarViewMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get calendarViewMonth;
+
+  /// No description provided for @calendarViewWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get calendarViewWeek;
+
+  /// No description provided for @calendarViewAgenda.
+  ///
+  /// In en, this message translates to:
+  /// **'Agenda'**
+  String get calendarViewAgenda;
+
+  /// No description provided for @calendarPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get calendarPrevious;
+
+  /// No description provided for @calendarNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get calendarNext;
+
+  /// No description provided for @calendarToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get calendarToday;
+
+  /// No description provided for @calendarAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add entry'**
+  String get calendarAdd;
+
+  /// No description provided for @calendarQuickAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New calendar entry'**
+  String get calendarQuickAddTitle;
+
+  /// No description provided for @calendarQuickAddTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get calendarQuickAddTask;
+
+  /// No description provided for @calendarQuickAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get calendarQuickAddNote;
+
+  /// No description provided for @calendarQuickAddTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get calendarQuickAddTitleLabel;
+
+  /// No description provided for @calendarQuickAddTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time (HH:MM, optional)'**
+  String get calendarQuickAddTime;
+
+  /// No description provided for @calendarQuickAddType.
+  ///
+  /// In en, this message translates to:
+  /// **'Template'**
+  String get calendarQuickAddType;
+
+  /// No description provided for @calendarTemplateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get calendarTemplateNote;
+
+  /// No description provided for @calendarTemplateLecture.
+  ///
+  /// In en, this message translates to:
+  /// **'Lecture'**
+  String get calendarTemplateLecture;
+
+  /// No description provided for @calendarTemplateMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting'**
+  String get calendarTemplateMeeting;
+
+  /// No description provided for @calendarTemplateExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam'**
+  String get calendarTemplateExam;
+
+  /// No description provided for @calendarQuickAddSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get calendarQuickAddSave;
+
+  /// No description provided for @calendarQuickAddTaskAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Task added to the daily note'**
+  String get calendarQuickAddTaskAdded;
+
+  /// No description provided for @calendarQuickAddNoteCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Context note created'**
+  String get calendarQuickAddNoteCreated;
+
+  /// No description provided for @calendarDailyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily note'**
+  String get calendarDailyNote;
+
+  /// No description provided for @calendarOpenDailyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Open daily note'**
+  String get calendarOpenDailyNote;
+
+  /// No description provided for @calendarNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries for this day.'**
+  String get calendarNoEvents;
+
+  /// No description provided for @calendarAgendaEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming entries.'**
+  String get calendarAgendaEmpty;
+
+  /// No description provided for @calendarAllDay.
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get calendarAllDay;
+
+  /// No description provided for @calendarTaskSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get calendarTaskSource;
+
+  /// No description provided for @calendarFrontmatterSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Note field'**
+  String get calendarFrontmatterSource;
+
+  /// No description provided for @calendarExternalSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get calendarExternalSource;
+
+  /// No description provided for @calendarCompleteTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark task complete'**
+  String get calendarCompleteTask;
+
+  /// No description provided for @calendarRescheduleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to another day to reschedule'**
+  String get calendarRescheduleHint;
+
+  /// No description provided for @calendarSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar sources'**
+  String get calendarSources;
+
+  /// No description provided for @calendarSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions (.ics)'**
+  String get calendarSubscriptions;
+
+  /// No description provided for @calendarAddSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add subscription'**
+  String get calendarAddSubscription;
+
+  /// No description provided for @calendarSubscriptionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get calendarSubscriptionName;
+
+  /// No description provided for @calendarSubscriptionUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'ICS URL'**
+  String get calendarSubscriptionUrl;
+
+  /// No description provided for @calendarSubscriptionRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get calendarSubscriptionRefresh;
+
+  /// No description provided for @calendarSubscriptionRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get calendarSubscriptionRemove;
+
+  /// No description provided for @calendarSubscriptionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No external calendar subscriptions yet.'**
+  String get calendarSubscriptionEmpty;
+
+  /// No description provided for @calendarSubscriptionRealVaultHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions are stored in the vault\'s .locus/calendar folder.'**
+  String get calendarSubscriptionRealVaultHint;
+
+  /// No description provided for @calendarSubscriptionRefreshAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh all'**
+  String get calendarSubscriptionRefreshAll;
+
+  /// No description provided for @calendarSubscriptionInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid http(s) URL'**
+  String get calendarSubscriptionInvalidUrl;
+
+  /// No description provided for @calendarSubscriptionAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription added'**
+  String get calendarSubscriptionAdded;
+
+  /// No description provided for @calendarSubscriptionRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription removed'**
+  String get calendarSubscriptionRemoved;
+
+  /// No description provided for @calendarSubscriptionRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshed: {count} events'**
+  String calendarSubscriptionRefreshed(Object count);
+
+  /// No description provided for @calendarSubscriptionRefreshError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh: {message}'**
+  String calendarSubscriptionRefreshError(Object message);
+
+  /// No description provided for @calendarExportIcs.
+  ///
+  /// In en, this message translates to:
+  /// **'Export .ics'**
+  String get calendarExportIcs;
+
+  /// No description provided for @calendarExportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported to {path}'**
+  String calendarExportDone(Object path);
+
+  /// No description provided for @calendarExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export calendar'**
+  String get calendarExportFailed;
+
+  /// No description provided for @calendarEventDialogCreateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Create note'**
+  String get calendarEventDialogCreateNote;
+
+  /// No description provided for @calendarEventDialogLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get calendarEventDialogLocation;
+
+  /// No description provided for @calendarEventDialogCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get calendarEventDialogCalendar;
+
+  /// No description provided for @calendarMoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not move entry'**
+  String get calendarMoveFailed;
+
+  /// No description provided for @calendarCompleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete task'**
+  String get calendarCompleteFailed;
+
+  /// No description provided for @calendarSelectedDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected day'**
+  String get calendarSelectedDay;
+
+  /// No description provided for @calendarNoSourcesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Local notes, tasks and dated fields are always included.'**
+  String get calendarNoSourcesHint;
 }
 
 class _AppLocalizationsDelegate

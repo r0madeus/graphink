@@ -38,13 +38,14 @@ Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_
 ### Search, navigation and tools
 - **Rust-powered full-text search** with operators such as `content:`, `task:`, `[key:value]`, comparisons, `OR`, regex and match-case; saved searches, history, embedded ```` ```query ```` blocks and result hover previews.
 - **Quick switcher and command palette** with pinned/recent commands, fuzzy matching and file actions.
-- **Home dashboard:** heatmap, calendar, recent notes, quick capture, tasks, vault health and RSS widgets.
+- **Home dashboard:** heatmap, mini calendar, recent notes, quick capture, tasks, vault health and RSS widgets.
+- **Calendar:** full-screen Month / Week / Agenda view merging daily notes, dated tasks (`due::` / `📅`), frontmatter date fields and read-only `.ics` subscriptions; day panel, quick add, drag-to-reschedule, task completion and `.ics` export ([`docs/CALENDAR.md`](docs/CALENDAR.md)).
 - **Built-in tools:** daily notes, templates, bookmarks and quick notes; offline English dictionary; RSS reader with OPML import, readability extraction and podcast enclosures; PDF viewer with annotations; image, CSV, DOCX and media viewers; reminders; Sketch and Canvas boards; Notion Markdown/CSV ZIP import; HTML/PDF export.
 - **Local secrets:** AES-256-GCM encrypted per-vault secret store for plugin/RSS tokens ([`docs/SECRETS.md`](docs/SECRETS.md)).
 - **Vault manager, backups and data safety:** create/rename/move vaults, configurable trash behaviour, health checks and documented recovery boundaries ([`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md)).
 
 ### Modules and plugins
-- Core features are toggleable modules registered through a shared `ModuleRegistry` (Graph, Search, Files, Editor, Bookmarks, Workspace, Daily notes, Templates, Dictionary, Panels, Quick notes, PDF viewer, Media, Sketch, RSS, Home, …), each contributing commands, shortcuts, views and settings.
+- Core features are toggleable modules registered through a shared `ModuleRegistry` (Graph, Search, Files, Editor, Bookmarks, Workspace, Daily notes, Templates, Dictionary, Panels, Quick notes, PDF viewer, Media, Sketch, RSS, Home, Calendar, …), each contributing commands, shortcuts, views and settings.
 - Local plugins live in `<vault>/.locus/plugins/<id>/` and run in an isolated QuickJS worker with explicit permission approval, memory limits and per-vault state. Bundled examples (`law-linker`, `smart-cards`, `flashcards-srs`, `calibre-bridge`, `vault-hygiene`, `focus-meter`, `quick-templates`) install from the Plugin Manager. See [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) and [`examples/plugins/`](examples/plugins).
 
 ## Install

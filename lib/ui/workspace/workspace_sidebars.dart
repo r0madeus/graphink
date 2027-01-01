@@ -274,6 +274,12 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
           icon: LucideIcons.house,
           label: l10n.homeTitle,
         ),
+      if (_enabled('calendar'))
+        (
+          kind: WorkspaceViewKind.calendar,
+          icon: LucideIcons.calendarDays,
+          label: l10n.calendarTitle,
+        ),
       if (_enabled('quick-notes'))
         (
           kind: WorkspaceViewKind.quickNotes,

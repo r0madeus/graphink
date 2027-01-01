@@ -10,6 +10,7 @@ class TaskReminder {
     required this.text,
     required this.dueAt,
     required this.lineNumber,
+    this.hasExplicitTime = false,
   });
 
   final String id;
@@ -19,6 +20,7 @@ class TaskReminder {
   final String text;
   final DateTime dueAt;
   final int lineNumber;
+  final bool hasExplicitTime;
 
   bool isOverdue(DateTime now) => dueAt.isBefore(now);
   bool isDueToday(DateTime now) =>
@@ -80,6 +82,7 @@ class TaskReminderParser {
         text: text,
         dueAt: dueAt,
         lineNumber: i + 1,
+        hasExplicitTime: dueMatch.group(4) != null,
       );
     }
   }

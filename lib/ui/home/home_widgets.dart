@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/calendar/calendar_aggregator.dart';
+import '../../core/calendar/calendar_models.dart';
+import '../../core/calendar/calendar_store.dart';
 import '../../core/home_heatmap.dart';
 import '../../core/insights_store.dart';
 import '../../core/rss_home_loader.dart';
@@ -25,6 +28,7 @@ class HomeWidgetHost {
     required this.openActiveRecall,
     required this.openGraph,
     required this.openRss,
+    this.openCalendar,
   });
 
   final WorkspaceController controller;
@@ -35,6 +39,7 @@ class HomeWidgetHost {
   final VoidCallback openActiveRecall;
   final void Function(String? path) openGraph;
   final VoidCallback openRss;
+  final void Function(DateTime date)? openCalendar;
 }
 
 /// Shared card settings widgets (compact inputs used in the Home edit dialog).
@@ -540,7 +545,7 @@ class _HeatmapHomeWidgetState extends State<HeatmapHomeWidget> {
   }
 }
 
-/// 2. Compact monthly calendar (`calendar`) linked to daily notes.
+/// 2. Compact monthly calendar linked to daily notes and dated entries.
 class CalendarHomeWidget extends StatefulWidget {
   const CalendarHomeWidget({required this.host, super.key});
 
@@ -552,6 +557,48 @@ class CalendarHomeWidget extends StatefulWidget {
 
 class _CalendarHomeWidgetState extends State<CalendarHomeWidget> {
   late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  String _boundRoot = '';
+  List<CalendarEvent> _externalEvents = const <CalendarEvent>[];
+
+  @override
+  void initState() {
+    super.initState();
+    widget.host.controller.addListener(_onControllerChanged);
+    _reloadExternal(widget.host.controller.snapshot.rootPath, false);
+  }
+
+  @override
+  void dispose() {
+    widget.host.controller.removeListener(_onControllerChanged);
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    final root = widget.host.controller.snapshot.rootPath;
+    if (root != _boundRoot) {
+      _reloadExternal(root, true);
+    }
+  }
+
+  Future<void> _reloadExternal(String root, bool notify) async {
+    _boundRoot = root;
+    final isSample = widget.host.controller.snapshot.isSample;
+    if (root.isEmpty || isSample) {
+      if (notify && mounted) {
+        setState(() => _externalEvents = const <CalendarEvent>[]);
+      } else {
+        _externalEvents = const <CalendarEvent>[];
+      }
+      return;
+    }
+    final events = await CalendarStore(vaultPath: root).loadAllCachedEvents();
+    if (!mounted || _boundRoot != root) return;
+    if (notify) {
+      setState(() => _externalEvents = events);
+    } else {
+      _externalEvents = events;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -561,17 +608,22 @@ class _CalendarHomeWidgetState extends State<CalendarHomeWidget> {
       listenable: Listenable.merge([controller, controller.insights]),
       builder: (context, _) {
         final material = MaterialLocalizations.of(context);
-        final activity = <String>{};
-        for (final note in controller.snapshot.notes) {
-          activity.add(InsightsStore.dateKey(note.modifiedAt.toLocal()));
-        }
-        for (final entry in controller.insights.days.entries) {
-          if (entry.value.activityUnits > 0) activity.add(entry.key);
-        }
         final firstWeekday = _month.weekday; // 1 = Monday
         final leading = firstWeekday - 1;
         final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
-        final today = InsightsStore.dateOnly(DateTime.now());
+        final gridStart = addCalendarDays(_month, -leading);
+        final gridEnd = addCalendarDays(gridStart, 41);
+        final aggregator = CalendarAggregator(
+          dailyFolder: controller.dailyFolder,
+        );
+        final events = aggregator.eventsInRange(
+          controller.snapshot.notes,
+          gridStart,
+          gridEnd,
+          externalEvents: _externalEvents,
+        );
+        final byDay = CalendarAggregator.groupByDay(events);
+        final today = calendarDateOnly(DateTime.now());
         final narrow = material.narrowWeekdays;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -595,7 +647,7 @@ class _CalendarHomeWidgetState extends State<CalendarHomeWidget> {
                   }),
                 ),
                 _calNav(
-                  tooltip: l10n.homeCalendarToday,
+                  tooltip: l10n.calendarToday,
                   icon: LucideIcons.calendarDays,
                   onTap: () => setState(() {
                     final now = DateTime.now();
@@ -643,13 +695,22 @@ class _CalendarHomeWidgetState extends State<CalendarHomeWidget> {
                 if (index < leading) return const SizedBox.shrink();
                 final day = index - leading + 1;
                 final date = DateTime(_month.year, _month.month, day);
-                final key = InsightsStore.dateKey(date);
+                final key = calendarDateKey(date);
                 final isToday = date == today;
-                final hasActivity = activity.contains(key);
+                final dayEvents = byDay[key] ?? const <CalendarEvent>[];
+                final markers = _markerTypes(dayEvents);
+                final openCalendar = widget.host.openCalendar;
                 return Tooltip(
                   message: l10n.homeCalendarDayTooltip(key),
                   child: InkWell(
-                    onTap: () => unawaited(widget.host.openDailyNote(date)),
+                    key: ValueKey('home-calendar-day-$key'),
+                    onTap: () {
+                      if (openCalendar != null) {
+                        openCalendar(date);
+                      } else {
+                        unawaited(widget.host.openDailyNote(date));
+                      }
+                    },
                     borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                     child: Container(
                       alignment: Alignment.center,
@@ -675,16 +736,27 @@ class _CalendarHomeWidgetState extends State<CalendarHomeWidget> {
                               tabular: true,
                             ),
                           ),
-                          if (hasActivity)
+                          if (markers.isNotEmpty)
                             Positioned(
                               bottom: 3,
-                              child: Container(
-                                width: 3,
-                                height: 3,
-                                decoration: BoxDecoration(
-                                  color: AppTokens.accentPrimary,
-                                  shape: BoxShape.circle,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final source in markers)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 1,
+                                      ),
+                                      child: Container(
+                                        width: 3,
+                                        height: 3,
+                                        decoration: BoxDecoration(
+                                          color: _markerColor(source),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                         ],
@@ -698,6 +770,26 @@ class _CalendarHomeWidgetState extends State<CalendarHomeWidget> {
         );
       },
     );
+  }
+
+  List<CalendarSourceType> _markerTypes(List<CalendarEvent> events) {
+    final order = <CalendarSourceType>[
+      CalendarSourceType.task,
+      CalendarSourceType.frontmatter,
+      CalendarSourceType.externalIcs,
+      CalendarSourceType.dailyNote,
+    ];
+    final present = events.map((event) => event.sourceType).toSet();
+    return order.where(present.contains).take(3).toList(growable: false);
+  }
+
+  Color _markerColor(CalendarSourceType source) {
+    return switch (source) {
+      CalendarSourceType.task => AppTokens.accentPrimary,
+      CalendarSourceType.frontmatter => AppTokens.inkSecondary,
+      CalendarSourceType.externalIcs => AppTokens.inkMuted,
+      CalendarSourceType.dailyNote => AppTokens.borderStrong,
+    };
   }
 
   Widget _calNav({

@@ -2692,7 +2692,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get homeCalendarTitle => 'Takvim';
 
   @override
-  String get homeCalendarDesc => 'Günlük notlara bağlı mini aylık takvim.';
+  String get homeCalendarDesc =>
+      'Günlük notlar, görevler ve tarihli notlarla mini aylık takvim.';
 
   @override
   String get homeCalendarPrevMonth => 'Önceki ay';
@@ -2705,7 +2706,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String homeCalendarDayTooltip(Object date) {
-    return '$date günlük notunu aç';
+    return '$date tarihini takvimde aç';
   }
 
   @override
@@ -3290,4 +3291,185 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get expandSection => 'Bölümü genişlet';
+
+  @override
+  String get calendarTitle => 'Takvim';
+
+  @override
+  String get calendarModuleDesc =>
+      'Notlar, görevler ve takvim abonelikleri için tam ekran ay, hafta ve gündem görünümü.';
+
+  @override
+  String get calendarViewMonth => 'Ay';
+
+  @override
+  String get calendarViewWeek => 'Hafta';
+
+  @override
+  String get calendarViewAgenda => 'Gündem';
+
+  @override
+  String get calendarPrevious => 'Önceki';
+
+  @override
+  String get calendarNext => 'Sonraki';
+
+  @override
+  String get calendarToday => 'Bugün';
+
+  @override
+  String get calendarAdd => 'Kayıt ekle';
+
+  @override
+  String get calendarQuickAddTitle => 'Yeni takvim kaydı';
+
+  @override
+  String get calendarQuickAddTask => 'Görev';
+
+  @override
+  String get calendarQuickAddNote => 'Not';
+
+  @override
+  String get calendarQuickAddTitleLabel => 'Başlık';
+
+  @override
+  String get calendarQuickAddTime => 'Saat (SS:DD, isteğe bağlı)';
+
+  @override
+  String get calendarQuickAddType => 'Şablon';
+
+  @override
+  String get calendarTemplateNote => 'Not';
+
+  @override
+  String get calendarTemplateLecture => 'Ders';
+
+  @override
+  String get calendarTemplateMeeting => 'Toplantı';
+
+  @override
+  String get calendarTemplateExam => 'Sınav';
+
+  @override
+  String get calendarQuickAddSave => 'Ekle';
+
+  @override
+  String get calendarQuickAddTaskAdded => 'Görev günlük nota eklendi';
+
+  @override
+  String get calendarQuickAddNoteCreated => 'Bağlam notu oluşturuldu';
+
+  @override
+  String get calendarDailyNote => 'Günlük not';
+
+  @override
+  String get calendarOpenDailyNote => 'Günlük notu aç';
+
+  @override
+  String get calendarNoEvents => 'Bu gün için kayıt yok.';
+
+  @override
+  String get calendarAgendaEmpty => 'Yaklaşan kayıt yok.';
+
+  @override
+  String get calendarAllDay => 'Tüm gün';
+
+  @override
+  String get calendarTaskSource => 'Görev';
+
+  @override
+  String get calendarFrontmatterSource => 'Not alanı';
+
+  @override
+  String get calendarExternalSource => 'Abonelik';
+
+  @override
+  String get calendarCompleteTask => 'Görevi tamamlandı işaretle';
+
+  @override
+  String get calendarRescheduleHint => 'Başka güne sürükleyerek yeniden planla';
+
+  @override
+  String get calendarSources => 'Takvim kaynakları';
+
+  @override
+  String get calendarSubscriptions => 'Abonelikler (.ics)';
+
+  @override
+  String get calendarAddSubscription => 'Abonelik ekle';
+
+  @override
+  String get calendarSubscriptionName => 'Ad';
+
+  @override
+  String get calendarSubscriptionUrl => 'ICS URL';
+
+  @override
+  String get calendarSubscriptionRefresh => 'Yenile';
+
+  @override
+  String get calendarSubscriptionRemove => 'Kaldır';
+
+  @override
+  String get calendarSubscriptionEmpty => 'Henüz dış takvim aboneliği yok.';
+
+  @override
+  String get calendarSubscriptionRealVaultHint =>
+      'Abonelikler kasanın .locus/calendar klasöründe saklanır.';
+
+  @override
+  String get calendarSubscriptionRefreshAll => 'Tümünü yenile';
+
+  @override
+  String get calendarSubscriptionInvalidUrl =>
+      'Geçerli bir http(s) adresi girin';
+
+  @override
+  String get calendarSubscriptionAdded => 'Abonelik eklendi';
+
+  @override
+  String get calendarSubscriptionRemoved => 'Abonelik kaldırıldı';
+
+  @override
+  String calendarSubscriptionRefreshed(Object count) {
+    return 'Yenilendi: $count etkinlik';
+  }
+
+  @override
+  String calendarSubscriptionRefreshError(Object message) {
+    return 'Yenilenemedi: $message';
+  }
+
+  @override
+  String get calendarExportIcs => '.ics dışa aktar';
+
+  @override
+  String calendarExportDone(Object path) {
+    return '$path konumuna aktarıldı';
+  }
+
+  @override
+  String get calendarExportFailed => 'Takvim dışa aktarılamadı';
+
+  @override
+  String get calendarEventDialogCreateNote => 'Not oluştur';
+
+  @override
+  String get calendarEventDialogLocation => 'Konum';
+
+  @override
+  String get calendarEventDialogCalendar => 'Takvim';
+
+  @override
+  String get calendarMoveFailed => 'Kayıt taşınamadı';
+
+  @override
+  String get calendarCompleteFailed => 'Görev tamamlanamadı';
+
+  @override
+  String get calendarSelectedDay => 'Seçili gün';
+
+  @override
+  String get calendarNoSourcesHint =>
+      'Yerel notlar, görevler ve tarihli alanlar her zaman dahildir.';
 }

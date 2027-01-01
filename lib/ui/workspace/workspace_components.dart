@@ -22,6 +22,8 @@ String workspaceViewTitle(AppLocalizations l10n, WorkspaceTabV2 tab) {
   switch (tab.kind) {
     case WorkspaceViewKind.home:
       return l10n.homeTitle;
+    case WorkspaceViewKind.calendar:
+      return l10n.calendarTitle;
     case WorkspaceViewKind.graph:
       return l10n.ribbonGraph;
     case WorkspaceViewKind.note:
@@ -60,6 +62,8 @@ IconData workspaceViewIcon(WorkspaceTabV2 tab) {
   switch (tab.kind) {
     case WorkspaceViewKind.home:
       return LucideIcons.house;
+    case WorkspaceViewKind.calendar:
+      return LucideIcons.calendarDays;
     case WorkspaceViewKind.graph:
       return LucideIcons.network;
     case WorkspaceViewKind.note:
