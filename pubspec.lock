@@ -484,6 +484,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.14.0"
+  mermaid_flowchart:
+    dependency: "direct main"
+    description:
+      name: mermaid_flowchart
+      sha256: "9579ca7149aa25867de0cc46dc401de8e6dc53a7c9b0a77adda66ba25ba8a406"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.1"
   meta:
     dependency: transitive
     description:

@@ -1430,5 +1430,67 @@
   "noteIconClear": "Remove icon",
   "noteIconCustomHint": "Emoji or short text",
   "noteIconApply": "Apply",
-  "externalLinkTextLabel": "Link text"
+  "externalLinkTextLabel": "Link text",
+  "settingsModuleContributions": "{commands} commands · {views} views",
+  "@settingsModuleContributions": {
+    "placeholders": {
+      "commands": {
+        "type": "int"
+      },
+      "views": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsModuleSettings": "Module settings",
+  "settingsModuleCommands": "Commands & shortcuts",
+  "settingsModuleCommandsFor": "Commands & shortcuts · {name}",
+  "@settingsModuleCommandsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsOpenInHotkeys": "Open in Hotkeys",
+  "pluginSafeMode": "Safe mode",
+  "pluginSafeModeDesc": "Disables all community plugins until you turn safe mode off.",
+  "pluginSafeModeEnabled": "Safe mode is on — community plugins are disabled.",
+  "pluginEnableSafeMode": "Enable safe mode",
+  "pluginAutoUpdateCheck": "Auto-update bundled plugins",
+  "pluginUpdateAvailable": "Update available",
+  "pluginUpdate": "Update",
+  "pluginUpdated": "Updated plugin: {name} {version}",
+  "@pluginUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginDetails": "Details",
+  "pluginDetailsTitle": "Plugin details",
+  "pluginDataFolder": "Data folder",
+  "pluginViewLogs": "View logs",
+  "pluginNoLogs": "No log entries yet",
+  "pluginRetry": "Retry",
+  "pluginMoreActions": "Plugin actions",
+  "pluginDetailId": "ID",
+  "pluginDetailAuthor": "Author",
+  "pluginDetailStatus": "Status",
+  "pluginDetailApiVersion": "API version",
+  "pluginDetailKeybindings": "Shortcuts",
+  "pluginDetailCodeBlocks": "Code blocks",
+  "pluginCatalogInstalled": "Installed",
+  "mermaidDiagramTitle": "Mermaid diagram",
+  "mermaidRenderError": "Could not render Mermaid diagram",
+  "mermaidUnsupported": "Only flowchart diagrams are supported for now.",
+  "mermaidShowSource": "Show source",
+  "mermaidHideSource": "Hide source",
+  "mermaidResetZoom": "Reset zoom",
+  "mermaidFullscreen": "Fullscreen",
+  "mermaidExitFullscreen": "Exit fullscreen"
 }

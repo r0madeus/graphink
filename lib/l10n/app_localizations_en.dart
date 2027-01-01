@@ -3038,4 +3038,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get externalLinkTextLabel => 'Link text';
+
+  @override
+  String settingsModuleContributions(int commands, int views) {
+    return '$commands commands · $views views';
+  }
+
+  @override
+  String get settingsModuleSettings => 'Module settings';
+
+  @override
+  String get settingsModuleCommands => 'Commands & shortcuts';
+
+  @override
+  String settingsModuleCommandsFor(String name) {
+    return 'Commands & shortcuts · $name';
+  }
+
+  @override
+  String get settingsOpenInHotkeys => 'Open in Hotkeys';
+
+  @override
+  String get pluginSafeMode => 'Safe mode';
+
+  @override
+  String get pluginSafeModeDesc =>
+      'Disables all community plugins until you turn safe mode off.';
+
+  @override
+  String get pluginSafeModeEnabled =>
+      'Safe mode is on — community plugins are disabled.';
+
+  @override
+  String get pluginEnableSafeMode => 'Enable safe mode';
+
+  @override
+  String get pluginAutoUpdateCheck => 'Auto-update bundled plugins';
+
+  @override
+  String get pluginUpdateAvailable => 'Update available';
+
+  @override
+  String get pluginUpdate => 'Update';
+
+  @override
+  String pluginUpdated(String name, String version) {
+    return 'Updated plugin: $name $version';
+  }
+
+  @override
+  String get pluginDetails => 'Details';
+
+  @override
+  String get pluginDetailsTitle => 'Plugin details';
+
+  @override
+  String get pluginDataFolder => 'Data folder';
+
+  @override
+  String get pluginViewLogs => 'View logs';
+
+  @override
+  String get pluginNoLogs => 'No log entries yet';
+
+  @override
+  String get pluginRetry => 'Retry';
+
+  @override
+  String get pluginMoreActions => 'Plugin actions';
+
+  @override
+  String get pluginDetailId => 'ID';
+
+  @override
+  String get pluginDetailAuthor => 'Author';
+
+  @override
+  String get pluginDetailStatus => 'Status';
+
+  @override
+  String get pluginDetailApiVersion => 'API version';
+
+  @override
+  String get pluginDetailKeybindings => 'Shortcuts';
+
+  @override
+  String get pluginDetailCodeBlocks => 'Code blocks';
+
+  @override
+  String get pluginCatalogInstalled => 'Installed';
+
+  @override
+  String get mermaidDiagramTitle => 'Mermaid diagram';
+
+  @override
+  String get mermaidRenderError => 'Could not render Mermaid diagram';
+
+  @override
+  String get mermaidUnsupported =>
+      'Only flowchart diagrams are supported for now.';
+
+  @override
+  String get mermaidShowSource => 'Show source';
+
+  @override
+  String get mermaidHideSource => 'Hide source';
+
+  @override
+  String get mermaidResetZoom => 'Reset zoom';
+
+  @override
+  String get mermaidFullscreen => 'Fullscreen';
+
+  @override
+  String get mermaidExitFullscreen => 'Exit fullscreen';
 }

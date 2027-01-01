@@ -5740,6 +5740,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Link text'**
   String get externalLinkTextLabel;
+
+  /// No description provided for @settingsModuleContributions.
+  ///
+  /// In en, this message translates to:
+  /// **'{commands} commands · {views} views'**
+  String settingsModuleContributions(int commands, int views);
+
+  /// No description provided for @settingsModuleSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Module settings'**
+  String get settingsModuleSettings;
+
+  /// No description provided for @settingsModuleCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands & shortcuts'**
+  String get settingsModuleCommands;
+
+  /// No description provided for @settingsModuleCommandsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands & shortcuts · {name}'**
+  String settingsModuleCommandsFor(String name);
+
+  /// No description provided for @settingsOpenInHotkeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Hotkeys'**
+  String get settingsOpenInHotkeys;
+
+  /// No description provided for @pluginSafeMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe mode'**
+  String get pluginSafeMode;
+
+  /// No description provided for @pluginSafeModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Disables all community plugins until you turn safe mode off.'**
+  String get pluginSafeModeDesc;
+
+  /// No description provided for @pluginSafeModeEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe mode is on — community plugins are disabled.'**
+  String get pluginSafeModeEnabled;
+
+  /// No description provided for @pluginEnableSafeMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable safe mode'**
+  String get pluginEnableSafeMode;
+
+  /// No description provided for @pluginAutoUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-update bundled plugins'**
+  String get pluginAutoUpdateCheck;
+
+  /// No description provided for @pluginUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available'**
+  String get pluginUpdateAvailable;
+
+  /// No description provided for @pluginUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get pluginUpdate;
+
+  /// No description provided for @pluginUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated plugin: {name} {version}'**
+  String pluginUpdated(String name, String version);
+
+  /// No description provided for @pluginDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get pluginDetails;
+
+  /// No description provided for @pluginDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugin details'**
+  String get pluginDetailsTitle;
+
+  /// No description provided for @pluginDataFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Data folder'**
+  String get pluginDataFolder;
+
+  /// No description provided for @pluginViewLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'View logs'**
+  String get pluginViewLogs;
+
+  /// No description provided for @pluginNoLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'No log entries yet'**
+  String get pluginNoLogs;
+
+  /// No description provided for @pluginRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get pluginRetry;
+
+  /// No description provided for @pluginMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugin actions'**
+  String get pluginMoreActions;
+
+  /// No description provided for @pluginDetailId.
+  ///
+  /// In en, this message translates to:
+  /// **'ID'**
+  String get pluginDetailId;
+
+  /// No description provided for @pluginDetailAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get pluginDetailAuthor;
+
+  /// No description provided for @pluginDetailStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get pluginDetailStatus;
+
+  /// No description provided for @pluginDetailApiVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'API version'**
+  String get pluginDetailApiVersion;
+
+  /// No description provided for @pluginDetailKeybindings.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get pluginDetailKeybindings;
+
+  /// No description provided for @pluginDetailCodeBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Code blocks'**
+  String get pluginDetailCodeBlocks;
+
+  /// No description provided for @pluginCatalogInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get pluginCatalogInstalled;
+
+  /// No description provided for @mermaidDiagramTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mermaid diagram'**
+  String get mermaidDiagramTitle;
+
+  /// No description provided for @mermaidRenderError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not render Mermaid diagram'**
+  String get mermaidRenderError;
+
+  /// No description provided for @mermaidUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Only flowchart diagrams are supported for now.'**
+  String get mermaidUnsupported;
+
+  /// No description provided for @mermaidShowSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Show source'**
+  String get mermaidShowSource;
+
+  /// No description provided for @mermaidHideSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide source'**
+  String get mermaidHideSource;
+
+  /// No description provided for @mermaidResetZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset zoom'**
+  String get mermaidResetZoom;
+
+  /// No description provided for @mermaidFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullscreen'**
+  String get mermaidFullscreen;
+
+  /// No description provided for @mermaidExitFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit fullscreen'**
+  String get mermaidExitFullscreen;
 }
 
 class _AppLocalizationsDelegate

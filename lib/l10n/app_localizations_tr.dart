@@ -3042,4 +3042,118 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get externalLinkTextLabel => 'Bağlantı metni';
+
+  @override
+  String settingsModuleContributions(int commands, int views) {
+    return '$commands komut · $views görünüm';
+  }
+
+  @override
+  String get settingsModuleSettings => 'Modül ayarları';
+
+  @override
+  String get settingsModuleCommands => 'Komutlar ve kısayollar';
+
+  @override
+  String settingsModuleCommandsFor(String name) {
+    return 'Komutlar ve kısayollar · $name';
+  }
+
+  @override
+  String get settingsOpenInHotkeys => 'Kısayollarda aç';
+
+  @override
+  String get pluginSafeMode => 'Güvenli mod';
+
+  @override
+  String get pluginSafeModeDesc =>
+      'Siz kapatana kadar tüm topluluk eklentilerini devre dışı bırakır.';
+
+  @override
+  String get pluginSafeModeEnabled =>
+      'Güvenli mod açık — topluluk eklentileri devre dışı.';
+
+  @override
+  String get pluginEnableSafeMode => 'Güvenli modu aç';
+
+  @override
+  String get pluginAutoUpdateCheck => 'Yerleşik eklentileri otomatik güncelle';
+
+  @override
+  String get pluginUpdateAvailable => 'Güncelleme var';
+
+  @override
+  String get pluginUpdate => 'Güncelle';
+
+  @override
+  String pluginUpdated(String name, String version) {
+    return 'Eklenti güncellendi: $name $version';
+  }
+
+  @override
+  String get pluginDetails => 'Ayrıntılar';
+
+  @override
+  String get pluginDetailsTitle => 'Eklenti ayrıntıları';
+
+  @override
+  String get pluginDataFolder => 'Veri klasörü';
+
+  @override
+  String get pluginViewLogs => 'Kayıtları gör';
+
+  @override
+  String get pluginNoLogs => 'Henüz kayıt yok';
+
+  @override
+  String get pluginRetry => 'Yeniden dene';
+
+  @override
+  String get pluginMoreActions => 'Eklenti işlemleri';
+
+  @override
+  String get pluginDetailId => 'Kimlik';
+
+  @override
+  String get pluginDetailAuthor => 'Yazar';
+
+  @override
+  String get pluginDetailStatus => 'Durum';
+
+  @override
+  String get pluginDetailApiVersion => 'API sürümü';
+
+  @override
+  String get pluginDetailKeybindings => 'Kısayollar';
+
+  @override
+  String get pluginDetailCodeBlocks => 'Kod blokları';
+
+  @override
+  String get pluginCatalogInstalled => 'Yüklü';
+
+  @override
+  String get mermaidDiagramTitle => 'Mermaid diyagramı';
+
+  @override
+  String get mermaidRenderError => 'Mermaid diyagramı çizilemedi';
+
+  @override
+  String get mermaidUnsupported =>
+      'Şimdilik yalnız akış diyagramları destekleniyor.';
+
+  @override
+  String get mermaidShowSource => 'Kaynağı göster';
+
+  @override
+  String get mermaidHideSource => 'Kaynağı gizle';
+
+  @override
+  String get mermaidResetZoom => 'Yakınlaştırmayı sıfırla';
+
+  @override
+  String get mermaidFullscreen => 'Tam ekran';
+
+  @override
+  String get mermaidExitFullscreen => 'Tam ekrandan çık';
 }

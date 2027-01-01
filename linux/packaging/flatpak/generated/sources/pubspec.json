@@ -800,6 +800,20 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
+        "url": "https://pub.dev/api/archives/mermaid_flowchart-0.1.1.tar.gz",
+        "sha256": "9579ca7149aa25867de0cc46dc401de8e6dc53a7c9b0a77adda66ba25ba8a406",
+        "strip-components": 0,
+        "dest": ".pub-cache/hosted/pub.dev/mermaid_flowchart-0.1.1"
+    },
+    {
+        "type": "inline",
+        "contents": "9579ca7149aa25867de0cc46dc401de8e6dc53a7c9b0a77adda66ba25ba8a406",
+        "dest": ".pub-cache/hosted-hashes/pub.dev",
+        "dest-filename": "mermaid_flowchart-0.1.1.sha256"
+    },
+    {
+        "type": "archive",
+        "archive-type": "tar-gzip",
         "url": "https://pub.dev/api/archives/meta-1.19.0.tar.gz",
         "sha256": "307249ce4ff29d58a18e97f6345f539382eb9c9c29ecda628900f31de0443dd9",
         "strip-components": 0,

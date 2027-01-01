@@ -375,6 +375,7 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
   _PluginManagerTab _tab = _PluginManagerTab.installed;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  bool _autoUpdateChecked = false;
   final Map<String, Map<String, dynamic>> _pluginData =
       <String, Map<String, dynamic>>{};
 
@@ -424,6 +425,21 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
           ..addAll(dataMap);
         _loading = false;
       });
+      if (!_autoUpdateChecked && widget.controller.pluginAutoUpdateCheck) {
+        _autoUpdateChecked = true;
+        final outdated = plugins
+            .where(
+              (plugin) => BundledPlugins.hasUpdate(plugin.id, plugin.version),
+            )
+            .toList(growable: false);
+        if (outdated.isNotEmpty) {
+          for (final plugin in outdated) {
+            await BundledPlugins.installToVault(plugin.id, widget.controller);
+          }
+          widget.onPluginsChanged?.call();
+          if (mounted) await _load(reload: true);
+        }
+      }
     } catch (err) {
       if (!mounted) return;
       setState(() {
@@ -634,6 +650,284 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
         setState(() => _error = '$err');
       }
     }
+  }
+
+  Future<void> _setSafeMode(bool value) async {
+    try {
+      await widget.controller.setPluginSafeMode(value);
+      await _load();
+      widget.onPluginsChanged?.call();
+    } catch (err) {
+      if (mounted) setState(() => _error = '$err');
+    }
+  }
+
+  Future<void> _setAutoUpdateCheck(bool value) async {
+    await widget.controller.setPluginAutoUpdateCheck(value);
+    if (value && mounted) {
+      setState(() => _autoUpdateChecked = false);
+      await _load(reload: true);
+    }
+  }
+
+  Future<void> _updateBundledPlugin(String pluginId) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final info = await BundledPlugins.installToVault(
+        pluginId,
+        widget.controller,
+      );
+      if (info != null && mounted) {
+        await _load(reload: true);
+        widget.onPluginsChanged?.call();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTokens.overlay,
+            content: Text(
+              l10n.pluginUpdated(info.name, info.version),
+              style: AppTheme.ui(size: AppTokens.textMeta),
+            ),
+          ),
+        );
+      }
+    } catch (err) {
+      if (mounted) setState(() => _error = '$err');
+    }
+  }
+
+  Future<void> _retryPlugin(plugin_bridge.PluginInfo plugin) async {
+    try {
+      if (plugin.enabled) {
+        await _togglePlugin(plugin, false);
+        await _togglePlugin(plugin, true);
+      } else {
+        await _load(reload: true);
+        widget.onPluginsChanged?.call();
+      }
+    } catch (err) {
+      if (mounted) setState(() => _error = '$err');
+    }
+  }
+
+  Future<void> _showPluginDetails(
+    plugin_bridge.PluginInfo plugin,
+    AppLocalizations l10n,
+  ) async {
+    final status = plugin.error != null
+        ? '${l10n.errorTitle}: ${plugin.error}'
+        : plugin.loaded
+        ? l10n.pluginLoaded
+        : l10n.pluginNotLoaded;
+    final rows = <(String, String)>[
+      (l10n.pluginDetailId, plugin.id),
+      (l10n.settingsVersion, plugin.version),
+      (l10n.pluginDetailApiVersion, 'v${plugin.apiVersion}'),
+      (l10n.pluginDetailAuthor, plugin.author.isEmpty ? '—' : plugin.author),
+      (l10n.pluginDetailStatus, status),
+      (
+        l10n.pluginPermissions,
+        plugin.permissions.isEmpty ? '—' : plugin.permissions.join(', '),
+      ),
+      (l10n.pluginCommands, '${plugin.commands.length}'),
+      (l10n.pluginViews, '${plugin.views.length}'),
+      (
+        l10n.pluginDetailKeybindings,
+        plugin.keybindings.isEmpty
+            ? '—'
+            : plugin.keybindings
+                  .map((k) => '${k.commandId} (${k.shortcut})')
+                  .join(', '),
+      ),
+      (
+        l10n.pluginDetailCodeBlocks,
+        plugin.codeBlocks.isEmpty ? '—' : plugin.codeBlocks.join(', '),
+      ),
+      (l10n.pluginDataFolder, '.locus/plugins/${plugin.id}/data.json'),
+    ];
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(
+          l10n.pluginDetailsTitle,
+          style: AppTheme.ui(
+            size: AppTokens.textSection,
+            weight: FontWeight.w600,
+          ),
+        ),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final row in rows)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppTokens.space2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 110,
+                          child: Text(
+                            row.$1,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              color: AppTokens.inkMuted,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: SelectableText(
+                            row.$2,
+                            style: AppTheme.ui(
+                              size: AppTokens.textMeta,
+                              tabular: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showPluginLogs(
+    plugin_bridge.PluginInfo plugin,
+    AppLocalizations l10n,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(
+          '${plugin.name} · ${l10n.pluginLogs}',
+          style: AppTheme.ui(
+            size: AppTokens.textSection,
+            weight: FontWeight.w600,
+          ),
+        ),
+        content: SizedBox(
+          width: 480,
+          child: SingleChildScrollView(
+            child: plugin.logs.isEmpty
+                ? Text(
+                    l10n.pluginNoLogs,
+                    style: AppTheme.ui(
+                      size: AppTokens.textMeta,
+                      color: AppTokens.inkMuted,
+                    ),
+                  )
+                : SelectableText(
+                    plugin.logs.join('\n'),
+                    style: AppTheme.mono(size: AppTokens.textMeta),
+                  ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showPluginDataFolder(
+    plugin_bridge.PluginInfo plugin,
+    AppLocalizations l10n,
+  ) async {
+    final path = '.locus/plugins/${plugin.id}/data.json';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(
+          l10n.pluginDataFolder,
+          style: AppTheme.ui(
+            size: AppTokens.textSection,
+            weight: FontWeight.w600,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.pluginDataFolderHint(plugin.id),
+              style: AppTheme.ui(
+                size: AppTokens.textMeta,
+                color: AppTokens.inkSecondary,
+              ),
+            ),
+            const SizedBox(height: AppTokens.space2),
+            SelectableText(
+              path,
+              style: AppTheme.mono(size: AppTokens.textMeta),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _optionPill({
+    required Key key,
+    required String label,
+    String? tooltip,
+    required bool value,
+    required ValueChanged<bool>? onChanged,
+  }) {
+    final content = Container(
+      key: key,
+      padding: const EdgeInsets.only(left: 10, right: 2),
+      decoration: BoxDecoration(
+        color: value ? AppTokens.activeBg : AppTokens.surface,
+        border: Border.all(
+          color: value ? AppTokens.accentPrimary : AppTokens.borderSubtle,
+          width: 0.75,
+        ),
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm + 2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: AppTheme.ui(
+              size: AppTokens.textKicker,
+              weight: FontWeight.w500,
+              color: value ? AppTokens.accentPrimary : AppTokens.inkSecondary,
+            ),
+          ),
+          Transform.scale(
+            scale: 0.72,
+            child: Switch(value: value, onChanged: onChanged),
+          ),
+        ],
+      ),
+    );
+    return tooltip == null ? content : Tooltip(message: tooltip, child: content);
   }
 
   Widget _tabButton(String label, _PluginManagerTab tab, int count) {
@@ -865,6 +1159,42 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
             ],
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppTokens.space5,
+            0,
+            AppTokens.space5,
+            AppTokens.space3,
+          ),
+          child: Wrap(
+            spacing: AppTokens.space2,
+            runSpacing: AppTokens.space2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _optionPill(
+                key: const ValueKey<String>('plugin-safe-mode'),
+                label: l10n.pluginSafeMode,
+                tooltip: l10n.pluginSafeModeDesc,
+                value: widget.controller.pluginSafeMode,
+                onChanged: _setSafeMode,
+              ),
+              _optionPill(
+                key: const ValueKey<String>('plugin-auto-update'),
+                label: l10n.pluginAutoUpdateCheck,
+                value: widget.controller.pluginAutoUpdateCheck,
+                onChanged: _setAutoUpdateCheck,
+              ),
+              if (widget.controller.pluginSafeMode)
+                Text(
+                  l10n.pluginSafeModeEnabled,
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    color: AppTokens.statusWarn,
+                  ),
+                ),
+            ],
+          ),
+        ),
         if (_error != null)
           Container(
             margin: const EdgeInsets.fromLTRB(
@@ -895,6 +1225,18 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                     ),
                   ),
                 ),
+                if (!widget.controller.pluginSafeMode)
+                  TextButton(
+                    key: const ValueKey<String>('plugin-error-safe-mode'),
+                    onPressed: () => _setSafeMode(true),
+                    child: Text(
+                      l10n.pluginEnableSafeMode,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.signalRec,
+                      ),
+                    ),
+                  ),
                 IconButton(
                   tooltip: l10n.close,
                   iconSize: AppTokens.iconXs,
@@ -1177,6 +1519,15 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                                   ),
                                 ),
                               ),
+                              const SizedBox(width: AppTokens.space1 + 2),
+                              Text(
+                                'v${item.version}',
+                                style: AppTheme.ui(
+                                  size: AppTokens.textKicker,
+                                  color: AppTokens.inkMuted,
+                                  tabular: true,
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 4),
@@ -1193,10 +1544,37 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                     ),
                     const SizedBox(width: AppTokens.space3),
                     if (installedIds.contains(item.id))
-                      Icon(
-                        LucideIcons.check,
-                        size: AppTokens.iconSm,
-                        color: AppTokens.statusOk,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (BundledPlugins.hasUpdate(
+                            item.id,
+                            _plugins
+                                .firstWhere((p) => p.id == item.id)
+                                .version,
+                          )) ...[
+                            OutlinedButton(
+                              key: ValueKey<String>('catalog-update-${item.id}'),
+                              onPressed: () => _updateBundledPlugin(item.id),
+                              child: Text(l10n.pluginUpdate),
+                            ),
+                            const SizedBox(width: AppTokens.space2),
+                          ] else ...[
+                            Icon(
+                              LucideIcons.check,
+                              size: AppTokens.iconSm,
+                              color: AppTokens.statusOk,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              l10n.pluginCatalogInstalled,
+                              style: AppTheme.ui(
+                                size: AppTokens.textKicker,
+                                color: AppTokens.inkSecondary,
+                              ),
+                            ),
+                          ],
+                        ],
                       )
                     else
                       OutlinedButton(
@@ -1265,6 +1643,11 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
     final hasSettings = plugin.settingsSchemaJson.trim().isNotEmpty;
     final settingsExpanded = _expandedSettings.contains(plugin.id);
     final touch = isTouchLayout(context);
+    final catalogMeta = BundledPlugins.catalogEntry(plugin.id);
+    final hasUpdate =
+        catalogMeta != null &&
+        BundledPlugins.hasUpdate(plugin.id, plugin.version);
+    final safeMode = widget.controller.pluginSafeMode;
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -1363,18 +1746,62 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                 ),
               Switch(
                 value: plugin.enabled,
-                onChanged: (value) => _togglePlugin(plugin, value),
+                onChanged: safeMode
+                    ? null
+                    : (value) => _togglePlugin(plugin, value),
               ),
-              IconButton(
-                tooltip: l10n.pluginUninstall,
-                iconSize: AppTokens.iconSm,
+              PopupMenuButton<String>(
+                key: ValueKey<String>('plugin-menu-${plugin.id}'),
+                tooltip: l10n.pluginMoreActions,
+                color: AppTokens.overlay,
                 padding: EdgeInsets.zero,
+                iconSize: AppTokens.iconSm,
                 constraints: BoxConstraints(
                   minWidth: touch ? kMinTouchTarget : 32,
                   minHeight: touch ? kMinTouchTarget : 32,
                 ),
-                onPressed: () => _uninstallPlugin(plugin),
-                icon: Icon(LucideIcons.trash2, color: AppTokens.inkMuted),
+                icon: Icon(
+                  LucideIcons.moreVertical,
+                  color: AppTokens.inkSecondary,
+                ),
+                onSelected: (action) async {
+                  switch (action) {
+                    case 'details':
+                      await _showPluginDetails(plugin, l10n);
+                    case 'data':
+                      await _showPluginDataFolder(plugin, l10n);
+                    case 'logs':
+                      await _showPluginLogs(plugin, l10n);
+                    case 'retry':
+                      await _retryPlugin(plugin);
+                    case 'uninstall':
+                      await _uninstallPlugin(plugin);
+                  }
+                },
+                itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
+                  PopupMenuItem<String>(
+                    value: 'details',
+                    child: Text(l10n.pluginDetails),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'data',
+                    child: Text(l10n.pluginDataFolder),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'logs',
+                    child: Text(l10n.pluginViewLogs),
+                  ),
+                  if (plugin.error != null || !plugin.loaded)
+                    PopupMenuItem<String>(
+                      value: 'retry',
+                      child: Text(l10n.pluginRetry),
+                    ),
+                  const PopupMenuDivider(),
+                  PopupMenuItem<String>(
+                    value: 'uninstall',
+                    child: Text(l10n.pluginUninstall),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1387,6 +1814,34 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                 color: AppTokens.inkSecondary,
                 height: 1.4,
               ),
+            ),
+          ],
+          if (hasUpdate) ...[
+            const SizedBox(height: AppTokens.space2),
+            Row(
+              children: [
+                Icon(
+                  LucideIcons.arrowUpCircle,
+                  size: AppTokens.iconXs,
+                  color: AppTokens.statusWarn,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '${l10n.pluginUpdateAvailable} · v${catalogMeta.version}',
+                    style: AppTheme.ui(
+                      size: AppTokens.textKicker,
+                      color: AppTokens.statusWarn,
+                      tabular: true,
+                    ),
+                  ),
+                ),
+                OutlinedButton(
+                  key: ValueKey<String>('plugin-update-${plugin.id}'),
+                  onPressed: () => _updateBundledPlugin(plugin.id),
+                  child: Text(l10n.pluginUpdate),
+                ),
+              ],
             ),
           ],
           if (plugin.permissions.isNotEmpty) ...[
@@ -1453,12 +1908,29 @@ class _PluginManagerOverlayState extends State<PluginManagerOverlay> {
                   color: AppTokens.signalRec.withValues(alpha: 0.35),
                 ),
               ),
-              child: Text(
-                '${l10n.errorTitle}: ${plugin.error}',
-                style: AppTheme.ui(
-                  size: AppTokens.textMeta,
-                  color: AppTokens.signalRec,
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${l10n.errorTitle}: ${plugin.error}',
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        color: AppTokens.signalRec,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    key: ValueKey<String>('plugin-retry-${plugin.id}'),
+                    onPressed: () => _retryPlugin(plugin),
+                    child: Text(
+                      l10n.pluginRetry,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.signalRec,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

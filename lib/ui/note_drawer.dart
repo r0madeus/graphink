@@ -42,6 +42,7 @@ import 'version_history_dialog.dart';
 import 'file_viewers.dart';
 import 'latex_math.dart';
 import 'media_player_view.dart';
+import 'mermaid_diagram.dart';
 import 'plugin_manager.dart';
 import 'note_stats_dialog.dart';
 import 'workspace/note_properties.dart';

@@ -670,7 +670,14 @@ extension _NoteDrawerReader on NoteDrawerState {
           i += 1;
         }
         if (i < lines.length) i += 1;
-        if (language.toLowerCase() == 'query') {
+        if (language.toLowerCase() == 'mermaid') {
+          widgets.add(
+            MermaidDiagramCard(
+              source: codeLines.join('\n'),
+              l10n: l10n,
+            ),
+          );
+        } else if (language.toLowerCase() == 'query') {
           widgets.add(
             _ReadingQueryEmbed(
               controller: controller,

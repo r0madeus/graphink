@@ -108,6 +108,9 @@ class WorkspaceController extends ChangeNotifier {
   bool _defaultLivePreview = true;
   bool _defaultEditMode = true;
   bool _spellcheckEnabled = true;
+  bool _pluginSafeMode = false;
+  bool _pluginAutoUpdateCheck = false;
+  List<String> _suspendedPluginIds = const <String>[];
   String _dailyFolder = 'Günlük';
   String _templatesFolder = 'Templates';
   List<String> _trashEntries = const <String>[];
@@ -640,6 +643,9 @@ class WorkspaceController extends ChangeNotifier {
         'spellcheckEnabled': _spellcheckEnabled,
         'openHomeOnStartup': _openHomeOnStartup,
         'homeForNewTab': _homeForNewTab,
+        'pluginAutoUpdateCheck': _pluginAutoUpdateCheck,
+        'pluginSafeMode': _pluginSafeMode,
+        'suspendedPluginIds': _suspendedPluginIds,
       },
     );
   }
@@ -747,6 +753,12 @@ class WorkspaceController extends ChangeNotifier {
     _spellcheckEnabled = settings['spellcheckEnabled'] != false;
     _openHomeOnStartup = settings['openHomeOnStartup'] == true;
     _homeForNewTab = settings['homeForNewTab'] == true;
+    _pluginAutoUpdateCheck = settings['pluginAutoUpdateCheck'] == true;
+    _pluginSafeMode = settings['pluginSafeMode'] == true;
+    _suspendedPluginIds =
+        (settings['suspendedPluginIds'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<String>()
+            .toList(growable: false);
     final daily = settings['dailyFolder'];
     _dailyFolder = daily is String && daily.trim().isNotEmpty
         ? daily.trim()
@@ -1449,6 +1461,60 @@ class WorkspaceController extends ChangeNotifier {
     if (vaultId == null) return const <plugin_bridge.PluginInfo>[];
     final core = await LocusCore.ensureInitialized();
     return core.pluginUninstall(vaultId, pluginId);
+  }
+
+  bool get pluginSafeMode => _pluginSafeMode;
+  bool get pluginAutoUpdateCheck => _pluginAutoUpdateCheck;
+  List<String> get suspendedPluginIds =>
+      List<String>.unmodifiable(_suspendedPluginIds);
+
+  Future<void> setPluginAutoUpdateCheck(bool value) async {
+    if (_pluginAutoUpdateCheck == value) return;
+    _pluginAutoUpdateCheck = value;
+    notifyListeners();
+    await _saveUiSettings();
+  }
+
+  /// Disables every enabled QuickJS plugin and remembers them so they can be
+  /// restored when safe mode is turned off again.
+  Future<void> setPluginSafeMode(bool value) async {
+    if (_pluginSafeMode == value) return;
+    if (value) {
+      final plugins = await listPlugins();
+      final enabled = plugins.where((plugin) => plugin.enabled).toList();
+      _suspendedPluginIds = enabled.map((plugin) => plugin.id).toList();
+      for (final plugin in enabled) {
+        try {
+          await setPluginEnabled(plugin.id, false);
+        } catch (_) {
+          // Keep disabling the remaining plugins even if one is broken.
+        }
+      }
+      _pluginSafeMode = true;
+    } else {
+      _pluginSafeMode = false;
+      final plugins = await listPlugins();
+      final byId = <String, plugin_bridge.PluginInfo>{
+        for (final plugin in plugins) plugin.id: plugin,
+      };
+      final restore = List<String>.of(_suspendedPluginIds);
+      _suspendedPluginIds = const <String>[];
+      for (final id in restore) {
+        final plugin = byId[id];
+        if (plugin == null) continue;
+        try {
+          await setPluginEnabled(
+            id,
+            true,
+            permissions: plugin.permissions,
+          );
+        } catch (_) {
+          // A plugin that cannot load again stays disabled with its error.
+        }
+      }
+    }
+    notifyListeners();
+    await _saveUiSettings();
   }
 
   Future<void> setSelectedNoteProperty(String key, Object? value) async {

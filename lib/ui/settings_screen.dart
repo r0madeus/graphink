@@ -1166,7 +1166,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             .where((command) {
               if (categoryMatchedByName) return true;
               return command.label(l10n).toLowerCase().contains(q) ||
-                  command.id.toLowerCase().contains(q);
+                  command.id.toLowerCase().contains(q) ||
+                  (command.group(l10n)?.toLowerCase().contains(q) ?? false);
             })
             .toList(growable: false);
         return [
@@ -1362,8 +1363,14 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   Widget _buildSchemaField(
     SettingField field,
     ModuleRegistry registry,
-    AppLocalizations l10n,
-  ) {
+    AppLocalizations l10n, {
+    VoidCallback? onChanged,
+  }) {
+    void changed() {
+      onChanged?.call();
+      setState(() {});
+    }
+
     switch (field.kind) {
       case SettingKind.toggle:
         final value = registry.settings.getBool(
@@ -1376,7 +1383,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             value: value,
             onChanged: (next) {
               registry.settings.set(field.key, next);
-              setState(() {});
+              changed();
             },
           ),
         );
@@ -1410,7 +1417,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               onChanged: (value) {
                 if (value != null) {
                   registry.settings.set(field.key, value);
-                  setState(() {});
+                  changed();
                 }
               },
             ),
@@ -1594,6 +1601,17 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         )
         .map((other) => other.nameBuilder(l10n))
         .toList();
+    final schema = registry.settingsSchemas[module.id];
+    final hasSettings = schema != null && schema.fields.isNotEmpty;
+    final moduleCommands = registry.commands.commands
+        .where((command) => command.moduleId == module.id)
+        .toList(growable: false);
+    final moduleViews = registry.viewTypes.values
+        .where((view) => view.moduleId == module.id)
+        .length;
+    final controllerManaged =
+        hasSettings &&
+        schema.fields.every((field) => _isHandledByController(field.key));
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1630,6 +1648,20 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                           ),
                         ),
                       ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        l10n.settingsModuleContributions(
+                          moduleCommands.length,
+                          moduleViews,
+                        ),
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          color: AppTokens.inkMuted,
+                          tabular: true,
+                        ),
+                      ),
+                    ),
                     if (requiredBy.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
@@ -1644,6 +1676,54 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                   ],
                 ),
               ),
+              if (hasSettings)
+                IconButton(
+                  key: ValueKey<String>('module-settings-${module.id}'),
+                  tooltip: l10n.settingsModuleSettings,
+                  iconSize: AppTokens.iconSm,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 36,
+                    height: 36,
+                  ),
+                  onPressed: () {
+                    if (controllerManaged) {
+                      setState(() {
+                        _searchController.clear();
+                        _query = '';
+                        _category = _SettingsCategory.files;
+                      });
+                      return;
+                    }
+                    _showModuleSettings(context, registry, module, schema, l10n);
+                  },
+                  icon: Icon(
+                    LucideIcons.settings,
+                    color: AppTokens.inkSecondary,
+                  ),
+                ),
+              if (moduleCommands.isNotEmpty || moduleViews > 0)
+                IconButton(
+                  key: ValueKey<String>('module-commands-${module.id}'),
+                  tooltip: l10n.settingsModuleCommands,
+                  iconSize: AppTokens.iconSm,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 36,
+                    height: 36,
+                  ),
+                  onPressed: () => _showModuleCommands(
+                    context,
+                    registry,
+                    module,
+                    moduleCommands,
+                    l10n,
+                  ),
+                  icon: Icon(
+                    LucideIcons.terminal,
+                    color: AppTokens.inkSecondary,
+                  ),
+                ),
               Switch(
                 value: enabled,
                 onChanged: (value) async {
@@ -1662,6 +1742,175 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         ),
       ],
     );
+  }
+
+  Future<void> _showModuleSettings(
+    BuildContext context,
+    ModuleRegistry registry,
+    LocusModule module,
+    SettingsSchema schema,
+    AppLocalizations l10n,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: AppTokens.overlay,
+          title: Text(
+            module.nameBuilder(l10n),
+            style: AppTheme.ui(
+              size: AppTokens.textSection,
+              weight: FontWeight.w600,
+            ),
+          ),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final field in schema.fields)
+                    _buildSchemaField(
+                      field,
+                      registry,
+                      l10n,
+                      onChanged: () => setDialogState(() {}),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.close),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _showModuleCommands(
+    BuildContext context,
+    ModuleRegistry registry,
+    LocusModule module,
+    List<AppCommand> commands,
+    AppLocalizations l10n,
+  ) async {
+    final buttonStyle = TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space2,
+        vertical: AppTokens.space1,
+      ),
+      minimumSize: const Size(32, 32),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+    final result = await showDialog<Object>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTokens.overlay,
+        title: Text(
+          l10n.settingsModuleCommandsFor(module.nameBuilder(l10n)),
+          style: AppTheme.ui(
+            size: AppTokens.textSection,
+            weight: FontWeight.w600,
+          ),
+        ),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final command in commands)
+                  InkWell(
+                    key: ValueKey<String>('module-command-${command.id}'),
+                    hoverColor: AppTokens.hoverBg,
+                    onTap: () => Navigator.of(dialogContext).pop(command),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppTokens.space2,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              command.label(l10n),
+                              style: AppTheme.ui(
+                                size: AppTokens.textMeta,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppTokens.space2),
+                          Wrap(
+                            spacing: 4,
+                            children: [
+                              for (final binding in registry.keybindings
+                                  .bindingsFor(command.id))
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTokens.elevated,
+                                    border: Border.all(
+                                      color: AppTokens.borderSubtle,
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      AppTokens.radiusXs,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    KeyChord.format(binding),
+                                    style: AppTheme.mono(
+                                      size: AppTokens.textKicker,
+                                      color: AppTokens.inkSecondary,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            style: buttonStyle,
+            onPressed: () => Navigator.of(dialogContext).pop('hotkeys'),
+            child: Text(
+              l10n.settingsOpenInHotkeys,
+              style: AppTheme.ui(size: AppTokens.textMeta),
+            ),
+          ),
+          TextButton(
+            style: buttonStyle,
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || !context.mounted) return;
+    if (result == 'hotkeys') {
+      final name = module.nameBuilder(l10n);
+      _searchController.text = name;
+      setState(() {
+        _query = name;
+        _category = _SettingsCategory.hotkeys;
+      });
+    } else if (result is AppCommand) {
+      await _editShortcut(context, registry, result, l10n);
+    }
   }
 
   Future<void> _importJsonTheme(
