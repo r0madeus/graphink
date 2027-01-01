@@ -101,36 +101,19 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                     message: l10n.mobileTabs,
                     child: InkWell(
                       key: const ValueKey<String>('mobile-tabs-pill'),
-                      borderRadius: BorderRadius.circular(
-                        AppTokens.radiusSm,
-                      ),
+                      borderRadius: BorderRadius.circular(AppTokens.radiusFull),
                       onTap: () => _openTabSwitcherSheet(l10n),
                       child: SizedBox(
                         width: 40,
                         height: 40,
                         child: Center(
-                          child: Container(
-                            constraints: const BoxConstraints(
-                              minWidth: 24,
-                              minHeight: 24,
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(7),
-                              border: Border.all(
-                                color: AppTokens.inkSecondary,
-                                width: 1.5,
-                              ),
-                            ),
-                            child: Text(
-                              '$tabCount',
-                              style: AppTheme.ui(
-                                size: AppTokens.textKicker,
-                                weight: FontWeight.w700,
-                                color: AppTokens.inkSecondary,
-                                tabular: true,
-                              ),
+                          child: Text(
+                            '$tabCount',
+                            style: AppTheme.ui(
+                              size: AppTokens.textBody,
+                              weight: FontWeight.w600,
+                              color: AppTokens.inkSecondary,
+                              tabular: true,
                             ),
                           ),
                         ),
