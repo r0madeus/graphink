@@ -91,10 +91,13 @@ pub fn open_vault(root: &str) -> Result<VaultInfo> {
 }
 
 pub fn close_vault(vault_id: &str) -> Result<()> {
-    let mut guard = registry().lock().unwrap();
-    if let Some(vault) = guard.remove(vault_id) {
-        vault.closed.store(true, Ordering::SeqCst);
+    {
+        let mut guard = registry().lock().unwrap();
+        if let Some(vault) = guard.remove(vault_id) {
+            vault.closed.store(true, Ordering::SeqCst);
+        }
     }
+    crate::mcp::runtime::remove_state(vault_id);
     Ok(())
 }
 

@@ -6,6 +6,7 @@
 import 'api/archive_api.dart';
 import 'api/core_api.dart';
 import 'api/graph_api.dart';
+import 'api/mcp_api.dart';
 import 'api/note_api.dart';
 import 'api/plugin_api.dart';
 import 'api/security_api.dart';
@@ -77,7 +78,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 238209410;
+  int get rustContentHash => 653722026;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -199,6 +200,108 @@ abstract class RustLibApi extends BaseApi {
     required String rawContent,
     required String password,
     int? iterations,
+  });
+
+  Future<McpProposalInfo> crateApiMcpApiMcpAcceptProposal({
+    required String vaultId,
+    required String proposalId,
+  });
+
+  Future<McpCreatedClient> crateApiMcpApiMcpAddClient({
+    required String vaultId,
+    required String name,
+    required String mode,
+    required List<String> writeScope,
+  });
+
+  Future<McpClientInfo> crateApiMcpApiMcpApproveConnection({
+    required String vaultId,
+    required String pendingId,
+    required String mode,
+    required List<String> writeScope,
+  });
+
+  Future<void> crateApiMcpApiMcpCompleteUiAction({
+    required String vaultId,
+    required String actionId,
+    required bool ok,
+    required String resultJson,
+    String? error,
+  });
+
+  Future<McpStatusInfo> crateApiMcpApiMcpEnsureServer({
+    required String vaultId,
+  });
+
+  Future<List<McpAuditInfo>> crateApiMcpApiMcpListAudit({
+    required String vaultId,
+    required int limit,
+  });
+
+  Future<List<McpClientInfo>> crateApiMcpApiMcpListClients({
+    required String vaultId,
+  });
+
+  Future<List<McpPendingConnectionInfo>>
+  crateApiMcpApiMcpListPendingConnections({required String vaultId});
+
+  Future<List<McpProposalInfo>> crateApiMcpApiMcpListProposals({
+    required String vaultId,
+    String? statusFilter,
+  });
+
+  Future<void> crateApiMcpApiMcpRejectConnection({
+    required String vaultId,
+    required String pendingId,
+  });
+
+  Future<McpProposalInfo> crateApiMcpApiMcpRejectProposal({
+    required String vaultId,
+    required String proposalId,
+  });
+
+  Future<void> crateApiMcpApiMcpRemoveClient({
+    required String vaultId,
+    required String clientId,
+  });
+
+  Future<void> crateApiMcpApiMcpSetActiveContext({
+    required String vaultId,
+    String? path,
+    String? title,
+    PlatformInt64? selectionStart,
+    PlatformInt64? selectionEnd,
+    String? selectionText,
+    required String commandsJson,
+  });
+
+  Future<McpClientInfo> crateApiMcpApiMcpSetClientRevoked({
+    required String vaultId,
+    required String clientId,
+    required bool revoked,
+  });
+
+  Future<McpStatusInfo> crateApiMcpApiMcpSetEnabled({
+    required String vaultId,
+    required bool enabled,
+  });
+
+  Future<McpStatusInfo> crateApiMcpApiMcpStatus({required String vaultId});
+
+  Future<List<McpUiActionInfo>> crateApiMcpApiMcpTakeUiActions({
+    required String vaultId,
+  });
+
+  Future<McpAuditInfo> crateApiMcpApiMcpUndoAudit({
+    required String vaultId,
+    required String auditId,
+  });
+
+  Future<McpClientInfo> crateApiMcpApiMcpUpdateClient({
+    required String vaultId,
+    required String clientId,
+    required String mode,
+    required List<String> writeScope,
   });
 
   Future<TrashResult> crateApiVaultApiMoveToTrash({
@@ -1294,6 +1397,695 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<McpProposalInfo> crateApiMcpApiMcpAcceptProposal({
+    required String vaultId,
+    required String proposalId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_String(proposalId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mcp_proposal_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpAcceptProposalConstMeta,
+        argValues: [vaultId, proposalId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpAcceptProposalConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_accept_proposal",
+        argNames: ["vaultId", "proposalId"],
+      );
+
+  @override
+  Future<McpCreatedClient> crateApiMcpApiMcpAddClient({
+    required String vaultId,
+    required String name,
+    required String mode,
+    required List<String> writeScope,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_String(name, serializer);
+          sse_encode_String(mode, serializer);
+          sse_encode_list_String(writeScope, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mcp_created_client,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpAddClientConstMeta,
+        argValues: [vaultId, name, mode, writeScope],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpAddClientConstMeta => const TaskConstMeta(
+    debugName: "mcp_add_client",
+    argNames: ["vaultId", "name", "mode", "writeScope"],
+  );
+
+  @override
+  Future<McpClientInfo> crateApiMcpApiMcpApproveConnection({
+    required String vaultId,
+    required String pendingId,
+    required String mode,
+    required List<String> writeScope,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_String(pendingId, serializer);
+          sse_encode_String(mode, serializer);
+          sse_encode_list_String(writeScope, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 31,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mcp_client_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpApproveConnectionConstMeta,
+        argValues: [vaultId, pendingId, mode, writeScope],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpApproveConnectionConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_approve_connection",
+        argNames: ["vaultId", "pendingId", "mode", "writeScope"],
+      );
+
+  @override
+  Future<void> crateApiMcpApiMcpCompleteUiAction({
+    required String vaultId,
+    required String actionId,
+    required bool ok,
+    required String resultJson,
+    String? error,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_String(actionId, serializer);
+          sse_encode_bool(ok, serializer);
+          sse_encode_String(resultJson, serializer);
+          sse_encode_opt_String(error, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 32,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpCompleteUiActionConstMeta,
+        argValues: [vaultId, actionId, ok, resultJson, error],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpCompleteUiActionConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_complete_ui_action",
+        argNames: ["vaultId", "actionId", "ok", "resultJson", "error"],
+      );
+
+  @override
+  Future<McpStatusInfo> crateApiMcpApiMcpEnsureServer({
+    required String vaultId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mcp_status_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpEnsureServerConstMeta,
+        argValues: [vaultId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpEnsureServerConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_ensure_server",
+        argNames: ["vaultId"],
+      );
+
+  @override
+  Future<List<McpAuditInfo>> crateApiMcpApiMcpListAudit({
+    required String vaultId,
+    required int limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_i_32(limit, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_mcp_audit_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpListAuditConstMeta,
+        argValues: [vaultId, limit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpListAuditConstMeta => const TaskConstMeta(
+    debugName: "mcp_list_audit",
+    argNames: ["vaultId", "limit"],
+  );
+
+  @override
+  Future<List<McpClientInfo>> crateApiMcpApiMcpListClients({
+    required String vaultId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 35,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_mcp_client_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpListClientsConstMeta,
+        argValues: [vaultId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpListClientsConstMeta =>
+      const TaskConstMeta(debugName: "mcp_list_clients", argNames: ["vaultId"]);
+
+  @override
+  Future<List<McpPendingConnectionInfo>>
+  crateApiMcpApiMcpListPendingConnections({required String vaultId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 36,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_mcp_pending_connection_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpListPendingConnectionsConstMeta,
+        argValues: [vaultId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpListPendingConnectionsConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_list_pending_connections",
+        argNames: ["vaultId"],
+      );
+
+  @override
+  Future<List<McpProposalInfo>> crateApiMcpApiMcpListProposals({
+    required String vaultId,
+    String? statusFilter,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_opt_String(statusFilter, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 37,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_mcp_proposal_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpListProposalsConstMeta,
+        argValues: [vaultId, statusFilter],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpListProposalsConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_list_proposals",
+        argNames: ["vaultId", "statusFilter"],
+      );
+
+  @override
+  Future<void> crateApiMcpApiMcpRejectConnection({
+    required String vaultId,
+    required String pendingId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_String(pendingId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpRejectConnectionConstMeta,
+        argValues: [vaultId, pendingId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpRejectConnectionConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_reject_connection",
+        argNames: ["vaultId", "pendingId"],
+      );
+
+  @override
+  Future<McpProposalInfo> crateApiMcpApiMcpRejectProposal({
+    required String vaultId,
+    required String proposalId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_String(proposalId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 39,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mcp_proposal_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpRejectProposalConstMeta,
+        argValues: [vaultId, proposalId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpRejectProposalConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_reject_proposal",
+        argNames: ["vaultId", "proposalId"],
+      );
+
+  @override
+  Future<void> crateApiMcpApiMcpRemoveClient({
+    required String vaultId,
+    required String clientId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_String(clientId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 40,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpRemoveClientConstMeta,
+        argValues: [vaultId, clientId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpRemoveClientConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_remove_client",
+        argNames: ["vaultId", "clientId"],
+      );
+
+  @override
+  Future<void> crateApiMcpApiMcpSetActiveContext({
+    required String vaultId,
+    String? path,
+    String? title,
+    PlatformInt64? selectionStart,
+    PlatformInt64? selectionEnd,
+    String? selectionText,
+    required String commandsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_opt_String(path, serializer);
+          sse_encode_opt_String(title, serializer);
+          sse_encode_opt_box_autoadd_i_64(selectionStart, serializer);
+          sse_encode_opt_box_autoadd_i_64(selectionEnd, serializer);
+          sse_encode_opt_String(selectionText, serializer);
+          sse_encode_String(commandsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 41,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpSetActiveContextConstMeta,
+        argValues: [
+          vaultId,
+          path,
+          title,
+          selectionStart,
+          selectionEnd,
+          selectionText,
+          commandsJson,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpSetActiveContextConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_set_active_context",
+        argNames: [
+          "vaultId",
+          "path",
+          "title",
+          "selectionStart",
+          "selectionEnd",
+          "selectionText",
+          "commandsJson",
+        ],
+      );
+
+  @override
+  Future<McpClientInfo> crateApiMcpApiMcpSetClientRevoked({
+    required String vaultId,
+    required String clientId,
+    required bool revoked,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_String(clientId, serializer);
+          sse_encode_bool(revoked, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 42,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mcp_client_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpSetClientRevokedConstMeta,
+        argValues: [vaultId, clientId, revoked],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpSetClientRevokedConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_set_client_revoked",
+        argNames: ["vaultId", "clientId", "revoked"],
+      );
+
+  @override
+  Future<McpStatusInfo> crateApiMcpApiMcpSetEnabled({
+    required String vaultId,
+    required bool enabled,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_bool(enabled, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 43,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mcp_status_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpSetEnabledConstMeta,
+        argValues: [vaultId, enabled],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpSetEnabledConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_set_enabled",
+        argNames: ["vaultId", "enabled"],
+      );
+
+  @override
+  Future<McpStatusInfo> crateApiMcpApiMcpStatus({required String vaultId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 44,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mcp_status_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpStatusConstMeta,
+        argValues: [vaultId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpStatusConstMeta =>
+      const TaskConstMeta(debugName: "mcp_status", argNames: ["vaultId"]);
+
+  @override
+  Future<List<McpUiActionInfo>> crateApiMcpApiMcpTakeUiActions({
+    required String vaultId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 45,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_mcp_ui_action_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpTakeUiActionsConstMeta,
+        argValues: [vaultId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpTakeUiActionsConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_take_ui_actions",
+        argNames: ["vaultId"],
+      );
+
+  @override
+  Future<McpAuditInfo> crateApiMcpApiMcpUndoAudit({
+    required String vaultId,
+    required String auditId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_String(auditId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 46,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mcp_audit_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpUndoAuditConstMeta,
+        argValues: [vaultId, auditId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpUndoAuditConstMeta => const TaskConstMeta(
+    debugName: "mcp_undo_audit",
+    argNames: ["vaultId", "auditId"],
+  );
+
+  @override
+  Future<McpClientInfo> crateApiMcpApiMcpUpdateClient({
+    required String vaultId,
+    required String clientId,
+    required String mode,
+    required List<String> writeScope,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(vaultId, serializer);
+          sse_encode_String(clientId, serializer);
+          sse_encode_String(mode, serializer);
+          sse_encode_list_String(writeScope, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 47,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mcp_client_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMcpApiMcpUpdateClientConstMeta,
+        argValues: [vaultId, clientId, mode, writeScope],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMcpApiMcpUpdateClientConstMeta =>
+      const TaskConstMeta(
+        debugName: "mcp_update_client",
+        argNames: ["vaultId", "clientId", "mode", "writeScope"],
+      );
+
+  @override
   Future<TrashResult> crateApiVaultApiMoveToTrash({
     required String vaultId,
     required String path,
@@ -1307,7 +2099,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 48,
             port: port_,
           );
         },
@@ -1342,7 +2134,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 49,
             port: port_,
           );
         },
@@ -1369,7 +2161,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(rawContent, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 50)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_note_stats,
@@ -1401,7 +2193,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 51,
             port: port_,
           );
         },
@@ -1432,7 +2224,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 52,
             port: port_,
           );
         },
@@ -1464,7 +2256,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 53,
             port: port_,
           );
         },
@@ -1498,7 +2290,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(path, serializer);
           sse_encode_String(content, serializer);
           sse_encode_i_64(modifiedAtMs, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 54)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_parsed_note,
@@ -1533,7 +2325,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 55,
             port: port_,
           );
         },
@@ -1566,7 +2358,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 37,
+            funcId: 56,
             port: port_,
           );
         },
@@ -1601,7 +2393,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 57,
             port: port_,
           );
         },
@@ -1636,7 +2428,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 58,
             port: port_,
           );
         },
@@ -1671,7 +2463,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 40,
+            funcId: 59,
             port: port_,
           );
         },
@@ -1710,7 +2502,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 60,
             port: port_,
           );
         },
@@ -1748,7 +2540,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 61,
             port: port_,
           );
         },
@@ -1789,7 +2581,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 62,
             port: port_,
           );
         },
@@ -1834,7 +2626,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 63,
             port: port_,
           );
         },
@@ -1869,7 +2661,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 45,
+            funcId: 64,
             port: port_,
           );
         },
@@ -1908,7 +2700,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 46,
+            funcId: 65,
             port: port_,
           );
         },
@@ -1940,7 +2732,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 47,
+            funcId: 66,
             port: port_,
           );
         },
@@ -1977,7 +2769,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 48,
+            funcId: 67,
             port: port_,
           );
         },
@@ -2012,7 +2804,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 49,
+            funcId: 68,
             port: port_,
           );
         },
@@ -2046,7 +2838,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 50,
+            funcId: 69,
             port: port_,
           );
         },
@@ -2078,7 +2870,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 51,
+            funcId: 70,
             port: port_,
           );
         },
@@ -2114,7 +2906,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 52,
+            funcId: 71,
             port: port_,
           );
         },
@@ -2146,7 +2938,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(vaultRoot, serializer);
           sse_encode_String(rawTarget, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 72)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_String,
@@ -2179,7 +2971,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 54,
+            funcId: 73,
             port: port_,
           );
         },
@@ -2216,7 +3008,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 55,
+            funcId: 74,
             port: port_,
           );
         },
@@ -2253,7 +3045,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 56,
+            funcId: 75,
             port: port_,
           );
         },
@@ -2292,7 +3084,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 57,
+            funcId: 76,
             port: port_,
           );
         },
@@ -2319,7 +3111,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(vaultRoot, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 58)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 77)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2349,7 +3141,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(vaultRoot, serializer);
           sse_encode_String(key, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 59)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 78)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2375,7 +3167,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(vaultRoot, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 60)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 79)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_String,
@@ -2405,7 +3197,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(vaultRoot, serializer);
           sse_encode_String(key, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 61)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 80)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_String,
@@ -2437,7 +3229,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(vaultRoot, serializer);
           sse_encode_String(key, serializer);
           sse_encode_String(value, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 62)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 81)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2474,7 +3266,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 63,
+            funcId: 82,
             port: port_,
           );
         },
@@ -2502,7 +3294,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(vaultRoot, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 64)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 83)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -2532,7 +3324,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(vaultRoot, serializer);
           sse_encode_String(fileName, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 65)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 84)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_String,
@@ -2564,7 +3356,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(vaultRoot, serializer);
           sse_encode_String(fileName, serializer);
           sse_encode_String(content, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 66)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 85)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2593,7 +3385,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 67,
+            funcId: 86,
             port: port_,
           );
         },
@@ -2623,7 +3415,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 68,
+            funcId: 87,
             port: port_,
           );
         },
@@ -2653,7 +3445,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 69,
+            funcId: 88,
             port: port_,
           );
         },
@@ -2685,7 +3477,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 70,
+            funcId: 89,
             port: port_,
           );
         },
@@ -2720,7 +3512,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 71,
+            funcId: 90,
             port: port_,
           );
         },
@@ -2752,7 +3544,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(checksums, serializer);
           sse_encode_String(signature, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 72)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 91)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2784,7 +3576,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 73,
+              funcId: 92,
               port: port_,
             );
           },
@@ -2824,7 +3616,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 74,
+            funcId: 93,
             port: port_,
           );
         },
@@ -2907,6 +3699,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CoreConfig dco_decode_box_autoadd_core_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_core_config(raw);
+  }
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_i_64(raw);
   }
 
   @protected
@@ -3234,6 +4032,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<McpAuditInfo> dco_decode_list_mcp_audit_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_mcp_audit_info).toList();
+  }
+
+  @protected
+  List<McpClientInfo> dco_decode_list_mcp_client_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_mcp_client_info).toList();
+  }
+
+  @protected
+  List<McpPendingConnectionInfo> dco_decode_list_mcp_pending_connection_info(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_mcp_pending_connection_info)
+        .toList();
+  }
+
+  @protected
+  List<McpProposalInfo> dco_decode_list_mcp_proposal_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_mcp_proposal_info).toList();
+  }
+
+  @protected
+  List<McpUiActionInfo> dco_decode_list_mcp_ui_action_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_mcp_ui_action_info).toList();
+  }
+
+  @protected
   List<OutgoingLinkEntry> dco_decode_list_outgoing_link_entry(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_outgoing_link_entry).toList();
@@ -3377,6 +4209,123 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  McpAuditInfo dco_decode_mcp_audit_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    return McpAuditInfo(
+      id: dco_decode_String(arr[0]),
+      timestampMs: dco_decode_i_64(arr[1]),
+      clientId: dco_decode_String(arr[2]),
+      clientName: dco_decode_String(arr[3]),
+      tool: dco_decode_String(arr[4]),
+      mode: dco_decode_String(arr[5]),
+      summary: dco_decode_String(arr[6]),
+      status: dco_decode_String(arr[7]),
+      message: dco_decode_opt_String(arr[8]),
+      proposalId: dco_decode_opt_String(arr[9]),
+      undoable: dco_decode_bool(arr[10]),
+    );
+  }
+
+  @protected
+  McpClientInfo dco_decode_mcp_client_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return McpClientInfo(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      mode: dco_decode_String(arr[2]),
+      writeScope: dco_decode_list_String(arr[3]),
+      createdAtMs: dco_decode_i_64(arr[4]),
+      lastUsedAtMs: dco_decode_opt_box_autoadd_i_64(arr[5]),
+      revoked: dco_decode_bool(arr[6]),
+    );
+  }
+
+  @protected
+  McpCreatedClient dco_decode_mcp_created_client(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return McpCreatedClient(
+      client: dco_decode_mcp_client_info(arr[0]),
+      token: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  McpPendingConnectionInfo dco_decode_mcp_pending_connection_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return McpPendingConnectionInfo(
+      id: dco_decode_String(arr[0]),
+      clientName: dco_decode_String(arr[1]),
+      createdAtMs: dco_decode_i_64(arr[2]),
+    );
+  }
+
+  @protected
+  McpProposalInfo dco_decode_mcp_proposal_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    return McpProposalInfo(
+      id: dco_decode_String(arr[0]),
+      kind: dco_decode_String(arr[1]),
+      status: dco_decode_String(arr[2]),
+      path: dco_decode_String(arr[3]),
+      newPath: dco_decode_opt_String(arr[4]),
+      summary: dco_decode_String(arr[5]),
+      baseSha256: dco_decode_opt_String(arr[6]),
+      oldContent: dco_decode_opt_String(arr[7]),
+      newContent: dco_decode_opt_String(arr[8]),
+      diffStats: dco_decode_String(arr[9]),
+      clientId: dco_decode_String(arr[10]),
+      clientName: dco_decode_String(arr[11]),
+      createdAtMs: dco_decode_i_64(arr[12]),
+      resolvedAtMs: dco_decode_opt_box_autoadd_i_64(arr[13]),
+      resolutionNote: dco_decode_opt_String(arr[14]),
+    );
+  }
+
+  @protected
+  McpStatusInfo dco_decode_mcp_status_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return McpStatusInfo(
+      enabled: dco_decode_bool(arr[0]),
+      running: dco_decode_bool(arr[1]),
+      endpoint: dco_decode_opt_String(arr[2]),
+      clientCount: dco_decode_i_32(arr[3]),
+      pendingConnections: dco_decode_i_32(arr[4]),
+      pendingProposals: dco_decode_i_32(arr[5]),
+    );
+  }
+
+  @protected
+  McpUiActionInfo dco_decode_mcp_ui_action_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return McpUiActionInfo(
+      id: dco_decode_String(arr[0]),
+      kind: dco_decode_String(arr[1]),
+      argsJson: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
   NoteStats dco_decode_note_stats(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3406,6 +4355,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
   }
 
   @protected
@@ -3942,6 +4897,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_64(deserializer));
+  }
+
+  @protected
   ParsedNote sse_decode_box_autoadd_parsed_note(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_parsed_note(deserializer));
@@ -4362,6 +5323,76 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<McpAuditInfo> sse_decode_list_mcp_audit_info(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <McpAuditInfo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_mcp_audit_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<McpClientInfo> sse_decode_list_mcp_client_info(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <McpClientInfo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_mcp_client_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<McpPendingConnectionInfo> sse_decode_list_mcp_pending_connection_info(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <McpPendingConnectionInfo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_mcp_pending_connection_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<McpProposalInfo> sse_decode_list_mcp_proposal_info(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <McpProposalInfo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_mcp_proposal_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<McpUiActionInfo> sse_decode_list_mcp_ui_action_info(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <McpUiActionInfo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_mcp_ui_action_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<OutgoingLinkEntry> sse_decode_list_outgoing_link_entry(
     SseDeserializer deserializer,
   ) {
@@ -4626,6 +5657,144 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  McpAuditInfo sse_decode_mcp_audit_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_timestampMs = sse_decode_i_64(deserializer);
+    var var_clientId = sse_decode_String(deserializer);
+    var var_clientName = sse_decode_String(deserializer);
+    var var_tool = sse_decode_String(deserializer);
+    var var_mode = sse_decode_String(deserializer);
+    var var_summary = sse_decode_String(deserializer);
+    var var_status = sse_decode_String(deserializer);
+    var var_message = sse_decode_opt_String(deserializer);
+    var var_proposalId = sse_decode_opt_String(deserializer);
+    var var_undoable = sse_decode_bool(deserializer);
+    return McpAuditInfo(
+      id: var_id,
+      timestampMs: var_timestampMs,
+      clientId: var_clientId,
+      clientName: var_clientName,
+      tool: var_tool,
+      mode: var_mode,
+      summary: var_summary,
+      status: var_status,
+      message: var_message,
+      proposalId: var_proposalId,
+      undoable: var_undoable,
+    );
+  }
+
+  @protected
+  McpClientInfo sse_decode_mcp_client_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_mode = sse_decode_String(deserializer);
+    var var_writeScope = sse_decode_list_String(deserializer);
+    var var_createdAtMs = sse_decode_i_64(deserializer);
+    var var_lastUsedAtMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_revoked = sse_decode_bool(deserializer);
+    return McpClientInfo(
+      id: var_id,
+      name: var_name,
+      mode: var_mode,
+      writeScope: var_writeScope,
+      createdAtMs: var_createdAtMs,
+      lastUsedAtMs: var_lastUsedAtMs,
+      revoked: var_revoked,
+    );
+  }
+
+  @protected
+  McpCreatedClient sse_decode_mcp_created_client(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_client = sse_decode_mcp_client_info(deserializer);
+    var var_token = sse_decode_String(deserializer);
+    return McpCreatedClient(client: var_client, token: var_token);
+  }
+
+  @protected
+  McpPendingConnectionInfo sse_decode_mcp_pending_connection_info(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_clientName = sse_decode_String(deserializer);
+    var var_createdAtMs = sse_decode_i_64(deserializer);
+    return McpPendingConnectionInfo(
+      id: var_id,
+      clientName: var_clientName,
+      createdAtMs: var_createdAtMs,
+    );
+  }
+
+  @protected
+  McpProposalInfo sse_decode_mcp_proposal_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_kind = sse_decode_String(deserializer);
+    var var_status = sse_decode_String(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    var var_newPath = sse_decode_opt_String(deserializer);
+    var var_summary = sse_decode_String(deserializer);
+    var var_baseSha256 = sse_decode_opt_String(deserializer);
+    var var_oldContent = sse_decode_opt_String(deserializer);
+    var var_newContent = sse_decode_opt_String(deserializer);
+    var var_diffStats = sse_decode_String(deserializer);
+    var var_clientId = sse_decode_String(deserializer);
+    var var_clientName = sse_decode_String(deserializer);
+    var var_createdAtMs = sse_decode_i_64(deserializer);
+    var var_resolvedAtMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_resolutionNote = sse_decode_opt_String(deserializer);
+    return McpProposalInfo(
+      id: var_id,
+      kind: var_kind,
+      status: var_status,
+      path: var_path,
+      newPath: var_newPath,
+      summary: var_summary,
+      baseSha256: var_baseSha256,
+      oldContent: var_oldContent,
+      newContent: var_newContent,
+      diffStats: var_diffStats,
+      clientId: var_clientId,
+      clientName: var_clientName,
+      createdAtMs: var_createdAtMs,
+      resolvedAtMs: var_resolvedAtMs,
+      resolutionNote: var_resolutionNote,
+    );
+  }
+
+  @protected
+  McpStatusInfo sse_decode_mcp_status_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_enabled = sse_decode_bool(deserializer);
+    var var_running = sse_decode_bool(deserializer);
+    var var_endpoint = sse_decode_opt_String(deserializer);
+    var var_clientCount = sse_decode_i_32(deserializer);
+    var var_pendingConnections = sse_decode_i_32(deserializer);
+    var var_pendingProposals = sse_decode_i_32(deserializer);
+    return McpStatusInfo(
+      enabled: var_enabled,
+      running: var_running,
+      endpoint: var_endpoint,
+      clientCount: var_clientCount,
+      pendingConnections: var_pendingConnections,
+      pendingProposals: var_pendingProposals,
+    );
+  }
+
+  @protected
+  McpUiActionInfo sse_decode_mcp_ui_action_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_kind = sse_decode_String(deserializer);
+    var var_argsJson = sse_decode_String(deserializer);
+    return McpUiActionInfo(id: var_id, kind: var_kind, argsJson: var_argsJson);
+  }
+
+  @protected
   NoteStats sse_decode_note_stats(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_wordCount = sse_decode_i_32(deserializer);
@@ -4659,6 +5828,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_64(deserializer));
     } else {
       return null;
     }
@@ -5249,6 +6429,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_parsed_note(
     ParsedNote self,
     SseSerializer serializer,
@@ -5595,6 +6784,66 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_mcp_audit_info(
+    List<McpAuditInfo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_mcp_audit_info(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_mcp_client_info(
+    List<McpClientInfo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_mcp_client_info(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_mcp_pending_connection_info(
+    List<McpPendingConnectionInfo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_mcp_pending_connection_info(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_mcp_proposal_info(
+    List<McpProposalInfo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_mcp_proposal_info(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_mcp_ui_action_info(
+    List<McpUiActionInfo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_mcp_ui_action_info(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_outgoing_link_entry(
     List<OutgoingLinkEntry> self,
     SseSerializer serializer,
@@ -5844,6 +7093,106 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_mcp_audit_info(McpAuditInfo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_i_64(self.timestampMs, serializer);
+    sse_encode_String(self.clientId, serializer);
+    sse_encode_String(self.clientName, serializer);
+    sse_encode_String(self.tool, serializer);
+    sse_encode_String(self.mode, serializer);
+    sse_encode_String(self.summary, serializer);
+    sse_encode_String(self.status, serializer);
+    sse_encode_opt_String(self.message, serializer);
+    sse_encode_opt_String(self.proposalId, serializer);
+    sse_encode_bool(self.undoable, serializer);
+  }
+
+  @protected
+  void sse_encode_mcp_client_info(
+    McpClientInfo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.mode, serializer);
+    sse_encode_list_String(self.writeScope, serializer);
+    sse_encode_i_64(self.createdAtMs, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.lastUsedAtMs, serializer);
+    sse_encode_bool(self.revoked, serializer);
+  }
+
+  @protected
+  void sse_encode_mcp_created_client(
+    McpCreatedClient self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_mcp_client_info(self.client, serializer);
+    sse_encode_String(self.token, serializer);
+  }
+
+  @protected
+  void sse_encode_mcp_pending_connection_info(
+    McpPendingConnectionInfo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.clientName, serializer);
+    sse_encode_i_64(self.createdAtMs, serializer);
+  }
+
+  @protected
+  void sse_encode_mcp_proposal_info(
+    McpProposalInfo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.status, serializer);
+    sse_encode_String(self.path, serializer);
+    sse_encode_opt_String(self.newPath, serializer);
+    sse_encode_String(self.summary, serializer);
+    sse_encode_opt_String(self.baseSha256, serializer);
+    sse_encode_opt_String(self.oldContent, serializer);
+    sse_encode_opt_String(self.newContent, serializer);
+    sse_encode_String(self.diffStats, serializer);
+    sse_encode_String(self.clientId, serializer);
+    sse_encode_String(self.clientName, serializer);
+    sse_encode_i_64(self.createdAtMs, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.resolvedAtMs, serializer);
+    sse_encode_opt_String(self.resolutionNote, serializer);
+  }
+
+  @protected
+  void sse_encode_mcp_status_info(
+    McpStatusInfo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.enabled, serializer);
+    sse_encode_bool(self.running, serializer);
+    sse_encode_opt_String(self.endpoint, serializer);
+    sse_encode_i_32(self.clientCount, serializer);
+    sse_encode_i_32(self.pendingConnections, serializer);
+    sse_encode_i_32(self.pendingProposals, serializer);
+  }
+
+  @protected
+  void sse_encode_mcp_ui_action_info(
+    McpUiActionInfo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.argsJson, serializer);
+  }
+
+  @protected
   void sse_encode_note_stats(NoteStats self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.wordCount, serializer);
@@ -5869,6 +7218,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_64(self, serializer);
     }
   }
 

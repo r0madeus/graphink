@@ -16,6 +16,18 @@ cmake_policy(SET CMP0063 NEW)
 # Load bundled libraries from the lib/ directory relative to the binary.
 set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
 
+# MCP stdio bridge (`locus-mcp`) is built from the same Rust crate and bundled
+# next to the Locus executable so AI clients can launch it directly.
+set(LOCUS_MCP_BIN_NAME "locus-mcp")
+set(LOCUS_MCP_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/../rust/Cargo.toml")
+set(LOCUS_MCP_BIN_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../rust/target/release/${LOCUS_MCP_BIN_NAME}")
+add_custom_target(locus_mcp_bridge ALL
+  COMMAND cargo build --release --manifest-path "${LOCUS_MCP_MANIFEST}" --bin ${LOCUS_MCP_BIN_NAME}
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+  COMMENT "Building locus-mcp stdio bridge"
+  VERBATIM
+)
+
 # Root filesystem for cross-building.
 if(FLUTTER_TARGET_PLATFORM_SYSROOT)
   set(CMAKE_SYSROOT ${FLUTTER_TARGET_PLATFORM_SYSROOT})
@@ -93,6 +105,10 @@ set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}/lib")
 
 install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)
+
+install(PROGRAMS "${LOCUS_MCP_BIN_PATH}" DESTINATION "${CMAKE_INSTALL_PREFIX}"
+  COMPONENT Runtime)
+add_dependencies(${BINARY_NAME} locus_mcp_bridge)
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)

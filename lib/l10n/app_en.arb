@@ -1290,11 +1290,11 @@
   "homeHeatmapNotesTitle": "{count} notes",
   "homeHeatmapWords": "{words} words",
   "homeCalendarTitle": "Calendar",
-  "homeCalendarDesc": "Mini monthly calendar linked to daily notes.",
+  "homeCalendarDesc": "Mini monthly calendar with daily notes, tasks and dated notes.",
   "homeCalendarPrevMonth": "Previous month",
   "homeCalendarToday": "Today",
   "homeCalendarNextMonth": "Next month",
-  "homeCalendarDayTooltip": "Open daily note for {date}",
+  "homeCalendarDayTooltip": "Open {date} in calendar",
   "homeRecentTitle": "Recent & bookmarks",
   "homeRecentDesc": "Continue where you left off or open a bookmark.",
   "homeLimitSetting": "Item limit",
@@ -1532,7 +1532,6 @@
       }
     }
   },
-  "@splitSuccess": {"placeholders": {"title": {"type": "String"}}},
   "openSlidesCommand": "Start slideshow",
   "slidesTitle": "Slides",
   "slidesNoSlides": "No slides found. Separate slides with ---.",
@@ -1549,7 +1548,6 @@
       }
     }
   },
-  "@slidesCounter": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
   "uniqueNoteCommand": "Create unique note",
   "uniqueNoteGroup": "Unique note",
   "uniqueNoteDesc": "Create a Zettelkasten-style note with a YYYYMMDDHHmm title and optional template.",
@@ -1617,6 +1615,99 @@
   "calendarCompleteFailed": "Could not complete task",
   "calendarSelectedDay": "Selected day",
   "calendarNoSourcesHint": "Local notes, tasks and dated fields are always included.",
-  "homeCalendarDesc": "Mini monthly calendar with daily notes, tasks and dated notes.",
-  "homeCalendarDayTooltip": "Open {date} in calendar"
+  "settingsAi": "AI access",
+  "settingsAiDesc": "Local MCP bridge that lets external AI clients read your vault and propose or apply changes under your control.",
+  "mcpEnable": "Enable AI access (MCP)",
+  "mcpEnableDesc": "Master switch. When off, the local bridge socket is closed and no client can connect.",
+  "mcpStatusRunning": "Bridge running",
+  "mcpStatusStopped": "Bridge stopped",
+  "mcpEndpointLabel": "Endpoint: {path}",
+  "@mcpEndpointLabel": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpDefaultModeHint": "New clients always start in Proposer mode: they can read and suggest changes, but every write waits for your approval.",
+  "mcpClients": "Approved clients",
+  "mcpNoClients": "No AI clients approved yet.",
+  "mcpClientName": "Client name",
+  "mcpAddClient": "Add client",
+  "mcpRevoke": "Revoke",
+  "mcpUnrevoke": "Re-enable",
+  "mcpRemove": "Remove",
+  "mcpRevoked": "Revoked",
+  "mcpModeReader": "Reader",
+  "mcpModeProposer": "Proposer",
+  "mcpModeWriter": "Writer",
+  "mcpModeReaderDesc": "Read-only access to notes, search and graph relations.",
+  "mcpModeProposerDesc": "Can read and suggest edits; every change waits for your approval in Locus.",
+  "mcpModeWriterDesc": "Can write, rename and trash notes directly, with snapshots and undo.",
+  "mcpWriteScope": "Write scope folders",
+  "mcpWriteScopeHint": "Comma-separated vault folders (for example: Inbox, Ders). Empty means the whole vault.",
+  "mcpPendingConnections": "Pending connection requests",
+  "mcpNoPendingConnections": "No pending connection requests.",
+  "mcpPendingConnectionItem": "{name} requests access",
+  "@mcpPendingConnectionItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpApprove": "Approve",
+  "mcpReject": "Reject",
+  "mcpProposals": "Pending edit proposals",
+  "mcpNoProposals": "No pending proposals.",
+  "mcpAccept": "Accept",
+  "mcpProposalBy": "Proposed by {name}",
+  "@mcpProposalBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpResolvedProposals": "Resolved proposals",
+  "mcpProposalAccepted": "Accepted",
+  "mcpProposalRejected": "Rejected",
+  "mcpProposalFailed": "Failed",
+  "mcpProposalKindEdit": "Edit",
+  "mcpProposalKindCreate": "Create note",
+  "mcpProposalKindAppend": "Append",
+  "mcpProposalKindRename": "Rename / move",
+  "mcpProposalKindTrash": "Move to trash",
+  "mcpAuditLog": "AI activity",
+  "mcpNoAudit": "No AI activity yet.",
+  "mcpUndo": "Undo",
+  "mcpUndoFailed": "Could not undo this action",
+  "mcpAttentionConnection": "An AI client is asking to connect to Locus.",
+  "mcpAttentionProposal": "An AI edit proposal is waiting for approval.",
+  "mcpOpenSettings": "Open AI settings",
+  "mcpShimTitle": "Connect an AI client",
+  "mcpShimHint": "Add this command as a local stdio MCP server in your AI client. Locus must be open with this vault loaded:",
+  "mcpShimCommand": "locus-mcp --vault {path}",
+  "@mcpShimCommand": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpCopyCommand": "Copy command",
+  "mcpCopied": "Copied",
+  "mcpTokenTitle": "Client token created",
+  "mcpTokenBody": "Copy this token now; it is only shown once. The stdio shim stores it automatically after the first approved connection.",
+  "mcpSaveFailed": "Could not update AI access settings",
+  "mcpScopeWholeVault": "Whole vault",
+  "mcpScopeFolders": "Write scope: {folders}",
+  "@mcpScopeFolders": {
+    "placeholders": {
+      "folders": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpNoActiveEditor": "No active note editor"
 }

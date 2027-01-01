@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 import '../core/commands.dart';
 import '../core/deep_link_service.dart';
 import '../core/file_viewer_registry.dart';
+import '../core/mcp_service.dart';
 import '../core/media_service.dart';
 import '../core/module.dart';
 import '../core/platform_window_chrome.dart';
@@ -111,6 +112,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   Timer? _pluginEventDebounce;
   String? _lastPluginNotePath;
   DateTime? _lastPluginScannedAt;
+  String _lastMcpRoot = '';
+  String? _lastMcpActivePath;
+  McpAttention? _lastMcpAttention;
   StreamSubscription<Uri>? _deepLinkSubscription;
   String _moduleStateRoot = '';
   DateTime? _calendarFocusDate;
@@ -186,6 +190,18 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     _sessionRootKey =
         '${widget.controller.snapshot.isSample}:${widget.controller.snapshot.rootPath}';
     widget.controller.addListener(_onControllerChanged);
+    final mcp = McpService.instance;
+    mcp.openNoteHandler = (path) => widget.controller.openNoteByPath(path);
+    mcp.insertTextHandler = (text) async =>
+        await _activeNoteDrawerState()?.insertAtSelection(text);
+    mcp.runCommandHandler = (id) async {
+      final command = _modules.commands.byId(id);
+      if (command == null || !command.enabled) {
+        throw StateError('Command is not available: $id');
+      }
+      await _modules.commands.execute(id);
+    };
+    mcp.attention.addListener(_onMcpAttentionChanged);
     _deepLinkSubscription = DeepLinkService.stream.listen((uri) {
       unawaited(widget.controller.handleDeepLink(uri));
     });
@@ -385,6 +401,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (mounted) {
       setState(() => _modulesReady = true);
     }
+    _updateMcpCommands();
     final pendingRoot = _pendingModuleRoot.isNotEmpty
         ? _pendingModuleRoot
         : controller.snapshot.rootPath;
@@ -400,6 +417,75 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   NoteDrawerState? _activeNoteDrawerState() =>
       _noteDrawerKey.currentState ?? _mobileNoteDrawerKey.currentState;
+
+  void _onMcpAttentionChanged() {
+    final attention = McpService.instance.attention.value;
+    final previous = _lastMcpAttention;
+    _lastMcpAttention = attention;
+    if (!mounted || !attention.hasAttention) return;
+    final increased =
+        previous == null ||
+        attention.pendingConnections > previous.pendingConnections ||
+        attention.pendingProposals > previous.pendingProposals;
+    if (!increased) return;
+    final l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
+    final message = attention.pendingConnections > 0
+        ? l10n.mcpAttentionConnection
+        : l10n.mcpAttentionProposal;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.showSnackBar(
+      SnackBar(
+        backgroundColor: AppTokens.overlay,
+        content: Text(message, style: AppTheme.ui(size: AppTokens.textMeta)),
+        action: SnackBarAction(
+          label: l10n.mcpOpenSettings,
+          onPressed: () => widget.controller.openSettings(category: 'ai'),
+        ),
+      ),
+    );
+  }
+
+  void _updateMcpCommands() {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
+    final commands = <Map<String, String>>[];
+    for (final command in _modules.commands.commands) {
+      if (!command.enabled) continue;
+      final entry = <String, String>{
+        'id': command.id,
+        'title': command.label(l10n),
+      };
+      final group = command.group(l10n);
+      if (group != null && group.isNotEmpty) entry['group'] = group;
+      commands.add(entry);
+    }
+    McpService.instance.setCommandsJson(jsonEncode(commands));
+  }
+
+  Future<void> _syncMcpVault() async {
+    if (!isMcpSupportedPlatform) return;
+    final controller = widget.controller;
+    final root = controller.snapshot.rootPath;
+    if (controller.snapshot.isSample || root.isEmpty) {
+      if (_lastMcpRoot.isNotEmpty) {
+        _lastMcpRoot = '';
+        _lastMcpActivePath = null;
+        await McpService.instance.detach();
+      }
+      return;
+    }
+    if (root == _lastMcpRoot) return;
+    _lastMcpRoot = root;
+    final vaultId = await controller.currentVaultId();
+    if (vaultId == null || _lastMcpRoot != root) return;
+    await McpService.instance.attach(vaultId);
+    _updateMcpCommands();
+    final note = controller.selectedNode?.note;
+    _lastMcpActivePath = note?.relativePath;
+    McpService.instance.setActiveNote(note?.relativePath, note?.title);
+  }
 
   Future<void> _openSplitNoteDialog() async {
     await _activeNoteDrawerState()?.openSplitNoteDialog();
@@ -847,6 +933,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       // Plugin discovery failures must never break the workspace.
     }
     if (mounted) setState(() {});
+    _updateMcpCommands();
   }
 
   void _onControllerChanged() {
@@ -912,6 +999,18 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       }
       _lastPluginScannedAt = scannedAt;
     }
+    if (isMcpSupportedPlatform &&
+        !controller.snapshot.isSample &&
+        root.isNotEmpty) {
+      if (selectedPath != _lastMcpActivePath) {
+        _lastMcpActivePath = selectedPath;
+        McpService.instance.setActiveNote(
+          selectedPath,
+          selectedNote?.title,
+        );
+      }
+    }
+    unawaited(_syncMcpVault());
     if (rootKey != _sessionRootKey) {
       _sessionRootKey = rootKey;
       unawaited(_loadSessionForCurrentVault());
@@ -2520,6 +2619,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   void dispose() {
     _reminderTimer?.cancel();
     _pluginEventDebounce?.cancel();
+    final mcp = McpService.instance;
+    mcp.attention.removeListener(_onMcpAttentionChanged);
+    mcp.openNoteHandler = null;
+    mcp.insertTextHandler = null;
+    mcp.runCommandHandler = null;
+    unawaited(mcp.detach());
     widget.controller.removeListener(_onControllerChanged);
     _session.dispose();
     unawaited(_deepLinkSubscription?.cancel());

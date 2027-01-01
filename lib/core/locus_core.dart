@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'bridge/generated/api/core_api.dart' as core_api;
 import 'bridge/generated/api/note_api.dart' as note_bridge;
+import 'bridge/generated/api/mcp_api.dart' as mcp_bridge;
 import 'bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import 'bridge/generated/api/vault_api.dart' as rust;
 import 'bridge/generated/frb_generated.dart';
@@ -477,6 +478,155 @@ class LocusCore {
   Future<rust.VaultHealthReport> checkVaultHealth(String vaultId) {
     return rust.checkVaultHealth(vaultId: vaultId);
   }
+  // -------------------------------------------------------------------------
+  // MCP (AI access) bridge
+  // -------------------------------------------------------------------------
+
+  Future<mcp_bridge.McpStatusInfo> mcpStatus(String vaultId) =>
+      mcp_bridge.mcpStatus(vaultId: vaultId);
+
+  Future<mcp_bridge.McpStatusInfo> mcpEnsureServer(String vaultId) =>
+      mcp_bridge.mcpEnsureServer(vaultId: vaultId);
+
+  Future<mcp_bridge.McpStatusInfo> mcpSetEnabled(
+    String vaultId, {
+    required bool enabled,
+  }) => mcp_bridge.mcpSetEnabled(vaultId: vaultId, enabled: enabled);
+
+  Future<List<mcp_bridge.McpClientInfo>> mcpListClients(String vaultId) =>
+      mcp_bridge.mcpListClients(vaultId: vaultId);
+
+  Future<mcp_bridge.McpCreatedClient> mcpAddClient(
+    String vaultId, {
+    required String name,
+    required String mode,
+    required List<String> writeScope,
+  }) => mcp_bridge.mcpAddClient(
+    vaultId: vaultId,
+    name: name,
+    mode: mode,
+    writeScope: writeScope,
+  );
+
+  Future<mcp_bridge.McpClientInfo> mcpUpdateClient(
+    String vaultId, {
+    required String clientId,
+    required String mode,
+    required List<String> writeScope,
+  }) => mcp_bridge.mcpUpdateClient(
+    vaultId: vaultId,
+    clientId: clientId,
+    mode: mode,
+    writeScope: writeScope,
+  );
+
+  Future<mcp_bridge.McpClientInfo> mcpSetClientRevoked(
+    String vaultId, {
+    required String clientId,
+    required bool revoked,
+  }) => mcp_bridge.mcpSetClientRevoked(
+    vaultId: vaultId,
+    clientId: clientId,
+    revoked: revoked,
+  );
+
+  Future<void> mcpRemoveClient(
+    String vaultId, {
+    required String clientId,
+  }) => mcp_bridge.mcpRemoveClient(vaultId: vaultId, clientId: clientId);
+
+  Future<List<mcp_bridge.McpPendingConnectionInfo>>
+  mcpListPendingConnections(String vaultId) =>
+      mcp_bridge.mcpListPendingConnections(vaultId: vaultId);
+
+  Future<mcp_bridge.McpClientInfo> mcpApproveConnection(
+    String vaultId, {
+    required String pendingId,
+    required String mode,
+    required List<String> writeScope,
+  }) => mcp_bridge.mcpApproveConnection(
+    vaultId: vaultId,
+    pendingId: pendingId,
+    mode: mode,
+    writeScope: writeScope,
+  );
+
+  Future<void> mcpRejectConnection(
+    String vaultId, {
+    required String pendingId,
+  }) => mcp_bridge.mcpRejectConnection(
+    vaultId: vaultId,
+    pendingId: pendingId,
+  );
+
+  Future<List<mcp_bridge.McpProposalInfo>> mcpListProposals(
+    String vaultId, {
+    String? statusFilter,
+  }) => mcp_bridge.mcpListProposals(
+    vaultId: vaultId,
+    statusFilter: statusFilter,
+  );
+
+  Future<mcp_bridge.McpProposalInfo> mcpAcceptProposal(
+    String vaultId, {
+    required String proposalId,
+  }) => mcp_bridge.mcpAcceptProposal(
+    vaultId: vaultId,
+    proposalId: proposalId,
+  );
+
+  Future<mcp_bridge.McpProposalInfo> mcpRejectProposal(
+    String vaultId, {
+    required String proposalId,
+  }) => mcp_bridge.mcpRejectProposal(
+    vaultId: vaultId,
+    proposalId: proposalId,
+  );
+
+  Future<List<mcp_bridge.McpAuditInfo>> mcpListAudit(
+    String vaultId, {
+    int limit = 100,
+  }) => mcp_bridge.mcpListAudit(vaultId: vaultId, limit: limit);
+
+  Future<mcp_bridge.McpAuditInfo> mcpUndoAudit(
+    String vaultId, {
+    required String auditId,
+  }) => mcp_bridge.mcpUndoAudit(vaultId: vaultId, auditId: auditId);
+
+  Future<List<mcp_bridge.McpUiActionInfo>> mcpTakeUiActions(String vaultId) =>
+      mcp_bridge.mcpTakeUiActions(vaultId: vaultId);
+
+  Future<void> mcpCompleteUiAction(
+    String vaultId, {
+    required String actionId,
+    required bool ok,
+    String resultJson = '{}',
+    String? error,
+  }) => mcp_bridge.mcpCompleteUiAction(
+    vaultId: vaultId,
+    actionId: actionId,
+    ok: ok,
+    resultJson: resultJson,
+    error: error,
+  );
+
+  Future<void> mcpSetActiveContext(
+    String vaultId, {
+    String? path,
+    String? title,
+    int? selectionStart,
+    int? selectionEnd,
+    String? selectionText,
+    String commandsJson = '[]',
+  }) => mcp_bridge.mcpSetActiveContext(
+    vaultId: vaultId,
+    path: path,
+    title: title,
+    selectionStart: selectionStart,
+    selectionEnd: selectionEnd,
+    selectionText: selectionText,
+    commandsJson: commandsJson,
+  );
 }
 
 class _CoreDirs {

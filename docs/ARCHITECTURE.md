@@ -51,6 +51,16 @@ Rust core (rust/src)
                   Properties, Dataview inline fields, wikilinks, md links, tags,
                   headings, block ids, summary, UTF-16 ranges)
     stats.rs      Body word / wikilink / completed-task counts for save deltas
+  mcp/
+    model.rs      MCP client, mode, proposal, audit and undo models
+    store.rs      app-data MCP state (config, token hashes, proposals, audit, undo)
+    runtime.rs    per-vault bridge server (Unix socket; Windows named pipe),
+                  client approval handshake, MCP JSON-RPC, UI action queue
+    tools.rs      MCP tool schemas, mode/scope checks, tool execution, undo
+    client.rs     stdio shim logic (also built as the `locus-mcp` binary)
+    transport.rs  Local IPC abstraction: Unix socket + SO_PEERCRED, Windows
+                  named pipe with user DACL, remote-client rejection and
+                  server-process verification; DPAPI encryption on Windows
   index/
     fold.rs       Turkish/diacritic-insensitive folding + folded→original span map
     store.rs      SQLite schema: files, notes, links, tags, headings, blocks,
@@ -71,6 +81,7 @@ Rust core (rust/src)
 | Locus vault state | `<vault>/.locus/` (`layout.json` for pinned coordinates) |
 | Recovery snapshots | OS app-data dir `locus/recovery/<vault_id>/<path_hash>/<ms>.snap` (last 20 per note) |
 | Trash | `<vault>/.trash/<original relative path>` with ` 2`, ` 3` collision suffixes |
+| MCP state | `<app-data>/mcp/vaults/<vault-id>/` (`config.json`, `proposals/`, `audit.jsonl`, `undo/`), outside the vault; runtime Unix socket in `$XDG_RUNTIME_DIR/locus/mcp/` or Windows named pipe `\\.\pipe\locus-mcp-<sid-hash>-<vault-id>` |
 | Derived index (M2) | OS cache dir `locus/vaults/<vault_id>/index.sqlite` (SQLite WAL + FTS5) |
 
 `vault_id` is the first 16 hex characters of SHA-256 over the canonical vault root path.
@@ -287,3 +298,23 @@ First two items of the Rust module migration plan are implemented:
   idle RSS/first-frame and device deep-link tests, full accessibility audit. Next:
   device tests, then decide 1.0. Canvas/Bases full compatibility, CSS snippets and sync
   remain post-1.0.
+
+## M5 — MCP bridge / AI access (2027-01-01)
+
+- `rust/src/mcp/` implements the local MCP server described in
+  [`docs/MCP.md`](MCP.md): per-vault client config in
+  `<app-data>/mcp/vaults/<vault-id>/config.json` (dual-era MCP server:
+  stateless `2026-07-28` with `server/discover`, per-request `_meta`,
+  `resultType`, `ttlMs`/`cacheScope`, tool titles/annotations/outputSchema;
+  legacy `initialize` compatibility through `2025-11-25` and older),
+  approval handshake with hashed tokens, three modes (reader / proposer /
+  writer) with per-client write scopes, read/write/proposal/UI tools, audit log
+  and undo records. The app process is the single writer; the `locus-mcp`
+  stdio binary (bundled next to the app on Linux and Windows) forwards MCP
+  JSON-RPC over a local Unix socket or Windows named pipe with a per-user DACL.
+- `rust/src/api/mcp_api.rs` exposes Settings operations through FRB;
+  `lib/core/mcp_service.dart` polls UI actions, pushes active context and
+  attention counts; `lib/ui/mcp_settings_section.dart` renders Settings → AI
+  access (master switch, clients, pending approvals, proposal diffs, audit +
+  undo).
+

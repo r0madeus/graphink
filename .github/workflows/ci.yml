@@ -73,6 +73,34 @@ jobs:
       - name: flutter test
         run: flutter test
 
+  rust-windows:
+    name: Rust Windows (clippy + MCP bridge tests)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
+      - name: Rust format check
+        run: cargo fmt --check
+
+      - name: Rust clippy (Windows)
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Rust MCP bridge tests (Windows named pipe + DPAPI)
+        run: cargo test --test mcp_core
+
   # Platform release builds run on pushes to main, PRs and manual dispatch so
   # direct pushes cannot bypass AOT verification; tag releases compile the same
   # targets in release.yml.

@@ -57,6 +57,18 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# MCP stdio bridge (`locus-mcp.exe`) is built from the same Rust crate and
+# bundled next to the Locus executable.
+set(LOCUS_MCP_BIN_NAME "locus-mcp")
+set(LOCUS_MCP_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/../rust/Cargo.toml")
+set(LOCUS_MCP_BIN_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../rust/target/release/${LOCUS_MCP_BIN_NAME}.exe")
+add_custom_target(locus_mcp_bridge ALL
+  COMMAND cargo build --release --manifest-path "${LOCUS_MCP_MANIFEST}" --bin ${LOCUS_MCP_BIN_NAME}
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+  COMMENT "Building locus-mcp stdio bridge"
+  VERBATIM
+)
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
@@ -74,6 +86,10 @@ set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}")
 
 install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)
+
+install(PROGRAMS "${LOCUS_MCP_BIN_PATH}" DESTINATION "${CMAKE_INSTALL_PREFIX}"
+  COMPONENT Runtime)
+add_dependencies(${BINARY_NAME} locus_mcp_bridge)
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)

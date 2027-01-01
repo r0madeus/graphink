@@ -8,6 +8,10 @@ publish = false
 [lib]
 crate-type = ["cdylib", "staticlib", "rlib"]
 
+[[bin]]
+name = "locus-mcp"
+path = "src/bin/locus_mcp.rs"
+
 [dependencies]
 aes-gcm = "0.10"
 anyhow = "1"
@@ -36,6 +40,22 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 
 # rquickjs-sys ships pre-generated bindings only for desktop targets; Android
 # bindings are generated with libclang at build time (see CI / NDK env).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+] }
+
 [target.'cfg(target_os = "android")'.dependencies]
 rquickjs = { version = "0.15", features = ["bindgen"] }
 
