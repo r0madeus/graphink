@@ -59,7 +59,7 @@ pub fn runtime_dir() -> PathBuf {
         std::env::var("FLATPAK_ID").ok(),
     );
     #[cfg(not(unix))]
-    let (xdg, flatpak) = (None, None);
+    let (xdg, flatpak): (Option<String>, Option<String>) = (None, None);
     resolve_runtime_dir(
         custom.as_deref(),
         xdg.as_deref(),

@@ -1,5 +1,5 @@
 use anyhow::{bail, Context, Result};
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -59,7 +59,7 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
             .with_context(|| format!("Failed to replace target file: {}", path.display()))?;
         #[cfg(unix)]
         {
-            if let Ok(dir) = File::open(parent) {
+            if let Ok(dir) = std::fs::File::open(parent) {
                 let _ = dir.sync_all();
             }
         }
