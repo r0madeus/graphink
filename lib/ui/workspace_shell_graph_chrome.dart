@@ -66,7 +66,7 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
               ),
               if (controller.graph.nodeCount > 0)
                 Positioned(
-                  left: AppTokens.space4,
+                  right: AppTokens.space4,
                   bottom: AppTokens.space4,
                   child: _buildBottomRightPill(controller, l10n: l10n),
                 ),

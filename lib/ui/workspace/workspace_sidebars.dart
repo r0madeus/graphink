@@ -465,9 +465,9 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
           width: double.infinity,
           embedded: true,
           onClose: () => widget.session.toggleLeftSidebar(visible: false),
-          // On mobile the drawer has its own utility footer with the vault
-          // switcher, plugins and settings; avoid a duplicate vault row.
-          onOpenVault: widget.showMobileNavigation ? null : widget.onOpenVault,
+          // WorkspaceLeftSidebar provides the single vault switcher row in
+          // both desktop and mobile footers; avoid a duplicate vault row here.
+          onOpenVault: null,
           onOpenInNewTab: widget.onOpenInNewTab,
           onOpenToRight: widget.onOpenToRight,
         ),
