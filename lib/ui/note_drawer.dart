@@ -739,6 +739,19 @@ class NoteDrawerState extends State<NoteDrawer> {
     return '$_preservedFrontmatter$_activeText';
   }
 
+  bool _isDocumentDirty(NoteDocument note) {
+    final active = _activeText;
+    if (_showRawFrontmatter) {
+      if (active.length != note.rawContent.length) return true;
+      return active != note.rawContent;
+    }
+    if (_preservedFrontmatter.length + active.length !=
+        note.rawContent.length) {
+      return true;
+    }
+    return _composeFullDocument() != note.rawContent;
+  }
+
   void _onSourceControllerChanged() {
     if (_isSyncingControllers || _liveMode) return;
     _onEditorChanged();
@@ -831,7 +844,7 @@ class NoteDrawerState extends State<NoteDrawer> {
     }
 
     final note = widget.controller.selectedNode?.note;
-    final dirty = note != null && _composeFullDocument() != note.rawContent;
+    final dirty = note != null && _isDocumentDirty(note);
 
     if (dirty) {
       _editRevision++;
@@ -4247,9 +4260,8 @@ class NoteDrawerState extends State<NoteDrawer> {
     final controller = widget.controller;
     final node = controller.selectedNode;
     final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
-    // AnimatedSwitcher keeps the previous editor subtree alive during
-    // note/mode transitions; give each editor instance its own title key so
-    // two subtrees never share one GlobalKey.
+    // Keyed subtrees replace the previous editor/reader instance immediately on
+    // note or mode changes; no outgoing subtree is kept alive by a switcher.
     final titleOwner =
         node != null && node.note != null && controller.isEditing
         ? '${node.id}:edit'
@@ -4280,33 +4292,26 @@ class NoteDrawerState extends State<NoteDrawer> {
                   Divider(height: 1, color: AppTokens.borderSubtle),
               ],
               Expanded(
-                child: AnimatedSwitcher(
-                  duration: AppTokens.duration(
-                    AppTokens.motionMicro,
-                    reducedMotion: controller.reducedMotion,
-                  ),
-                  switchInCurve: AppTokens.curveStandard,
-                  child:
-                      node.note != null &&
-                          NoteLockService.isLocked(node.note!.rawContent)
-                      ? KeyedSubtree(
-                          key: ValueKey<String>('lock-${node.id}'),
-                          child: _LockedNoteGate(
-                            controller: controller,
-                            noteId: node.note!.id,
-                            title: node.note!.title,
-                          ),
-                        )
-                      : controller.isEditing && node.note != null
-                      ? KeyedSubtree(
-                          key: ValueKey<String>('edit-${node.id}'),
-                          child: _buildEditor(),
-                        )
-                      : KeyedSubtree(
-                          key: ValueKey<String>('read-${node.id}'),
-                          child: _buildReader(node, controller),
+                child:
+                    node.note != null &&
+                        NoteLockService.isLocked(node.note!.rawContent)
+                    ? KeyedSubtree(
+                        key: ValueKey<String>('lock-${node.id}'),
+                        child: _LockedNoteGate(
+                          controller: controller,
+                          noteId: node.note!.id,
+                          title: node.note!.title,
                         ),
-                ),
+                      )
+                    : controller.isEditing && node.note != null
+                    ? KeyedSubtree(
+                        key: ValueKey<String>('edit-${node.id}'),
+                        child: _buildEditor(),
+                      )
+                    : KeyedSubtree(
+                        key: ValueKey<String>('read-${node.id}'),
+                        child: _buildReader(node, controller),
+                      ),
               ),
             ],
           );

@@ -1,5 +1,7 @@
 part of 'note_drawer.dart';
 
+typedef _ReaderItemBuilder = Widget Function();
+
 extension _NoteDrawerReader on NoteDrawerState {
   Widget _buildReader(GraphNode node, WorkspaceController controller) {
     final l10n = AppLocalizations.of(context)!;
@@ -15,7 +17,221 @@ extension _NoteDrawerReader on NoteDrawerState {
     final isPhone = widget.hideChromeHeader;
     final showTitleBlock =
         isFullTab && !(isPhone && _documentBodyStartsWithH1(node.note));
-    return ListView(
+    final items = <_ReaderItemBuilder>[];
+
+    // Obsidian-style inline title: only when the document does not already
+    // start with its own H1 (avoids duplicate titles).
+    if (showTitleBlock) {
+      items.add(
+        () => Padding(
+          key: const ValueKey('note-reader-title'),
+          padding: EdgeInsets.only(
+            top: isPhone ? AppTokens.space2 : AppTokens.space3,
+            bottom: isPhone ? AppTokens.space3 : AppTokens.space2,
+          ),
+          child: _buildDocumentTitleBlock(
+            node,
+            controller,
+            showTags: !isPhone,
+          ),
+        ),
+      );
+    }
+    // Obsidian-style structured properties at the top of the note; hidden
+    // on phones where they crowd the page (still available in the right
+    // sidebar Properties panel).
+    if (!node.isGhost && !isPhone) {
+      items.add(() => NotePropertiesPanel(controller: controller, node: node));
+    }
+    // 1. Note body FIRST — calm, readable, immediate.
+    if (node.isGhost) {
+      items.add(() => _buildGhostCard(node, controller, l10n));
+    } else {
+      items.addAll(_buildMarkdownContentItems(node, controller, l10n));
+    }
+
+    // Tap the empty tail space below a note to jump straight into editing.
+    if (!node.isGhost && node.note != null) {
+      items.add(
+        () => GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => _enterEditMode(node),
+          child: const SizedBox(height: 16),
+        ),
+      );
+    }
+
+    // 2. Quiet collapsible Connections & Local Graph footer.
+    items.add(
+      () => Container(
+        padding: const EdgeInsets.only(top: AppTokens.space2),
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: AppTokens.borderSubtle, width: 1),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () => _updateState(
+                  () => _connectionsExpanded = !showConnections,
+                ),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                hoverColor: AppTokens.hoverBg,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space1,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        showConnections
+                            ? LucideIcons.chevronDown
+                            : LucideIcons.chevronRight,
+                        size: AppTokens.iconXs,
+                        color: AppTokens.inkMuted,
+                      ),
+                      const SizedBox(width: AppTokens.space1 + 2),
+                      Expanded(
+                        child: Text(
+                          l10n.connectionsTitle(totalConnections),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.ui(
+                            size: AppTokens.textMeta,
+                            weight: FontWeight.w600,
+                            color: AppTokens.inkSecondary,
+                            tabular: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppTokens.space2),
+            if (!node.isGhost)
+              InkWell(
+                onTap: () => _updateState(() {
+                  _isAddingRelation = !_isAddingRelation;
+                  if (_isAddingRelation) _connectionsExpanded = true;
+                }),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                hoverColor: AppTokens.hoverBg,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space2,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _isAddingRelation ? LucideIcons.x : LucideIcons.plus,
+                        size: AppTokens.iconXs,
+                        color: AppTokens.inkSecondary,
+                      ),
+                      const SizedBox(width: AppTokens.space1),
+                      Text(
+                        _isAddingRelation ? l10n.close : l10n.addLink,
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          weight: FontWeight.w500,
+                          color: AppTokens.inkSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    if (showConnections) {
+      items.add(() => const SizedBox(height: AppTokens.space2));
+      if (_isAddingRelation && !node.isGhost) {
+        items.add(() => _buildQuickRelationForm(node, l10n));
+        items.add(() => const SizedBox(height: AppTokens.space3));
+      }
+      if (!node.isGhost && totalConnections > 0) {
+        items.add(
+          () => LocalMiniGraph(controller: controller, focusNodeId: node.id),
+        );
+        items.add(() => const SizedBox(height: AppTokens.space3));
+      }
+      if (totalConnections == 0) {
+        items.add(
+          () => Text(
+            l10n.noConnectionsYet,
+            style: AppTheme.ui(
+              size: AppTokens.textMeta,
+              color: AppTokens.inkMuted,
+            ),
+          ),
+        );
+      } else {
+        items.add(
+          () => Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: AppTokens.surface,
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              border: Border.all(color: AppTokens.borderSubtle, width: 1),
+            ),
+            child: Column(
+              children: [
+                for (final edge in outgoing)
+                  _RelationRow(
+                    directionIcon: LucideIcons.arrowUpRight,
+                    relationLabel: controller.isEdgeLabelHidden(edge.id)
+                        ? '[ ??? ]'
+                        : (edge.rawType != null
+                              ? localizedRelationLabel(l10n, edge.rawType!)
+                              : edge.displayLabel),
+                    targetLabel: controller.isNodeLabelHidden(edge.targetId)
+                        ? '••••••'
+                        : (controller.graph.nodes[edge.targetId]?.label ??
+                              edge.targetId),
+                    qualificationNote: controller.isEdgeLabelHidden(edge.id)
+                        ? null
+                        : edge.note,
+                    isSignal: edge.category.isSignal,
+                    onTap: () => controller.selectNode(edge.targetId),
+                    onRetype: (newType) =>
+                        controller.retypeRelation(edge, newType),
+                    onRemove: () => controller.removeRelation(edge),
+                  ),
+                for (final edge in incoming)
+                  _RelationRow(
+                    directionIcon: LucideIcons.arrowDownLeft,
+                    relationLabel: controller.isEdgeLabelHidden(edge.id)
+                        ? '[ ??? ]'
+                        : (edge.rawType != null
+                              ? localizedRelationLabel(l10n, edge.rawType!)
+                              : edge.inverseDisplayLabel),
+                    targetLabel: controller.isNodeLabelHidden(edge.sourceId)
+                        ? '••••••'
+                        : (controller.graph.nodes[edge.sourceId]?.label ??
+                              edge.sourceId),
+                    qualificationNote: controller.isEdgeLabelHidden(edge.id)
+                        ? null
+                        : edge.note,
+                    isSignal: edge.category.isSignal,
+                    onTap: () => controller.selectNode(edge.sourceId),
+                  ),
+              ],
+            ),
+          ),
+        );
+      }
+    }
+
+    return ListView.builder(
       controller: _readerScrollController,
       cacheExtent: 600,
       padding: EdgeInsets.fromLTRB(
@@ -24,201 +240,8 @@ extension _NoteDrawerReader on NoteDrawerState {
         horizontalPad,
         isPhone ? 112 : AppTokens.space6,
       ),
-      children: [
-        // Obsidian-style inline title: only when the document does not already
-        // start with its own H1 (avoids duplicate titles).
-        if (showTitleBlock)
-          Padding(
-            key: const ValueKey('note-reader-title'),
-            padding: EdgeInsets.only(
-              top: isPhone ? AppTokens.space2 : AppTokens.space3,
-              bottom: isPhone ? AppTokens.space3 : AppTokens.space2,
-            ),
-            child: _buildDocumentTitleBlock(
-              node,
-              controller,
-              showTags: !isPhone,
-            ),
-          ),
-        // Obsidian-style structured properties at the top of the note; hidden
-        // on phones where they crowd the page (still available in the right
-        // sidebar Properties panel).
-        if (!node.isGhost && !isPhone)
-          NotePropertiesPanel(controller: controller, node: node),
-        // 1. Note body FIRST — calm, readable, immediate.
-        if (node.isGhost)
-          _buildGhostCard(node, controller, l10n)
-        else
-          _buildMarkdownContent(node, controller, l10n),
-
-        // Tap the empty tail space below a note to jump straight into editing.
-        if (!node.isGhost && node.note != null)
-          GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: () => _enterEditMode(node),
-            child: const SizedBox(height: 16),
-          ),
-
-        // 2. Quiet collapsible Connections & Local Graph footer.
-        Container(
-          padding: const EdgeInsets.only(top: AppTokens.space2),
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: AppTokens.borderSubtle, width: 1),
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: () => _updateState(
-                    () => _connectionsExpanded = !showConnections,
-                  ),
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                  hoverColor: AppTokens.hoverBg,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppTokens.space1,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          showConnections
-                              ? LucideIcons.chevronDown
-                              : LucideIcons.chevronRight,
-                          size: AppTokens.iconXs,
-                          color: AppTokens.inkMuted,
-                        ),
-                        const SizedBox(width: AppTokens.space1 + 2),
-                        Expanded(
-                          child: Text(
-                            l10n.connectionsTitle(totalConnections),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.ui(
-                              size: AppTokens.textMeta,
-                              weight: FontWeight.w600,
-                              color: AppTokens.inkSecondary,
-                              tabular: true,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppTokens.space2),
-              if (!node.isGhost)
-                InkWell(
-                  onTap: () => _updateState(() {
-                    _isAddingRelation = !_isAddingRelation;
-                    if (_isAddingRelation) _connectionsExpanded = true;
-                  }),
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                  hoverColor: AppTokens.hoverBg,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppTokens.space2,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _isAddingRelation ? LucideIcons.x : LucideIcons.plus,
-                          size: AppTokens.iconXs,
-                          color: AppTokens.inkSecondary,
-                        ),
-                        const SizedBox(width: AppTokens.space1),
-                        Text(
-                          _isAddingRelation ? l10n.close : l10n.addLink,
-                          style: AppTheme.ui(
-                            size: AppTokens.textKicker,
-                            weight: FontWeight.w500,
-                            color: AppTokens.inkSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if (showConnections) ...[
-          const SizedBox(height: AppTokens.space2),
-          if (_isAddingRelation && !node.isGhost) ...[
-            _buildQuickRelationForm(node, l10n),
-            const SizedBox(height: AppTokens.space3),
-          ],
-          if (!node.isGhost && totalConnections > 0) ...[
-            LocalMiniGraph(controller: controller, focusNodeId: node.id),
-            const SizedBox(height: AppTokens.space3),
-          ],
-          if (totalConnections == 0)
-            Text(
-              l10n.noConnectionsYet,
-              style: AppTheme.ui(
-                size: AppTokens.textMeta,
-                color: AppTokens.inkMuted,
-              ),
-            )
-          else
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: AppTokens.surface,
-                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                border: Border.all(color: AppTokens.borderSubtle, width: 1),
-              ),
-              child: Column(
-                children: [
-                  for (final edge in outgoing)
-                    _RelationRow(
-                      directionIcon: LucideIcons.arrowUpRight,
-                      relationLabel: controller.isEdgeLabelHidden(edge.id)
-                          ? '[ ??? ]'
-                          : (edge.rawType != null
-                                ? localizedRelationLabel(l10n, edge.rawType!)
-                                : edge.displayLabel),
-                      targetLabel: controller.isNodeLabelHidden(edge.targetId)
-                          ? '••••••'
-                          : (controller.graph.nodes[edge.targetId]?.label ??
-                                edge.targetId),
-                      qualificationNote: controller.isEdgeLabelHidden(edge.id)
-                          ? null
-                          : edge.note,
-                      isSignal: edge.category.isSignal,
-                      onTap: () => controller.selectNode(edge.targetId),
-                      onRetype: (newType) =>
-                          controller.retypeRelation(edge, newType),
-                      onRemove: () => controller.removeRelation(edge),
-                    ),
-                  for (final edge in incoming)
-                    _RelationRow(
-                      directionIcon: LucideIcons.arrowDownLeft,
-                      relationLabel: controller.isEdgeLabelHidden(edge.id)
-                          ? '[ ??? ]'
-                          : (edge.rawType != null
-                                ? localizedRelationLabel(l10n, edge.rawType!)
-                                : edge.inverseDisplayLabel),
-                      targetLabel: controller.isNodeLabelHidden(edge.sourceId)
-                          ? '••••••'
-                          : (controller.graph.nodes[edge.sourceId]?.label ??
-                                edge.sourceId),
-                      qualificationNote: controller.isEdgeLabelHidden(edge.id)
-                          ? null
-                          : edge.note,
-                      isSignal: edge.category.isSignal,
-                      onTap: () => controller.selectNode(edge.sourceId),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ],
+      itemCount: items.length,
+      itemBuilder: (context, index) => items[index](),
     );
   }
 
@@ -389,39 +412,44 @@ extension _NoteDrawerReader on NoteDrawerState {
     );
   }
 
-  Widget _buildMarkdownContent(
+  List<_ReaderItemBuilder> _buildMarkdownContentItems(
     GraphNode node,
     WorkspaceController controller,
     AppLocalizations l10n,
   ) {
     final body = node.note?.body ?? '';
     if (body.trim().isEmpty) {
-      return Text(
-        l10n.emptyNoteBody,
-        style: AppTheme.ui(
-          size: AppTokens.textMeta,
-          color: AppTokens.inkMuted,
-          height: 1.5,
+      return [
+        () => Text(
+          l10n.emptyNoteBody,
+          style: AppTheme.ui(
+            size: AppTokens.textMeta,
+            color: AppTokens.inkMuted,
+            height: 1.5,
+          ),
         ),
-      );
+      ];
     }
     final parsedFootnotes = _extractFootnotes(body);
-    final blocks = _buildFoldableSections(
+    final items = _buildFoldableSections(
       node,
       controller,
       l10n,
       parsedFootnotes.body,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ...blocks,
-        if (parsedFootnotes.footnotes.isNotEmpty)
-          _FootnotesSection(footnotes: parsedFootnotes.footnotes),
-        if (controller.inlineBacklinks)
-          _InlineBacklinksSection(node: node, controller: controller, l10n: l10n),
-      ],
-    );
+    if (parsedFootnotes.footnotes.isNotEmpty) {
+      items.add(() => _FootnotesSection(footnotes: parsedFootnotes.footnotes));
+    }
+    if (controller.inlineBacklinks) {
+      items.add(
+        () => _InlineBacklinksSection(
+          node: node,
+          controller: controller,
+          l10n: l10n,
+        ),
+      );
+    }
+    return items;
   }
 
   ({String body, List<({String id, String text})> footnotes}) _extractFootnotes(
@@ -458,7 +486,7 @@ extension _NoteDrawerReader on NoteDrawerState {
 
   /// Splits top-level Markdown by headings outside fenced code blocks so each
   /// heading can fold/unfold its section, matching Obsidian's reader behavior.
-  List<Widget> _buildFoldableSections(
+  List<_ReaderItemBuilder> _buildFoldableSections(
     GraphNode node,
     WorkspaceController controller,
     AppLocalizations l10n,
@@ -466,7 +494,7 @@ extension _NoteDrawerReader on NoteDrawerState {
   ) {
     final lines = body.split('\n');
     final headingRe = RegExp(r'^(#{1,6})\s+(.+?)\s*#*$');
-    final widgets = <Widget>[];
+    final items = <_ReaderItemBuilder>[];
     final buffer = <String>[];
     var bufferStartLine = 0;
     var inFence = false;
@@ -478,7 +506,7 @@ extension _NoteDrawerReader on NoteDrawerState {
       final startLine = bufferStartLine;
       buffer.clear();
       if (chunk.trim().isEmpty) return;
-      widgets.addAll(
+      items.addAll(
         _buildReadingBlocks(
           node,
           controller,
@@ -515,8 +543,8 @@ extension _NoteDrawerReader on NoteDrawerState {
           flushBuffer();
           final foldKey = '${node.id}:$i:$level';
           final folded = _foldedHeadings.contains(foldKey);
-          widgets.add(
-            _buildFoldableHeading(
+          items.add(
+            () => _buildFoldableHeading(
               title: title,
               level: level,
               folded: folded,
@@ -542,7 +570,7 @@ extension _NoteDrawerReader on NoteDrawerState {
       }
     }
     flushBuffer();
-    return widgets;
+    return items;
   }
 
   Widget _buildFoldableHeading({
@@ -616,7 +644,7 @@ extension _NoteDrawerReader on NoteDrawerState {
     );
   }
 
-  List<Widget> _buildReadingBlocks(
+  List<_ReaderItemBuilder> _buildReadingBlocks(
     GraphNode node,
     WorkspaceController controller,
     AppLocalizations l10n,
@@ -625,7 +653,7 @@ extension _NoteDrawerReader on NoteDrawerState {
     int lineOffset = 0,
   }) {
     final lines = body.split('\n');
-    final widgets = <Widget>[];
+    final items = <_ReaderItemBuilder>[];
     final buffer = <String>[];
     var inFence = false;
 
@@ -634,8 +662,8 @@ extension _NoteDrawerReader on NoteDrawerState {
       final chunk = buffer.join('\n');
       buffer.clear();
       if (chunk.trim().isEmpty) return;
-      widgets.add(
-        _buildPreparedMarkdownBody(
+      items.add(
+        () => _buildPreparedMarkdownBody(
           node,
           controller,
           l10n,
@@ -653,7 +681,7 @@ extension _NoteDrawerReader on NoteDrawerState {
         final afterOpen = trimmed.substring(2).trim();
         if (afterOpen.endsWith(r'$$') && afterOpen.length >= 2) {
           final expr = afterOpen.substring(0, afterOpen.length - 2).trim();
-          widgets.add(_MathBlockCard(expression: expr));
+          items.add(() => _MathBlockCard(expression: expr));
           i += 1;
           continue;
         }
@@ -669,7 +697,8 @@ extension _NoteDrawerReader on NoteDrawerState {
           if (beforeClose.isNotEmpty) mathLines.add(beforeClose);
           i += 1;
         }
-        widgets.add(_MathBlockCard(expression: mathLines.join('\n').trim()));
+        final mathSource = mathLines.join('\n').trim();
+        items.add(() => _MathBlockCard(expression: mathSource));
         continue;
       }
       if (!inFence &&
@@ -684,20 +713,21 @@ extension _NoteDrawerReader on NoteDrawerState {
           i += 1;
         }
         if (i < lines.length) i += 1;
+        final code = codeLines.join('\n');
         if (language.toLowerCase() == 'mermaid') {
-          widgets.add(
-            MermaidDiagramCard(
-              source: codeLines.join('\n'),
+          items.add(
+            () => MermaidDiagramCard(
+              source: code,
               l10n: l10n,
               onExport: _exportMermaidBytes,
               onExportToSketch: _exportMermaidToSketch,
             ),
           );
         } else if (language.toLowerCase() == 'query') {
-          widgets.add(
-            _ReadingQueryEmbed(
+          items.add(
+            () => _ReadingQueryEmbed(
               controller: controller,
-              query: codeLines.join('\n').trim(),
+              query: code.trim(),
               l10n: l10n,
               onOpen: (path) =>
                   controller.openNoteByPath(path, openDrawer: true),
@@ -705,19 +735,19 @@ extension _NoteDrawerReader on NoteDrawerState {
           );
         } else if (language.isNotEmpty &&
             controller.hasPluginCodeBlock(language)) {
-          widgets.add(
-            _ReadingPluginCodeBlock(
+          items.add(
+            () => _ReadingPluginCodeBlock(
               controller: controller,
               language: language,
-              code: codeLines.join('\n'),
+              code: code,
               notePath: controller.selectedNode?.note?.relativePath ?? '',
               copyLabel: l10n.copyCode,
             ),
           );
         } else {
-          widgets.add(
-            _ReadingCodeBlock(
-              code: codeLines.join('\n'),
+          items.add(
+            () => _ReadingCodeBlock(
+              code: code,
               language: language,
               copyLabel: l10n.copyCode,
             ),
@@ -747,8 +777,8 @@ extension _NoteDrawerReader on NoteDrawerState {
             i += 1;
           }
           final calloutBody = calloutLines.join('\n');
-          widgets.add(
-            _ReadingCallout(
+          items.add(
+            () => _ReadingCallout(
               type: type,
               foldable: foldMarker.isNotEmpty,
               collapsed: collapsed,
@@ -783,12 +813,12 @@ extension _NoteDrawerReader on NoteDrawerState {
             r'\.(png|jpe?g|webp|gif|bmp|svg|heic|heif)$',
             caseSensitive: false,
           ).hasMatch(target);
-          final inlineReg = FileViewerRegistry.instance.inlineViewerForPath(
-            target,
-          );
-          if (isImage && inlineReg == null) {
-            widgets.add(
-              _buildPreparedMarkdownBody(
+          items.add(() {
+            final inlineReg = FileViewerRegistry.instance.inlineViewerForPath(
+              target,
+            );
+            if (isImage && inlineReg == null) {
+              return _buildPreparedMarkdownBody(
                 node,
                 controller,
                 l10n,
@@ -796,75 +826,65 @@ extension _NoteDrawerReader on NoteDrawerState {
                   '![]($target)',
                   controller.snapshot.rootPath,
                 ),
-              ),
-            );
-          } else if (inlineReg != null) {
-            final abs = p.isAbsolute(target)
-                ? target
-                : p.join(controller.snapshot.rootPath, target);
-            widgets.add(
-              inlineReg.inlineBuilder!(context, controller, target, abs),
-            );
-          } else {
+              );
+            }
+            if (inlineReg != null) {
+              final abs = p.isAbsolute(target)
+                  ? target
+                  : p.join(controller.snapshot.rootPath, target);
+              return inlineReg.inlineBuilder!(context, controller, target, abs);
+            }
             final embedded = _findEmbeddedNote(controller, target);
             if (embedded != null) {
-              widgets.add(
-                Container(
-                  margin: const EdgeInsets.symmetric(
-                    vertical: AppTokens.space3,
-                  ),
-                  padding: const EdgeInsets.all(AppTokens.space4),
-                  decoration: BoxDecoration(
-                    color: AppTokens.surface,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                    border: Border.all(color: AppTokens.borderSubtle, width: 1),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        embedded.title,
-                        style: AppTheme.ui(
-                          size: AppTokens.textMeta,
-                          weight: FontWeight.w600,
-                          color: AppTokens.inkSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppTokens.space2),
-                      ..._buildReadingBlocks(
-                        node,
-                        controller,
-                        l10n,
-                        embedded.body,
-                        depth: depth + 1,
-                      ),
-                    ],
-                  ),
+              return Container(
+                margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
+                padding: const EdgeInsets.all(AppTokens.space4),
+                decoration: BoxDecoration(
+                  color: AppTokens.surface,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                  border: Border.all(color: AppTokens.borderSubtle, width: 1),
                 ),
-              );
-            } else {
-              widgets.add(
-                Container(
-                  margin: const EdgeInsets.symmetric(
-                    vertical: AppTokens.space3,
-                  ),
-                  padding: const EdgeInsets.all(AppTokens.space3),
-                  decoration: BoxDecoration(
-                    color: AppTokens.surface,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                    border: Border.all(color: AppTokens.borderSubtle, width: 1),
-                  ),
-                  child: Text(
-                    '![[${embedMatch.group(1)}]]',
-                    style: AppTheme.mono(
-                      size: AppTokens.textKicker,
-                      color: AppTokens.inkMuted,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      embedded.title,
+                      style: AppTheme.ui(
+                        size: AppTokens.textMeta,
+                        weight: FontWeight.w600,
+                        color: AppTokens.inkSecondary,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: AppTokens.space2),
+                    for (final build in _buildReadingBlocks(
+                      node,
+                      controller,
+                      l10n,
+                      embedded.body,
+                      depth: depth + 1,
+                    ))
+                      build(),
+                  ],
                 ),
               );
             }
-          }
+            return Container(
+              margin: const EdgeInsets.symmetric(vertical: AppTokens.space3),
+              padding: const EdgeInsets.all(AppTokens.space3),
+              decoration: BoxDecoration(
+                color: AppTokens.surface,
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                border: Border.all(color: AppTokens.borderSubtle, width: 1),
+              ),
+              child: Text(
+                '![[${embedMatch.group(1)}]]',
+                style: AppTheme.mono(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkMuted,
+                ),
+              ),
+            );
+          });
           i += 1;
           continue;
         }
@@ -877,8 +897,8 @@ extension _NoteDrawerReader on NoteDrawerState {
           final checked = taskMatch.group(2)!.toLowerCase() == 'x';
           final taskText = taskMatch.group(3)!;
           final lineIndex = lineOffset + i;
-          widgets.add(
-            _ReadingTaskRow(
+          items.add(
+            () => _ReadingTaskRow(
               checkboxKey: ValueKey<String>('reading-task-$lineIndex'),
               checked: checked,
               indent: indent,
@@ -931,7 +951,7 @@ extension _NoteDrawerReader on NoteDrawerState {
       i += 1;
     }
     flush();
-    return widgets;
+    return items;
   }
 
   Future<void> _openExternalUrl(String rawUrl) async {

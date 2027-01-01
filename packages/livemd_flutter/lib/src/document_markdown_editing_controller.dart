@@ -215,6 +215,8 @@ class DocumentMarkdownEditingController extends TextEditingController {
   final MarkdownBlockParser blockParser;
 
   MarkdownSyntaxTree? _tree;
+  String? _complexBlocksSource;
+  List<MarkdownBlock> _complexBlocksCache = const <MarkdownBlock>[];
   TextStyle _baseStyle = const TextStyle(fontSize: 16, height: 1.5);
   List<TextStyle> _headingStyles = const [];
   late ResolvedLiveMarkdownAppearance _appearance;
@@ -360,7 +362,8 @@ class DocumentMarkdownEditingController extends TextEditingController {
   }
 
   List<MarkdownBlock> _complexBlocks() {
-    return blockParser
+    if (_complexBlocksSource == text) return _complexBlocksCache;
+    final blocks = blockParser
         .parse(text)
         .where((block) {
           return block.type == MarkdownBlockType.codeFence ||
@@ -369,6 +372,9 @@ class DocumentMarkdownEditingController extends TextEditingController {
               block.type == MarkdownBlockType.thematicBreak;
         })
         .toList(growable: false);
+    _complexBlocksSource = text;
+    _complexBlocksCache = blocks;
+    return blocks;
   }
 
   /// The natural glyph height at [offset] (ascent plus descent, without the
