@@ -142,7 +142,14 @@ class _CalendarViewState extends State<CalendarView> {
     setState(() {
       switch (_mode) {
         case CalendarViewMode.month:
-          _anchorMonth = DateTime(_anchorMonth.year, _anchorMonth.month - 1, 1);
+          final next = DateTime(_anchorMonth.year, _anchorMonth.month - 1, 1);
+          final lastDay = DateTime(next.year, next.month + 1, 0).day;
+          _anchorMonth = next;
+          _selectedDate = DateTime(
+            next.year,
+            next.month,
+            _selectedDate.day.clamp(1, lastDay),
+          );
         case CalendarViewMode.week:
           _selectedDate = addCalendarDays(_selectedDate, -7);
           _anchorMonth = DateTime(_selectedDate.year, _selectedDate.month, 1);
@@ -157,7 +164,14 @@ class _CalendarViewState extends State<CalendarView> {
     setState(() {
       switch (_mode) {
         case CalendarViewMode.month:
-          _anchorMonth = DateTime(_anchorMonth.year, _anchorMonth.month + 1, 1);
+          final next = DateTime(_anchorMonth.year, _anchorMonth.month + 1, 1);
+          final lastDay = DateTime(next.year, next.month + 1, 0).day;
+          _anchorMonth = next;
+          _selectedDate = DateTime(
+            next.year,
+            next.month,
+            _selectedDate.day.clamp(1, lastDay),
+          );
         case CalendarViewMode.week:
           _selectedDate = addCalendarDays(_selectedDate, 7);
           _anchorMonth = DateTime(_selectedDate.year, _selectedDate.month, 1);
