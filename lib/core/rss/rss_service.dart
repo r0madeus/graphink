@@ -103,6 +103,21 @@ class RssService {
 
   static DateTime _defaultUtcNow() => DateTime.now().toUtc();
 
+  Future<void> _feedsWriteChain = Future<void>.value();
+
+  /// Applies a read-modify-write update to `feeds.json` strictly in order so
+  /// parallel [refreshAll] workers cannot overwrite each other's ETag or error
+  /// fields with stale snapshots.
+  Future<void> _mutateFeeds(void Function(List<RssFeed> feeds) mutate) {
+    final next = _feedsWriteChain.then((_) async {
+      final feeds = List<RssFeed>.from(await store.loadFeeds());
+      mutate(feeds);
+      await store.saveFeeds(feeds);
+    });
+    _feedsWriteChain = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
+
   void dispose() {
     if (_ownsClient) {
       _http.close();
@@ -183,14 +198,14 @@ class RssService {
       downloadImages: downloadImages,
     );
 
-    final existing = List<RssFeed>.from(await store.loadFeeds());
-    final idx = existing.indexWhere((f) => f.id == feed.id);
-    if (idx >= 0) {
-      existing[idx] = feed;
-    } else {
-      existing.add(feed);
-    }
-    await store.saveFeeds(existing);
+    await _mutateFeeds((existing) {
+      final idx = existing.indexWhere((f) => f.id == feed.id);
+      if (idx >= 0) {
+        existing[idx] = feed;
+      } else {
+        existing.add(feed);
+      }
+    });
 
     final normalizedItems = parsed.items
         .map((item) => _ensureMarkdown(item))
@@ -207,9 +222,9 @@ class RssService {
   /// Removes a feed subscription and its local item cache (saved vault notes
   /// remain untouched).
   Future<void> removeFeed(String feedId) async {
-    final feeds = await store.loadFeeds();
-    final remaining = feeds.where((f) => f.id != feedId).toList(growable: false);
-    await store.saveFeeds(remaining);
+    await _mutateFeeds((feeds) {
+      feeds.removeWhere((f) => f.id == feedId);
+    });
     await store.deleteFeedItems(feedId);
   }
 
@@ -217,12 +232,12 @@ class RssService {
   /// headers, deduplicates against cached items, and executes automation rules
   /// on newly arrived entries.
   Future<RssRefreshResult> refreshFeed(String feedId) async {
-    final feeds = List<RssFeed>.from(await store.loadFeeds());
-    final idx = feeds.indexWhere((f) => f.id == feedId);
-    if (idx < 0) {
+    final feed = (await store.loadFeeds())
+        .where((f) => f.id == feedId)
+        .firstOrNull;
+    if (feed == null) {
       return RssRefreshResult(feedId: feedId, error: 'Feed not found');
     }
-    final feed = feeds[idx];
 
     try {
       final headers = <String, String>{};
@@ -237,15 +252,26 @@ class RssService {
       final now = _clock();
 
       if (response.statusCode == 304) {
-        feeds[idx] = feed.copyWith(lastFetchedAt: now, clearLastError: true);
-        await store.saveFeeds(feeds);
+        await _mutateFeeds((latest) {
+          final i = latest.indexWhere((f) => f.id == feedId);
+          if (i >= 0) {
+            latest[i] = latest[i].copyWith(
+              lastFetchedAt: now,
+              clearLastError: true,
+            );
+          }
+        });
         return RssRefreshResult(feedId: feedId, notModified: true);
       }
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final msg = 'HTTP ${response.statusCode}';
-        feeds[idx] = feed.copyWith(lastFetchedAt: now, lastError: msg);
-        await store.saveFeeds(feeds);
+        await _mutateFeeds((latest) {
+          final i = latest.indexWhere((f) => f.id == feedId);
+          if (i >= 0) {
+            latest[i] = latest[i].copyWith(lastFetchedAt: now, lastError: msg);
+          }
+        });
         return RssRefreshResult(feedId: feedId, error: msg);
       }
 
@@ -299,8 +325,10 @@ class RssService {
         lastFetchedAt: now,
         clearLastError: true,
       );
-      feeds[idx] = updatedFeed;
-      await store.saveFeeds(feeds);
+      await _mutateFeeds((latest) {
+        final i = latest.indexWhere((f) => f.id == feedId);
+        if (i >= 0) latest[i] = updatedFeed;
+      });
 
       final autoSavedPaths = await _applyAutomation(
         feed: updatedFeed,
@@ -314,8 +342,15 @@ class RssService {
       );
     } catch (e) {
       final msg = e.toString();
-      feeds[idx] = feed.copyWith(lastFetchedAt: _clock(), lastError: msg);
-      await store.saveFeeds(feeds);
+      await _mutateFeeds((latest) {
+        final i = latest.indexWhere((f) => f.id == feedId);
+        if (i >= 0) {
+          latest[i] = latest[i].copyWith(
+            lastFetchedAt: _clock(),
+            lastError: msg,
+          );
+        }
+      });
       return RssRefreshResult(feedId: feedId, error: msg);
     }
   }
