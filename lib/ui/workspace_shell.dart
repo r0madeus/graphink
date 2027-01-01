@@ -33,6 +33,7 @@ import '../vault/models.dart';
 import 'context_panel.dart';
 import 'graph_canvas.dart';
 import 'home/home_view.dart';
+import 'locus_ui.dart';
 import 'palette_overlay.dart';
 import 'plugin_manager.dart';
 import 'quick_notes_board.dart';

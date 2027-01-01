@@ -146,34 +146,11 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return CapsuleSurface(
+      label: label,
+      selected: isSelected,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      hoverColor: AppTokens.hoverBg,
-      child: AnimatedContainer(
-        duration: AppTokens.duration(
-          AppTokens.motionMicro,
-          reducedMotion: MediaQuery.disableAnimationsOf(context),
-        ),
-        curve: AppTokens.curveStandard,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppTokens.activeBg
-              : AppTokens.elevated.withValues(alpha: 0.7),
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        ),
-        child: Text(
-          label,
-          style: AppTheme.ui(
-            size: AppTokens.textKicker,
-            weight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            color: isSelected
-                ? AppTokens.accentPrimary
-                : AppTokens.inkSecondary,
-          ),
-        ),
-      ),
+      density: CapsuleDensity.compact,
     );
   }
 }

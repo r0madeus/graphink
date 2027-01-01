@@ -17,6 +17,7 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/locus_palette.dart';
+import 'locus_ui.dart';
 import 'mcp_settings_section.dart';
 import 'plugin_manager.dart';
 import 'responsive_utils.dart';
@@ -1586,43 +1587,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   }
 
   Widget _choiceChip(String label, bool selected, VoidCallback onTap) {
-    final touch = isTouchLayout(context);
-    return Material(
-      color: selected
-          ? AppTokens.activeBg
-          : AppTokens.elevated.withValues(alpha: 0.65),
-      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        hoverColor: AppTokens.hoverBg,
-        onTap: onTap,
-        child: Container(
-          constraints: BoxConstraints(minHeight: touch ? kMinTouchTarget : 30),
-          padding: EdgeInsets.symmetric(
-            horizontal: AppTokens.space3,
-            vertical: touch ? AppTokens.space2 : AppTokens.space1 + 2,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  softWrap: true,
-                  style: AppTheme.ui(
-                    size: AppTokens.textMeta,
-                    color: selected
-                        ? AppTokens.accentPrimary
-                        : AppTokens.inkSecondary,
-                    weight: selected ? FontWeight.w600 : FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return CapsuleSurface(label: label, selected: selected, onTap: onTap);
   }
 
   Widget _buildSchemaField(

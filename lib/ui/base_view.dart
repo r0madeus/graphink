@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../vault/models.dart';
 import '../vault/note_editor_ops.dart';
+import 'locus_ui.dart';
 import 'responsive_utils.dart';
 
 /// Obsidian-inspired Bases view rendering vault notes as a live filterable,
@@ -708,38 +709,12 @@ class _ModeToggleChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? AppTokens.accentPrimary : AppTokens.inkSecondary;
-    return Material(
-      color: selected
-          ? AppTokens.activeBg
-          : AppTokens.elevated.withValues(alpha: 0.7),
-      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        hoverColor: AppTokens.hoverBg,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.space2 + 2,
-            vertical: AppTokens.space1 + 1,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: AppTokens.iconXs, color: fg),
-              const SizedBox(width: AppTokens.space1 + 2),
-              Text(
-                label,
-                style: AppTheme.ui(
-                  size: AppTokens.textKicker,
-                  weight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: fg,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return CapsuleSurface(
+      label: label,
+      icon: icon,
+      selected: selected,
+      onTap: onTap,
+      density: CapsuleDensity.compact,
     );
   }
 }

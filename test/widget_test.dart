@@ -511,13 +511,18 @@ void main() {
 
         await openViewPopover(tester);
         final totalEdges = controller.visibleEdges.length;
-        await tester.tap(find.text('#administrative'));
+        final adminTag = find.text('#administrative');
+        await tester.ensureVisible(adminTag);
+        await tester.pumpAndSettle();
+        await tester.tap(adminTag);
         await tester.pumpAndSettle();
 
         expect(controller.activeTag, 'administrative');
         expect(controller.visibleEdges.length, lessThan(totalEdges));
 
-        await tester.tap(find.text('#administrative'));
+        await tester.ensureVisible(adminTag);
+        await tester.pumpAndSettle();
+        await tester.tap(adminTag);
         await tester.pumpAndSettle();
         expect(controller.activeTag, isNull);
         expect(controller.visibleEdges.length, totalEdges);
