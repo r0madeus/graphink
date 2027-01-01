@@ -35,6 +35,10 @@ class LocusCore {
     return future;
   }
 
+  /// Synchronous readiness check for callers that only need to await
+  /// [ensureInitialized] when the Rust core has not started yet.
+  static bool get isInitialized => instance._initialized;
+
   Future<void> _initialize() async {
     if (_initialized) return;
     LegacyMigration.migrateDesktopAppDirs();
@@ -101,10 +105,7 @@ class LocusCore {
     final xdgData = env['XDG_DATA_HOME'];
     final xdgCache = env['XDG_CACHE_HOME'];
     return _CoreDirs(
-      appDataDir: p.join(
-        xdgData ?? p.join(base, '.local', 'share'),
-        'locus',
-      ),
+      appDataDir: p.join(xdgData ?? p.join(base, '.local', 'share'), 'locus'),
       cacheDir: p.join(xdgCache ?? p.join(base, '.cache'), 'locus'),
     );
   }
@@ -246,11 +247,7 @@ class LocusCore {
     );
   }
 
-  Future<String> readRecovery(
-    String vaultId,
-    String path,
-    String snapshotId,
-  ) {
+  Future<String> readRecovery(String vaultId, String path, String snapshotId) {
     return rust.readRecovery(
       vaultId: vaultId,
       path: path,
@@ -466,10 +463,7 @@ class LocusCore {
     String vaultId,
     String pluginId,
   ) {
-    return plugin_bridge.pluginUninstall(
-      vaultId: vaultId,
-      pluginId: pluginId,
-    );
+    return plugin_bridge.pluginUninstall(vaultId: vaultId, pluginId: pluginId);
   }
 
   Future<rust.BackupInfo> backupVault(String vaultId, String destZip) {

@@ -10,7 +10,6 @@ import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../core/bridge/generated/api/vault_api.dart' as vault_bridge;
 import '../core/deep_link_service.dart';
 import '../core/file_viewer_registry.dart';
-import '../core/home_heatmap.dart';
 import '../core/home_model.dart';
 import '../core/insights_store.dart';
 import '../core/locus_core.dart';

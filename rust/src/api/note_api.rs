@@ -91,6 +91,25 @@ pub async fn refresh_note(vault_id: String, path: String) -> Result<Option<Parse
     blocking(move || sync::refresh_note(&vault_id, &path)).await
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NoteStats {
+    pub word_count: i32,
+    pub wikilink_count: i32,
+    pub completed_task_count: i32,
+}
+
+/// Counts body words, wikilinks and completed tasks in Rust so saves do not
+/// run Dart regex scans.
+#[flutter_rust_bridge::frb(sync)]
+pub fn note_stats(raw_content: String) -> Result<NoteStats> {
+    let stats = crate::doc::stats::note_stats(&raw_content);
+    Ok(NoteStats {
+        word_count: stats.word_count,
+        wikilink_count: stats.wikilink_count,
+        completed_task_count: stats.completed_task_count,
+    })
+}
+
 #[derive(Clone, Debug)]
 pub struct SearchSpan {
     pub start_u16: i64,

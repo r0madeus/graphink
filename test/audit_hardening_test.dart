@@ -47,8 +47,8 @@ void main() {
 
     test(
       'VaultReplaceService skips locked notes for both text replace and tag rename',
-      () {
-        final locked = NoteLockService.lock(
+      () async {
+        final locked = await NoteLockService.lock(
           '---\ntags:\n  - secret\n---\n# Secret\nsecret body #secret\n',
           'pass1234',
           iterations: 2000,
@@ -115,7 +115,7 @@ void main() {
 
     test(
       'NoteLockService.unlock rejects out-of-range iterations and invalid nonce/salt',
-      () {
+      () async {
         final badIter = '''---
 locus_locked: true
 locus_lock_iterations: 999999999
@@ -124,8 +124,8 @@ locus_lock_nonce: ${base64Encode(List<int>.filled(12, 2))}
 ---
 ${base64Encode(List<int>.filled(32, 3))}
 ''';
-        expect(
-          () => NoteLockService.unlock(badIter, 'pw'),
+        await expectLater(
+          NoteLockService.unlock(badIter, 'pw'),
           throwsA(
             isA<NoteLockException>().having((e) => e.code, 'code', 'corrupt'),
           ),
@@ -139,8 +139,8 @@ locus_lock_nonce: ${base64Encode(List<int>.filled(4, 2))}
 ---
 ${base64Encode(List<int>.filled(32, 3))}
 ''';
-        expect(
-          () => NoteLockService.unlock(badNonce, 'pw'),
+        await expectLater(
+          NoteLockService.unlock(badNonce, 'pw'),
           throwsA(
             isA<NoteLockException>().having((e) => e.code, 'code', 'corrupt'),
           ),

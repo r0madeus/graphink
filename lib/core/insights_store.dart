@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:path/path.dart' as p;
+
+import 'bridge/generated/api/sidecar_api.dart' as sidecar_bridge;
+import 'locus_core.dart';
 
 /// One day of local activity metadata (K26 `.locus/insights/<device>.jsonl`).
 ///
@@ -243,11 +244,51 @@ class InsightsStore extends ChangeNotifier {
     return date;
   }
 
-  String get _dirPath => p.join(vaultRoot, '.locus', 'insights');
+  static InsightsDay _fromBridge(sidecar_bridge.InsightsDayData data) {
+    return InsightsDay(
+      dateKey: data.dateKey,
+      hourly: data.hourly,
+      created: data.created,
+      edited: data.edited,
+      opened: data.opened,
+      wordsAdded: data.wordsAdded,
+      wordsDeleted: data.wordsDeleted,
+      links: data.links,
+      tasksDone: data.tasksDone,
+      focusMinutes: data.focusMinutes,
+      relations: <String, int>{
+        for (final entry in data.relations) entry.key: entry.value,
+      },
+      modules: <String, int>{
+        for (final entry in data.modules) entry.key: entry.value,
+      },
+    );
+  }
 
-  String get _ownFilePath => p.join(_dirPath, '$deviceId.jsonl');
+  static sidecar_bridge.InsightsDayData _toBridge(InsightsDay day) {
+    return sidecar_bridge.InsightsDayData(
+      dateKey: day.dateKey,
+      hourly: Int32List.fromList(day.hourly),
+      created: day.created,
+      edited: day.edited,
+      opened: day.opened,
+      wordsAdded: day.wordsAdded,
+      wordsDeleted: day.wordsDeleted,
+      links: day.links,
+      tasksDone: day.tasksDone,
+      focusMinutes: day.focusMinutes,
+      relations: <sidecar_bridge.InsightsMapEntry>[
+        for (final entry in day.relations.entries)
+          sidecar_bridge.InsightsMapEntry(key: entry.key, value: entry.value),
+      ],
+      modules: <sidecar_bridge.InsightsMapEntry>[
+        for (final entry in day.modules.entries)
+          sidecar_bridge.InsightsMapEntry(key: entry.key, value: entry.value),
+      ],
+    );
+  }
 
-  /// Loads and merges all device `.jsonl` files in the vault.
+  /// Loads and merges all device `.jsonl` files in the vault (Rust core).
   Future<void> load() async {
     _mergedDays.clear();
     _ownDays.clear();
@@ -258,46 +299,20 @@ class InsightsStore extends ChangeNotifier {
       return;
     }
     try {
-      final dir = Directory(_dirPath);
-      if (await dir.exists()) {
-        await for (final entity in dir.list(followLinks: false)) {
-          if (entity is! File || !entity.path.endsWith('.jsonl')) continue;
-          final perDevice = <String, InsightsDay>{};
-          try {
-            final lines = await entity.readAsLines();
-            for (final rawLine in lines) {
-              final line = rawLine.trim();
-              if (line.isEmpty) continue;
-              try {
-                final decoded = jsonDecode(line);
-                if (decoded is! Map<String, dynamic>) continue;
-                final day = InsightsDay.fromJson(decoded);
-                if (day.dateKey.isEmpty) continue;
-                if (parseDateKey(day.dateKey) == null) continue;
-                // Later lines for the same date supersede earlier ones.
-                perDevice[day.dateKey] = day;
-              } catch (_) {
-                // Skip corrupt line without discarding other days.
-              }
-            }
-          } catch (_) {
-            continue;
-          }
-          final isOwn = p.basename(entity.path) == '$deviceId.jsonl';
-          if (isOwn) {
-            for (final entry in perDevice.entries) {
-              _ownDays[entry.key] = entry.value;
-            }
-          }
-          for (final entry in perDevice.entries) {
-            final existing = _mergedDays[entry.key];
-            if (existing == null) {
-              _mergedDays[entry.key] = entry.value.copy();
-            } else {
-              existing.mergeFrom(entry.value);
-            }
-          }
-        }
+      if (!LocusCore.isInitialized) {
+        await LocusCore.ensureInitialized();
+      }
+      final result = sidecar_bridge.insightsLoad(
+        vaultRoot: vaultRoot,
+        deviceId: deviceId,
+      );
+      for (final day in result.own) {
+        if (day.dateKey.isEmpty) continue;
+        _ownDays[day.dateKey] = _fromBridge(day);
+      }
+      for (final day in result.merged) {
+        if (day.dateKey.isEmpty) continue;
+        _mergedDays[day.dateKey] = _fromBridge(day);
       }
     } catch (_) {
       // Corrupt or unreadable insights directory falls back to empty stats.
@@ -434,41 +449,24 @@ class InsightsStore extends ChangeNotifier {
   }
 
   /// Writes this device's daily summary lines atomically (one line per day).
+  /// Serialization and atomic file replacement run in the Rust core.
   Future<void> flush() async {
     _flushTimer?.cancel();
     _flushTimer = null;
     if (!isPersistent || _disposed) return;
     try {
-      // A renamed/moved/deleted vault must not be recreated just to flush
-      // its old insights sidecar.
-      if (!await Directory(vaultRoot).exists()) return;
-      final dir = Directory(_dirPath);
-      await dir.create(recursive: true);
+      if (!LocusCore.isInitialized) {
+        await LocusCore.ensureInitialized();
+      }
       final keys = _ownDays.keys.toList()..sort();
-      final buffer = StringBuffer();
-      for (final key in keys) {
-        final day = _ownDays[key]!;
-        buffer.writeln(jsonEncode(day.toJson()));
-      }
-      final target = File(_ownFilePath);
-      final tmp = File(
-        '${target.path}.tmp-${DateTime.now().microsecondsSinceEpoch}',
+      final days = <sidecar_bridge.InsightsDayData>[
+        for (final key in keys) _toBridge(_ownDays[key]!),
+      ];
+      sidecar_bridge.insightsFlush(
+        vaultRoot: vaultRoot,
+        deviceId: deviceId,
+        days: days,
       );
-      await tmp.writeAsString(buffer.toString(), flush: true);
-      if (Platform.isWindows && await target.exists()) {
-        final backup = File('${target.path}.bak');
-        if (await backup.exists()) await backup.delete();
-        await target.rename(backup.path);
-        try {
-          await tmp.rename(target.path);
-        } catch (_) {
-          if (await backup.exists()) await backup.rename(target.path);
-          rethrow;
-        }
-        if (await backup.exists()) await backup.delete();
-      } else {
-        await tmp.rename(target.path);
-      }
     } catch (_) {
       // Read-only / sandboxed vaults simply skip insights persistence.
     }
@@ -487,8 +485,13 @@ class InsightsStore extends ChangeNotifier {
     _ensureToday();
     if (isPersistent) {
       try {
-        final file = File(_ownFilePath);
-        if (await file.exists()) await file.delete();
+        if (!LocusCore.isInitialized) {
+          await LocusCore.ensureInitialized();
+        }
+        sidecar_bridge.insightsDeleteOwn(
+          vaultRoot: vaultRoot,
+          deviceId: deviceId,
+        );
       } catch (_) {}
     }
     notifyListeners();

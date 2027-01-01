@@ -617,7 +617,7 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     final sessionPassword = _unlockedNotePasswords[noteId];
     final diskContent = sessionPassword == null
         ? updatedContent
-        : NoteLockService.lock(updatedContent, sessionPassword);
+        : await NoteLockService.lock(updatedContent, sessionPassword);
     final expectedRaw = sessionPassword == null
         ? null
         : (_lockedDiskRaw[noteId] ?? note.rawContent);
@@ -658,20 +658,25 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
       }
     }
     if (!NoteLockService.isLocked(updatedNote.rawContent)) {
-      final (_, oldBody) = MarkdownNoteParser.splitFrontmatter(note.body);
-      final (_, newBody) = MarkdownNoteParser.splitFrontmatter(updatedContent);
-      final oldWords = HomeTaskOps.countWords(oldBody);
-      final newWords = HomeTaskOps.countWords(newBody);
-      final oldLinks = RegExp(r'\[\[[^\]]+\]\]').allMatches(oldBody).length;
-      final newLinks = RegExp(r'\[\[[^\]]+\]\]').allMatches(newBody).length;
-      final oldDone = HomeTaskOps.countCompletedTasks(oldBody);
-      final newDone = HomeTaskOps.countCompletedTasks(newBody);
+      if (!LocusCore.isInitialized) {
+        await LocusCore.ensureInitialized();
+      }
+      final oldStats = note_bridge.noteStats(rawContent: note.rawContent);
+      final newStats = note_bridge.noteStats(rawContent: updatedContent);
       _recordInsightDelta(
         edited: 1,
-        wordsAdded: newWords > oldWords ? newWords - oldWords : 0,
-        wordsDeleted: oldWords > newWords ? oldWords - newWords : 0,
-        links: newLinks > oldLinks ? newLinks - oldLinks : 0,
-        tasksDone: newDone > oldDone ? newDone - oldDone : 0,
+        wordsAdded: newStats.wordCount > oldStats.wordCount
+            ? newStats.wordCount - oldStats.wordCount
+            : 0,
+        wordsDeleted: oldStats.wordCount > newStats.wordCount
+            ? oldStats.wordCount - newStats.wordCount
+            : 0,
+        links: newStats.wikilinkCount > oldStats.wikilinkCount
+            ? newStats.wikilinkCount - oldStats.wikilinkCount
+            : 0,
+        tasksDone: newStats.completedTaskCount > oldStats.completedTaskCount
+            ? newStats.completedTaskCount - oldStats.completedTaskCount
+            : 0,
       );
     }
     _notify();
@@ -699,7 +704,7 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     final note = _snapshot.notes.where((n) => n.id == noteId).firstOrNull;
     if (note == null) return false;
     if (!NoteLockService.isLocked(note.rawContent)) return true;
-    final plaintext = NoteLockService.unlock(note.rawContent, password);
+    final plaintext = await NoteLockService.unlock(note.rawContent, password);
     if (_snapshot.isSample || note.isInMemory) {
       final unlockedNote = const MarkdownNoteParser().parse(
         rawContent: plaintext,
@@ -751,7 +756,7 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     final note = _snapshot.notes.where((n) => n.id == noteId).firstOrNull;
     if (note == null || _snapshot.isSample || note.isInMemory) return false;
     if (NoteLockService.isLocked(note.rawContent)) return true;
-    final encrypted = NoteLockService.lock(note.rawContent, password);
+    final encrypted = await NoteLockService.lock(note.rawContent, password);
     final expectedRaw = _lockedDiskRaw[noteId] ?? note.rawContent;
     final lockedNote = await scanner.saveNote(
       note: note,
@@ -904,11 +909,11 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
           _isEditing = cleanSummary.isEmpty;
         }
       }
-      final (_, createdBody) = MarkdownNoteParser.splitFrontmatter(content);
-      _recordInsightDelta(
-        created: 1,
-        wordsAdded: HomeTaskOps.countWords(createdBody),
-      );
+      if (!LocusCore.isInitialized) {
+        await LocusCore.ensureInitialized();
+      }
+      final createdStats = note_bridge.noteStats(rawContent: content);
+      _recordInsightDelta(created: 1, wordsAdded: createdStats.wordCount);
       _notify();
       return newNote.id;
     }
@@ -946,11 +951,11 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
           _isEditing = cleanSummary.isEmpty;
         }
       }
-      final (_, createdBody) = MarkdownNoteParser.splitFrontmatter(content);
-      _recordInsightDelta(
-        created: 1,
-        wordsAdded: HomeTaskOps.countWords(createdBody),
-      );
+      if (!LocusCore.isInitialized) {
+        await LocusCore.ensureInitialized();
+      }
+      final createdStats = note_bridge.noteStats(rawContent: content);
+      _recordInsightDelta(created: 1, wordsAdded: createdStats.wordCount);
       _notify();
     }
     return createdId;

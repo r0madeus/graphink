@@ -9,6 +9,8 @@
 import 'api/core_api.dart';
 import 'api/note_api.dart';
 import 'api/plugin_api.dart';
+import 'api/security_api.dart';
+import 'api/sidecar_api.dart';
 import 'api/update_api.dart';
 import 'api/vault_api.dart';
 
@@ -57,6 +59,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
   CoreConfig dco_decode_core_config(dynamic raw);
 
   @protected
@@ -84,6 +89,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   IndexSyncSummary dco_decode_index_sync_summary(dynamic raw);
 
   @protected
+  InsightsDayData dco_decode_insights_day_data(dynamic raw);
+
+  @protected
+  InsightsLoadResult dco_decode_insights_load_result(dynamic raw);
+
+  @protected
+  InsightsMapEntry dco_decode_insights_map_entry(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
@@ -94,6 +108,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HeadingInfo> dco_decode_list_heading_info(dynamic raw);
+
+  @protected
+  List<InsightsDayData> dco_decode_list_insights_day_data(dynamic raw);
+
+  @protected
+  List<InsightsMapEntry> dco_decode_list_insights_map_entry(dynamic raw);
 
   @protected
   List<MarkdownFileData> dco_decode_list_markdown_file_data(dynamic raw);
@@ -128,6 +148,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PluginViewInfo> dco_decode_list_plugin_view_info(dynamic raw);
 
   @protected
+  Int32List dco_decode_list_prim_i_32_strict(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
@@ -160,6 +183,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MarkdownFileData dco_decode_markdown_file_data(dynamic raw);
 
   @protected
+  NoteStats dco_decode_note_stats(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
@@ -169,6 +195,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PluginCodeBlockResult? dco_decode_opt_box_autoadd_plugin_code_block_result(
     dynamic raw,
   );
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
   List<String>? dco_decode_opt_list_String(dynamic raw);
@@ -240,6 +269,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TrashResult dco_decode_trash_result(dynamic raw);
 
   @protected
+  int dco_decode_u_32(dynamic raw);
+
+  @protected
   int dco_decode_u_8(dynamic raw);
 
   @protected
@@ -301,6 +333,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
   CoreConfig sse_decode_core_config(SseDeserializer deserializer);
 
   @protected
@@ -328,6 +363,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   IndexSyncSummary sse_decode_index_sync_summary(SseDeserializer deserializer);
 
   @protected
+  InsightsDayData sse_decode_insights_day_data(SseDeserializer deserializer);
+
+  @protected
+  InsightsLoadResult sse_decode_insights_load_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  InsightsMapEntry sse_decode_insights_map_entry(SseDeserializer deserializer);
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
@@ -340,6 +386,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HeadingInfo> sse_decode_list_heading_info(SseDeserializer deserializer);
+
+  @protected
+  List<InsightsDayData> sse_decode_list_insights_day_data(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<InsightsMapEntry> sse_decode_list_insights_map_entry(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<MarkdownFileData> sse_decode_list_markdown_file_data(
@@ -386,6 +442,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -426,6 +485,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MarkdownFileData sse_decode_markdown_file_data(SseDeserializer deserializer);
 
   @protected
+  NoteStats sse_decode_note_stats(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
@@ -437,6 +499,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PluginCodeBlockResult? sse_decode_opt_box_autoadd_plugin_code_block_result(
     SseDeserializer deserializer,
   );
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
   List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
@@ -516,6 +581,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TrashResult sse_decode_trash_result(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer);
 
   @protected
@@ -592,6 +660,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_core_config(CoreConfig self, SseSerializer serializer);
 
   @protected
@@ -622,6 +693,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_insights_day_data(
+    InsightsDayData self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_insights_load_result(
+    InsightsLoadResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_insights_map_entry(
+    InsightsMapEntry self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
@@ -639,6 +728,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_heading_info(
     List<HeadingInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_insights_day_data(
+    List<InsightsDayData> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_insights_map_entry(
+    List<InsightsMapEntry> self,
     SseSerializer serializer,
   );
 
@@ -703,6 +804,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_prim_i_32_strict(
+    Int32List self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -760,6 +867,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_note_stats(NoteStats self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
@@ -773,6 +883,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     PluginCodeBlockResult? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
@@ -872,6 +985,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_trash_result(TrashResult self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);

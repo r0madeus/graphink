@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -44,8 +43,7 @@ class WorkspaceSession extends ChangeNotifier {
     }
     _hadSavedState = false;
     try {
-      final file = stateStore.fileFor(rootPath, 'workspace.json');
-      final raw = file.existsSync() ? file.readAsStringSync() : null;
+      final raw = await stateStore.loadString(rootPath, 'workspace.json');
       if (raw != null && raw.trim().isNotEmpty) {
         _hadSavedState = true;
         final decoded = jsonDecode(raw);
@@ -536,32 +534,17 @@ class WorkspaceSession extends ChangeNotifier {
   Future<Map<String, dynamic>> loadNamedLayouts() async {
     if (_isSample || _rootPath.isEmpty) return <String, dynamic>{};
     try {
-      final file = stateStore.fileFor(_rootPath, 'workspaces.json');
-      if (!file.existsSync()) return <String, dynamic>{};
-      final decoded = jsonDecode(file.readAsStringSync());
-      if (decoded is Map<String, dynamic>) return decoded;
+      return await stateStore.loadMap(_rootPath, 'workspaces.json');
     } catch (_) {
       // Corrupt layouts fall back to an empty list.
+      return <String, dynamic>{};
     }
-    return <String, dynamic>{};
   }
 
   Future<void> _writeNamedLayouts(Map<String, dynamic> data) async {
     if (_isSample || _rootPath.isEmpty) return;
     try {
-      final file = stateStore.fileFor(_rootPath, 'workspaces.json');
-      file.parent.createSync(recursive: true);
-      final tmp = File(
-        '${file.path}.tmp-${DateTime.now().microsecondsSinceEpoch}',
-      );
-      const encoder = JsonEncoder.withIndent('  ');
-      tmp.writeAsStringSync('${encoder.convert(data)}\n');
-      try {
-        tmp.renameSync(file.path);
-      } on FileSystemException {
-        if (file.existsSync()) file.deleteSync();
-        tmp.renameSync(file.path);
-      }
+      await stateStore.saveMap(_rootPath, 'workspaces.json', data);
     } catch (_) {
       // Ignore write failures in read-only vaults.
     }

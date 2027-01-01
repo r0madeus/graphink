@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `blocking`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Parses a Markdown note synchronously without touching a vault.
 /// Used by Dart's thin `MarkdownNoteParser` facade and tests.
@@ -38,6 +38,11 @@ Future<ParsedNote?> refreshNote({
   vaultId: vaultId,
   path: path,
 );
+
+/// Counts body words, wikilinks and completed tasks in Rust so saves do not
+/// run Dart regex scans.
+NoteStats noteStats({required String rawContent}) =>
+    RustLib.instance.api.crateApiNoteApiNoteStats(rawContent: rawContent);
 
 Future<SearchResults> searchNotes({
   required String vaultId,
@@ -200,6 +205,31 @@ class IndexSyncSummary {
           removed == other.removed &&
           total == other.total &&
           tookMs == other.tookMs;
+}
+
+class NoteStats {
+  final int wordCount;
+  final int wikilinkCount;
+  final int completedTaskCount;
+
+  const NoteStats({
+    required this.wordCount,
+    required this.wikilinkCount,
+    required this.completedTaskCount,
+  });
+
+  @override
+  int get hashCode =>
+      wordCount.hashCode ^ wikilinkCount.hashCode ^ completedTaskCount.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NoteStats &&
+          runtimeType == other.runtimeType &&
+          wordCount == other.wordCount &&
+          wikilinkCount == other.wikilinkCount &&
+          completedTaskCount == other.completedTaskCount;
 }
 
 class OutgoingLinkEntry {

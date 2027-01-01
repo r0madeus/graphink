@@ -221,16 +221,16 @@ void main() {
   });
 
   group('NoteLockService', () {
-    test('round-trips Markdown and rejects wrong passwords', () {
+    test('round-trips Markdown and rejects wrong passwords', () async {
       const original =
           '---\ntitle: Özel Günlük\n---\n# Gizli\n\nTürkçe içerik: ğüşıöç.\n';
-      final locked = NoteLockService.lock(original, 'çok-gizli');
+      final locked = await NoteLockService.lock(original, 'çok-gizli');
       expect(NoteLockService.isLocked(locked), isTrue);
       expect(locked, contains('locus_locked: true'));
       expect(locked, isNot(contains('Gizli')));
-      expect(NoteLockService.unlock(locked, 'çok-gizli'), original);
-      expect(
-        () => NoteLockService.unlock(locked, 'yanlis'),
+      expect(await NoteLockService.unlock(locked, 'çok-gizli'), original);
+      await expectLater(
+        NoteLockService.unlock(locked, 'yanlis'),
         throwsA(
           isA<NoteLockException>().having(
             (e) => e.wrongPassword,
@@ -239,12 +239,12 @@ void main() {
           ),
         ),
       );
-      expect(
-        () => NoteLockService.lock(original, ''),
+      await expectLater(
+        NoteLockService.lock(original, ''),
         throwsA(isA<NoteLockException>()),
       );
       // Locking an already locked envelope is a no-op.
-      expect(NoteLockService.lock(locked, 'x'), locked);
+      expect(await NoteLockService.lock(locked, 'x'), locked);
     });
   });
 

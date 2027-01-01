@@ -18,7 +18,14 @@ Flutter UI (Dart)
         │  flutter_rust_bridge (async + streams)
         ▼
 Rust core (rust/src)
-  api/            FRB-exposed functions and DTOs (core_api, vault_api, note_api)
+  api/            FRB-exposed functions and DTOs (core_api, vault_api, note_api,
+                  plugin_api, update_api, security_api, sidecar_api)
+  security/
+    note_lock.rs  PBKDF2-HMAC-SHA256 + AES-256-GCM per-note lock envelope
+    secret_store.rs  AES-256-GCM `.locus/secrets.enc` + 0600 key file
+  sidecar/
+    mod.rs        atomic `.locus/*.json` sidecar reads/writes + legacy dir move
+    insights.rs   `.locus/insights/*.jsonl` merge/load/atomic flush
   vault/
     paths.rs      Path normalization (POSIX, NFC, NBSP), validation, traversal guards
     filters.rs    Obsidian `.obsidian/app.json` userIgnoreFilters (prefix + /regex/)
@@ -33,6 +40,7 @@ Rust core (rust/src)
     parser.rs     CommonMark/Obsidian-aware Markdown parser (YAML frontmatter,
                   Properties, Dataview inline fields, wikilinks, md links, tags,
                   headings, block ids, summary, UTF-16 ranges)
+    stats.rs      Body word / wikilink / completed-task counts for save deltas
   index/
     fold.rs       Turkish/diacritic-insensitive folding + folded→original span map
     store.rs      SQLite schema: files, notes, links, tags, headings, blocks,
@@ -197,6 +205,26 @@ persists default editor mode/trash behavior. U6 adds the phone shell (header, bo
 navigation, tab switcher, edge-swipe drawers, editor toolbar, note history). U7 closes
 hardening/docs/testing; deferred items remain Canvas/Bases, Formatting Keyboard/Markdown
 Gamepad, native mobile quick-capture/widgets and OS pop-out windows.
+
+## Rust migration track (2027-01-01)
+
+First two items of the Rust module migration plan are implemented:
+
+- **Per-note lock + local secret store → Rust:** `NoteLockService.lock/unlock`
+  calls `security_api` async FFI (worker pool) so PBKDF2 never blocks the UI
+  isolate; `LocalSecretStore` uses the Rust AES-256-GCM implementation through
+  sync FFI (small token maps). Dart `pointycastle` was removed. The stored
+  envelope and `.locus/secrets.*` formats are backward compatible.
+- **Sidecars + stats/insights → Rust:** `VaultStateStore` reads/writes
+  `.locus/*.json` through `sidecar_api` (atomic temp + fsync + rename);
+  `WorkspaceSession` uses the facade for `workspace.json`/`workspaces.json`;
+  `InsightsStore` loads/merges device `.jsonl` files and flushes/reset through
+  Rust; save/create insight deltas use `note_api.note_stats` instead of Dart
+  regex word/link/task scans. These small JSON/text calls use sync FFI so
+  widget lifecycle code has no async gaps.
+- Remaining planned candidates (not started): graph build/update, archive/ZIP/
+  DOCX/Notion safety, spellcheck engine, RSS/ICS/Readability parser, live
+  editor parser unification.
 
 ## Roadmap state
 
