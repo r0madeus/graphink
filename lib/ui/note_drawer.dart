@@ -1043,6 +1043,17 @@ class NoteDrawerState extends State<NoteDrawer> {
     if (mounted) setState(() {});
   }
 
+  bool _documentBodyStartsWithH1(NoteDocument? note) {
+    if (note == null) return false;
+    final (_, body) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
+    for (final line in body.split('\n')) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) continue;
+      return RegExp(r'^#\s+\S').hasMatch(trimmed);
+    }
+    return false;
+  }
+
   String _uniqueNoteTitle(String base) {
     final existing = widget.controller.snapshot.notes
         .map((note) => note.title.toLowerCase())
@@ -4367,15 +4378,19 @@ class NoteDrawerState extends State<NoteDrawer> {
   /// the note file on real vaults) with its tag strip underneath.
   Widget _buildDocumentTitleBlock(
     GraphNode node,
-    WorkspaceController controller,
-  ) {
+    WorkspaceController controller, {
+    bool showTags = true,
+  }) {
     final hidden = controller.isNodeLabelHidden(node.id);
     final canRename =
         !hidden &&
         node.note != null &&
         !node.isGhost &&
         !controller.snapshot.isSample;
-    final titleStyle = AppTheme.heading(size: AppTokens.textDocumentTitle);
+    final isPhone = widget.hideChromeHeader;
+    final titleStyle = AppTheme.heading(
+      size: isPhone ? 28 : AppTokens.textDocumentTitle,
+    ).copyWith(height: 1.24);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -4410,7 +4425,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                 overflow: TextOverflow.ellipsis,
                 style: titleStyle,
               ),
-        if (node.tags.isNotEmpty) ...[
+        if (showTags && node.tags.isNotEmpty) ...[
           const SizedBox(height: AppTokens.space2),
           Wrap(
             spacing: AppTokens.space1,
@@ -5515,26 +5530,28 @@ class NoteDrawerState extends State<NoteDrawer> {
     final horizontalPad = _paperHorizontalPadding(context);
     final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
     final node = widget.controller.selectedNode;
-    final showTitle = isFullTab && node != null;
+    final bodyHasH1 = _documentBodyStartsWithH1(node?.note);
+    final showTitle = isFullTab && node != null && !(isMobilePaper && bodyHasH1);
     if (showTitle) _maybeScheduleTitleMeasure(context, node);
     final titleReserve = showTitle
         ? (_titleBlockHeight > 0 ? _titleBlockHeight : 80.0) + AppTokens.space3
-        : 0.0;
+        : AppTokens.space3;
     // LiveMarkdownEditor wraps `padding` OUTSIDE its scroll view, so keep the
     // outer padding horizontal-only and put vertical breathing room inside the
     // scrollable content padding (fixes the old 96px bottom clip).
     final editorPadding = EdgeInsets.symmetric(horizontal: horizontalPad);
+    final bottomBreathing = isMobilePaper ? 48.0 : 120.0;
     final editorContentPadding = EdgeInsets.fromLTRB(
       0,
       AppTokens.space2 + titleReserve,
       0,
-      120,
+      bottomBreathing,
     );
     final sourceContentPadding = EdgeInsets.fromLTRB(
       horizontalPad,
       AppTokens.space2 + titleReserve,
       horizontalPad,
-      120,
+      bottomBreathing,
     );
     final touch = isTouchLayout(context);
     final findBtnSize = touch ? kMinTouchTarget : 32.0;
@@ -6153,6 +6170,7 @@ class NoteDrawerState extends State<NoteDrawer> {
                                       child: _buildDocumentTitleBlock(
                                         node,
                                         widget.controller,
+                                        showTags: !isMobilePaper,
                                       ),
                                     ),
                                   ),

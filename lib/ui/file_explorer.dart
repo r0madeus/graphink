@@ -726,6 +726,9 @@ class _FileExplorerSidebarState extends State<FileExplorerSidebar> {
     if (!_initializedReveal) {
       _initializedReveal = true;
       _lastAutoRevealedPath = selectedPath;
+      if (_autoReveal && selectedPath != null && selectedPath.isNotEmpty) {
+        _expandAncestors(selectedPath);
+      }
     } else if (_autoReveal &&
         selectedPath != null &&
         selectedPath.isNotEmpty &&

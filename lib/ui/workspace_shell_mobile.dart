@@ -73,381 +73,292 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
     );
   }
 
+  Widget _buildMobileFloatingActions(
+    WorkspaceController controller,
+    AppLocalizations l10n, {
+    required int tabCount,
+  }) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Container(
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppTokens.elevated.withValues(alpha: 0.96),
+                borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                border: Border.all(color: AppTokens.borderSubtle, width: 0.75),
+                boxShadow: AppTheme.floatingShadow(),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Tooltip(
+                    message: l10n.mobileTabs,
+                    child: InkWell(
+                      key: const ValueKey<String>('mobile-tabs-pill'),
+                      borderRadius: BorderRadius.circular(
+                        AppTokens.radiusSm,
+                      ),
+                      onTap: () => _openTabSwitcherSheet(l10n),
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Center(
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 24,
+                              minHeight: 24,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(7),
+                              border: Border.all(
+                                color: AppTokens.inkSecondary,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Text(
+                              '$tabCount',
+                              style: AppTheme.ui(
+                                size: AppTokens.textKicker,
+                                weight: FontWeight.w700,
+                                color: AppTokens.inkSecondary,
+                                tabular: true,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  IconButton(
+                    tooltip: l10n.ribbonSearch,
+                    iconSize: AppTokens.iconSm,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
+                    onPressed: () =>
+                        controller.openOverlay(WorkspaceOverlay.globalSearch),
+                    icon: const Icon(LucideIcons.search),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            Tooltip(
+              message: l10n.newNoteDialogTitle,
+              child: InkWell(
+                key: const ValueKey<String>('mobile-new-note-fab'),
+                customBorder: const CircleBorder(),
+                onTap: _showNewNoteDialog,
+                onLongPress: () =>
+                    controller.openOverlay(WorkspaceOverlay.quickSwitcher),
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppTokens.accentPrimary,
+                    shape: BoxShape.circle,
+                    boxShadow: AppTheme.floatingShadow(),
+                  ),
+                  child: Icon(
+                    LucideIcons.plus,
+                    size: 24,
+                    color: AppTokens.accentOnPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildPhoneChrome(
     WorkspaceController controller,
     AppLocalizations l10n,
     Widget content,
   ) {
     final state = _session.state;
-    final activeTab = state.activeLeaf.activeTab;
-    final canBack = _historyIndex > 0;
-    final canForward =
-        _historyIndex >= 0 && _historyIndex < _historyPaths.length - 1;
     final activeNote = controller.isDrawerOpen ? controller.selectedNode : null;
-    // Note views show the folder breadcrumb in the header; the note title is
-    // already the inline H1 in the document, so repeating it here duplicated
-    // the title on phones.
-    final headerTitle = activeNote != null
-        ? ''
-        : (activeTab != null
-              ? workspaceViewTitle(l10n, activeTab)
-              : 'Locus');
-    final headerFolder = activeNote?.note?.folder ?? '';
     final tabCount = state.allTabs.length.clamp(0, 99);
-
     final showEditorToolbar = activeNote != null && controller.isEditing;
 
-    final body = Column(
-      children: [
-        // Calm Paper borderless 52px mobile top header.
-        ColoredBox(
-          color: AppTokens.canvas,
-          child: SafeArea(
-            bottom: false,
-            child: Container(
-              height: AppTokens.mobileTopBarHeight,
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: AppTokens.borderSubtle,
-                    width: 0.75,
-                  ),
+    final header = ColoredBox(
+      color: AppTokens.canvas,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: AppTokens.mobileTopBarHeight,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space1),
+            child: Row(
+              children: [
+                IconButton(
+                  key: const ValueKey<String>('mobile-header-left'),
+                  tooltip: l10n.toggleLeftSidebar,
+                  iconSize: 22,
+                  onPressed: () {
+                    final next = !state.leftSidebarVisible;
+                    _session.toggleLeftSidebar(visible: next);
+                    _lastControllerSidebarOpen = next;
+                    controller.setSidebarOpen(next);
+                  },
+                  icon: const Icon(LucideIcons.panelLeft),
                 ),
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: l10n.toggleLeftSidebar,
-                    iconSize: AppTokens.iconMd,
-                    constraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
-                    ),
-                    onPressed: () {
-                      final next = !state.leftSidebarVisible;
-                      _session.toggleLeftSidebar(visible: next);
-                      _lastControllerSidebarOpen = next;
-                      controller.setSidebarOpen(next);
-                    },
-                    icon: const Icon(LucideIcons.panelLeft),
+                const Spacer(),
+                PopupMenuButton<String>(
+                  key: const ValueKey<String>('mobile-header-more'),
+                  tooltip: l10n.mobileMore,
+                  padding: EdgeInsets.zero,
+                  iconSize: 22,
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
                   ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppTokens.space1,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (activeNote != null) ...[
-                            if (headerFolder.isNotEmpty)
-                              Text(
-                                headerFolder,
-                                key: const ValueKey('mobile-header-breadcrumb'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: AppTheme.ui(
-                                  size: AppTokens.textKicker,
-                                  color: AppTokens.inkMuted,
-                                ),
-                              ),
-                          ] else
-                            Text(
-                              headerTitle,
-                              key: const ValueKey('mobile-header-title'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: AppTheme.ui(
-                                size: AppTokens.textBody,
-                                weight: FontWeight.w600,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (activeNote != null && !activeNote.isGhost)
-                    IconButton(
-                      tooltip: l10n.mobileToggleMode,
-                      iconSize: AppTokens.iconMd,
-                      constraints: const BoxConstraints(
-                        minWidth: 44,
-                        minHeight: 44,
-                      ),
-                      onPressed: () =>
-                          controller.setEditing(!controller.isEditing),
-                      icon: Icon(
-                        controller.isEditing
-                            ? LucideIcons.bookOpen
-                            : LucideIcons.pencil,
-                      ),
-                    )
-                  else
-                    IconButton(
-                      tooltip: l10n.searchTooltip,
-                      iconSize: AppTokens.iconMd,
-                      constraints: const BoxConstraints(
-                        minWidth: 44,
-                        minHeight: 44,
-                      ),
-                      onPressed: () => controller.openOverlay(
-                        WorkspaceOverlay.globalSearch,
-                      ),
-                      icon: const Icon(LucideIcons.search),
-                    ),
-                  PopupMenuButton<String>(
-                    tooltip: l10n.mobileMore,
-                    padding: EdgeInsets.zero,
-                    iconSize: AppTokens.iconMd,
-                      onSelected: (action) {
-                        switch (action) {
-                          case 'editorMode':
-                            _activeMobileNoteDrawer?.toolbarToggleMode();
-                          case 'editorFind':
-                            _activeMobileNoteDrawer?.toggleFind();
-                          case 'editorHistory':
-                            unawaited(_activeMobileNoteDrawer?.openHistory());
-                          case 'editorYaml':
-                            _activeMobileNoteDrawer?.toggleRawFrontmatter();
-                          case 'bookmark':
-                            controller.toggleBookmark();
-                          case 'rightSidebar':
-                            _session.toggleRightSidebar();
-                          case 'quick':
-                            controller.openOverlay(
-                              WorkspaceOverlay.quickSwitcher,
-                            );
-                          case 'search':
-                            controller.openOverlay(
-                              WorkspaceOverlay.globalSearch,
-                            );
-                          case 'commands':
-                            controller.openOverlay(
-                              WorkspaceOverlay.commandPalette,
-                            );
-                        }
-                      },
-                      itemBuilder: (context) {
-                        final noteState = _activeMobileNoteDrawer;
-                        final isLive = noteState?.isLiveMode ?? true;
-                        final hasRealNote =
-                            activeNote != null && !activeNote.isGhost;
-                        if (hasRealNote) {
-                          return [
-                            if (controller.isEditing) ...[
-                              PopupMenuItem(
-                                value: 'editorMode',
-                                child: Text(
-                                  isLive
-                                      ? l10n.editorModeSource
-                                      : l10n.editorModeLive,
-                                ),
-                              ),
-                              PopupMenuItem(
-                                value: 'editorFind',
-                                child: Text(l10n.editorFindHint),
-                              ),
-                              PopupMenuItem(
-                                value: 'editorYaml',
-                                child: Text(l10n.advancedFrontmatterTooltip),
-                              ),
-                            ],
-                            PopupMenuItem(
-                              value: 'bookmark',
-                              child: Text(l10n.toggleBookmarkCommand),
-                            ),
-                            PopupMenuItem(
-                              value: 'editorHistory',
-                              child: Text(l10n.editorHistoryTooltip),
-                            ),
-                            PopupMenuItem(
-                              value: 'rightSidebar',
-                              child: Text(l10n.toggleRightSidebar),
-                            ),
-                            const PopupMenuDivider(height: 1),
-                            PopupMenuItem(
-                              value: 'commands',
-                              child: Text(l10n.commandPaletteTitle),
-                            ),
-                          ];
-                        }
-                        return [
-                          PopupMenuItem(
-                            value: 'quick',
-                            child: Text(l10n.quickSwitcherTitle),
-                          ),
-                          PopupMenuItem(
-                            value: 'search',
-                            child: Text(l10n.globalSearchTitle),
-                          ),
-                          PopupMenuItem(
-                            value: 'commands',
-                            child: Text(l10n.commandPaletteTitle),
-                          ),
-                          PopupMenuItem(
-                            value: 'rightSidebar',
-                            child: Text(l10n.toggleRightSidebar),
-                          ),
-                        ];
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        Expanded(child: content),
-        // Obsidian Mobile Bottom Bar with proper Android/iOS bottom SafeArea.
-        ColoredBox(
-          color: AppTokens.surface,
-          child: SafeArea(
-            top: false,
-            child: AnimatedSwitcher(
-              duration: AppTokens.duration(
-                AppTokens.motionMicro,
-                reducedMotion: controller.reducedMotion,
-              ),
-              switchInCurve: AppTokens.curveStandard,
-              child: showEditorToolbar
-                  ? KeyedSubtree(
-                      key: const ValueKey<String>('mobile_editor_toolbar'),
-                      child: _buildMobileEditorToolbar(controller, l10n),
-                    )
-                  : Container(
-                      key: const ValueKey<String>('mobile_nav_bar'),
-                      height: 56,
-                      decoration: BoxDecoration(
-                        border: Border(
-                          top: BorderSide(
-                            color: AppTokens.borderSubtle,
-                            width: 0.75,
+                  icon: const Icon(LucideIcons.moreVertical),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'toggleEditing':
+                        controller.setEditing(!controller.isEditing);
+                      case 'editorMode':
+                        _activeMobileNoteDrawer?.toolbarToggleMode();
+                      case 'editorFind':
+                        _activeMobileNoteDrawer?.toggleFind();
+                      case 'editorHistory':
+                        unawaited(_activeMobileNoteDrawer?.openHistory());
+                      case 'editorYaml':
+                        _activeMobileNoteDrawer?.toggleRawFrontmatter();
+                      case 'bookmark':
+                        controller.toggleBookmark();
+                      case 'rightSidebar':
+                        _session.toggleRightSidebar();
+                      case 'quick':
+                        controller.openOverlay(WorkspaceOverlay.quickSwitcher);
+                      case 'search':
+                        controller.openOverlay(WorkspaceOverlay.globalSearch);
+                      case 'commands':
+                        controller.openOverlay(WorkspaceOverlay.commandPalette);
+                    }
+                  },
+                  itemBuilder: (context) {
+                    final noteState = _activeMobileNoteDrawer;
+                    final isLive = noteState?.isLiveMode ?? true;
+                    final hasRealNote =
+                        activeNote != null && !activeNote.isGhost;
+                    if (hasRealNote) {
+                      return [
+                        PopupMenuItem(
+                          value: 'toggleEditing',
+                          child: Text(
+                            controller.isEditing
+                                ? l10n.statusReading
+                                : l10n.edit,
                           ),
                         ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          if (canBack)
-                            IconButton(
-                              tooltip: l10n.mobileBack,
-                              iconSize: AppTokens.iconMd,
-                              constraints: const BoxConstraints(
-                                minWidth: 46,
-                                minHeight: 46,
-                              ),
-                              onPressed: () => _historyMove(-1),
-                              icon: const Icon(LucideIcons.arrowLeft),
-                            ),
-                          if (canForward)
-                            IconButton(
-                              tooltip: l10n.mobileForward,
-                              iconSize: AppTokens.iconMd,
-                              constraints: const BoxConstraints(
-                                minWidth: 46,
-                                minHeight: 46,
-                              ),
-                              onPressed: () => _historyMove(1),
-                              icon: const Icon(LucideIcons.arrowRight),
-                            ),
-                          // Centered Obsidian-style primary "+" New Note button.
-                          Tooltip(
-                            message: l10n.newNoteDialogTitle,
-                            child: InkWell(
-                              onTap: _showNewNoteDialog,
-                              onLongPress: () => controller.openOverlay(
-                                WorkspaceOverlay.quickSwitcher,
-                              ),
-                              borderRadius: BorderRadius.circular(
-                                AppTokens.radiusMd,
-                              ),
-                              child: SizedBox(
-                                width: 46,
-                                height: 46,
-                                child: Center(
-                                  child: Container(
-                                    width: 42,
-                                    height: 34,
-                                    decoration: BoxDecoration(
-                                      color: AppTokens.accentPrimary,
-                                      borderRadius: BorderRadius.circular(
-                                        AppTokens.radiusSm + 2,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      LucideIcons.plus,
-                                      size: AppTokens.iconMd,
-                                      color: AppTokens.accentOnPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ),
+                        if (controller.isEditing) ...[
+                          PopupMenuItem(
+                            value: 'editorMode',
+                            child: Text(
+                              isLive
+                                  ? l10n.editorModeSource
+                                  : l10n.editorModeLive,
                             ),
                           ),
-                          // Obsidian-style Tab Switcher button with live tab count badge.
-                          Tooltip(
-                            message: l10n.mobileTabs,
-                            child: InkWell(
-                              onTap: () => _openTabSwitcherSheet(l10n),
-                              borderRadius: BorderRadius.circular(
-                                AppTokens.radiusSm,
-                              ),
-                              child: SizedBox(
-                                width: 46,
-                                height: 46,
-                                child: Center(
-                                  child: Container(
-                                    constraints: const BoxConstraints(
-                                      minWidth: 24,
-                                      minHeight: 24,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 5,
-                                    ),
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(
-                                        AppTokens.radiusSm,
-                                      ),
-                                      border: Border.all(
-                                        color: AppTokens.inkSecondary,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '$tabCount',
-                                      style: AppTheme.ui(
-                                        size: AppTokens.textKicker,
-                                        weight: FontWeight.w700,
-                                        color: AppTokens.inkSecondary,
-                                        tabular: true,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                          PopupMenuItem(
+                            value: 'editorFind',
+                            child: Text(l10n.editorFindHint),
                           ),
-                          IconButton(
-                            tooltip: l10n.ribbonSearch,
-                            iconSize: AppTokens.iconMd,
-                            constraints: const BoxConstraints(
-                              minWidth: 46,
-                              minHeight: 46,
-                            ),
-                            onPressed: () => controller.openOverlay(
-                              WorkspaceOverlay.globalSearch,
-                            ),
-                            icon: const Icon(LucideIcons.search),
+                          PopupMenuItem(
+                            value: 'editorYaml',
+                            child: Text(l10n.advancedFrontmatterTooltip),
                           ),
                         ],
+                        PopupMenuItem(
+                          value: 'bookmark',
+                          child: Text(l10n.toggleBookmarkCommand),
+                        ),
+                        PopupMenuItem(
+                          value: 'editorHistory',
+                          child: Text(l10n.editorHistoryTooltip),
+                        ),
+                        const PopupMenuDivider(height: 1),
+                        PopupMenuItem(
+                          value: 'commands',
+                          child: Text(l10n.commandPaletteTitle),
+                        ),
+                      ];
+                    }
+                    return [
+                      PopupMenuItem(
+                        value: 'quick',
+                        child: Text(l10n.quickSwitcherTitle),
                       ),
-                    ),
+                      PopupMenuItem(
+                        value: 'search',
+                        child: Text(l10n.globalSearchTitle),
+                      ),
+                      PopupMenuItem(
+                        value: 'commands',
+                        child: Text(l10n.commandPaletteTitle),
+                      ),
+                      PopupMenuItem(
+                        value: 'rightSidebar',
+                        child: Text(l10n.toggleRightSidebar),
+                      ),
+                    ];
+                  },
+                ),
+                IconButton(
+                  key: const ValueKey<String>('mobile-header-right'),
+                  tooltip: l10n.toggleRightSidebar,
+                  iconSize: 22,
+                  onPressed: () => _session.toggleRightSidebar(),
+                  icon: const Icon(LucideIcons.panelRight),
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+
+    final floatingContent = Stack(
+      children: [
+        Positioned.fill(child: content),
+        if (!showEditorToolbar)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _buildMobileFloatingActions(
+              controller,
+              l10n,
+              tabCount: tabCount,
+            ),
+          ),
+      ],
+    );
+
+    final body = Column(
+      children: [
+        header,
+        Expanded(child: showEditorToolbar ? content : floatingContent),
+        if (showEditorToolbar)
+          KeyedSubtree(
+            key: const ValueKey<String>('mobile_editor_toolbar'),
+            child: _buildMobileEditorToolbar(controller, l10n),
+          ),
       ],
     );
 

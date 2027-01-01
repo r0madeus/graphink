@@ -997,7 +997,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             _session.openNote('');
           }
         }
-        if (!_session.state.leftSidebarVisible) {
+        // Phones open the note full-bleed like Obsidian Mobile; tablets and
+        // desktops keep the file sidebar visible next to the note.
+        if (!_session.state.leftSidebarVisible &&
+            MediaQuery.sizeOf(context).width >= 600) {
           _session.toggleLeftSidebar(visible: true);
         }
       } finally {

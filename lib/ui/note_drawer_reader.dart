@@ -12,28 +12,38 @@ extension _NoteDrawerReader on NoteDrawerState {
 
     final horizontalPad = _paperHorizontalPadding(context);
     final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
+    final isPhone = widget.hideChromeHeader;
+    final showTitleBlock =
+        isFullTab && !(isPhone && _documentBodyStartsWithH1(node.note));
     return ListView(
       controller: _readerScrollController,
       cacheExtent: 600,
       padding: EdgeInsets.fromLTRB(
         horizontalPad,
-        AppTokens.space1,
+        isPhone ? AppTokens.space2 : AppTokens.space1,
         horizontalPad,
-        AppTokens.space6,
+        isPhone ? 112 : AppTokens.space6,
       ),
       children: [
-        // Obsidian-style H1 + tags scroll together with the document.
-        if (isFullTab)
+        // Obsidian-style inline title: only when the document does not already
+        // start with its own H1 (avoids duplicate titles).
+        if (showTitleBlock)
           Padding(
             key: const ValueKey('note-reader-title'),
-            padding: const EdgeInsets.only(
-              top: AppTokens.space3,
-              bottom: AppTokens.space2,
+            padding: EdgeInsets.only(
+              top: isPhone ? AppTokens.space2 : AppTokens.space3,
+              bottom: isPhone ? AppTokens.space3 : AppTokens.space2,
             ),
-            child: _buildDocumentTitleBlock(node, controller),
+            child: _buildDocumentTitleBlock(
+              node,
+              controller,
+              showTags: !isPhone,
+            ),
           ),
-        // Obsidian-style structured properties at the top of the note.
-        if (!node.isGhost)
+        // Obsidian-style structured properties at the top of the note; hidden
+        // on phones where they crowd the page (still available in the right
+        // sidebar Properties panel).
+        if (!node.isGhost && !isPhone)
           NotePropertiesPanel(controller: controller, node: node),
         // 1. Note body FIRST — calm, readable, immediate.
         if (node.isGhost)
@@ -542,16 +552,17 @@ extension _NoteDrawerReader on NoteDrawerState {
     required bool reducedMotion,
     required VoidCallback onToggle,
   }) {
+    final isPhone = widget.hideChromeHeader;
     final fontSize = switch (level) {
-      1 => 22.0,
-      2 => 18.0,
-      3 => 15.5,
-      _ => 14.0,
+      1 => isPhone ? 26.0 : 22.0,
+      2 => isPhone ? 20.0 : 18.0,
+      3 => isPhone ? 17.0 : 15.5,
+      _ => 15.0,
     };
     final topPad = switch (level) {
-      1 => 18.0,
-      2 => 14.0,
-      _ => 10.0,
+      1 => isPhone ? 12.0 : 18.0,
+      2 => isPhone ? 18.0 : 14.0,
+      _ => isPhone ? 12.0 : 10.0,
     };
     return Padding(
       padding: EdgeInsets.only(top: topPad, bottom: 4),
@@ -564,20 +575,22 @@ extension _NoteDrawerReader on NoteDrawerState {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              AnimatedRotation(
-                turns: folded ? -0.25 : 0.0,
-                duration: AppTokens.duration(
-                  AppTokens.motionMicro,
-                  reducedMotion: reducedMotion,
+              if (!isPhone) ...[
+                AnimatedRotation(
+                  turns: folded ? -0.25 : 0.0,
+                  duration: AppTokens.duration(
+                    AppTokens.motionMicro,
+                    reducedMotion: reducedMotion,
+                  ),
+                  curve: AppTokens.curveStandard,
+                  child: Icon(
+                    LucideIcons.chevronDown,
+                    size: AppTokens.iconXs,
+                    color: AppTokens.inkMuted,
+                  ),
                 ),
-                curve: AppTokens.curveStandard,
-                child: Icon(
-                  LucideIcons.chevronDown,
-                  size: AppTokens.iconXs,
-                  color: AppTokens.inkMuted,
-                ),
-              ),
-              const SizedBox(width: AppTokens.space1 + 2),
+                const SizedBox(width: AppTokens.space1 + 2),
+              ],
               Expanded(
                 child: Text(
                   title,
@@ -1135,8 +1148,8 @@ extension _NoteDrawerReader on NoteDrawerState {
         );
       },
       styleSheet: MarkdownStyleSheet(
-        h1: AppTheme.heading(size: 26),
-        h2: AppTheme.heading(size: 21),
+        h1: AppTheme.heading(size: 26).copyWith(height: 1.25),
+        h2: AppTheme.heading(size: 21).copyWith(height: 1.3),
         h3: AppTheme.heading(size: 17.5),
         h4: AppTheme.ui(
           size: 15.5,
@@ -1144,13 +1157,17 @@ extension _NoteDrawerReader on NoteDrawerState {
           color: AppTokens.inkPrimary,
         ),
         p: AppTheme.ui(
-          size: AppTokens.textEditorDesktop,
+          size: widget.hideChromeHeader
+              ? AppTokens.textEditorMobile
+              : AppTokens.textEditorDesktop,
           color: AppTokens.inkPrimary,
-          height: AppTokens.editorLineHeight,
+          height: widget.hideChromeHeader ? 1.62 : AppTokens.editorLineHeight,
         ),
         a:
             AppTheme.ui(
-              size: AppTokens.textEditorDesktop,
+              size: widget.hideChromeHeader
+                  ? AppTokens.textEditorMobile
+                  : AppTokens.textEditorDesktop,
               weight: FontWeight.w500,
               color: AppTokens.accentPrimary,
             ).copyWith(
@@ -1205,7 +1222,9 @@ extension _NoteDrawerReader on NoteDrawerState {
           vertical: AppTokens.space2,
         ),
         listBullet: AppTheme.ui(
-          size: AppTokens.textEditorDesktop,
+          size: widget.hideChromeHeader
+              ? AppTokens.textEditorMobile
+              : AppTokens.textEditorDesktop,
           color: AppTokens.inkSecondary,
         ),
       ),

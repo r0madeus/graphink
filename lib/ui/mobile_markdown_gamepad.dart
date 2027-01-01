@@ -116,45 +116,89 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Container(
-      height: AppTokens.topBarHeight,
-      decoration: BoxDecoration(
-        color: AppTokens.surface,
-        border: Border(
-          top: BorderSide(
-            color: AppTokens.borderSubtle,
-            width: 0.75,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          _iconButton(
-            icon: _gamepadMode ? LucideIcons.type : LucideIcons.gamepad2,
-            active: _gamepadMode,
-            tooltip: _gamepadMode
-                ? l10n.mobileFormattingTooltip
-                : l10n.mobileCursorIndentTooltip,
-            onTap: () {
-              _haptic();
-              setState(() => _gamepadMode = !_gamepadMode);
-            },
-          ),
-          Expanded(
-            child: _gamepadMode
-                ? _buildGamepadStrip(l10n)
-                : _buildFormatStrip(l10n),
-          ),
-          if (widget.onDismissKeyboard != null)
-            _iconButton(
-              icon: LucideIcons.chevronDown,
-              tooltip: l10n.mobileHideKeyboard,
-              onTap: () {
-                _haptic();
-                widget.onDismissKeyboard!();
-              },
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                key: const ValueKey<String>('mobile-editor-toolbar-pill'),
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppTokens.elevated.withValues(alpha: 0.96),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                  border: Border.all(
+                    color: AppTokens.borderSubtle,
+                    width: 0.75,
+                  ),
+                  boxShadow: AppTheme.floatingShadow(),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 2),
+                    _iconButton(
+                      icon: _gamepadMode
+                          ? LucideIcons.type
+                          : LucideIcons.gamepad2,
+                      active: _gamepadMode,
+                      tooltip: _gamepadMode
+                          ? l10n.mobileFormattingTooltip
+                          : l10n.mobileCursorIndentTooltip,
+                      onTap: () {
+                        _haptic();
+                        setState(() => _gamepadMode = !_gamepadMode);
+                      },
+                    ),
+                    Expanded(
+                      child: _gamepadMode
+                          ? _buildGamepadStrip(l10n)
+                          : _buildFormatStrip(l10n),
+                    ),
+                    const SizedBox(width: 2),
+                  ],
+                ),
+              ),
             ),
-        ],
+            if (widget.onDismissKeyboard != null) ...[
+              const SizedBox(width: 8),
+              Tooltip(
+                message: l10n.mobileHideKeyboard,
+                child: Semantics(
+                  button: true,
+                  label: l10n.mobileHideKeyboard,
+                  child: InkWell(
+                    key: const ValueKey<String>('mobile-editor-toolbar-dismiss'),
+                    customBorder: const CircleBorder(),
+                    onTap: () {
+                      _haptic();
+                      widget.onDismissKeyboard!();
+                    },
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppTokens.elevated.withValues(alpha: 0.96),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppTokens.borderSubtle,
+                          width: 0.75,
+                        ),
+                      ),
+                      child: Icon(
+                        LucideIcons.x,
+                        size: AppTokens.iconSm,
+                        color: AppTokens.inkSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

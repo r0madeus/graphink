@@ -78,7 +78,7 @@ void main() {
   });
 
   testWidgets(
-    'phone note header shows the folder breadcrumb, not a duplicate title',
+    'phone note header uses Obsidian icons and keeps the title in the document',
     (tester) async {
       final dir = Directory.systemTemp.createTempSync('locus_mob_header_');
       addTearDown(() => dir.deleteSync(recursive: true));
@@ -103,22 +103,28 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => controller.openNoteByPath(
+      await tester.runAsync(() async {
+        await controller.openNoteByPath(
           '40 Arşiv/Düşünme İskeleti.md',
           openDrawer: true,
-        ),
-      );
+        );
+        controller.setEditing(false);
+      });
       await tester.pumpAndSettle();
       expect(find.byType(NoteDrawer), findsOneWidget);
-      // Folder breadcrumb stays in the mobile header.
-      final breadcrumb = tester.widget<Text>(
+      // Obsidian-style top bar: left drawer, overflow menu, right sidebar.
+      expect(find.byKey(const ValueKey('mobile-header-left')), findsOneWidget);
+      expect(find.byKey(const ValueKey('mobile-header-more')), findsOneWidget);
+      expect(find.byKey(const ValueKey('mobile-header-right')), findsOneWidget);
+      // No breadcrumb/title clutter in the header.
+      expect(
         find.byKey(const ValueKey('mobile-header-breadcrumb')),
+        findsNothing,
       );
-      expect(breadcrumb.data, '40 Arşiv');
-      // Note views no longer repeat the title in the phone header; the title
-      // lives in the document itself.
       expect(find.byKey(const ValueKey('mobile-header-title')), findsNothing);
+      // The duplicate external title is suppressed when the body starts with
+      // its own H1; the title appears once in the document.
+      expect(find.byKey(const ValueKey('note-reader-title')), findsNothing);
       expect(
         find.descendant(
           of: find.byType(NoteDrawer),
