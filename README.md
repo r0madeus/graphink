@@ -11,7 +11,7 @@ Locus turns a plain folder of Markdown notes into a connected workspace: writing
 
 Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_bridge`) for vault storage, watching and search, and **QuickJS** for sandboxed local plugins. Published builds target **Linux desktop (x64)** and **Android (arm64)**.
 
-**Status:** Beta (0.19.0). Interfaces, plugin API and UI may change between minor releases. Windows support is in the source tree but is not part of official releases right now. Backup and recovery details are in [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md). See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for how to report issues.
+**Status:** Beta (0.19.0). Interfaces, plugin API and UI may change between minor releases. Windows support is in the source tree but is not part of official releases right now. Backup and recovery details are in [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md). See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [ACCESSIBILITY.md](ACCESSIBILITY.md) and [SECURITY.md](SECURITY.md) for how to contribute and report issues.
 
 <p align="center">
   <img src="docs/screenshots/desktop-note.png" alt="Locus desktop — reading view with properties, backlinks and local graph" width="760" />
@@ -133,6 +133,8 @@ flutter build linux --release
 After changing the Rust FFI surface in `rust/src/api/`, regenerate bindings with `flutter_rust_bridge_codegen generate`.
 
 Project docs:
+- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — community expectations and enforcement
+- [`ACCESSIBILITY.md`](ACCESSIBILITY.md) — accessibility status, known limitations and reporting
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — layer map and subsystems
 - [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) — plugin API, permissions and examples
 - [`docs/UX-PARITY.md`](docs/UX-PARITY.md) — implemented Obsidian-parity checklist

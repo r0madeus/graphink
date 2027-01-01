@@ -3,6 +3,11 @@
 Thanks for your interest. Locus is a local-first Markdown knowledge workspace
 built with Flutter/Dart and a Rust core.
 
+All participation in this project is covered by the
+[Code of Conduct](CODE_OF_CONDUCT.md). Accessibility barriers are treated as
+bugs; see [ACCESSIBILITY.md](ACCESSIBILITY.md) for the current status and how to
+report one.
+
 ## Reporting bugs
 
 Open an issue using the bug report form. Include:
