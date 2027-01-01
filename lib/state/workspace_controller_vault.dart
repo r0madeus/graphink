@@ -182,8 +182,22 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     await openVaultDirectory(_snapshot.rootPath);
   }
 
-  void _applySnapshot(VaultSnapshot next) {
+  void _applySnapshot(
+    VaultSnapshot next, {
+    List<NoteDocument>? graphUpserts,
+    List<String>? graphRemovedIds,
+  }) {
     _snapshot = next;
+    final upserts = graphUpserts ?? const <NoteDocument>[];
+    final removedIds = graphRemovedIds ?? const <String>[];
+    if (upserts.isNotEmpty || removedIds.isNotEmpty) {
+      final scopedUpserts = upserts
+          .where(_noteInGraphScope)
+          .toList(growable: false);
+      if (_applyIncrementalGraphUpdate(scopedUpserts, removedIds)) {
+        return;
+      }
+    }
     _rebuildGraph();
   }
 
@@ -191,32 +205,128 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     return noteFolder == prefix || noteFolder.startsWith('$prefix/');
   }
 
+  bool _noteInGraphScope(NoteDocument note) {
+    final folder = note.folder;
+    if (_excludedFolders.isNotEmpty && folder.isNotEmpty) {
+      for (final excluded in _excludedFolders) {
+        if (_matchesFolderPrefix(folder, excluded)) return false;
+      }
+    }
+    final scope = _activeFolder;
+    if (scope != null && scope.isNotEmpty) {
+      return _matchesFolderPrefix(folder, scope);
+    }
+    return true;
+  }
+
   void _rebuildGraph() {
     final notes = _snapshot.notes
-        .where((note) {
-          final folder = note.folder;
-          if (_excludedFolders.isNotEmpty && folder.isNotEmpty) {
-            for (final excluded in _excludedFolders) {
-              if (_matchesFolderPrefix(folder, excluded)) return false;
-            }
-          }
-          final scope = _activeFolder;
-          if (scope != null && scope.isNotEmpty) {
-            return _matchesFolderPrefix(folder, scope);
-          }
-          return true;
-        })
+        .where(_noteInGraphScope)
         .toList(growable: false);
-
-    final scopedSnapshot = VaultSnapshot(
-      rootPath: _snapshot.rootPath,
-      name: _snapshot.name,
-      notes: notes,
-      scannedAt: _snapshot.scannedAt,
-      isSample: _snapshot.isSample,
+    final result = graph_bridge.graphSessionBuild(
+      key: _graphSessionKey,
+      notes: <graph_bridge.GraphNoteInput>[
+        for (final note in notes) graphNoteInputFor(note),
+      ],
     );
+    _graph = GraphBuilder.fromRustBuild(result, notes);
+    _graphEdgesById
+      ..clear()
+      ..addEntries(_graph.edges.map((edge) => MapEntry(edge.id, edge)));
+    _afterGraphChanged();
+  }
 
-    _graph = builder.build(scopedSnapshot);
+  bool _applyIncrementalGraphUpdate(
+    List<NoteDocument> upserts,
+    List<String> removedIds,
+  ) {
+    try {
+      final delta = graph_bridge.graphSessionUpdate(
+        key: _graphSessionKey,
+        upserts: <graph_bridge.GraphNoteInput>[
+          for (final note in upserts) graphNoteInputFor(note),
+        ],
+        removedIds: removedIds,
+      );
+      final changedNotes = <String, NoteDocument>{
+        for (final note in upserts) note.id: note,
+      };
+      _applyGraphDelta(delta, changedNotes);
+      _afterGraphChanged();
+      return true;
+    } catch (_) {
+      // Session missing (e.g. first update) falls back to a full rebuild.
+      return false;
+    }
+  }
+
+  void _applyGraphDelta(
+    graph_bridge.GraphDelta delta,
+    Map<String, NoteDocument> changedNotes,
+  ) {
+    final graph = _graph;
+    for (final id in delta.removedNodeIds) {
+      graph.nodes.remove(id);
+    }
+    for (final data in delta.nodes) {
+      final existing = graph.nodes[data.id];
+      final note = data.isGhost
+          ? null
+          : (changedNotes[data.id] ?? existing?.note);
+      graph.nodes[data.id] = GraphNode(
+        id: data.id,
+        label: data.label,
+        isGhost: data.isGhost,
+        inDegree: data.inDegree,
+        outDegree: data.outDegree,
+        note: note,
+        tags: List<String>.unmodifiable(data.tags),
+      );
+    }
+    for (final edgeId in delta.removedEdgeIds) {
+      final old = _graphEdgesById.remove(edgeId);
+      if (old != null) _removeEdgeFromGraph(graph, old);
+    }
+    for (final data in delta.edges) {
+      final old = _graphEdgesById[data.id];
+      if (old != null) _removeEdgeFromGraph(graph, old);
+      final edge = GraphEdge(
+        id: data.id,
+        sourceId: data.sourceId,
+        targetId: data.targetId,
+        category: GraphBuilder.categoryFromName(data.category),
+        rawType: data.rawType,
+        note: data.note,
+      );
+      graph.edges.add(edge);
+      graph.outgoing.putIfAbsent(edge.sourceId, () => <GraphEdge>[]).add(edge);
+      graph.incoming.putIfAbsent(edge.targetId, () => <GraphEdge>[]).add(edge);
+      _graphEdgesById[edge.id] = edge;
+    }
+    graph.relationTypes
+      ..clear()
+      ..addAll(delta.relationTypes);
+    graph.tags
+      ..clear()
+      ..addAll(delta.tags);
+  }
+
+  void _removeEdgeFromGraph(GraphIndex graph, GraphEdge edge) {
+    final edgeIndex = graph.edges.indexWhere((e) => identical(e, edge));
+    if (edgeIndex >= 0) graph.edges.removeAt(edgeIndex);
+    final outgoing = graph.outgoing[edge.sourceId];
+    if (outgoing != null) {
+      outgoing.removeWhere((e) => identical(e, edge));
+      if (outgoing.isEmpty) graph.outgoing.remove(edge.sourceId);
+    }
+    final incoming = graph.incoming[edge.targetId];
+    if (incoming != null) {
+      incoming.removeWhere((e) => identical(e, edge));
+      if (incoming.isEmpty) graph.incoming.remove(edge.targetId);
+    }
+  }
+
+  void _afterGraphChanged() {
     _activeRelationTypes.removeWhere(
       (type) => !_graph.relationTypes.contains(type),
     );
@@ -267,6 +377,8 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     };
 
     var mutated = false;
+    final upserts = <NoteDocument>[];
+    final removedIds = <String>[];
     for (final rawPath in changedPaths) {
       final normPath = p.normalize(rawPath);
       final reparsed = await scanner.parseSingleFile(
@@ -274,11 +386,14 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
         absolutePath: normPath,
       );
       if (reparsed == null) {
-        if (notesByPath.remove(normPath) != null) {
+        final removed = notesByPath.remove(normPath);
+        if (removed != null) {
+          removedIds.add(removed.id);
           mutated = true;
         }
       } else {
         notesByPath[normPath] = reparsed;
+        upserts.add(reparsed);
         mutated = true;
       }
     }
@@ -288,14 +403,17 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     final nextNotes = notesByPath.values.toList(growable: false)
       ..sort((a, b) => a.relativePath.compareTo(b.relativePath));
 
-    _snapshot = VaultSnapshot(
-      rootPath: _snapshot.rootPath,
-      name: _snapshot.name,
-      notes: nextNotes,
-      scannedAt: DateTime.now(),
-      isSample: false,
+    _applySnapshot(
+      VaultSnapshot(
+        rootPath: _snapshot.rootPath,
+        name: _snapshot.name,
+        notes: nextNotes,
+        scannedAt: DateTime.now(),
+        isSample: false,
+      ),
+      graphUpserts: upserts,
+      graphRemovedIds: removedIds,
     );
-    _rebuildGraph();
     _notify();
   }
 
@@ -650,6 +768,7 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
         scannedAt: DateTime.now(),
         isSample: _snapshot.isSample,
       ),
+      graphUpserts: <NoteDocument>[updatedNote],
     );
     if (wasSelected) {
       _selectedNodeId = updatedNote.id;
@@ -722,6 +841,7 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
           scannedAt: DateTime.now(),
           isSample: _snapshot.isSample,
         ),
+        graphUpserts: <NoteDocument>[unlockedNote],
       );
       _notify();
       return true;
@@ -799,6 +919,7 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
         scannedAt: DateTime.now(),
         isSample: _snapshot.isSample,
       ),
+      graphUpserts: <NoteDocument>[updated],
     );
   }
 
@@ -901,6 +1022,7 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
           scannedAt: DateTime.now(),
           isSample: true,
         ),
+        graphUpserts: <NoteDocument>[newNote],
       );
       if (select) {
         _selectedNodeId = newNote.id;

@@ -1,6 +1,7 @@
 pub mod api;
 pub mod doc;
 mod frb_generated;
+pub mod graph;
 pub mod index;
 pub mod plugin;
 pub mod security;

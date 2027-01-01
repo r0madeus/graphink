@@ -26,6 +26,10 @@ Rust core (rust/src)
   sidecar/
     mod.rs        atomic `.locus/*.json` sidecar reads/writes + legacy dir move
     insights.rs   `.locus/insights/*.jsonl` merge/load/atomic flush
+  graph/
+    mod.rs        concept graph build + keyed incremental sessions
+                  (path > stem > title > alias resolution, ghost nodes,
+                  relation categories, edge dedupe; delta upserts/removals)
   vault/
     paths.rs      Path normalization (POSIX, NFC, NBSP), validation, traversal guards
     filters.rs    Obsidian `.obsidian/app.json` userIgnoreFilters (prefix + /regex/)
@@ -222,9 +226,17 @@ First two items of the Rust module migration plan are implemented:
   Rust; save/create insight deltas use `note_api.note_stats` instead of Dart
   regex word/link/task scans. These small JSON/text calls use sync FFI so
   widget lifecycle code has no async gaps.
-- Remaining planned candidates (not started): graph build/update, archive/ZIP/
-  DOCX/Notion safety, spellcheck engine, RSS/ICS/Readability parser, live
-  editor parser unification.
+- **Graph build + incremental update → Rust:** `rust/src/graph/` owns node/edge
+  construction, target resolution, ghost nodes, relation categories and tag/
+  relation-type sets; `GraphBuilder.build` is a thin facade. `WorkspaceController`
+  keeps a keyed Rust session per scope and sends only changed/removed notes on
+  save, lock/unlock and watcher batches; Rust returns a delta that is applied to
+  the existing `GraphIndex` in place (changed nodes/edges only, byte-identical
+  note references updated on body-only edits). Folder/excluded-folder/scope
+  changes and vault open use `graph_session_build` (full reset). Force layout
+  and Context Lens placement remain in Dart.
+- Remaining planned candidates (not started): archive/ZIP/DOCX/Notion safety,
+  spellcheck engine, RSS/ICS/Readability parser, live editor parser unification.
 
 ## Roadmap state
 

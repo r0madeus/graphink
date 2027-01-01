@@ -1,12 +1,98 @@
-import 'package:path/path.dart' as p;
-
+import '../core/bridge/generated/api/graph_api.dart' as rust_graph;
 import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
 import 'graph_models.dart';
 
-/// Builds a resolved [GraphIndex] from a [VaultSnapshot].
+/// Converts a Dart note to the Rust graph input DTO.
+rust_graph.GraphNoteInput graphNoteInputFor(NoteDocument note) {
+  return rust_graph.GraphNoteInput(
+    id: note.id,
+    path: note.relativePath,
+    title: note.title,
+    aliases: note.aliases,
+    tags: note.tags,
+    relations: <rust_graph.GraphRelationInput>[
+      for (final relation in note.relations)
+        rust_graph.GraphRelationInput(
+          target: relation.target,
+          relationType: relation.type,
+          note: relation.note,
+        ),
+    ],
+  );
+}
+
+RelationCategory _relationCategoryFromName(String name) {
+  return switch (name) {
+    'parent' => RelationCategory.parent,
+    'child' => RelationCategory.child,
+    'basis' => RelationCategory.basis,
+    'cause' => RelationCategory.cause,
+    'exception' => RelationCategory.exception,
+    'contrast' => RelationCategory.contrast,
+    'custom' => RelationCategory.custom,
+    _ => RelationCategory.untyped,
+  };
+}
+
+GraphIndex _graphIndexFromBuild(
+  rust_graph.GraphBuildResult result,
+  Iterable<NoteDocument> notes,
+) {
+  final noteById = <String, NoteDocument>{
+    for (final note in notes) note.id: note,
+  };
+  final nodes = <String, GraphNode>{};
+  for (final data in result.nodes) {
+    nodes[data.id] = GraphNode(
+      id: data.id,
+      label: data.label,
+      isGhost: data.isGhost,
+      inDegree: data.inDegree,
+      outDegree: data.outDegree,
+      note: data.isGhost ? null : noteById[data.id],
+      tags: List<String>.unmodifiable(data.tags),
+    );
+  }
+  final edges = <GraphEdge>[];
+  final outgoing = <String, List<GraphEdge>>{};
+  final incoming = <String, List<GraphEdge>>{};
+  for (final data in result.edges) {
+    final edge = GraphEdge(
+      id: data.id,
+      sourceId: data.sourceId,
+      targetId: data.targetId,
+      category: _relationCategoryFromName(data.category),
+      rawType: data.rawType,
+      note: data.note,
+    );
+    edges.add(edge);
+    outgoing.putIfAbsent(edge.sourceId, () => <GraphEdge>[]).add(edge);
+    incoming.putIfAbsent(edge.targetId, () => <GraphEdge>[]).add(edge);
+  }
+  return GraphIndex(
+    nodes: nodes,
+    edges: edges,
+    outgoing: outgoing,
+    incoming: incoming,
+    relationTypes: List<String>.of(result.relationTypes),
+    tags: List<String>.of(result.tags),
+  );
+}
+
+/// Builds a resolved [GraphIndex] from a [VaultSnapshot] using the Rust core.
 class GraphBuilder {
   const GraphBuilder();
+
+  /// Exposed for controller full-session builds and tests.
+  static GraphIndex fromRustBuild(
+    rust_graph.GraphBuildResult result,
+    Iterable<NoteDocument> notes,
+  ) => _graphIndexFromBuild(result, notes);
+
+  /// Maps a Rust edge category string to the Dart enum.
+  static RelationCategory categoryFromName(String name) =>
+      _relationCategoryFromName(name);
 
   static const Set<String> _parentKeys = <String>{
     'parent',
@@ -86,144 +172,11 @@ class GraphBuilder {
   }
 
   GraphIndex build(VaultSnapshot snapshot) {
-    // Resolution tables ordered by specificity: path > stem > title > alias.
-    final byPath = <String, NoteDocument>{};
-    final byStem = <String, NoteDocument>{};
-    final byTitle = <String, NoteDocument>{};
-    final byAlias = <String, NoteDocument>{};
-
-    for (final note in snapshot.notes) {
-      byPath[note.id] = note;
-      final stem = MarkdownNoteParser.normalizeKey(
-        p.basenameWithoutExtension(note.relativePath),
-      );
-      byStem.putIfAbsent(stem, () => note);
-      byTitle.putIfAbsent(MarkdownNoteParser.normalizeKey(note.title), () => note);
-      for (final alias in note.aliases) {
-        final normAlias = MarkdownNoteParser.normalizeKey(alias);
-        if (normAlias.isNotEmpty) {
-          byAlias.putIfAbsent(normAlias, () => note);
-        }
-      }
-    }
-
-    String resolveTargetId(String rawTarget) {
-      final norm = MarkdownNoteParser.normalizeKey(rawTarget);
-      final matched =
-          byPath[norm] ?? byStem[norm] ?? byTitle[norm] ?? byAlias[norm];
-      if (matched != null) return matched.id;
-      return 'ghost:$norm';
-    }
-
-    final ghostLabels = <String, String>{};
-    final edgesByKey = <String, GraphEdge>{};
-    final relationTypes = <String>{};
-    final allTags = <String>{};
-    final inDegrees = <String, int>{};
-    final outDegrees = <String, int>{};
-
-    for (final note in snapshot.notes) {
-      for (final tag in note.tags) {
-        allTags.add(tag);
-        var slash = tag.indexOf('/');
-        while (slash != -1) {
-          final prefix = tag.substring(0, slash);
-          if (prefix.isNotEmpty) {
-            allTags.add(prefix);
-          }
-          slash = tag.indexOf('/', slash + 1);
-        }
-      }
-      for (final rel in note.relations) {
-        final targetId = resolveTargetId(rel.target);
-        if (targetId == note.id) continue; // Ignore self-loops.
-
-        if (targetId.startsWith('ghost:')) {
-          ghostLabels.putIfAbsent(targetId, () => rel.target.trim());
-        }
-
-        final normalizedType = rel.type?.trim();
-        final edgeKey = '${note.id}->$targetId:${normalizedType ?? ''}';
-        final existing = edgesByKey[edgeKey];
-        if (existing != null) {
-          // If the duplicate carries a qualification note and the existing edge
-          // did not (e.g. frontmatter + qualified inline), upgrade it in place.
-          if ((existing.note == null || existing.note!.isEmpty) &&
-              rel.note != null &&
-              rel.note!.isNotEmpty) {
-            edgesByKey[edgeKey] = GraphEdge(
-              id: existing.id,
-              sourceId: existing.sourceId,
-              targetId: existing.targetId,
-              category: existing.category,
-              rawType: existing.rawType,
-              note: rel.note,
-            );
-          }
-          continue;
-        }
-
-        final category = classifyRelation(normalizedType);
-        final edge = GraphEdge(
-          id: edgeKey,
-          sourceId: note.id,
-          targetId: targetId,
-          category: category,
-          rawType: normalizedType,
-          note: rel.note,
-        );
-        edgesByKey[edgeKey] = edge;
-        if (normalizedType != null && normalizedType.isNotEmpty) {
-          relationTypes.add(normalizedType);
-        }
-
-        outDegrees[note.id] = (outDegrees[note.id] ?? 0) + 1;
-        inDegrees[targetId] = (inDegrees[targetId] ?? 0) + 1;
-      }
-    }
-
-    final edges = edgesByKey.values.toList(growable: false);
-
-    final nodes = <String, GraphNode>{};
-    for (final note in snapshot.notes) {
-      nodes[note.id] = GraphNode(
-        id: note.id,
-        label: note.title,
-        isGhost: false,
-        inDegree: inDegrees[note.id] ?? 0,
-        outDegree: outDegrees[note.id] ?? 0,
-        note: note,
-        tags: note.tags,
-      );
-    }
-
-    for (final entry in ghostLabels.entries) {
-      nodes[entry.key] = GraphNode(
-        id: entry.key,
-        label: entry.value,
-        isGhost: true,
-        inDegree: inDegrees[entry.key] ?? 0,
-        outDegree: outDegrees[entry.key] ?? 0,
-      );
-    }
-
-    final outgoing = <String, List<GraphEdge>>{};
-    final incoming = <String, List<GraphEdge>>{};
-    for (final edge in edges) {
-      outgoing.putIfAbsent(edge.sourceId, () => <GraphEdge>[]).add(edge);
-      incoming.putIfAbsent(edge.targetId, () => <GraphEdge>[]).add(edge);
-    }
-
-    final sortedTypes = relationTypes.toList(growable: false)..sort();
-    final sortedTags = allTags.toList(growable: false)..sort();
-
-    return GraphIndex(
-      nodes: nodes,
-      edges: edges,
-      outgoing: outgoing,
-      incoming: incoming,
-      relationTypes: sortedTypes,
-      tags: sortedTags,
+    final result = rust_graph.graphBuild(
+      notes: <rust_graph.GraphNoteInput>[
+        for (final note in snapshot.notes) graphNoteInputFor(note),
+      ],
     );
+    return _graphIndexFromBuild(result, snapshot.notes);
   }
 }

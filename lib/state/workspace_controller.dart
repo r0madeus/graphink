@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/bridge/generated/api/graph_api.dart' as graph_bridge;
 import '../core/bridge/generated/api/note_api.dart' as note_bridge;
 import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../core/bridge/generated/api/vault_api.dart' as vault_bridge;
@@ -79,7 +80,10 @@ class WorkspaceController extends ChangeNotifier {
   final VaultLayoutStore layoutStore;
   final ThemeStore themeStore;
   final String? insightsDeviceIdOverride;
+  static int _graphSessionCounter = 0;
+  final String _graphSessionKey = 'graph-${_graphSessionCounter++}';
   final VaultStateStore stateStore = const VaultStateStore();
+  final Map<String, GraphEdge> _graphEdgesById = <String, GraphEdge>{};
   final WorkspaceLayout _workspaceLayout = WorkspaceLayout.empty();
   final Set<String> _bookmarks = <String>{};
   final Map<String, String> _noteIcons = <String, String>{};
@@ -502,7 +506,10 @@ class WorkspaceController extends ChangeNotifier {
     );
   }
 
-  Future<void> _renameNoteIcons(String oldRelativePath, String newRelativePath) async {
+  Future<void> _renameNoteIcons(
+    String oldRelativePath,
+    String newRelativePath,
+  ) async {
     final oldPath = oldRelativePath.replaceAll('\\', '/');
     final newPath = newRelativePath.replaceAll('\\', '/');
     var changed = false;
@@ -1525,11 +1532,7 @@ class WorkspaceController extends ChangeNotifier {
         final plugin = byId[id];
         if (plugin == null) continue;
         try {
-          await setPluginEnabled(
-            id,
-            true,
-            permissions: plugin.permissions,
-          );
+          await setPluginEnabled(id, true, permissions: plugin.permissions);
         } catch (_) {
           // A plugin that cannot load again stays disabled with its error.
         }
@@ -1547,9 +1550,7 @@ class WorkspaceController extends ChangeNotifier {
     if (note == null) return null;
     final split = NoteComposer.splitContent(note.rawContent, splitLine);
     if (split == null) return null;
-    final existing = _snapshot.notes
-        .map((n) => n.title.toLowerCase())
-        .toSet();
+    final existing = _snapshot.notes.map((n) => n.title.toLowerCase()).toSet();
     var unique = split.suggestedTitle.trim();
     if (unique.isEmpty) unique = 'Part 2';
     if (existing.contains(unique.toLowerCase())) {
@@ -1968,6 +1969,11 @@ class WorkspaceController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _watchSub?.cancel();
+    if (LocusCore.isInitialized) {
+      try {
+        graph_bridge.graphSessionRemove(key: _graphSessionKey);
+      } catch (_) {}
+    }
     final insightsStore = _insights;
     _insights = null;
     // Do not start async file writes from dispose(): callers may delete their

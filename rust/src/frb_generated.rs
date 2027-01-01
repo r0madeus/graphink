@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 440391487;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -777155547;
 
 // Section: executor
 
@@ -346,6 +346,144 @@ fn wire__crate__api__vault_api__delete_permanently_impl(
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__graph_api__graph_build_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "graph_build",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_notes =
+                <Vec<crate::api::graph_api::GraphNoteInput>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::graph_api::graph_build(api_notes)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
+fn wire__crate__api__graph_api__graph_session_build_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "graph_session_build",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_key = <String>::sse_decode(&mut deserializer);
+            let api_notes =
+                <Vec<crate::api::graph_api::GraphNoteInput>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::graph_api::graph_session_build(api_key, api_notes)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
+fn wire__crate__api__graph_api__graph_session_remove_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "graph_session_remove",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_key = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::graph_api::graph_session_remove(api_key)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
+fn wire__crate__api__graph_api__graph_session_update_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "graph_session_update",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_key = <String>::sse_decode(&mut deserializer);
+            let api_upserts =
+                <Vec<crate::api::graph_api::GraphNoteInput>>::sse_decode(&mut deserializer);
+            let api_removed_ids = <Vec<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::graph_api::graph_session_update(
+                        api_key,
+                        api_upserts,
+                        api_removed_ids,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -2643,6 +2781,117 @@ impl SseDecode for crate::api::vault_api::FileKind {
     }
 }
 
+impl SseDecode for crate::api::graph_api::GraphBuildResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_nodes = <Vec<crate::api::graph_api::GraphNodeData>>::sse_decode(deserializer);
+        let mut var_edges = <Vec<crate::api::graph_api::GraphEdgeData>>::sse_decode(deserializer);
+        let mut var_relationTypes = <Vec<String>>::sse_decode(deserializer);
+        let mut var_tags = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::graph_api::GraphBuildResult {
+            nodes: var_nodes,
+            edges: var_edges,
+            relation_types: var_relationTypes,
+            tags: var_tags,
+        };
+    }
+}
+
+impl SseDecode for crate::api::graph_api::GraphDelta {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_nodes = <Vec<crate::api::graph_api::GraphNodeData>>::sse_decode(deserializer);
+        let mut var_removedNodeIds = <Vec<String>>::sse_decode(deserializer);
+        let mut var_edges = <Vec<crate::api::graph_api::GraphEdgeData>>::sse_decode(deserializer);
+        let mut var_removedEdgeIds = <Vec<String>>::sse_decode(deserializer);
+        let mut var_relationTypes = <Vec<String>>::sse_decode(deserializer);
+        let mut var_tags = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::graph_api::GraphDelta {
+            nodes: var_nodes,
+            removed_node_ids: var_removedNodeIds,
+            edges: var_edges,
+            removed_edge_ids: var_removedEdgeIds,
+            relation_types: var_relationTypes,
+            tags: var_tags,
+        };
+    }
+}
+
+impl SseDecode for crate::api::graph_api::GraphEdgeData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_sourceId = <String>::sse_decode(deserializer);
+        let mut var_targetId = <String>::sse_decode(deserializer);
+        let mut var_category = <String>::sse_decode(deserializer);
+        let mut var_rawType = <Option<String>>::sse_decode(deserializer);
+        let mut var_note = <Option<String>>::sse_decode(deserializer);
+        return crate::api::graph_api::GraphEdgeData {
+            id: var_id,
+            source_id: var_sourceId,
+            target_id: var_targetId,
+            category: var_category,
+            raw_type: var_rawType,
+            note: var_note,
+        };
+    }
+}
+
+impl SseDecode for crate::api::graph_api::GraphNodeData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_label = <String>::sse_decode(deserializer);
+        let mut var_isGhost = <bool>::sse_decode(deserializer);
+        let mut var_inDegree = <i32>::sse_decode(deserializer);
+        let mut var_outDegree = <i32>::sse_decode(deserializer);
+        let mut var_tags = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::graph_api::GraphNodeData {
+            id: var_id,
+            label: var_label,
+            is_ghost: var_isGhost,
+            in_degree: var_inDegree,
+            out_degree: var_outDegree,
+            tags: var_tags,
+        };
+    }
+}
+
+impl SseDecode for crate::api::graph_api::GraphNoteInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_aliases = <Vec<String>>::sse_decode(deserializer);
+        let mut var_tags = <Vec<String>>::sse_decode(deserializer);
+        let mut var_relations =
+            <Vec<crate::api::graph_api::GraphRelationInput>>::sse_decode(deserializer);
+        return crate::api::graph_api::GraphNoteInput {
+            id: var_id,
+            path: var_path,
+            title: var_title,
+            aliases: var_aliases,
+            tags: var_tags,
+            relations: var_relations,
+        };
+    }
+}
+
+impl SseDecode for crate::api::graph_api::GraphRelationInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_target = <String>::sse_decode(deserializer);
+        let mut var_relationType = <Option<String>>::sse_decode(deserializer);
+        let mut var_note = <Option<String>>::sse_decode(deserializer);
+        return crate::api::graph_api::GraphRelationInput {
+            target: var_target,
+            relation_type: var_relationType,
+            note: var_note,
+        };
+    }
+}
+
 impl SseDecode for crate::api::note_api::HeadingInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2779,6 +3028,62 @@ impl SseDecode for Vec<crate::api::vault_api::FileEntry> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::vault_api::FileEntry>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::graph_api::GraphEdgeData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::graph_api::GraphEdgeData>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::graph_api::GraphNodeData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::graph_api::GraphNodeData>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::graph_api::GraphNoteInput> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::graph_api::GraphNoteInput>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::graph_api::GraphRelationInput> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::graph_api::GraphRelationInput>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -3740,89 +4045,89 @@ fn pde_ffi_dispatcher_primary_impl(
         8 => {
             wire__crate__api__vault_api__delete_permanently_impl(port, ptr, rust_vec_len, data_len)
         }
-        9 => wire__crate__api__core_api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__core_api__init_core_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__plugin_api__invoke_plugin_command_impl(
+        13 => wire__crate__api__core_api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__core_api__init_core_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__plugin_api__invoke_plugin_command_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        16 => wire__crate__api__note_api__list_notes_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__plugin_api__list_plugins_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__vault_api__list_recovery_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__vault_api__list_trash_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__vault_api__list_tree_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__security_api__lock_note_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__vault_api__move_to_trash_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__note_api__note_outline_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__vault_api__open_vault_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__note_api__outgoing_links_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__plugin_api__plugin_dispatch_event_impl(
+        20 => wire__crate__api__note_api__list_notes_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__plugin_api__list_plugins_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__vault_api__list_recovery_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__vault_api__list_trash_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__vault_api__list_tree_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__security_api__lock_note_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__vault_api__move_to_trash_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__note_api__note_outline_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__vault_api__open_vault_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__note_api__outgoing_links_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__plugin_api__plugin_dispatch_event_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        29 => wire__crate__api__plugin_api__plugin_drain_events_impl(
+        33 => wire__crate__api__plugin_api__plugin_drain_events_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        30 => wire__crate__api__plugin_api__plugin_get_data_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__plugin_api__plugin_install_from_dir_impl(
+        34 => wire__crate__api__plugin_api__plugin_get_data_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__plugin_api__plugin_install_from_dir_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        32 => wire__crate__api__plugin_api__plugin_render_code_block_impl(
+        36 => wire__crate__api__plugin_api__plugin_render_code_block_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        33 => {
+        37 => {
             wire__crate__api__plugin_api__plugin_save_data_impl(port, ptr, rust_vec_len, data_len)
         }
-        34 => wire__crate__api__plugin_api__plugin_set_editor_state_impl(
+        38 => wire__crate__api__plugin_api__plugin_set_editor_state_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        35 => wire__crate__api__plugin_api__plugin_ui_event_impl(port, ptr, rust_vec_len, data_len),
-        36 => {
+        39 => wire__crate__api__plugin_api__plugin_ui_event_impl(port, ptr, rust_vec_len, data_len),
+        40 => {
             wire__crate__api__plugin_api__plugin_uninstall_impl(port, ptr, rust_vec_len, data_len)
         }
-        37 => wire__crate__api__note_api__quick_switch_impl(port, ptr, rust_vec_len, data_len),
-        38 => {
+        41 => wire__crate__api__note_api__quick_switch_impl(port, ptr, rust_vec_len, data_len),
+        42 => {
             wire__crate__api__vault_api__read_markdown_files_impl(port, ptr, rust_vec_len, data_len)
         }
-        39 => wire__crate__api__vault_api__read_recovery_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__vault_api__read_text_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__note_api__refresh_note_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__plugin_api__reload_plugins_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__vault_api__rename_entry_impl(port, ptr, rust_vec_len, data_len),
-        44 => {
+        43 => wire__crate__api__vault_api__read_recovery_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__vault_api__read_text_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__note_api__refresh_note_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__plugin_api__reload_plugins_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__vault_api__rename_entry_impl(port, ptr, rust_vec_len, data_len),
+        48 => {
             wire__crate__api__vault_api__restore_backup_zip_impl(port, ptr, rust_vec_len, data_len)
         }
-        45 => {
+        49 => {
             wire__crate__api__vault_api__restore_from_trash_impl(port, ptr, rust_vec_len, data_len)
         }
-        46 => wire__crate__api__vault_api__restore_recovery_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__note_api__search_notes_impl(port, ptr, rust_vec_len, data_len),
-        53 => {
+        50 => wire__crate__api__vault_api__restore_recovery_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__note_api__search_notes_impl(port, ptr, rust_vec_len, data_len),
+        57 => {
             wire__crate__api__plugin_api__set_plugin_enabled_impl(port, ptr, rust_vec_len, data_len)
         }
-        57 => wire__crate__api__note_api__sync_index_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__note_api__sync_vault_notes_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__note_api__tags_with_counts_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__note_api__unlinked_mentions_impl(port, ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__security_api__unlock_note_impl(port, ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__vault_api__watch_vault_impl(port, ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__vault_api__write_note_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__note_api__sync_index_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__note_api__sync_vault_notes_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__note_api__tags_with_counts_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__note_api__unlinked_mentions_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__security_api__unlock_note_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__vault_api__watch_vault_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__vault_api__write_note_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3835,23 +4140,27 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        11 => wire__crate__api__sidecar_api__insights_delete_own_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__sidecar_api__insights_flush_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__sidecar_api__insights_load_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__security_api__is_note_locked_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__note_api__note_stats_impl(ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__note_api__parse_note_text_impl(ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__security_api__secret_store_clear_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__security_api__secret_store_delete_impl(ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__security_api__secret_store_keys_impl(ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__security_api__secret_store_read_impl(ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__security_api__secret_store_write_impl(ptr, rust_vec_len, data_len),
-        54 => {
+        9 => wire__crate__api__graph_api__graph_build_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__graph_api__graph_session_build_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__graph_api__graph_session_remove_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__graph_api__graph_session_update_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__sidecar_api__insights_delete_own_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__sidecar_api__insights_flush_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__sidecar_api__insights_load_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__security_api__is_note_locked_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__note_api__note_stats_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__note_api__parse_note_text_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__security_api__secret_store_clear_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__security_api__secret_store_delete_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__security_api__secret_store_keys_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__security_api__secret_store_read_impl(ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__security_api__secret_store_write_impl(ptr, rust_vec_len, data_len),
+        58 => {
             wire__crate__api__sidecar_api__sidecar_migrate_legacy_impl(ptr, rust_vec_len, data_len)
         }
-        55 => wire__crate__api__sidecar_api__sidecar_read_impl(ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__sidecar_api__sidecar_write_impl(ptr, rust_vec_len, data_len),
-        62 => {
+        59 => wire__crate__api__sidecar_api__sidecar_read_impl(ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__sidecar_api__sidecar_write_impl(ptr, rust_vec_len, data_len),
+        66 => {
             wire__crate__api__update_api__verify_update_checksums_impl(ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -3994,6 +4303,151 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::vault_api::FileKind>
     for crate::api::vault_api::FileKind
 {
     fn into_into_dart(self) -> crate::api::vault_api::FileKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::graph_api::GraphBuildResult {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.nodes.into_into_dart().into_dart(),
+            self.edges.into_into_dart().into_dart(),
+            self.relation_types.into_into_dart().into_dart(),
+            self.tags.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::graph_api::GraphBuildResult
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::graph_api::GraphBuildResult>
+    for crate::api::graph_api::GraphBuildResult
+{
+    fn into_into_dart(self) -> crate::api::graph_api::GraphBuildResult {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::graph_api::GraphDelta {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.nodes.into_into_dart().into_dart(),
+            self.removed_node_ids.into_into_dart().into_dart(),
+            self.edges.into_into_dart().into_dart(),
+            self.removed_edge_ids.into_into_dart().into_dart(),
+            self.relation_types.into_into_dart().into_dart(),
+            self.tags.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::graph_api::GraphDelta
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::graph_api::GraphDelta>
+    for crate::api::graph_api::GraphDelta
+{
+    fn into_into_dart(self) -> crate::api::graph_api::GraphDelta {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::graph_api::GraphEdgeData {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.source_id.into_into_dart().into_dart(),
+            self.target_id.into_into_dart().into_dart(),
+            self.category.into_into_dart().into_dart(),
+            self.raw_type.into_into_dart().into_dart(),
+            self.note.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::graph_api::GraphEdgeData
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::graph_api::GraphEdgeData>
+    for crate::api::graph_api::GraphEdgeData
+{
+    fn into_into_dart(self) -> crate::api::graph_api::GraphEdgeData {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::graph_api::GraphNodeData {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
+            self.is_ghost.into_into_dart().into_dart(),
+            self.in_degree.into_into_dart().into_dart(),
+            self.out_degree.into_into_dart().into_dart(),
+            self.tags.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::graph_api::GraphNodeData
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::graph_api::GraphNodeData>
+    for crate::api::graph_api::GraphNodeData
+{
+    fn into_into_dart(self) -> crate::api::graph_api::GraphNodeData {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::graph_api::GraphNoteInput {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.path.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.aliases.into_into_dart().into_dart(),
+            self.tags.into_into_dart().into_dart(),
+            self.relations.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::graph_api::GraphNoteInput
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::graph_api::GraphNoteInput>
+    for crate::api::graph_api::GraphNoteInput
+{
+    fn into_into_dart(self) -> crate::api::graph_api::GraphNoteInput {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::graph_api::GraphRelationInput {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.target.into_into_dart().into_dart(),
+            self.relation_type.into_into_dart().into_dart(),
+            self.note.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::graph_api::GraphRelationInput
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::graph_api::GraphRelationInput>
+    for crate::api::graph_api::GraphRelationInput
+{
+    fn into_into_dart(self) -> crate::api::graph_api::GraphRelationInput {
         self
     }
 }
@@ -4973,6 +5427,73 @@ impl SseEncode for crate::api::vault_api::FileKind {
     }
 }
 
+impl SseEncode for crate::api::graph_api::GraphBuildResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::graph_api::GraphNodeData>>::sse_encode(self.nodes, serializer);
+        <Vec<crate::api::graph_api::GraphEdgeData>>::sse_encode(self.edges, serializer);
+        <Vec<String>>::sse_encode(self.relation_types, serializer);
+        <Vec<String>>::sse_encode(self.tags, serializer);
+    }
+}
+
+impl SseEncode for crate::api::graph_api::GraphDelta {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::graph_api::GraphNodeData>>::sse_encode(self.nodes, serializer);
+        <Vec<String>>::sse_encode(self.removed_node_ids, serializer);
+        <Vec<crate::api::graph_api::GraphEdgeData>>::sse_encode(self.edges, serializer);
+        <Vec<String>>::sse_encode(self.removed_edge_ids, serializer);
+        <Vec<String>>::sse_encode(self.relation_types, serializer);
+        <Vec<String>>::sse_encode(self.tags, serializer);
+    }
+}
+
+impl SseEncode for crate::api::graph_api::GraphEdgeData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.source_id, serializer);
+        <String>::sse_encode(self.target_id, serializer);
+        <String>::sse_encode(self.category, serializer);
+        <Option<String>>::sse_encode(self.raw_type, serializer);
+        <Option<String>>::sse_encode(self.note, serializer);
+    }
+}
+
+impl SseEncode for crate::api::graph_api::GraphNodeData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.label, serializer);
+        <bool>::sse_encode(self.is_ghost, serializer);
+        <i32>::sse_encode(self.in_degree, serializer);
+        <i32>::sse_encode(self.out_degree, serializer);
+        <Vec<String>>::sse_encode(self.tags, serializer);
+    }
+}
+
+impl SseEncode for crate::api::graph_api::GraphNoteInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.path, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <Vec<String>>::sse_encode(self.aliases, serializer);
+        <Vec<String>>::sse_encode(self.tags, serializer);
+        <Vec<crate::api::graph_api::GraphRelationInput>>::sse_encode(self.relations, serializer);
+    }
+}
+
+impl SseEncode for crate::api::graph_api::GraphRelationInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.target, serializer);
+        <Option<String>>::sse_encode(self.relation_type, serializer);
+        <Option<String>>::sse_encode(self.note, serializer);
+    }
+}
+
 impl SseEncode for crate::api::note_api::HeadingInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -5066,6 +5587,46 @@ impl SseEncode for Vec<crate::api::vault_api::FileEntry> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::vault_api::FileEntry>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::graph_api::GraphEdgeData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::graph_api::GraphEdgeData>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::graph_api::GraphNodeData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::graph_api::GraphNodeData>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::graph_api::GraphNoteInput> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::graph_api::GraphNoteInput>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::graph_api::GraphRelationInput> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::graph_api::GraphRelationInput>::sse_encode(item, serializer);
         }
     }
 }

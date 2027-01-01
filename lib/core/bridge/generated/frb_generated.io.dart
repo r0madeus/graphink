@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/core_api.dart';
+import 'api/graph_api.dart';
 import 'api/note_api.dart';
 import 'api/plugin_api.dart';
 import 'api/security_api.dart';
@@ -75,6 +76,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FileKind dco_decode_file_kind(dynamic raw);
 
   @protected
+  GraphBuildResult dco_decode_graph_build_result(dynamic raw);
+
+  @protected
+  GraphDelta dco_decode_graph_delta(dynamic raw);
+
+  @protected
+  GraphEdgeData dco_decode_graph_edge_data(dynamic raw);
+
+  @protected
+  GraphNodeData dco_decode_graph_node_data(dynamic raw);
+
+  @protected
+  GraphNoteInput dco_decode_graph_note_input(dynamic raw);
+
+  @protected
+  GraphRelationInput dco_decode_graph_relation_input(dynamic raw);
+
+  @protected
   HeadingInfo dco_decode_heading_info(dynamic raw);
 
   @protected
@@ -103,6 +122,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FileEntry> dco_decode_list_file_entry(dynamic raw);
+
+  @protected
+  List<GraphEdgeData> dco_decode_list_graph_edge_data(dynamic raw);
+
+  @protected
+  List<GraphNodeData> dco_decode_list_graph_node_data(dynamic raw);
+
+  @protected
+  List<GraphNoteInput> dco_decode_list_graph_note_input(dynamic raw);
+
+  @protected
+  List<GraphRelationInput> dco_decode_list_graph_relation_input(dynamic raw);
 
   @protected
   List<HeadingInfo> dco_decode_list_heading_info(dynamic raw);
@@ -349,6 +380,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FileKind sse_decode_file_kind(SseDeserializer deserializer);
 
   @protected
+  GraphBuildResult sse_decode_graph_build_result(SseDeserializer deserializer);
+
+  @protected
+  GraphDelta sse_decode_graph_delta(SseDeserializer deserializer);
+
+  @protected
+  GraphEdgeData sse_decode_graph_edge_data(SseDeserializer deserializer);
+
+  @protected
+  GraphNodeData sse_decode_graph_node_data(SseDeserializer deserializer);
+
+  @protected
+  GraphNoteInput sse_decode_graph_note_input(SseDeserializer deserializer);
+
+  @protected
+  GraphRelationInput sse_decode_graph_relation_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   HeadingInfo sse_decode_heading_info(SseDeserializer deserializer);
 
   @protected
@@ -381,6 +432,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FileEntry> sse_decode_list_file_entry(SseDeserializer deserializer);
+
+  @protected
+  List<GraphEdgeData> sse_decode_list_graph_edge_data(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<GraphNodeData> sse_decode_list_graph_node_data(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<GraphNoteInput> sse_decode_list_graph_note_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<GraphRelationInput> sse_decode_list_graph_relation_input(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<HeadingInfo> sse_decode_list_heading_info(SseDeserializer deserializer);
@@ -676,6 +747,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_file_kind(FileKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_graph_build_result(
+    GraphBuildResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_graph_delta(GraphDelta self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_graph_edge_data(GraphEdgeData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_graph_node_data(GraphNodeData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_graph_note_input(
+    GraphNoteInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_graph_relation_input(
+    GraphRelationInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_heading_info(HeadingInfo self, SseSerializer serializer);
 
   @protected
@@ -720,6 +818,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_file_entry(
     List<FileEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_graph_edge_data(
+    List<GraphEdgeData> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_graph_node_data(
+    List<GraphNodeData> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_graph_note_input(
+    List<GraphNoteInput> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_graph_relation_input(
+    List<GraphRelationInput> self,
     SseSerializer serializer,
   );
 
