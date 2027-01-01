@@ -11,7 +11,7 @@ Locus turns a plain folder of Markdown notes into a connected workspace: writing
 
 Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_bridge`) for vault storage, watching and search, and **QuickJS** for sandboxed local plugins. Published builds target **Linux desktop (x64)** and **Android (arm64)**.
 
-**Status:** Beta (0.18.0). Interfaces, plugin API and UI may change between minor releases. Windows support is in the source tree but is not part of official releases right now. Backup and recovery details are in [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md). See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for how to report issues.
+**Status:** Beta (0.19.0). Interfaces, plugin API and UI may change between minor releases. Windows support is in the source tree but is not part of official releases right now. Backup and recovery details are in [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md). See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for how to report issues.
 
 <p align="center">
   <img src="docs/screenshots/desktop-note.png" alt="Locus desktop — reading view with properties, backlinks and local graph" width="760" />
@@ -53,7 +53,7 @@ Download the latest assets from [GitHub Releases](https://github.com/r0madeus/lo
 
 ### Linux (Flatpak bundle or AppImage)
 
-<!-- Replace <version> with the release you downloaded, e.g. 0.18.0. -->
+<!-- Replace <version> with the release you downloaded, e.g. 0.19.0. -->
 
 ```bash
 flatpak install --user ./Locus-<version>-linux-x64.flatpak

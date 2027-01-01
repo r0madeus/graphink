@@ -3,6 +3,14 @@
 All notable changes to Locus are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`, newest first.
 
+## 0.19.0+28 — Mermaid Diagrams, Modules & Mobile Obsidian UI (2027-01-01)
+- **Mermaid diagrams:** first-class rendering for 28 diagram types via `mermaid_flutter`/`mermaid_core`, with reading view and Live Preview support, `/mermaid` command, mobile insert chip, Calm Paper theme, auto-fit, Copy SVG, SVG/PNG export, `.excalidraw` Sketch export, and HTML/PDF/print PNG export.
+- **Modular settings and plugins:** module settings and command dialogs, contribution counts, filtered hotkeys, collapsible Community plugins tree, plugin-focused manager overlay, settings search across plugins and modules, safe mode, bundled plugin update checks, per-plugin details/data/logs/retry/uninstall actions, 44px touch targets and status badges.
+- **New note workflows:** random note, incoming/outgoing Footnotes sidebar panel with line jump, split note at heading or cursor, `---` slideshow, unique timestamped notes with templates, graph ambient motion and inline backlinks preferences, and AES-256-GCM `LocalSecretStore` for plugin secrets.
+- **Mobile Obsidian layout:** simplified top bar (drawer, overflow menu, right sidebar), single document title without duplication, hidden properties/tag strip on phones, floating tabs/search pill and accent new-note FAB, floating formatting bar, full-width drawer, and automatic reveal of the active note's folder.
+- **Desktop and mobile fixes:** removed the duplicate vault switcher row in the left sidebar, separated graph stats pill and zoom controls on desktop/mobile/tablet, simplified the mobile tab count pill, serialized `.locus` sidecar writes to prevent out-of-order settings saves, and fixed editor title-key transitions between notes.
+- **Project hygiene:** generated iOS scaffolding is removed from the working tree and ignored in `.gitignore`.
+
 ## 0.18.0+27 — Offline Dictionary & UI Polish (2027-01-01)
 - **Offline English dictionary:** look up English words from a bundled dictionary pack without a network connection.
 - **Obsidian-style UI actions:** selection context menu with Heading / Format / Insert submenus, compact vault switcher popup, note statistics dialog, tab quick actions, per-note icons and foldable single-accent callouts.
