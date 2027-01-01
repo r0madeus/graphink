@@ -172,7 +172,7 @@ pub fn suggest(
             let time_limit = if cfg!(debug_assertions) {
                 None
             } else {
-                Some(Duration::from_millis(250))
+                Some(Duration::from_secs(1))
             };
             engine.tr.suggest_within(trimmed, time_limit).words
         } else if lang == "en_US" {
