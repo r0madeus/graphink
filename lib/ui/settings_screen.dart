@@ -9,6 +9,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/bridge/generated/api/plugin_api.dart' as plugin_bridge;
 import '../core/commands.dart';
+import '../core/mcp_service.dart';
 import '../core/module.dart';
 import '../core/settings.dart';
 import '../l10n/app_localizations.dart';
@@ -16,6 +17,7 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/locus_palette.dart';
+import 'mcp_settings_section.dart';
 import 'plugin_manager.dart';
 import 'responsive_utils.dart';
 
@@ -25,6 +27,7 @@ enum _SettingsCategory {
   files,
   appearance,
   hotkeys,
+  ai,
   corePlugins,
   plugins,
   about,
@@ -75,6 +78,10 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     _templatesController = TextEditingController(
       text: widget.controller.templatesFolder,
     );
+    final pendingCategory = widget.controller.takePendingSettingsCategory();
+    if (pendingCategory == 'ai' && isMcpSupportedPlatform) {
+      _category = _SettingsCategory.ai;
+    }
     widget.registry.settings.addListener(_onRegistryChanged);
     widget.registry.keybindings.addListener(_onRegistryChanged);
     unawaited(_loadAppVersion());
@@ -255,6 +262,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         return l10n.settingsAppearance;
       case _SettingsCategory.hotkeys:
         return l10n.settingsHotkeys;
+      case _SettingsCategory.ai:
+        return l10n.settingsAi;
       case _SettingsCategory.corePlugins:
         return l10n.settingsCorePlugins;
       case _SettingsCategory.plugins:
@@ -276,6 +285,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         return LucideIcons.sparkles;
       case _SettingsCategory.hotkeys:
         return LucideIcons.terminal;
+      case _SettingsCategory.ai:
+        return LucideIcons.bot;
       case _SettingsCategory.corePlugins:
         return LucideIcons.puzzle;
       case _SettingsCategory.plugins:
@@ -384,6 +395,17 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             ..write(command.id);
         }
         break;
+      case _SettingsCategory.ai:
+        buffer
+          ..write(' ')
+          ..write(l10n.settingsAi)
+          ..write(' ')
+          ..write(l10n.settingsAiDesc)
+          ..write(' ')
+          ..write(l10n.mcpEnable)
+          ..write(' ')
+          ..write(l10n.mcpClients);
+        break;
       case _SettingsCategory.corePlugins:
         buffer
           ..write(' ')
@@ -485,8 +507,13 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
 
   List<_SettingsCategory> _matchingCategories(AppLocalizations l10n) {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return _SettingsCategory.values;
-    return _SettingsCategory.values
+    final categories = isMcpSupportedPlatform
+        ? _SettingsCategory.values
+        : _SettingsCategory.values
+              .where((category) => category != _SettingsCategory.ai)
+              .toList(growable: false);
+    if (q.isEmpty) return categories;
+    return categories
         .where((category) => _categorySearchCorpus(l10n, category).contains(q))
         .toList(growable: false);
   }
@@ -1474,6 +1501,11 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             for (final field in schemaFields)
               _buildSchemaField(field, registry, l10n),
           ],
+        ];
+      case _SettingsCategory.ai:
+        if (!isMcpSupportedPlatform) return const <Widget>[];
+        return [
+          McpSettingsSection(controller: widget.controller),
         ];
       case _SettingsCategory.plugins:
         return const <Widget>[];

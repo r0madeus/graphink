@@ -3465,4 +3465,205 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get calendarNoSourcesHint =>
       'Local notes, tasks and dated fields are always included.';
+
+  @override
+  String get settingsAi => 'AI access';
+
+  @override
+  String get settingsAiDesc =>
+      'Local MCP bridge that lets external AI clients read your vault and propose or apply changes under your control.';
+
+  @override
+  String get mcpEnable => 'Enable AI access (MCP)';
+
+  @override
+  String get mcpEnableDesc =>
+      'Master switch. When off, the local bridge socket is closed and no client can connect.';
+
+  @override
+  String get mcpStatusRunning => 'Bridge running';
+
+  @override
+  String get mcpStatusStopped => 'Bridge stopped';
+
+  @override
+  String mcpEndpointLabel(String path) {
+    return 'Endpoint: $path';
+  }
+
+  @override
+  String get mcpDefaultModeHint =>
+      'New clients always start in Proposer mode: they can read and suggest changes, but every write waits for your approval.';
+
+  @override
+  String get mcpClients => 'Approved clients';
+
+  @override
+  String get mcpNoClients => 'No AI clients approved yet.';
+
+  @override
+  String get mcpClientName => 'Client name';
+
+  @override
+  String get mcpAddClient => 'Add client';
+
+  @override
+  String get mcpRevoke => 'Revoke';
+
+  @override
+  String get mcpUnrevoke => 'Re-enable';
+
+  @override
+  String get mcpRemove => 'Remove';
+
+  @override
+  String get mcpRevoked => 'Revoked';
+
+  @override
+  String get mcpModeReader => 'Reader';
+
+  @override
+  String get mcpModeProposer => 'Proposer';
+
+  @override
+  String get mcpModeWriter => 'Writer';
+
+  @override
+  String get mcpModeReaderDesc =>
+      'Read-only access to notes, search and graph relations.';
+
+  @override
+  String get mcpModeProposerDesc =>
+      'Can read and suggest edits; every change waits for your approval in Locus.';
+
+  @override
+  String get mcpModeWriterDesc =>
+      'Can write, rename and trash notes directly, with snapshots and undo.';
+
+  @override
+  String get mcpWriteScope => 'Write scope folders';
+
+  @override
+  String get mcpWriteScopeHint =>
+      'Comma-separated vault folders (for example: Inbox, Ders). Empty means the whole vault.';
+
+  @override
+  String get mcpPendingConnections => 'Pending connection requests';
+
+  @override
+  String get mcpNoPendingConnections => 'No pending connection requests.';
+
+  @override
+  String mcpPendingConnectionItem(String name) {
+    return '$name requests access';
+  }
+
+  @override
+  String get mcpApprove => 'Approve';
+
+  @override
+  String get mcpReject => 'Reject';
+
+  @override
+  String get mcpProposals => 'Pending edit proposals';
+
+  @override
+  String get mcpNoProposals => 'No pending proposals.';
+
+  @override
+  String get mcpAccept => 'Accept';
+
+  @override
+  String mcpProposalBy(String name) {
+    return 'Proposed by $name';
+  }
+
+  @override
+  String get mcpResolvedProposals => 'Resolved proposals';
+
+  @override
+  String get mcpProposalAccepted => 'Accepted';
+
+  @override
+  String get mcpProposalRejected => 'Rejected';
+
+  @override
+  String get mcpProposalFailed => 'Failed';
+
+  @override
+  String get mcpProposalKindEdit => 'Edit';
+
+  @override
+  String get mcpProposalKindCreate => 'Create note';
+
+  @override
+  String get mcpProposalKindAppend => 'Append';
+
+  @override
+  String get mcpProposalKindRename => 'Rename / move';
+
+  @override
+  String get mcpProposalKindTrash => 'Move to trash';
+
+  @override
+  String get mcpAuditLog => 'AI activity';
+
+  @override
+  String get mcpNoAudit => 'No AI activity yet.';
+
+  @override
+  String get mcpUndo => 'Undo';
+
+  @override
+  String get mcpUndoFailed => 'Could not undo this action';
+
+  @override
+  String get mcpAttentionConnection =>
+      'An AI client is asking to connect to Locus.';
+
+  @override
+  String get mcpAttentionProposal =>
+      'An AI edit proposal is waiting for approval.';
+
+  @override
+  String get mcpOpenSettings => 'Open AI settings';
+
+  @override
+  String get mcpShimTitle => 'Connect an AI client';
+
+  @override
+  String get mcpShimHint =>
+      'Add this command as a local stdio MCP server in your AI client. Locus must be open with this vault loaded:';
+
+  @override
+  String mcpShimCommand(String path) {
+    return 'locus-mcp --vault $path';
+  }
+
+  @override
+  String get mcpCopyCommand => 'Copy command';
+
+  @override
+  String get mcpCopied => 'Copied';
+
+  @override
+  String get mcpTokenTitle => 'Client token created';
+
+  @override
+  String get mcpTokenBody =>
+      'Copy this token now; it is only shown once. The stdio shim stores it automatically after the first approved connection.';
+
+  @override
+  String get mcpSaveFailed => 'Could not update AI access settings';
+
+  @override
+  String get mcpScopeWholeVault => 'Whole vault';
+
+  @override
+  String mcpScopeFolders(String folders) {
+    return 'Write scope: $folders';
+  }
+
+  @override
+  String get mcpNoActiveEditor => 'No active note editor';
 }

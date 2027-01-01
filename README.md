@@ -42,6 +42,7 @@ Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_
 - **Calendar:** full-screen Month / Week / Agenda view merging daily notes, dated tasks (`due::` / `📅`), frontmatter date fields and read-only `.ics` subscriptions; day panel, quick add, drag-to-reschedule, task completion and `.ics` export ([`docs/CALENDAR.md`](docs/CALENDAR.md)).
 - **Built-in tools:** daily notes, templates, bookmarks and quick notes; offline English dictionary; RSS reader with OPML import, readability extraction and podcast enclosures; PDF viewer with annotations; image, CSV, DOCX and media viewers; reminders; Sketch and Canvas boards; Notion Markdown/CSV ZIP import; HTML/PDF export.
 - **Local secrets:** AES-256-GCM encrypted per-vault secret store for plugin/RSS tokens ([`docs/SECRETS.md`](docs/SECRETS.md)).
+- **AI access (MCP):** optional local MCP bridge with per-client approval, reader/proposer/writer modes, edit proposals with diff approval, audit log and undo; off by default ([`docs/MCP.md`](docs/MCP.md)).
 - **Vault manager, backups and data safety:** create/rename/move vaults, configurable trash behaviour, health checks and documented recovery boundaries ([`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md)).
 
 ### Modules and plugins
@@ -137,6 +138,7 @@ Project docs:
 - [`ACCESSIBILITY.md`](ACCESSIBILITY.md) — accessibility status, known limitations and reporting
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — layer map and subsystems
 - [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) — plugin API, permissions and examples
+- [`docs/MCP.md`](docs/MCP.md) — local MCP bridge, AI access modes and tools
 - [`docs/UX-PARITY.md`](docs/UX-PARITY.md) — implemented Obsidian-parity checklist
 - [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md) — backups, trash and security boundaries
 - [`docs/FLATPAK.md`](docs/FLATPAK.md), [`docs/UPDATE-SIGNING.md`](docs/UPDATE-SIGNING.md), [`docs/ANDROID_SIGNING.md`](docs/ANDROID_SIGNING.md) — packaging, updates and signing

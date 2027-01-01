@@ -6538,6 +6538,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Local notes, tasks and dated fields are always included.'**
   String get calendarNoSourcesHint;
+
+  /// No description provided for @settingsAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI access'**
+  String get settingsAi;
+
+  /// No description provided for @settingsAiDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Local MCP bridge that lets external AI clients read your vault and propose or apply changes under your control.'**
+  String get settingsAiDesc;
+
+  /// No description provided for @mcpEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable AI access (MCP)'**
+  String get mcpEnable;
+
+  /// No description provided for @mcpEnableDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Master switch. When off, the local bridge socket is closed and no client can connect.'**
+  String get mcpEnableDesc;
+
+  /// No description provided for @mcpStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Bridge running'**
+  String get mcpStatusRunning;
+
+  /// No description provided for @mcpStatusStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Bridge stopped'**
+  String get mcpStatusStopped;
+
+  /// No description provided for @mcpEndpointLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint: {path}'**
+  String mcpEndpointLabel(String path);
+
+  /// No description provided for @mcpDefaultModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New clients always start in Proposer mode: they can read and suggest changes, but every write waits for your approval.'**
+  String get mcpDefaultModeHint;
+
+  /// No description provided for @mcpClients.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved clients'**
+  String get mcpClients;
+
+  /// No description provided for @mcpNoClients.
+  ///
+  /// In en, this message translates to:
+  /// **'No AI clients approved yet.'**
+  String get mcpNoClients;
+
+  /// No description provided for @mcpClientName.
+  ///
+  /// In en, this message translates to:
+  /// **'Client name'**
+  String get mcpClientName;
+
+  /// No description provided for @mcpAddClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Add client'**
+  String get mcpAddClient;
+
+  /// No description provided for @mcpRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get mcpRevoke;
+
+  /// No description provided for @mcpUnrevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enable'**
+  String get mcpUnrevoke;
+
+  /// No description provided for @mcpRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get mcpRemove;
+
+  /// No description provided for @mcpRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get mcpRevoked;
+
+  /// No description provided for @mcpModeReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader'**
+  String get mcpModeReader;
+
+  /// No description provided for @mcpModeProposer.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposer'**
+  String get mcpModeProposer;
+
+  /// No description provided for @mcpModeWriter.
+  ///
+  /// In en, this message translates to:
+  /// **'Writer'**
+  String get mcpModeWriter;
+
+  /// No description provided for @mcpModeReaderDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only access to notes, search and graph relations.'**
+  String get mcpModeReaderDesc;
+
+  /// No description provided for @mcpModeProposerDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Can read and suggest edits; every change waits for your approval in Locus.'**
+  String get mcpModeProposerDesc;
+
+  /// No description provided for @mcpModeWriterDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Can write, rename and trash notes directly, with snapshots and undo.'**
+  String get mcpModeWriterDesc;
+
+  /// No description provided for @mcpWriteScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Write scope folders'**
+  String get mcpWriteScope;
+
+  /// No description provided for @mcpWriteScopeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comma-separated vault folders (for example: Inbox, Ders). Empty means the whole vault.'**
+  String get mcpWriteScopeHint;
+
+  /// No description provided for @mcpPendingConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending connection requests'**
+  String get mcpPendingConnections;
+
+  /// No description provided for @mcpNoPendingConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending connection requests.'**
+  String get mcpNoPendingConnections;
+
+  /// No description provided for @mcpPendingConnectionItem.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} requests access'**
+  String mcpPendingConnectionItem(String name);
+
+  /// No description provided for @mcpApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get mcpApprove;
+
+  /// No description provided for @mcpReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get mcpReject;
+
+  /// No description provided for @mcpProposals.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending edit proposals'**
+  String get mcpProposals;
+
+  /// No description provided for @mcpNoProposals.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending proposals.'**
+  String get mcpNoProposals;
+
+  /// No description provided for @mcpAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get mcpAccept;
+
+  /// No description provided for @mcpProposalBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed by {name}'**
+  String mcpProposalBy(String name);
+
+  /// No description provided for @mcpResolvedProposals.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved proposals'**
+  String get mcpResolvedProposals;
+
+  /// No description provided for @mcpProposalAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get mcpProposalAccepted;
+
+  /// No description provided for @mcpProposalRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get mcpProposalRejected;
+
+  /// No description provided for @mcpProposalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get mcpProposalFailed;
+
+  /// No description provided for @mcpProposalKindEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get mcpProposalKindEdit;
+
+  /// No description provided for @mcpProposalKindCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create note'**
+  String get mcpProposalKindCreate;
+
+  /// No description provided for @mcpProposalKindAppend.
+  ///
+  /// In en, this message translates to:
+  /// **'Append'**
+  String get mcpProposalKindAppend;
+
+  /// No description provided for @mcpProposalKindRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename / move'**
+  String get mcpProposalKindRename;
+
+  /// No description provided for @mcpProposalKindTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to trash'**
+  String get mcpProposalKindTrash;
+
+  /// No description provided for @mcpAuditLog.
+  ///
+  /// In en, this message translates to:
+  /// **'AI activity'**
+  String get mcpAuditLog;
+
+  /// No description provided for @mcpNoAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'No AI activity yet.'**
+  String get mcpNoAudit;
+
+  /// No description provided for @mcpUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get mcpUndo;
+
+  /// No description provided for @mcpUndoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not undo this action'**
+  String get mcpUndoFailed;
+
+  /// No description provided for @mcpAttentionConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'An AI client is asking to connect to Locus.'**
+  String get mcpAttentionConnection;
+
+  /// No description provided for @mcpAttentionProposal.
+  ///
+  /// In en, this message translates to:
+  /// **'An AI edit proposal is waiting for approval.'**
+  String get mcpAttentionProposal;
+
+  /// No description provided for @mcpOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open AI settings'**
+  String get mcpOpenSettings;
+
+  /// No description provided for @mcpShimTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect an AI client'**
+  String get mcpShimTitle;
+
+  /// No description provided for @mcpShimHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this command as a local stdio MCP server in your AI client. Locus must be open with this vault loaded:'**
+  String get mcpShimHint;
+
+  /// No description provided for @mcpShimCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'locus-mcp --vault {path}'**
+  String mcpShimCommand(String path);
+
+  /// No description provided for @mcpCopyCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy command'**
+  String get mcpCopyCommand;
+
+  /// No description provided for @mcpCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get mcpCopied;
+
+  /// No description provided for @mcpTokenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Client token created'**
+  String get mcpTokenTitle;
+
+  /// No description provided for @mcpTokenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy this token now; it is only shown once. The stdio shim stores it automatically after the first approved connection.'**
+  String get mcpTokenBody;
+
+  /// No description provided for @mcpSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update AI access settings'**
+  String get mcpSaveFailed;
+
+  /// No description provided for @mcpScopeWholeVault.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole vault'**
+  String get mcpScopeWholeVault;
+
+  /// No description provided for @mcpScopeFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Write scope: {folders}'**
+  String mcpScopeFolders(String folders);
+
+  /// No description provided for @mcpNoActiveEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'No active note editor'**
+  String get mcpNoActiveEditor;
 }
 
 class _AppLocalizationsDelegate
