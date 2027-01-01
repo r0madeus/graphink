@@ -347,6 +347,14 @@ fn bridge_socket_rpc_and_revocation() {
     assert!(response.get("error").is_some());
 
     runtime::set_enabled(&vault_id, false).unwrap();
+    // Windows named pipes disappear asynchronously when the listener thread
+    // exits; wait briefly for the endpoint to be torn down.
+    for _ in 0..100 {
+        if !endpoint.exists() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
     assert!(!endpoint.exists());
 }
 
@@ -425,7 +433,9 @@ fn stdio_shim_roundtrip_and_token_persistence() {
     // creating another pending approval.
     let tokens_path = config_dir.path().join("mcp").join("tokens.json");
     assert!(tokens_path.is_file(), "token file was not saved");
-    let stored = std::fs::read_to_string(&tokens_path).unwrap();
+    let stored_raw = std::fs::read(&tokens_path).unwrap();
+    let stored_bytes = rust_lib_locus::mcp::transport::unprotect_secret(&stored_raw).unwrap();
+    let stored = String::from_utf8(stored_bytes).unwrap();
     assert!(stored.contains(&vault_id));
     let _ = child.kill();
     let _ = child.wait();
