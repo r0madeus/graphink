@@ -37,4 +37,24 @@ class DocxConverter {
       throw FormatException(error.message);
     }
   }
+
+  /// Preferred async path for UI callers: parsing runs on the Rust worker
+  /// pool so large DOCX files never block the Flutter isolate.
+  static Future<DocxConversionResult> convertBytesAsync(List<int> bytes) async {
+    if (bytes.isEmpty) {
+      throw const FormatException('Empty DOCX file');
+    }
+    if (bytes.length > _maxDocxBytes) {
+      throw const FormatException('DOCX file exceeds 50 MB limit');
+    }
+    try {
+      final result = await archive_bridge.docxConvertBytesAsync(bytes: bytes);
+      return DocxConversionResult(
+        markdown: result.markdown,
+        blockCount: result.blockCount,
+      );
+    } on AnyhowException catch (error) {
+      throw FormatException(error.message);
+    }
+  }
 }

@@ -27,6 +27,31 @@ fn is_symlink_mode(mode: Option<u32>) -> bool {
 /// Reads one entry with explicit size bounds and stored/deflate-only
 /// decompression. CRC is verified when the archive provides a non-zero value
 /// (some minimal hand-built plugin archives leave it unset).
+/// Strict relative path validation for backup restore: rejects backslashes,
+/// absolute paths, traversal and platform prefixes; returns `None` if unsafe.
+pub fn strict_relative_path(name: &str) -> Option<PathBuf> {
+    if name.is_empty() || name.contains('\\') {
+        return None;
+    }
+    let path = Path::new(name);
+    if path.is_absolute() {
+        return None;
+    }
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            std::path::Component::Normal(part) => out.push(part),
+            std::path::Component::CurDir => {}
+            _ => return None,
+        }
+    }
+    if out.as_os_str().is_empty() {
+        None
+    } else {
+        Some(out)
+    }
+}
+
 pub fn read_zip_entry<R: Read>(entry: &mut ZipFile<'_, R>, max_bytes: u64) -> Result<Vec<u8>> {
     if entry.encrypted() {
         bail!("Encrypted ZIP entries are not supported");

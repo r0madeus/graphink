@@ -28,10 +28,24 @@ where
 }
 
 /// Extracts a DOCX archive and converts `word/document.xml` to Markdown.
-/// Sync FFI because the Dart export/preview API is synchronous.
+/// Sync FFI kept for the synchronous Dart compatibility API.
 #[flutter_rust_bridge::frb(sync)]
 pub fn docx_convert_bytes(bytes: Vec<u8>) -> Result<DocxConversionResult> {
     archive::docx::convert_docx_bytes(&bytes)
+}
+
+/// Same conversion on the Rust worker pool; UI callers use this so large
+/// DOCX files never block the Flutter isolate.
+pub async fn docx_convert_bytes_async(bytes: Vec<u8>) -> Result<DocxConversionResult> {
+    blocking(move || archive::docx::convert_docx_bytes(&bytes)).await
+}
+
+/// Decompresses a gzip payload (bundled/dictionary assets) with a size cap.
+/// Sync FFI: dictionary buckets are small and widget lookups rely on the
+/// synchronous pack path.
+#[flutter_rust_bridge::frb(sync)]
+pub fn decode_gzip_bytes(bytes: Vec<u8>) -> Result<Vec<u8>> {
+    archive::gzip::decode_gzip_bytes(&bytes)
 }
 
 pub async fn notion_import_zip(

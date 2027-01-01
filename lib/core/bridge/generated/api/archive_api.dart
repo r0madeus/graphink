@@ -11,9 +11,22 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
 
 /// Extracts a DOCX archive and converts `word/document.xml` to Markdown.
-/// Sync FFI because the Dart export/preview API is synchronous.
+/// Sync FFI kept for the synchronous Dart compatibility API.
 DocxConversionResult docxConvertBytes({required List<int> bytes}) =>
     RustLib.instance.api.crateApiArchiveApiDocxConvertBytes(bytes: bytes);
+
+/// Same conversion on the Rust worker pool; UI callers use this so large
+/// DOCX files never block the Flutter isolate.
+Future<DocxConversionResult> docxConvertBytesAsync({
+  required List<int> bytes,
+}) =>
+    RustLib.instance.api.crateApiArchiveApiDocxConvertBytesAsync(bytes: bytes);
+
+/// Decompresses a gzip payload (bundled/dictionary assets) with a size cap.
+/// Sync FFI: dictionary buckets are small and widget lookups rely on the
+/// synchronous pack path.
+Uint8List decodeGzipBytes({required List<int> bytes}) =>
+    RustLib.instance.api.crateApiArchiveApiDecodeGzipBytes(bytes: bytes);
 
 Future<NotionImportResult> notionImportZip({
   required String zipPath,

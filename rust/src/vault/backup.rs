@@ -1,6 +1,6 @@
 use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Seek, Write};
-use std::path::{Component, Path, PathBuf};
+use std::io::{Seek, Write};
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{bail, Context, Result};
@@ -8,6 +8,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::api::vault_api::{BackupInfo, RestoreInfo};
+use crate::archive::zip_safe::{read_zip_entry, strict_relative_path};
 use crate::vault::store::get_vault;
 
 const MAX_BACKUP_ENTRIES: usize = 100_000;
@@ -202,33 +203,28 @@ pub fn restore_backup_zip(zip_path: &str, target_dir: &str) -> Result<RestoreInf
         let mut file_count = 0i32;
         let mut total_bytes = 0u64;
         for index in 0..archive.len() {
-            let mut entry = archive.by_index(index)?;
+            let mut entry = archive.by_index_raw(index)?;
             if entry.encrypted() {
                 bail!("Encrypted backup entries are not supported");
             }
             if entry.is_symlink() {
                 bail!("Backup contains a symbolic link: {}", entry.name());
             }
-            if entry.name().contains('\\') {
-                bail!("Backup contains an unsafe path: {}", entry.name());
-            }
-            let Some(enclosed) = entry.enclosed_name() else {
+            let Some(enclosed) = strict_relative_path(entry.name()) else {
                 bail!("Backup contains an unsafe path: {}", entry.name());
             };
-            if enclosed.as_os_str().is_empty()
-                || enclosed
-                    .components()
-                    .any(|c| !matches!(c, Component::Normal(_)))
-            {
-                bail!("Backup contains an unsafe path: {}", entry.name());
-            }
             let out_path = staging.join(&enclosed);
             if entry.is_dir() {
                 fs::create_dir_all(&out_path)?;
                 continue;
             }
-            if entry.size() > MAX_SINGLE_FILE
-                || total_bytes.saturating_add(entry.size()) > MAX_TOTAL_UNCOMPRESSED
+            let remaining = MAX_TOTAL_UNCOMPRESSED.saturating_sub(total_bytes);
+            if entry.size() > MAX_SINGLE_FILE || entry.size() > remaining {
+                bail!("Backup exceeds maximum restore size limits");
+            }
+            let data = read_zip_entry(&mut entry, MAX_SINGLE_FILE.min(remaining))?;
+            if data.len() as u64 > MAX_SINGLE_FILE
+                || total_bytes.saturating_add(data.len() as u64) > MAX_TOTAL_UNCOMPRESSED
             {
                 bail!("Backup exceeds maximum restore size limits");
             }
@@ -242,16 +238,8 @@ pub fn restore_backup_zip(zip_path: &str, target_dir: &str) -> Result<RestoreInf
                 .with_context(|| {
                     format!("Failed to write restored file: {}", enclosed.display())
                 })?;
-            let copied = std::io::copy(
-                &mut (&mut entry).take(MAX_SINGLE_FILE.saturating_add(1)),
-                &mut out,
-            )?;
-            if copied > MAX_SINGLE_FILE
-                || total_bytes.saturating_add(copied) > MAX_TOTAL_UNCOMPRESSED
-            {
-                bail!("Backup exceeds maximum restore size limits");
-            }
-            total_bytes = total_bytes.saturating_add(copied);
+            out.write_all(&data)?;
+            total_bytes = total_bytes.saturating_add(data.len() as u64);
             file_count += 1;
         }
         if target.exists() {
@@ -269,4 +257,52 @@ pub fn restore_backup_zip(zip_path: &str, target_dir: &str) -> Result<RestoreInf
         let _ = fs::remove_dir_all(&staging);
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    fn write_zip(path: &Path, add: impl FnOnce(&mut ZipWriter<Cursor<Vec<u8>>>)) {
+        let cursor = Cursor::new(Vec::new());
+        let mut writer = ZipWriter::new(cursor);
+        add(&mut writer);
+        let cursor = writer.finish().unwrap();
+        fs::write(path, cursor.into_inner()).unwrap();
+    }
+
+    #[test]
+    fn restore_rejects_zip_slip_and_symlink_entries() {
+        let dir = tempfile::tempdir().unwrap();
+        let traversal = dir.path().join("traversal.zip");
+        write_zip(&traversal, |writer| {
+            let options =
+                SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+            writer.start_file("../evil.md", options).unwrap();
+            writer.write_all(b"evil").unwrap();
+        });
+        let target = dir.path().join("restored-bad");
+        let err =
+            restore_backup_zip(traversal.to_str().unwrap(), target.to_str().unwrap()).unwrap_err();
+        assert!(err.to_string().contains("unsafe path"));
+        assert!(!target.exists());
+        assert!(!dir.path().join("evil.md").exists());
+
+        let symlink_zip = dir.path().join("symlink.zip");
+        write_zip(&symlink_zip, |writer| {
+            writer
+                .add_symlink(
+                    "link.md",
+                    "/etc/passwd",
+                    SimpleFileOptions::default().unix_permissions(0o777),
+                )
+                .unwrap();
+        });
+        let target = dir.path().join("restored-symlink");
+        let err = restore_backup_zip(symlink_zip.to_str().unwrap(), target.to_str().unwrap())
+            .unwrap_err();
+        assert!(err.to_string().contains("symbolic link"));
+        assert!(!target.exists());
+    }
 }

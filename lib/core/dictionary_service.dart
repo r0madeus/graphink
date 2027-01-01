@@ -1,9 +1,12 @@
 import 'dart:collection';
 import 'dart:convert';
-import 'dart:io' show GZipCodec;
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart';
+
+import 'bridge/generated/api/archive_api.dart' as archive_bridge;
+import 'locus_core.dart';
 
 /// Loads a bundled or downloaded dictionary asset by its absolute asset path.
 typedef DictionaryAssetLoader = Future<Uint8List> Function(String assetPath);
@@ -346,6 +349,17 @@ class DictionaryPack {
     return '_';
   }
 
+  static Future<Uint8List> _decodeGzip(Uint8List raw) async {
+    if (!LocusCore.isInitialized) {
+      await LocusCore.ensureInitialized();
+    }
+    try {
+      return archive_bridge.decodeGzipBytes(bytes: raw);
+    } on AnyhowException catch (error) {
+      throw FormatException(error.message);
+    }
+  }
+
   Future<_BucketIndex> _bucket(String bucket) async {
     final cached = _buckets.remove(bucket);
     if (cached != null) {
@@ -356,9 +370,7 @@ class DictionaryPack {
         '${manifest.basePath}'
         '${manifest.bucketAssetTemplate.replaceAll('{bucket}', bucket)}';
     final raw = await _loader(path);
-    final bytes = manifest.compressed
-        ? Uint8List.fromList(GZipCodec().decode(raw))
-        : raw;
+    final bytes = manifest.compressed ? await _decodeGzip(raw) : raw;
     final index = _BucketIndex(bytes);
     _buckets[bucket] = index;
     while (_buckets.length > maxCachedBuckets) {
@@ -390,9 +402,7 @@ class DictionaryPack {
         final raw = await _loader(
           '${manifest.basePath}${manifest.aliasesAsset}',
         );
-        final bytes = manifest.compressed
-            ? Uint8List.fromList(GZipCodec().decode(raw))
-            : raw;
+        final bytes = manifest.compressed ? await _decodeGzip(raw) : raw;
         final decoded = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
         final map = <String, String>{
           for (final entry in decoded.entries) entry.key: entry.value as String,

@@ -138,23 +138,17 @@ Future<void> openPathWithSystem(String absolutePath) async {
   if (!file.existsSync()) return;
   try {
     if (Platform.isLinux) {
-      await Process.start(
-        'xdg-open',
-        <String>[resolved],
-        mode: ProcessStartMode.detached,
-      );
+      await Process.start('xdg-open', <String>[
+        resolved,
+      ], mode: ProcessStartMode.detached);
     } else if (Platform.isWindows) {
-      await Process.start(
-        'explorer',
-        <String>[resolved],
-        mode: ProcessStartMode.detached,
-      );
+      await Process.start('explorer', <String>[
+        resolved,
+      ], mode: ProcessStartMode.detached);
     } else if (Platform.isMacOS) {
-      await Process.start(
-        'open',
-        <String>[resolved],
-        mode: ProcessStartMode.detached,
-      );
+      await Process.start('open', <String>[
+        resolved,
+      ], mode: ProcessStartMode.detached);
     }
   } catch (_) {}
 }
@@ -1072,7 +1066,9 @@ class _DocxFileViewerState extends State<DocxFileViewer> {
       if (!file.existsSync()) {
         throw const FileSystemException('File not found');
       }
-      final result = DocxConverter.convertBytes(await file.readAsBytes());
+      final result = await DocxConverter.convertBytesAsync(
+        await file.readAsBytes(),
+      );
       if (!mounted) return;
       setState(() {
         _markdown = result.markdown;
