@@ -274,12 +274,6 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
           icon: LucideIcons.house,
           label: l10n.homeTitle,
         ),
-      if (_enabled('calendar'))
-        (
-          kind: WorkspaceViewKind.calendar,
-          icon: LucideIcons.calendarDays,
-          label: l10n.calendarTitle,
-        ),
       if (_enabled('quick-notes'))
         (
           kind: WorkspaceViewKind.quickNotes,
@@ -316,6 +310,7 @@ class _WorkspaceLeftSidebarState extends State<WorkspaceLeftSidebar> {
         border: Border(bottom: BorderSide(color: subtleBorder, width: 0.75)),
       ),
       child: ListView.separated(
+        key: const ValueKey<String>('mobile-module-strip'),
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space2,

@@ -294,6 +294,20 @@ END:VCALENDAR\r
   });
 
   group('Calendar UI', () {
+    Future<void> waitFor(
+      WidgetTester tester,
+      bool Function() condition, {
+      int attempts = 80,
+    }) async {
+      for (var i = 0; i < attempts; i++) {
+        if (condition()) return;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
     Future<WorkspaceController> pumpCalendarVault(
       WidgetTester tester, {
       Size size = const Size(1360, 900),
@@ -332,18 +346,39 @@ END:VCALENDAR\r
       );
       await tester.pumpAndSettle();
       if (size.width < 600) {
+        // Modules finish loading asynchronously; wait for the Home module.
         await tester.tap(
           find.byKey(const ValueKey<String>('mobile-header-left')),
         );
         await tester.pumpAndSettle();
-        for (var i = 0; i < 30; i++) {
-          if (find.text('Calendar').evaluate().isNotEmpty) break;
+        for (var i = 0; i < 20; i++) {
+          if (find.text('Home').evaluate().isNotEmpty) break;
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 50)),
           );
           await tester.pumpAndSettle();
         }
-        expect(find.text('Calendar'), findsWidgets);
+        expect(find.text('Home'), findsWidgets);
+        await tester.tap(find.text('Home').first);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        for (var i = 0; i < 30; i++) {
+          final hasDay = find
+              .byWidgetPredicate(
+                (widget) =>
+                    widget.key is ValueKey<String> &&
+                    (widget.key as ValueKey<String>).value.startsWith(
+                      'home-calendar-day-',
+                    ),
+              )
+              .evaluate()
+              .isNotEmpty;
+          if (hasDay) break;
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await tester.pump(const Duration(milliseconds: 150));
+        }
       } else {
         for (var i = 0; i < 30; i++) {
           if (find.byTooltip('Calendar').evaluate().isNotEmpty) break;
@@ -376,13 +411,15 @@ END:VCALENDAR\r
       );
       await tester.tap(find.byKey(const ValueKey('calendar-quick-add-save')));
       await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 150)),
-      );
-      await tester.pumpAndSettle();
       final todayKey = calendarDateKey(DateTime.now());
       final daily = File(
         p.join(controller.snapshot.rootPath, 'Günlük', '$todayKey.md'),
+      );
+      await waitFor(
+        tester,
+        () =>
+            daily.existsSync() &&
+            daily.readAsStringSync().contains('Yeni görev'),
       );
       expect(daily.readAsStringSync(), contains('Yeni görev'));
       await tester.runAsync(() => controller.reloadCurrentVault());
@@ -401,13 +438,15 @@ END:VCALENDAR\r
       expect(find.textContaining('Bugünkü görev'), findsWidgets);
       await tester.tap(find.byTooltip('Mark task complete').first);
       await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 120)),
-      );
-      await tester.pumpAndSettle();
       final todayKey = calendarDateKey(DateTime.now());
       final daily = File(
         p.join(controller.snapshot.rootPath, 'Günlük', '$todayKey.md'),
+      );
+      await waitFor(
+        tester,
+        () =>
+            daily.existsSync() &&
+            daily.readAsStringSync().contains('- [x] Bugünkü görev'),
       );
       expect(daily.readAsStringSync(), contains('- [x] Bugünkü görev'));
     });
@@ -453,12 +492,14 @@ END:VCALENDAR\r
       await tester.pump(const Duration(milliseconds: 200));
       await gesture.up();
       await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 250)),
-      );
-      await tester.pumpAndSettle();
       final daily = File(
         p.join(controller.snapshot.rootPath, 'Günlük', '$todayKey.md'),
+      );
+      await waitFor(
+        tester,
+        () =>
+            daily.existsSync() &&
+            daily.readAsStringSync().contains('📅 $tomorrowKey'),
       );
       expect(daily.readAsStringSync(), contains('📅 $tomorrowKey'));
     });
@@ -480,27 +521,37 @@ END:VCALENDAR\r
     testWidgets('compact phone calendar opens day sheet and switches modes', (
       tester,
     ) async {
+      Future<void> settle() async {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
       await pumpCalendarVault(tester, size: const Size(390, 844));
-      await tester.tap(find.text('Calendar').last);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('calendar-view')), findsOneWidget);
       final now = DateTime.now();
+      final homeDay = find.byKey(
+        ValueKey('home-calendar-day-${calendarDateKey(now)}'),
+      );
+      await tester.ensureVisible(homeDay);
+      await settle();
+      await tester.tap(homeDay);
+      await settle();
+      expect(find.byKey(const ValueKey('calendar-view')), findsOneWidget);
       final dayKey = calendarDateKey(DateTime(now.year, now.month, 15));
       await tester.tap(find.byKey(ValueKey('calendar-day-$dayKey')));
-      await tester.pumpAndSettle();
+      await settle();
       expect(find.byKey(const ValueKey('calendar-day-panel')), findsOneWidget);
       expect(tester.takeException(), isNull);
       Navigator.of(
         tester.element(find.byKey(const ValueKey('calendar-day-panel'))),
       ).pop();
-      await tester.pumpAndSettle();
+      await settle();
       await tester.tap(find.text('Today'));
-      await tester.pumpAndSettle();
+      await settle();
       await tester.tap(find.text('Agenda'));
-      await tester.pumpAndSettle();
+      await settle();
       expect(find.textContaining('Bugünkü görev'), findsWidgets);
       await tester.tap(find.text('Week'));
-      await tester.pumpAndSettle();
+      await settle();
       expect(tester.takeException(), isNull);
     });
   });
