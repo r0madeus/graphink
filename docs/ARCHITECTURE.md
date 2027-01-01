@@ -316,5 +316,7 @@ First two items of the Rust module migration plan are implemented:
   `lib/core/mcp_service.dart` polls UI actions, pushes active context and
   attention counts; `lib/ui/mcp_settings_section.dart` renders Settings → AI
   access (master switch, clients, pending approvals, proposal diffs, audit +
-  undo).
+  undo). On Flatpak the bridge socket lives in
+  `$XDG_RUNTIME_DIR/app/$FLATPAK_ID/locus/mcp/` and the shim is invoked via
+  `flatpak run --command=locus-mcp io.github.r0madeus.Locus`.
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show File, Platform;
 
 import 'package:flutter/foundation.dart';
 
@@ -13,6 +14,57 @@ bool get isMcpSupportedPlatform =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.linux ||
         defaultTargetPlatform == TargetPlatform.windows);
+
+bool _isSafeFlatpakId(String value) =>
+    value.isNotEmpty &&
+    value.length <= 128 &&
+    RegExp(r'^[A-Za-z0-9._-]+$').hasMatch(value) &&
+    !value.contains('..');
+
+String _quoteShellArg(String value) {
+  if (RegExp(r'^[A-Za-z0-9_./:@%+=-]+$').hasMatch(value)) return value;
+  return "'${value.replaceAll("'", "'\\''")}'";
+}
+
+/// Command line shown in Settings when Locus runs as a Flatpak. The shim runs
+/// inside the same app sandbox via `flatpak run --command=...` and shares the
+/// per-app runtime directory with the running instance.
+String buildFlatpakMcpShimCommand({
+  required String appId,
+  required String vaultPath,
+}) {
+  final trimmed = appId.trim();
+  final safeId = _isSafeFlatpakId(trimmed) ? trimmed : 'io.github.r0madeus.Locus';
+  return 'flatpak run --command=locus-mcp $safeId --vault '
+      '${_quoteShellArg(vaultPath)}';
+}
+
+/// Returns the Flatpak application id when running inside a Flatpak sandbox.
+/// `FLATPAK_ID` is the primary signal; `/.flatpak-info` is the fallback.
+String? currentFlatpakAppId() {
+  if (kIsWeb) return null;
+  final envId = Platform.environment['FLATPAK_ID']?.trim();
+  if (envId != null && _isSafeFlatpakId(envId)) return envId;
+  try {
+    final info = File('/.flatpak-info');
+    if (!info.existsSync()) return null;
+    var inApplication = false;
+    for (final line in info.readAsLinesSync()) {
+      final trimmed = line.trim();
+      if (trimmed.startsWith('[')) {
+        inApplication = trimmed == '[Application]';
+        continue;
+      }
+      if (inApplication && trimmed.startsWith('name=')) {
+        final id = trimmed.substring(5).trim();
+        return _isSafeFlatpakId(id) ? id : null;
+      }
+    }
+  } catch (_) {
+    // Not a readable Flatpak metadata file.
+  }
+  return null;
+}
 
 class McpAttention {
   const McpAttention({

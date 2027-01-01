@@ -55,6 +55,46 @@ AI client (stdio MCP)
    reconnects without asking again. The token is stored hashed in the vault;
    the raw token is shown once and handed to the shim.
 
+## Flatpak
+
+The Flatpak build exposes the same bridge through `flatpak run`; the shim
+(`/app/bin/locus-mcp` symlink) runs inside the Locus sandbox and shares the
+per-app runtime directory `/run/user/$UID/app/io.github.r0madeus.Locus/` with
+the running app. Do **not** call the in-sandbox `/app/.../locus-mcp` path from
+the host.
+
+Settings → AI access shows the exact command. For an MCP client configure:
+
+```json
+{
+  "mcpServers": {
+    "locus": {
+      "command": "flatpak",
+      "args": [
+        "run", "--command=locus-mcp",
+        "io.github.r0madeus.Locus",
+        "--vault", "/home/user/Vault",
+        "--name", "Claude Desktop"
+      ]
+    }
+  }
+}
+```
+
+- Locus must already be running with that vault open; the shim does not launch
+  the UI.
+- The vault must be under the user's home directory (the Flatpak already has
+  `--filesystem=home`; no extra Flatpak permissions are requested). The host
+  path is visible unchanged inside the sandbox.
+- The bridge socket is placed at
+  `$XDG_RUNTIME_DIR/app/$FLATPAK_ID/locus/mcp/<vault-id>.sock` inside the
+  sandbox (host-visible as
+  `/run/user/$UID/app/io.github.r0madeus.Locus/locus/mcp/<vault-id>.sock`).
+  A host-installed `locus-mcp` can also reach it with
+  `LOCUS_MCP_SOCKET_DIR=/run/user/$UID/app/io.github.r0madeus.Locus/locus/mcp`.
+- Tokens stay in the user config directory (`~/.config/locus/mcp/tokens.json`),
+  visible to both the app and the sandboxed shim via the existing home access.
+
 ## Modes and permissions
 
 Each approved client has its own identity, token, mode and optional write scope.
@@ -206,8 +246,9 @@ on every note write.
 ## Bridge protocol and runtime details
 
 - Transport: Unix domain socket on Unix-like systems
-  (`$XDG_RUNTIME_DIR/locus/mcp/<vault-id>.sock`, mode `0600`, peer UID checked
-  with `SO_PEERCRED`). On Windows a **named pipe**
+  (`$XDG_RUNTIME_DIR/locus/mcp/<vault-id>.sock`, or
+  `$XDG_RUNTIME_DIR/app/$FLATPAK_ID/locus/mcp/<vault-id>.sock` inside Flatpak;
+  mode `0600`, peer UID checked with `SO_PEERCRED`). On Windows a **named pipe**
   `\\.\pipe\locus-mcp-<user-sid-hash>-<vault-id>` is used: its DACL grants
   access only to the current user and SYSTEM, `PIPE_REJECT_REMOTE_CLIENTS`
   rejects remote clients, the first instance uses

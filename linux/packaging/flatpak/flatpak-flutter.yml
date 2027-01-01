@@ -38,6 +38,7 @@ modules:
       - cp -r "$BUNDLE_PATH"/. /app/io.github.r0madeus.Locus/
       - install -d /app/bin
       - ln -s /app/io.github.r0madeus.Locus/locus /app/bin/locus
+      - ln -s /app/io.github.r0madeus.Locus/locus-mcp /app/bin/locus-mcp
       - install -Dm644 linux/packaging/flatpak/io.github.r0madeus.Locus.desktop /app/share/applications/io.github.r0madeus.Locus.desktop
       - install -Dm644 linux/packaging/flatpak/io.github.r0madeus.Locus.metainfo.xml /app/share/metainfo/io.github.r0madeus.Locus.metainfo.xml
       - install -Dm644 assets/icon/locus_logo.svg /app/share/icons/hicolor/scalable/apps/io.github.r0madeus.Locus.svg

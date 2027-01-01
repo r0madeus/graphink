@@ -52,6 +52,23 @@ void main() {
     await tester.pump();
   });
 
+  test('Flatpak shim command uses flatpak run and quotes vault paths', () {
+    expect(
+      buildFlatpakMcpShimCommand(
+        appId: 'io.github.r0madeus.Locus',
+        vaultPath: '/home/user/Vault',
+      ),
+      'flatpak run --command=locus-mcp io.github.r0madeus.Locus --vault /home/user/Vault',
+    );
+    expect(
+      buildFlatpakMcpShimCommand(
+        appId: 'io.github.r0madeus.Locus',
+        vaultPath: "/home/user/My Vault's Notes",
+      ),
+      "flatpak run --command=locus-mcp io.github.r0madeus.Locus --vault '/home/user/My Vault'\\''s Notes'",
+    );
+  });
+
   test('MCP bridge is disabled on Android platform', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);

@@ -447,6 +447,13 @@ class _McpSettingsSectionState extends State<McpSettingsSection> {
   }
 
   String _shimCommand(AppLocalizations l10n, String rootPath) {
+    final flatpakId = currentFlatpakAppId();
+    if (flatpakId != null) {
+      return buildFlatpakMcpShimCommand(
+        appId: flatpakId,
+        vaultPath: rootPath,
+      );
+    }
     var command = l10n.mcpShimCommand(rootPath);
     try {
       final exeDir = p.dirname(Platform.resolvedExecutable);
