@@ -1,4 +1,5 @@
 pub mod api;
+pub mod archive;
 pub mod doc;
 mod frb_generated;
 pub mod graph;

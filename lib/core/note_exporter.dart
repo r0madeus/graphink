@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../vault/markdown_parser.dart';
 import '../vault/models.dart';
+import 'bridge/generated/api/archive_api.dart' as archive_bridge;
 import 'mermaid_export.dart';
 
 /// Exports Locus notes to self-contained HTML and styled PDF documents.
@@ -41,46 +42,11 @@ class NoteExporter {
   ).hasMatch(path);
 
   static File? _resolveVaultFile(String vaultRoot, String rawTarget) {
-    var target = rawTarget.trim();
-    target = target.split('|').first.trim();
-    target = target.split('#').first.trim();
-    if (target.isEmpty) return null;
-    if (target.startsWith('<') && target.endsWith('>')) {
-      target = target.substring(1, target.length - 1).trim();
-    }
-    String cleaned;
-    try {
-      cleaned = Uri.decodeFull(target);
-    } catch (_) {
-      cleaned = target;
-    }
-    final rootTrimmed = vaultRoot.trim();
-    if (rootTrimmed.isEmpty) return null;
-    final String canonicalRoot;
-    try {
-      canonicalRoot = Directory(rootTrimmed).resolveSymbolicLinksSync();
-    } catch (_) {
-      return null;
-    }
-    File? checkWithinVault(File candidate) {
-      if (!candidate.existsSync()) return null;
-      try {
-        final canonicalFile = candidate.resolveSymbolicLinksSync();
-        if (p.isWithin(canonicalRoot, canonicalFile)) {
-          return candidate;
-        }
-      } catch (_) {}
-      return null;
-    }
-
-    if (p.isAbsolute(cleaned)) {
-      return checkWithinVault(File(cleaned));
-    }
-    final direct = checkWithinVault(File(p.join(rootTrimmed, cleaned)));
-    if (direct != null) return direct;
-    return checkWithinVault(
-      File(p.join(rootTrimmed, 'attachments', p.basename(cleaned))),
+    final resolved = archive_bridge.resolveVaultExportFile(
+      vaultRoot: vaultRoot,
+      rawTarget: rawTarget,
     );
+    return resolved == null ? null : File(resolved);
   }
 
   static String _embedHtml(String vaultRoot, String inner) {
@@ -170,8 +136,7 @@ class NoteExporter {
         final start = i;
         final blockLines = <String>[];
         i++;
-        while (i < lines.length &&
-            !lines[i].trimLeft().startsWith(fence)) {
+        while (i < lines.length && !lines[i].trimLeft().startsWith(fence)) {
           blockLines.add(lines[i]);
           i++;
         }

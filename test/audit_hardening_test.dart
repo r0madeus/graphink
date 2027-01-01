@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locus/core/docx_converter.dart';
+import 'package:locus/core/locus_core.dart';
 import 'package:locus/core/note_exporter.dart';
 import 'package:locus/core/note_lock_service.dart';
 import 'package:locus/core/notion_importer.dart';
@@ -13,6 +14,10 @@ import 'package:locus/vault/models.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
+  setUpAll(() async {
+    await LocusCore.ensureInitialized();
+  });
+
   group('Post-pull audit hardening regressions', () {
     test(
       'VaultAttachmentHealth preserves standalone .canvas, .base, and .excalidraw files',

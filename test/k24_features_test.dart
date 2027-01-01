@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locus/core/markdown_table_editor.dart';
+import 'package:locus/core/locus_core.dart';
 import 'package:locus/core/note_composer.dart';
 import 'package:locus/core/note_exporter.dart';
 import 'package:locus/core/notion_importer.dart';
@@ -37,6 +38,9 @@ NoteDocument _note({
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await LocusCore.ensureInitialized();
+  });
 
   group('MarkdownTableEditor', () {
     test('parses GFM table with alignments and serializes round-trip', () {

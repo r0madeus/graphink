@@ -30,6 +30,12 @@ Rust core (rust/src)
     mod.rs        concept graph build + keyed incremental sessions
                   (path > stem > title > alias resolution, ghost nodes,
                   relation categories, edge dedupe; delta upserts/removals)
+  archive/
+    zip_safe.rs   shared bounded ZIP extraction (stored/deflate, zip-slip,
+                  symlink/encrypted guards, entry/size limits, CRC check)
+    docx.rs       DOCX/OOXML `word/document.xml` → Markdown converter
+    notion.rs     Notion Markdown/CSV ZIP importer (UUID cleanup, allow-list)
+    export_path.rs symlink-aware vault embed path resolver for HTML/PDF export
   vault/
     paths.rs      Path normalization (POSIX, NFC, NBSP), validation, traversal guards
     filters.rs    Obsidian `.obsidian/app.json` userIgnoreFilters (prefix + /regex/)
@@ -235,8 +241,16 @@ First two items of the Rust module migration plan are implemented:
   note references updated on body-only edits). Folder/excluded-folder/scope
   changes and vault open use `graph_session_build` (full reset). Force layout
   and Context Lens placement remain in Dart.
-- Remaining planned candidates (not started): archive/ZIP/DOCX/Notion safety,
-  spellcheck engine, RSS/ICS/Readability parser, live editor parser unification.
+- **Archive/ZIP/DOCX/Notion + export path safety → Rust:** `rust/src/archive/`
+  parses DOCX into Markdown (`DocxConverter` sync facade), imports Notion ZIP
+  exports with UUID cleanup/allow-list/limits (`NotionImporter` async facade),
+  and extracts plugin ZIPs through one shared bounded extractor
+  (`PluginInstaller`); `NoteExporter` resolves embedded vault files through the
+  Rust symlink-aware containment check. Backup/restore already lived in
+  `rust/src/vault/backup.rs`. Dart `archive` moved to dev dependencies; the
+  `xml` dependency was dropped from production dependencies.
+- Remaining planned candidates (not started): spellcheck engine, RSS/ICS/
+  Readability parser, live editor parser unification.
 
 ## Roadmap state
 

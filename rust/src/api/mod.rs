@@ -1,3 +1,4 @@
+pub mod archive_api;
 pub mod core_api;
 pub mod graph_api;
 pub mod note_api;
