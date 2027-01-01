@@ -233,7 +233,11 @@ void main() {
       await tester.pump();
       expect(find.byTooltip('Install from folder'), findsOneWidget);
       expect(find.byTooltip('Install from .zip'), findsOneWidget);
-      expect(find.byTooltip('Uninstall'), findsOneWidget);
+      await tester.tap(find.byTooltip('Plugin actions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Uninstall'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
 
       await tester.runAsync(() async {
         final after = await controller.pluginUninstall('srs-mini');

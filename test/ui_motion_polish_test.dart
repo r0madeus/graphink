@@ -165,7 +165,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(AnimatedEdgeDrawer), findsAtLeastNWidgets(2));
-        expect(find.text('Graph view'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('mobile-header-left')),
+          findsOneWidget,
+        );
 
         controller.selectNode('constitution');
         await tester.pumpAndSettle();

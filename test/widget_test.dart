@@ -318,7 +318,10 @@ void main() {
 
         expect(controller.isDrawerOpen, isFalse);
         expect(find.byType(NoteDrawer), findsNothing);
-        expect(find.text('Graph view'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('mobile-header-left')),
+          findsOneWidget,
+        );
 
         // Open View & filters popover on phone and switch to Focus.
         await openViewPopover(tester);
@@ -336,12 +339,15 @@ void main() {
         // Close drawer, open global search overlay, and close it.
         controller.toggleDrawer();
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Search notes'));
+        await tester.tap(find.byTooltip('Search'));
         await tester.pumpAndSettle();
         expect(controller.overlay, WorkspaceOverlay.globalSearch);
         controller.closeOverlay();
         await tester.pumpAndSettle();
-        expect(find.text('Graph view'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('mobile-header-left')),
+          findsOneWidget,
+        );
       },
     );
 
@@ -367,7 +373,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Graph view'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('mobile-header-left')),
+          findsOneWidget,
+        );
         expect(find.byType(NoteDrawer), findsNothing);
 
         await openNotePanel(tester, controller);

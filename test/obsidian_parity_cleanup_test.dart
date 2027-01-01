@@ -88,6 +88,8 @@ void main() {
       );
       final controller = WorkspaceController(preferences: prefs);
       await tester.runAsync(() => controller.openVaultDirectory(dir.path));
+      // Select a root-level note so auto-reveal does not expand nested folders.
+      controller.selectNode('rootnote', openDrawer: false);
       controller.setSidebarOpen(true);
 
       tester.view.physicalSize = const Size(1280, 820);

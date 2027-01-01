@@ -80,7 +80,22 @@ class VaultStateStore {
     await _writeAtomic(fileFor(vaultRoot, fileName), content);
   }
 
-  Future<void> _writeAtomic(File target, String content) async {
+  static final Map<String, Future<void>> _writeChains =
+      <String, Future<void>>{};
+
+  Future<void> _writeAtomic(File target, String content) {
+    final key = target.absolute.path;
+    final previous = _writeChains[key] ?? Future<void>.value();
+    final next = previous.then((_) => _writeAtomicNow(target, content));
+    _writeChains[key] = next;
+    return next.whenComplete(() {
+      if (identical(_writeChains[key], next)) {
+        _writeChains.remove(key);
+      }
+    });
+  }
+
+  Future<void> _writeAtomicNow(File target, String content) async {
     try {
       await target.parent.create(recursive: true);
       final tmp = File(

@@ -263,6 +263,20 @@ void main() {
     expect(controller.graphAmbientMotion, isTrue);
     expect(controller.inlineBacklinks, isFalse);
 
+    // The module listener persists through controller setters asynchronously;
+    // wait until the queued sidecar write reflects the final value.
+    final settingsFile = File(p.join(dir.path, '.locus', 'settings.json'));
+    for (var i = 0; i < 200; i++) {
+      if (settingsFile.existsSync()) {
+        final raw = settingsFile.readAsStringSync();
+        if (raw.contains('"graphAmbientMotion": true') &&
+            raw.contains('"inlineBacklinks": false')) {
+          break;
+        }
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+
     final reopened = WorkspaceController(
       preferences: VaultPreferences(
         fileOverride: File(p.join(dir.path, '.prefs.json')),

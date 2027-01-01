@@ -242,7 +242,14 @@ happycat.
       controller.selectNode('constitution');
       await tester.pumpAndSettle();
       expect(find.byType(NoteDrawer), findsOneWidget);
-      await tester.tap(find.byTooltip('Toggle Live Preview / Source'));
+      // Enter edit mode from the overflow menu, then switch to source mode.
+      await tester.tap(find.byKey(const ValueKey('mobile-header-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('mobile-header-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Source'));
       await tester.pumpAndSettle();
       expect(find.text('H1'), findsOneWidget);
       expect(find.byTooltip('Bold'), findsOneWidget);

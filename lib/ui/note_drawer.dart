@@ -100,7 +100,8 @@ class NoteDrawerState extends State<NoteDrawer> {
   final ScrollController _readerScrollController = ScrollController();
   final ScrollController _editorScrollController = ScrollController();
   final ValueNotifier<double> _editorScrollNotifier = ValueNotifier<double>(0);
-  final GlobalKey _titleBlockKey = GlobalKey();
+  GlobalKey _titleBlockKey = GlobalKey();
+  String? _titleBlockOwner;
   double _titleBlockHeight = 0;
   String? _lastTitleMeasureSignature;
   final FocusNode _editorFocusNode = FocusNode();
@@ -4246,6 +4247,17 @@ class NoteDrawerState extends State<NoteDrawer> {
     final controller = widget.controller;
     final node = controller.selectedNode;
     final isFullTab = !widget.isBottomSheet && widget.width == double.infinity;
+    // AnimatedSwitcher keeps the previous editor subtree alive during
+    // note/mode transitions; give each editor instance its own title key so
+    // two subtrees never share one GlobalKey.
+    final titleOwner =
+        node != null && node.note != null && controller.isEditing
+        ? '${node.id}:edit'
+        : null;
+    if (titleOwner != _titleBlockOwner) {
+      _titleBlockOwner = titleOwner;
+      if (titleOwner != null) _titleBlockKey = GlobalKey();
+    }
 
     if (node != null &&
         !_inlineTitleFocusNode.hasFocus &&
