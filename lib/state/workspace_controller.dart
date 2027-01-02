@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
@@ -104,6 +105,29 @@ class WorkspaceController extends ChangeNotifier {
   String? _rssInitialItemId;
   int _rssOpenNonce = 0;
   WorkspaceOverlay _overlay = WorkspaceOverlay.none;
+  final ValueNotifier<WorkspaceOverlay> _overlayNotifier =
+      ValueNotifier<WorkspaceOverlay>(WorkspaceOverlay.none);
+  final ValueNotifier<({double fontScale, bool reducedMotion})>
+  _displayNotifier = ValueNotifier<({double fontScale, bool reducedMotion})>((
+    fontScale: 1.0,
+    reducedMotion: false,
+  ));
+  final ValueNotifier<int> _statusBarNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<int> _shellContentNotifier = ValueNotifier<int>(0);
+
+  /// Fires only when [overlay] changes, allowing overlay layers to rebuild
+  /// without triggering a full [WorkspaceShell] layout pass.
+  ValueListenable<WorkspaceOverlay> get overlayListenable => _overlayNotifier;
+
+  /// Fires only when [fontScale] or [reducedMotion] changes.
+  ValueListenable<({double fontScale, bool reducedMotion})>
+  get displayListenable => _displayNotifier;
+
+  /// Fires on non-overlay mutations that can affect status bar metrics.
+  ValueListenable<int> get statusBarListenable => _statusBarNotifier;
+
+  /// Fires on non-overlay workspace mutations (excludes pure overlay toggles).
+  ValueListenable<int> get shellContentListenable => _shellContentNotifier;
   bool _isSidebarOpen = false;
   double _fontScale = 1.0;
   bool _reducedMotion = false;
@@ -205,7 +229,7 @@ class WorkspaceController extends ChangeNotifier {
   void openSearchOverlay({String? query}) {
     _pendingSearchQuery = query;
     _overlay = WorkspaceOverlay.globalSearch;
-    notifyListeners();
+    _notifyOverlayOnly();
   }
 
   /// Handles `locus://open`, `locus://search` and `locus://new` (plus
@@ -431,7 +455,7 @@ class WorkspaceController extends ChangeNotifier {
   void openVaultHealthCenter() {
     _pendingVaultHealthRequest = true;
     _overlay = WorkspaceOverlay.vaultManager;
-    _notify();
+    _notifyOverlayOnly();
   }
 
   bool consumePendingVaultHealthRequest() {
@@ -443,7 +467,7 @@ class WorkspaceController extends ChangeNotifier {
   void setOverlay(WorkspaceOverlay overlay) {
     if (_overlay == overlay) return;
     _overlay = overlay;
-    notifyListeners();
+    _notifyOverlayOnly();
   }
 
   void openOverlay(WorkspaceOverlay overlay) => setOverlay(overlay);
@@ -2072,6 +2096,25 @@ class WorkspaceController extends ChangeNotifier {
 
   bool _disposed = false;
 
+  void _notifyOverlayOnly() {
+    if (_disposed) return;
+    _overlayNotifier.value = _overlay;
+    super.notifyListeners();
+  }
+
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    _overlayNotifier.value = _overlay;
+    _displayNotifier.value = (
+      fontScale: _fontScale,
+      reducedMotion: reducedMotion,
+    );
+    _statusBarNotifier.value += 1;
+    _shellContentNotifier.value += 1;
+    super.notifyListeners();
+  }
+
   void _notify() {
     if (_disposed) return;
     notifyListeners();
@@ -2091,6 +2134,10 @@ class WorkspaceController extends ChangeNotifier {
     // Do not start async file writes from dispose(): callers may delete their
     // temporary vault immediately afterwards. Vault switches flush explicitly.
     insightsStore?.dispose();
+    _overlayNotifier.dispose();
+    _displayNotifier.dispose();
+    _statusBarNotifier.dispose();
+    _shellContentNotifier.dispose();
     super.dispose();
   }
 }
