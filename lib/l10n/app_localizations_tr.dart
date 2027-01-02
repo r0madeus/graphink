@@ -3683,4 +3683,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get mcpNoActiveEditor => 'Etkin not düzenleyicisi yok';
+
+  @override
+  String get largeNoteSourceBanner =>
+      'Büyük not akıcı yazım için Kaynak modunda açıldı.';
+
+  @override
+  String get largeNoteEnableLive => 'Canlı Önizlemeyi aç';
 }

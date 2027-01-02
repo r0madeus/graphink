@@ -1354,5 +1354,7 @@
   "mcpSaveFailed": "AI erişim ayarları güncellenemedi",
   "mcpScopeWholeVault": "Tüm kasa",
   "mcpScopeFolders": "Yazma kapsamı: {folders}",
-  "mcpNoActiveEditor": "Etkin not düzenleyicisi yok"
+  "mcpNoActiveEditor": "Etkin not düzenleyicisi yok",
+  "largeNoteSourceBanner": "Büyük not akıcı yazım için Kaynak modunda açıldı.",
+  "largeNoteEnableLive": "Canlı Önizlemeyi aç"
 }

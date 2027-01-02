@@ -332,63 +332,68 @@ class LocusSegmentedSwitch<T> extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final seg in segments)
-            InkWell(
-              onTap: () => onChanged(seg.value),
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm - 1),
-              hoverColor: AppTokens.hoverBg,
-              child: AnimatedContainer(
-                duration: AppTokens.duration(
-                  AppTokens.motionMicro,
-                  reducedMotion: reducedMotion,
-                ),
-                curve: AppTokens.curveStandard,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space3,
-                  vertical: AppTokens.space1 + 1,
-                ),
-                decoration: BoxDecoration(
-                  color: seg.value == selected
-                      ? AppTokens.canvas
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm - 1),
-                  boxShadow: seg.value == selected
-                      ? <BoxShadow>[
-                          BoxShadow(
-                            color: AppTokens.shadowColor.withValues(
-                              alpha: AppTokens.shadowColor.a * 0.45,
+            Semantics(
+              button: true,
+              selected: seg.value == selected,
+              label: seg.label,
+              child: InkWell(
+                onTap: () => onChanged(seg.value),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm - 1),
+                hoverColor: AppTokens.hoverBg,
+                child: AnimatedContainer(
+                  duration: AppTokens.duration(
+                    AppTokens.motionMicro,
+                    reducedMotion: reducedMotion,
+                  ),
+                  curve: AppTokens.curveStandard,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space3,
+                    vertical: AppTokens.space1 + 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: seg.value == selected
+                        ? AppTokens.canvas
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm - 1),
+                    boxShadow: seg.value == selected
+                        ? <BoxShadow>[
+                            BoxShadow(
+                              color: AppTokens.shadowColor.withValues(
+                                alpha: AppTokens.shadowColor.a * 0.45,
+                              ),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
                             ),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (seg.icon != null) ...[
-                      Icon(
-                        seg.icon,
-                        size: AppTokens.iconXs,
-                        color: seg.value == selected
-                            ? AppTokens.inkPrimary
-                            : AppTokens.inkMuted,
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (seg.icon != null) ...[
+                        Icon(
+                          seg.icon,
+                          size: AppTokens.iconXs,
+                          color: seg.value == selected
+                              ? AppTokens.inkPrimary
+                              : AppTokens.inkMuted,
+                        ),
+                        const SizedBox(width: AppTokens.space1 + 2),
+                      ],
+                      Text(
+                        seg.label,
+                        style: AppTheme.ui(
+                          size: AppTokens.textMeta,
+                          weight: seg.value == selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: seg.value == selected
+                              ? AppTokens.inkPrimary
+                              : AppTokens.inkSecondary,
+                        ),
                       ),
-                      const SizedBox(width: AppTokens.space1 + 2),
                     ],
-                    Text(
-                      seg.label,
-                      style: AppTheme.ui(
-                        size: AppTokens.textMeta,
-                        weight: seg.value == selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                        color: seg.value == selected
-                            ? AppTokens.inkPrimary
-                            : AppTokens.inkSecondary,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

@@ -185,9 +185,7 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
                           selected: tab.id == activeId,
                           isActivePane: widget.isActivePane,
                           l10n: widget.l10n,
-                          noteIcon: widget.noteIconResolver?.call(
-                            tab.notePath,
-                          ),
+                          noteIcon: widget.noteIconResolver?.call(tab.notePath),
                           onActivate: widget.onActivate,
                           onClose: widget.onClose,
                         );
@@ -1158,18 +1156,22 @@ class WorkspaceStatusBar extends StatelessWidget {
     final children = <Widget>[];
     if (showNoteMetrics) {
       children.add(
-        InkWell(
-          onTap: onTapBacklinks,
-          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-          hoverColor: AppTokens.hoverBg,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-            child: Text(
-              l10n.statusBacklinks(backlinks),
-              style: AppTheme.ui(
-                size: AppTokens.textKicker,
-                color: AppTokens.inkMuted,
-                tabular: true,
+        Semantics(
+          button: true,
+          label: l10n.statusBacklinks(backlinks),
+          child: InkWell(
+            onTap: onTapBacklinks,
+            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            hoverColor: AppTokens.hoverBg,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+              child: Text(
+                l10n.statusBacklinks(backlinks),
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkMuted,
+                  tabular: true,
+                ),
               ),
             ),
           ),
@@ -1177,17 +1179,21 @@ class WorkspaceStatusBar extends StatelessWidget {
       );
       children.add(sep());
       children.add(
-        InkWell(
-          onTap: onTapMode,
-          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-          hoverColor: AppTokens.hoverBg,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-            child: Text(
-              modeLabel,
-              style: AppTheme.ui(
-                size: AppTokens.textKicker,
-                color: AppTokens.inkMuted,
+        Semantics(
+          button: true,
+          label: modeLabel,
+          child: InkWell(
+            onTap: onTapMode,
+            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            hoverColor: AppTokens.hoverBg,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+              child: Text(
+                modeLabel,
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkMuted,
+                ),
               ),
             ),
           ),
@@ -1195,20 +1201,26 @@ class WorkspaceStatusBar extends StatelessWidget {
       );
       children.add(sep());
       children.add(
-        InkWell(
-          key: const ValueKey('status-note-stats'),
-          onTap: onTapStats,
-          borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-          hoverColor: AppTokens.hoverBg,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-            child: Text(
+        Semantics(
+          button: true,
+          label:
               '${l10n.wordCountLabel(words, chars)} · '
               '${l10n.readingTimeShort((words / 200).ceil().clamp(1, 999))}',
-              style: AppTheme.ui(
-                size: AppTokens.textKicker,
-                color: AppTokens.inkMuted,
-                tabular: true,
+          child: InkWell(
+            key: const ValueKey('status-note-stats'),
+            onTap: onTapStats,
+            borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+            hoverColor: AppTokens.hoverBg,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+              child: Text(
+                '${l10n.wordCountLabel(words, chars)} · '
+                '${l10n.readingTimeShort((words / 200).ceil().clamp(1, 999))}',
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  color: AppTokens.inkMuted,
+                  tabular: true,
+                ),
               ),
             ),
           ),

@@ -185,6 +185,66 @@ extension _NoteDrawerEditor on NoteDrawerState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_largeNoteSourceFallback && !_largeNoteBannerDismissed)
+            Container(
+              key: const ValueKey('large-note-source-banner'),
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPad,
+                vertical: AppTokens.space1 + 2,
+              ),
+              decoration: BoxDecoration(
+                color: AppTokens.elevated.withValues(alpha: 0.72),
+                border: Border(
+                  bottom: BorderSide(color: AppTokens.borderSubtle),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    LucideIcons.gauge,
+                    size: AppTokens.iconXs,
+                    color: AppTokens.inkSecondary,
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  Expanded(
+                    child: Text(
+                      l10n.largeNoteSourceBanner,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.ui(
+                        size: AppTokens.textKicker,
+                        color: AppTokens.inkSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  CapsuleSurface(
+                    key: const ValueKey('large-note-enable-live'),
+                    label: l10n.largeNoteEnableLive,
+                    density: CapsuleDensity.compact,
+                    onTap: () => _setLiveMode(true),
+                  ),
+                  const SizedBox(width: AppTokens.space1),
+                  Tooltip(
+                    message: l10n.close,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      hoverColor: AppTokens.hoverBg,
+                      onTap: () =>
+                          _updateState(() => _largeNoteBannerDismissed = true),
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppTokens.space1),
+                        child: Icon(
+                          LucideIcons.x,
+                          size: AppTokens.iconXs,
+                          color: AppTokens.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (_saveError != null)
             Container(
               padding: EdgeInsets.symmetric(

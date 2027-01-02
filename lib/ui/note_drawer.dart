@@ -40,6 +40,7 @@ import '../vault/models.dart';
 import '../vault/vault_scanner.dart';
 import 'dictionary_lookup_card.dart';
 import 'local_graph.dart';
+import 'locus_ui.dart';
 import 'version_history_dialog.dart';
 import 'file_viewers.dart';
 import 'latex_math.dart';
@@ -127,8 +128,16 @@ class NoteDrawerState extends State<NoteDrawer> {
   int _lastHandledJumpNonce = 0;
   String _preservedFrontmatter = '';
   bool _showRawFrontmatter = false;
+
+  /// Notes at or above this character count automatically open in Source mode
+  /// to avoid full-document live Markdown layout jank, with a one-tap opt-in.
+  static const int largeNoteLivePreviewThreshold = 25000;
+
   bool _wasEditing = false;
   bool _liveMode = true;
+  bool _largeNoteSourceFallback = false;
+  bool _largeNoteLiveOverride = false;
+  bool _largeNoteBannerDismissed = false;
   late bool _lastDefaultLivePreview;
   int? _slashStartOffset;
   String _slashQuery = '';
@@ -324,8 +333,11 @@ class NoteDrawerState extends State<NoteDrawer> {
           selection: targetSelection,
         );
       }
-      if (_liveController.text != nextText ||
-          _liveController.selection != targetSelection) {
+      final skipLiveSync =
+          !_liveMode && nextText.length >= largeNoteLivePreviewThreshold;
+      if (!skipLiveSync &&
+          (_liveController.text != nextText ||
+              _liveController.selection != targetSelection)) {
         _liveController.setText(
           nextText,
           selection: targetSelection,
@@ -384,7 +396,13 @@ class NoteDrawerState extends State<NoteDrawer> {
     _editorScrollNotifier.value = currentScroll;
     _lastObservedText = currentText;
     _lastObservedSelection = clampedSelection;
-    setState(() => _liveMode = nextLiveMode);
+    setState(() {
+      _liveMode = nextLiveMode;
+      if (nextLiveMode && currentText.length >= largeNoteLivePreviewThreshold) {
+        _largeNoteLiveOverride = true;
+        _largeNoteSourceFallback = false;
+      }
+    });
     if (currentScroll > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -437,6 +455,9 @@ class NoteDrawerState extends State<NoteDrawer> {
       if (noteChanged) {
         _resetDocumentControllers();
         _saveError = null;
+        _largeNoteSourceFallback = false;
+        _largeNoteLiveOverride = false;
+        _largeNoteBannerDismissed = false;
       }
       _loadedNoteId = note.id;
       _loadedTabKey = nextTabKey;
@@ -448,10 +469,19 @@ class NoteDrawerState extends State<NoteDrawer> {
         if (savedState.liveMode != null) {
           _liveMode = savedState.liveMode!;
         }
+      } else if (noteChanged) {
+        _liveMode = widget.controller.defaultLivePreview;
       }
       final (fm, body) = MarkdownNoteParser.splitFrontmatter(note.rawContent);
       _preservedFrontmatter = fm;
       final nextText = _showRawFrontmatter ? note.rawContent : body;
+      final isLargeNote = nextText.length >= largeNoteLivePreviewThreshold;
+      if (isLargeNote && _liveMode && !_largeNoteLiveOverride) {
+        _liveMode = false;
+        _largeNoteSourceFallback = true;
+      } else if (!isLargeNote) {
+        _largeNoteSourceFallback = false;
+      }
       final savedSelection = savedState?.selection;
       final restoredSelection =
           (noteChanged && savedSelection != null && savedSelection.isValid)

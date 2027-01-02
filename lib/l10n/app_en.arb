@@ -1712,5 +1712,7 @@
       }
     }
   },
-  "mcpNoActiveEditor": "No active note editor"
+  "mcpNoActiveEditor": "No active note editor",
+  "largeNoteSourceBanner": "Large note opened in Source mode for smooth editing.",
+  "largeNoteEnableLive": "Use Live Preview"
 }

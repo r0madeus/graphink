@@ -3676,4 +3676,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mcpNoActiveEditor => 'No active note editor';
+
+  @override
+  String get largeNoteSourceBanner =>
+      'Large note opened in Source mode for smooth editing.';
+
+  @override
+  String get largeNoteEnableLive => 'Use Live Preview';
 }

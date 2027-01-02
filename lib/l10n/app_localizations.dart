@@ -6916,6 +6916,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No active note editor'**
   String get mcpNoActiveEditor;
+
+  /// No description provided for @largeNoteSourceBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Large note opened in Source mode for smooth editing.'**
+  String get largeNoteSourceBanner;
+
+  /// No description provided for @largeNoteEnableLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Live Preview'**
+  String get largeNoteEnableLive;
 }
 
 class _AppLocalizationsDelegate
