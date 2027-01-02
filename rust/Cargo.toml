@@ -15,7 +15,7 @@ path = "src/bin/locus_mcp.rs"
 [dependencies]
 aes-gcm = "0.10"
 anyhow = "1"
-base64 = "0.22"
+base64 = "0.23"
 crc32fast = "1"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 ferrolex = "=0.8.0"
