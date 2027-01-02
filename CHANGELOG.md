@@ -3,6 +3,14 @@
 All notable changes to Locus are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`, newest first.
 
+## 0.21.0+31 — 3-Way Merge, Split View Live Sync, English Hunspell & Platform Hardening (2027-01-02)
+- **3-way conflict resolution:** added pure-Rust Myers/diff3 line merging (`vault_merge_three_way`) and a calm `NoteConflictDialog` supporting auto-merge, conflict-marker editing, keep local, reload from disk, and inline hunk diff inspection, plus `NoteDrawer` lifecycle flush on app pause/detach.
+- **Split View live preview & scroll sync:** non-focused split panes viewing the same note now update live as you type via selective `ValueListenable` slices and offer a one-tap linked scroll sync toggle, alongside an active-pane top focus bar.
+- **English Hunspell spellcheck (`en_US`):** replaced the temporary FrequencyWords fallback with gzip-compressed `wooorm/dictionaries` `dictionary-en` v4.0.0 (`MIT AND BSD` / SCOWL), supporting English morphology, contractions, possessives, and academic/legal vocabulary while shrinking embedded dictionary assets by 86 KB.
+- **Large-note editing & modularity:** notes at or above 25,000 characters open automatically in Source mode with lazy Live Preview sync and a one-tap opt-in banner; split all five large Dart shell/editor/settings/controller files into modular `part` files with selective controller listeners.
+- **Capsule & Mobile/Desktop UI polish:** upgraded `CapsuleSurface` (44×44 touch Semantics, keyboard focus, smooth micro-motion, optional border) and `LocusSegmentedSwitch` touch height, added a one-tap mobile Read/Edit header toggle, 48px floating mobile pill with 44×44 targets, Android Predictive Back-safe drawer swipe margins, `MobileMarkdownGamepad` scroll fade & non-exiting keyboard dismiss, unified graph floating pills, and clickable `#tag` capsules.
+- **Windows, Android & Supply Chain:** restored Windows x64 CI and releases (`setup.exe` + portable `.zip` + Win11 Snap Layouts + `locus://` protocol), enforced Android 16 KB ELF alignment with `locales_config`, `backup_rules`, `lintRelease` on JDK 21, and pinned Flutter 3.50.4 CI; added SLSA build provenance attestation, RUSTSEC security CI, Dependabot, `PRIVACY.md`, `docs/README.md`, `docs/RELEASING.md`, and automated release tooling (`bump_version.py`, `check_repo_hygiene.py`).
+
 ## 0.20.1+30 — Flatpak Offline Rust Toolchain Fix (2027-01-02)
 - **Flatpak release build:** set `RUSTUP_TOOLCHAIN=1.100.1` in the Flatpak manifest so building `locus-mcp` inside the offline sandbox uses the preinstalled minimal toolchain instead of trying to download `rustfmt`/`clippy` declared in `rust-toolchain.toml`.
 
