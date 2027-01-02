@@ -3,6 +3,13 @@
 All notable changes to Locus are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`, newest first.
 
+## 0.20.0+29 — Local MCP Bridge, Rust Core Expansion, Calendar & UI Fluidity (2027-01-02)
+- **Local MCP bridge:** 27-tool local Model Context Protocol bridge (`locus-mcp` stdio shim + Rust MCP runtime) with read/propose/audit/undo workflows, desktop Settings controls, Windows named pipe/DPAPI support, and Flatpak app-runtime socket support (`flatpak run --command=locus-mcp`).
+- **Rust core migration (phases 1–6):** moved note lock (`PBKDF2` + `AES-256-GCM`), local secret store, sidecar/insights and note statistics, incremental concept graph construction, DOCX/Notion/ZIP/gzip archive & export path safety, Hunspell-backed Turkish/English spellcheck (`ferrolex`), and RSS/ICS/Readability parsing into Rust, dropping `pointycastle`, `xml`, and runtime `archive` from Dart.
+- **Unified calendar & ICS subscriptions:** month/week calendar views combining daily notes, dated tasks, and read-only external `.ics` subscriptions with XDG portal file picker fixes on Linux.
+- **UI fluidity & semantic capsules:** cached complex Markdown editor blocks, lazy `ListView.builder` reading view sections, instant pane swaps without `AnimatedSwitcher` jank, and the `CapsuleSurface` primitive (`docs/CAPSULE.md`) rolled out across filter, mode, settings, graph, and RSS chips with golden coverage.
+- **Packaging & security hardening:** gzip-compressed embedded spellcheck dictionaries and removed duplicate Flutter spellcheck assets (~8.7 MB smaller release artifacts), replaced `rustls-rustcrypto` alpha with `rustls` + `ring`, and added `CODE_OF_CONDUCT.md` and `ACCESSIBILITY.md`.
+
 ## 0.19.0+28 — Mermaid Diagrams, Modules & Mobile Obsidian UI (2027-01-01)
 - **Mermaid diagrams:** first-class rendering for 28 diagram types via `mermaid_flutter`/`mermaid_core`, with reading view and Live Preview support, `/mermaid` command, mobile insert chip, Calm Paper theme, auto-fit, Copy SVG, SVG/PNG export, `.excalidraw` Sketch export, and HTML/PDF/print PNG export.
 - **Modular settings and plugins:** module settings and command dialogs, contribution counts, filtered hotkeys, collapsible Community plugins tree, plugin-focused manager overlay, settings search across plugins and modules, safe mode, bundled plugin update checks, per-plugin details/data/logs/retry/uninstall actions, 44px touch targets and status badges.

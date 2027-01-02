@@ -1,6 +1,6 @@
 [package]
 name = "rust_lib_locus"
-version = "0.19.0"
+version = "0.20.0"
 edition = "2021"
 description = "Locus native core: vault adapter, watcher, parser, index and ops behind flutter_rust_bridge"
 publish = false
