@@ -1,9 +1,9 @@
 Asset: Turkish Hunspell dictionary (tr_TR)
-Files: index.aff (240814 B, sha256 6a390c79b054ad427cf9a6bf6de43463953cc1918e7f727e9dd4ebd4f9702f42)
-       index.dic (9117192 B, sha256 dc1d8f7724f4aefd117274678de431e4ea1765f2e02e6983b6ca48cbf5a7fc7c)
+Files: index.aff.gz (gzipped from index.aff: 240814 B, sha256 6a390c79b054ad427cf9a6bf6de43463953cc1918e7f727e9dd4ebd4f9702f42)
+       index.dic.gz (gzipped from index.dic: 9117192 B, sha256 dc1d8f7724f4aefd117274678de431e4ea1765f2e02e6983b6ca48cbf5a7fc7c)
        LICENSE.txt (MIT)
 Source: https://github.com/wooorm/dictionaries/tree/main/dictionaries/tr
 Package: dictionary-tr v2.0.0 (npm), https://registry.npmjs.org/dictionary-tr/-/dictionary-tr-2.0.0.tgz
 Author: Harun Reşit Zafer (original dictionary); packaged by Titus Wormer / wooorm/dictionaries contributors
 License: MIT (see LICENSE.txt)
-Note: Compiled into the Rust core via include_bytes!; loaded lazily as a Hunspell .aff/.dic pair.
+Note: Compiled into the Rust core via include_bytes! (gzip-compressed) and decompressed lazily via flate2 into a Hunspell .aff/.dic pair.

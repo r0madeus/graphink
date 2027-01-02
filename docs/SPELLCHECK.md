@@ -7,13 +7,16 @@ Locus uses an offline, local-only spellchecker implemented in the Rust core.
   no native `libhunspell` dependency). The engine lives in
   `rust/src/spellcheck/mod.rs` and is warmed lazily via
   `spellcheck_load_default` on the Rust worker pool.
-- **Turkish (`tr_TR`):** Hunspell `index.aff` + `index.dic` from
+- **Turkish (`tr_TR`):** Hunspell `index.aff.gz` + `index.dic.gz` from
   `wooorm/dictionaries` `dictionary-tr` v2.0.0 (MIT, Harun Reşit Zafer),
-  bundled under `assets/spellcheck/tr_TR/` with `LICENSES.txt` and compiled
-  into the Rust library via `include_bytes!`. Handles Turkish suffix chains
-  (`kitaplarımızdan`, `yapabileceklerimizden`), consonant softening (`ağacı`)
-  and apostrophe forms (`Türkiye'nin`, `İstanbul'a`).
-- **English (`en_US`):** MIT FrequencyWords `en_50k` fallback word list. A
+  stored gzip-compressed under `assets/spellcheck/tr_TR/` with `LICENSES.txt`,
+  compiled into the Rust library via `include_bytes!` and decompressed lazily
+  with `flate2` on first load (not duplicated in the Flutter asset bundle).
+  Handles Turkish suffix chains (`kitaplarımızdan`, `yapabileceklerimizden`),
+  consonant softening (`ağacı`) and apostrophe forms (`Türkiye'nin`,
+  `İstanbul'a`).
+- **English (`en_US`):** MIT FrequencyWords `en_50k.txt.gz` fallback word list
+  (gzip-compressed and embedded into the Rust core). A
   SCOWL/BSD `en_US` Hunspell dictionary is planned once its license (BSD/SCOWL)
   is explicitly approved; until then `is_known_word` accepts the fallback list
   and the API is unchanged.

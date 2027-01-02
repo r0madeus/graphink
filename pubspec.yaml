@@ -88,7 +88,6 @@ flutter:
     - assets/plugins/vault-hygiene/
     - assets/plugins/focus-meter/
     - assets/plugins/quick-templates/
-    - assets/spellcheck/
     - assets/dictionaries/en/
     - assets/dictionaries/en/dict/
 

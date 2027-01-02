@@ -1,17 +1,19 @@
 use std::collections::{HashMap, HashSet};
+use std::io::Read;
 use std::sync::OnceLock;
 use std::time::Duration;
 
 use anyhow::{anyhow, Result};
 use ferrolex::{import, SuggestOptions, Suggester, WordList};
+use flate2::read::GzDecoder;
 use regex::Regex;
 
 use crate::api::spellcheck_api::SpellIssueData;
 use crate::doc::parser::{split_frontmatter_body, utf16_offset};
 
-const TR_AFF: &[u8] = include_bytes!("../../../assets/spellcheck/tr_TR/index.aff");
-const TR_DIC: &[u8] = include_bytes!("../../../assets/spellcheck/tr_TR/index.dic");
-const EN_FALLBACK_WORDS: &str = include_str!("../../../assets/spellcheck/en_50k.txt");
+const TR_AFF_GZ: &[u8] = include_bytes!("../../../assets/spellcheck/tr_TR/index.aff.gz");
+const TR_DIC_GZ: &[u8] = include_bytes!("../../../assets/spellcheck/tr_TR/index.dic.gz");
+const EN_FALLBACK_WORDS_GZ: &[u8] = include_bytes!("../../../assets/spellcheck/en_50k.txt.gz");
 const DEFAULT_LANGS: [&str; 2] = ["tr_TR", "en_US"];
 
 struct EngineState {
@@ -21,12 +23,26 @@ struct EngineState {
 
 static ENGINE: OnceLock<Result<EngineState, String>> = OnceLock::new();
 
+fn gunzip(bytes: &[u8], label: &str) -> Result<Vec<u8>, String> {
+    let mut decoder = GzDecoder::new(bytes);
+    let mut out = Vec::new();
+    decoder
+        .read_to_end(&mut out)
+        .map_err(|err| format!("{label} decompress failed: {err}"))?;
+    Ok(out)
+}
+
 fn initialize_engine() -> Result<&'static EngineState> {
     let result = ENGINE.get_or_init(|| {
+        let tr_aff = gunzip(TR_AFF_GZ, "TR affix")?;
+        let tr_dic = gunzip(TR_DIC_GZ, "TR dictionary")?;
         let tr =
-            import(TR_AFF, TR_DIC).map_err(|err| format!("TR dictionary load failed: {err}"))?;
+            import(&tr_aff, &tr_dic).map_err(|err| format!("TR dictionary load failed: {err}"))?;
         let _ = tr.suggest_within("hukuk", Some(Duration::from_millis(1)));
-        let words: Vec<String> = EN_FALLBACK_WORDS
+        let en_bytes = gunzip(EN_FALLBACK_WORDS_GZ, "EN word list")?;
+        let en_text = String::from_utf8(en_bytes)
+            .map_err(|err| format!("EN word list UTF-8 decode failed: {err}"))?;
+        let words: Vec<String> = en_text
             .lines()
             .filter_map(|line| {
                 let token = line.split_whitespace().next()?.trim();
