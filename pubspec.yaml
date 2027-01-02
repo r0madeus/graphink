@@ -34,7 +34,7 @@ dependencies:
   path: ^1.9.1
   file_selector: ^1.1.0
   lucide_icons_flutter: ^4.0.5
-  flutter_markdown_plus: ^1.0.12
+  flutter_markdown_plus: ^1.2.0
   mermaid_flutter: ^0.8.0
   path_provider: ^2.1.6
   http: ^1.6.0
