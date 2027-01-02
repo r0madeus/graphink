@@ -464,16 +464,16 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/flutter_markdown_plus-1.0.12.tar.gz",
-        "sha256": "fce641d6c2106cc495de1cd603f97a4f9d615a97a64011928ded380dbdade935",
+        "url": "https://pub.dev/api/archives/flutter_markdown_plus-1.2.0.tar.gz",
+        "sha256": "5e9a556bbb0f792a28fa105e04dd93bdc723db035878b7626c9cc19a4fc8c532",
         "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/flutter_markdown_plus-1.0.12"
+        "dest": ".pub-cache/hosted/pub.dev/flutter_markdown_plus-1.2.0"
     },
     {
         "type": "inline",
-        "contents": "fce641d6c2106cc495de1cd603f97a4f9d615a97a64011928ded380dbdade935",
+        "contents": "5e9a556bbb0f792a28fa105e04dd93bdc723db035878b7626c9cc19a4fc8c532",
         "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "flutter_markdown_plus-1.0.12.sha256"
+        "dest-filename": "flutter_markdown_plus-1.2.0.sha256"
     },
     {
         "type": "archive",
@@ -562,16 +562,16 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/http-1.6.0.tar.gz",
-        "sha256": "87721a4a50b19c7f1d49001e51409bddc46303966ce89a65af4f4e6004896412",
+        "url": "https://pub.dev/api/archives/http-1.7.0.tar.gz",
+        "sha256": "79f17b885a65319586e991fd2a5adaf1cb5d42e2a5c284ed9eb214fb7fa0346c",
         "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/http-1.6.0"
+        "dest": ".pub-cache/hosted/pub.dev/http-1.7.0"
     },
     {
         "type": "inline",
-        "contents": "87721a4a50b19c7f1d49001e51409bddc46303966ce89a65af4f4e6004896412",
+        "contents": "79f17b885a65319586e991fd2a5adaf1cb5d42e2a5c284ed9eb214fb7fa0346c",
         "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "http-1.6.0.sha256"
+        "dest-filename": "http-1.7.0.sha256"
     },
     {
         "type": "archive",
@@ -968,16 +968,16 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/path_provider-2.1.6.tar.gz",
-        "sha256": "a7f4874f987173da295a61c181b8ee71dab59b332a486b391babf26a1b884825",
+        "url": "https://pub.dev/api/archives/path_provider-2.1.7.tar.gz",
+        "sha256": "0c96a414722bb63f2aa059adef62ff675bb019630b02d45813aedd09669fd413",
         "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/path_provider-2.1.6"
+        "dest": ".pub-cache/hosted/pub.dev/path_provider-2.1.7"
     },
     {
         "type": "inline",
-        "contents": "a7f4874f987173da295a61c181b8ee71dab59b332a486b391babf26a1b884825",
+        "contents": "0c96a414722bb63f2aa059adef62ff675bb019630b02d45813aedd09669fd413",
         "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "path_provider-2.1.6.sha256"
+        "dest-filename": "path_provider-2.1.7.sha256"
     },
     {
         "type": "archive",
