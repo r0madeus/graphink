@@ -160,47 +160,9 @@ fn split_frontmatter(cleaned: &str) -> FrontmatterSplit<'_> {
     }
 }
 
-fn yaml_to_json(value: &serde_yaml_ng::Value) -> Value {
-    match value {
-        serde_yaml_ng::Value::Null => Value::Null,
-        serde_yaml_ng::Value::Bool(b) => Value::Bool(*b),
-        serde_yaml_ng::Value::Number(n) => {
-            if let Some(i) = n.as_i64() {
-                Value::from(i)
-            } else if let Some(u) = n.as_u64() {
-                Value::from(u)
-            } else if let Some(f) = n.as_f64() {
-                Value::from(f)
-            } else {
-                Value::Null
-            }
-        }
-        serde_yaml_ng::Value::String(s) => Value::String(s.clone()),
-        serde_yaml_ng::Value::Sequence(items) => {
-            Value::Array(items.iter().map(yaml_to_json).collect())
-        }
-        serde_yaml_ng::Value::Mapping(map) => {
-            let mut out = Map::new();
-            for (key, val) in map {
-                let key_string = match key {
-                    serde_yaml_ng::Value::String(s) => s.clone(),
-                    serde_yaml_ng::Value::Number(n) => n.to_string(),
-                    serde_yaml_ng::Value::Bool(b) => b.to_string(),
-                    _ => continue,
-                };
-                out.insert(key_string, yaml_to_json(val));
-            }
-            Value::Object(out)
-        }
-        serde_yaml_ng::Value::Tagged(tagged) => yaml_to_json(&tagged.value),
-    }
-}
-
 fn parse_yaml_map(source: &str) -> Value {
-    match serde_yaml_ng::from_str::<serde_yaml_ng::Value>(source) {
-        Ok(serde_yaml_ng::Value::Mapping(_)) => yaml_to_json(
-            &serde_yaml_ng::from_str::<serde_yaml_ng::Value>(source).unwrap_or_default(),
-        ),
+    match serde_saphyr::from_str::<Value>(source) {
+        Ok(Value::Object(map)) => Value::Object(map),
         _ => Value::Object(Map::new()),
     }
 }
