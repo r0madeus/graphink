@@ -352,12 +352,17 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
         if (widget.trailing != null) widget.trailing!,
       ],
     );
+    final showSplitFocusBar =
+        widget.isActivePane && widget.session.state.leaves.length > 1;
     return Container(
       height: AppTokens.topBarHeight,
       padding: const EdgeInsets.symmetric(horizontal: AppTokens.space2),
       decoration: BoxDecoration(
         color: AppTokens.surface,
         border: Border(
+          top: showSplitFocusBar
+              ? BorderSide(color: AppTokens.accentPrimary, width: 2)
+              : BorderSide.none,
           bottom: BorderSide(color: AppTokens.borderSubtle, width: 0.75),
         ),
       ),

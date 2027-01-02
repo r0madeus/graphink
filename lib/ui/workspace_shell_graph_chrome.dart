@@ -346,6 +346,59 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
     );
   }
 
+  Widget _buildGraphFloatingPill({
+    required BuildContext context,
+    required List<Widget> children,
+    required VoidCallback onDismiss,
+    Color? borderColor,
+    Color? dismissColor,
+  }) {
+    final touch = isTouchLayout(context);
+    final dismissSize = touch ? 36.0 : 24.0;
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        AppTokens.space3,
+        4,
+        touch ? 4 : 6,
+        4,
+      ),
+      decoration: BoxDecoration(
+        color: AppTokens.surface.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+        border: Border.all(
+          color: borderColor ?? AppTokens.borderSubtle,
+          width: 1,
+        ),
+        boxShadow: AppTheme.floatingShadow(),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ...children,
+            const SizedBox(width: AppTokens.space1),
+            InkWell(
+              borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+              hoverColor: AppTokens.hoverBg,
+              focusColor: AppTokens.accentPrimary.withValues(alpha: 0.16),
+              onTap: onDismiss,
+              child: SizedBox(
+                width: dismissSize,
+                height: dismissSize,
+                child: Icon(
+                  LucideIcons.x,
+                  size: AppTokens.iconXs,
+                  color: dismissColor ?? AppTokens.inkMuted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildActiveModeBadges(
     WorkspaceController controller, {
     required AppLocalizations l10n,
@@ -356,175 +409,84 @@ extension _WorkspaceShellGraphChrome on _WorkspaceShellState {
       children: [
         if (controller.viewMode == GraphViewMode.lens &&
             controller.selectedNode != null)
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space3,
-              vertical: 6,
-            ),
-            decoration: BoxDecoration(
-              color: AppTokens.surface.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-              border: Border.all(color: AppTokens.borderSubtle, width: 1),
-              boxShadow: AppTheme.floatingShadow(),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: AppTokens.signalRec,
-                    shape: BoxShape.circle,
-                  ),
+          _buildGraphFloatingPill(
+            context: context,
+            onDismiss: () => controller.setViewMode(GraphViewMode.network),
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: AppTokens.signalRec,
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(width: AppTokens.space2),
-                Flexible(
-                  child: Text(
-                    l10n.focusBadge(controller.selectedNode!.label),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      weight: FontWeight.w500,
-                      color: AppTokens.inkPrimary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space2),
-                InkWell(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  hoverColor: AppTokens.hoverBg,
-                  onTap: controller.toggleLensDepth,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppTokens.space2,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: controller.lensDepth == 2
-                          ? AppTokens.activeBg
-                          : AppTokens.elevated.withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                      border: Border.all(
-                        color: AppTokens.borderSubtle,
-                        width: 0.75,
-                      ),
-                    ),
-                    child: Text(
-                      controller.lensDepth == 2
-                          ? l10n.focusDepthWide
-                          : l10n.focusDepthNear,
-                      style: AppTheme.ui(
-                        size: AppTokens.textKicker,
-                        weight: FontWeight.w500,
-                        color: controller.lensDepth == 2
-                            ? AppTokens.accentPrimary
-                            : AppTokens.inkSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space2),
-                InkWell(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  hoverColor: AppTokens.hoverBg,
-                  onTap: () => controller.setViewMode(GraphViewMode.network),
-                  child: Icon(
-                    LucideIcons.x,
-                    size: AppTokens.iconXs,
-                    color: AppTokens.inkMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (controller.activeFolder != null)
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space3,
-              vertical: 6,
-            ),
-            decoration: BoxDecoration(
-              color: AppTokens.surface.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-              border: Border.all(color: AppTokens.borderSubtle, width: 1),
-              boxShadow: AppTheme.floatingShadow(),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  LucideIcons.folder,
-                  size: AppTokens.iconXs,
-                  color: AppTokens.inkSecondary,
-                ),
-                const SizedBox(width: AppTokens.space2),
-                Flexible(
-                  child: Text(
-                    l10n.folderScopeBadge(controller.activeFolder!),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      weight: FontWeight.w500,
-                      color: AppTokens.inkPrimary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space2),
-                InkWell(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  hoverColor: AppTokens.hoverBg,
-                  onTap: controller.clearFolderFilter,
-                  child: Icon(
-                    LucideIcons.x,
-                    size: AppTokens.iconXs,
-                    color: AppTokens.inkMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (controller.isLinkMode)
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTokens.space3,
-              vertical: 6,
-            ),
-            decoration: BoxDecoration(
-              color: AppTokens.surface.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-              border: Border.all(
-                color: AppTokens.signalRec.withValues(alpha: 0.5),
-                width: 1,
               ),
-              boxShadow: AppTheme.floatingShadow(),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.connectModeBanner,
+              const SizedBox(width: AppTokens.space2),
+              Flexible(
+                child: Text(
+                  l10n.focusBadge(controller.selectedNode!.label),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTheme.ui(
                     size: AppTokens.textKicker,
                     weight: FontWeight.w500,
-                    color: AppTokens.signalRec,
+                    color: AppTokens.inkPrimary,
                   ),
                 ),
-                const SizedBox(width: AppTokens.space2),
-                InkWell(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  hoverColor: AppTokens.hoverBg,
-                  onTap: controller.toggleLinkMode,
-                  child: Icon(
-                    LucideIcons.x,
-                    size: AppTokens.iconXs,
-                    color: AppTokens.signalRec,
+              ),
+              const SizedBox(width: AppTokens.space2),
+              CapsuleSurface(
+                density: CapsuleDensity.compact,
+                bordered: true,
+                selected: controller.lensDepth == 2,
+                label: controller.lensDepth == 2
+                    ? l10n.focusDepthWide
+                    : l10n.focusDepthNear,
+                onTap: controller.toggleLensDepth,
+              ),
+            ],
+          ),
+        if (controller.activeFolder != null)
+          _buildGraphFloatingPill(
+            context: context,
+            onDismiss: controller.clearFolderFilter,
+            children: [
+              Icon(
+                LucideIcons.folder,
+                size: AppTokens.iconXs,
+                color: AppTokens.inkSecondary,
+              ),
+              const SizedBox(width: AppTokens.space2),
+              Flexible(
+                child: Text(
+                  l10n.folderScopeBadge(controller.activeFolder!),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: AppTokens.textKicker,
+                    weight: FontWeight.w500,
+                    color: AppTokens.inkPrimary,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
+        if (controller.isLinkMode)
+          _buildGraphFloatingPill(
+            context: context,
+            borderColor: AppTokens.signalRec.withValues(alpha: 0.5),
+            dismissColor: AppTokens.signalRec,
+            onDismiss: controller.toggleLinkMode,
+            children: [
+              Text(
+                l10n.connectModeBanner,
+                style: AppTheme.ui(
+                  size: AppTokens.textKicker,
+                  weight: FontWeight.w500,
+                  color: AppTokens.signalRec,
+                ),
+              ),
+            ],
           ),
       ],
     );

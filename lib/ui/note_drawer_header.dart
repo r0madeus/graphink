@@ -59,22 +59,11 @@ extension _NoteDrawerHeader on NoteDrawerState {
             runSpacing: AppTokens.space1,
             children: [
               for (final tag in node.tags)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space2,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTokens.elevated.withValues(alpha: 0.75),
-                    borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  ),
-                  child: Text(
-                    '#$tag',
-                    style: AppTheme.ui(
-                      size: AppTokens.textKicker,
-                      color: AppTokens.inkSecondary,
-                    ),
-                  ),
+                CapsuleSurface(
+                  density: CapsuleDensity.compact,
+                  label: '#$tag',
+                  onTap: () =>
+                      controller.openOverlay(WorkspaceOverlay.globalSearch),
                 ),
             ],
           ),
@@ -120,19 +109,23 @@ extension _NoteDrawerHeader on NoteDrawerState {
     }) {
       return Tooltip(
         message: tooltip,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          hoverColor: AppTokens.hoverBg,
-          child: SizedBox(
-            width: 26,
-            height: 26,
-            child: Icon(
-              icon,
-              size: AppTokens.iconXs,
-              color: onTap == null
-                  ? AppTokens.inkMuted.withValues(alpha: 0.35)
-                  : AppTokens.inkSecondary,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            hoverColor: AppTokens.hoverBg,
+            focusColor: AppTokens.accentPrimary.withValues(alpha: 0.16),
+            child: SizedBox(
+              width: 28,
+              height: 28,
+              child: Icon(
+                icon,
+                size: AppTokens.iconXs,
+                color: onTap == null
+                    ? AppTokens.inkMuted.withValues(alpha: 0.35)
+                    : AppTokens.inkSecondary,
+              ),
             ),
           ),
         ),

@@ -1155,8 +1155,13 @@ class _WindowControlButtonState extends State<_WindowControlButton> {
         : _hovered
         ? AppTokens.hoverBg
         : Colors.transparent;
+    final destructiveOnFill =
+        ThemeData.estimateBrightnessForColor(AppTokens.signalRec) ==
+            Brightness.dark
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFF111111);
     final iconColor = widget.destructive
-        ? (active ? Colors.white : AppTokens.inkSecondary)
+        ? (active ? destructiveOnFill : AppTokens.inkSecondary)
         : (active ? AppTokens.inkPrimary : AppTokens.inkMuted);
     return Semantics(
       button: true,

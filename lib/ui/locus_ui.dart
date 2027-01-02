@@ -179,6 +179,7 @@ class CapsuleSurface extends StatelessWidget {
     this.onTap,
     this.selected = false,
     this.destructive = false,
+    this.bordered = false,
     this.tooltip,
     this.density = CapsuleDensity.regular,
     this.semanticLabel,
@@ -190,6 +191,7 @@ class CapsuleSurface extends StatelessWidget {
   final VoidCallback? onTap;
   final bool selected;
   final bool destructive;
+  final bool bordered;
   final String? tooltip;
   final CapsuleDensity density;
   final String? semanticLabel;
@@ -197,6 +199,7 @@ class CapsuleSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final touch = isTouchLayout(context);
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final compact = density == CapsuleDensity.compact;
     final height = touch ? 36.0 : (compact ? 28.0 : 32.0);
     final horizontalPad = touch ? 14.0 : (compact ? 10.0 : 12.0);
@@ -213,16 +216,32 @@ class CapsuleSurface extends StatelessWidget {
     final labelSize = compact && !touch
         ? AppTokens.textKicker
         : AppTokens.textMeta;
+    final shape = bordered
+        ? StadiumBorder(
+            side: BorderSide(
+              color: destructive
+                  ? AppTokens.signalRec.withValues(alpha: 0.45)
+                  : AppTokens.borderSubtle,
+              width: 0.75,
+            ),
+          )
+        : const StadiumBorder();
 
     Widget result = Material(
       color: bg,
-      shape: const StadiumBorder(),
+      shape: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         customBorder: const StadiumBorder(),
         hoverColor: AppTokens.hoverBg,
-        child: Container(
+        focusColor: AppTokens.accentPrimary.withValues(alpha: 0.16),
+        child: AnimatedContainer(
+          duration: AppTokens.duration(
+            AppTokens.motionMicro,
+            reducedMotion: reducedMotion,
+          ),
+          curve: AppTokens.curveStandard,
           height: height,
           padding: EdgeInsets.symmetric(horizontal: horizontalPad),
           child: Row(
@@ -249,15 +268,6 @@ class CapsuleSurface extends StatelessWidget {
         ),
       ),
     );
-    result = Semantics(
-      button: onTap != null,
-      selected: selected,
-      label: semanticLabel ?? label,
-      child: result,
-    );
-    if (tooltip != null) {
-      result = Tooltip(message: tooltip!, child: result);
-    }
     if (touch && onTap != null) {
       final inner = result;
       result = GestureDetector(
@@ -271,6 +281,16 @@ class CapsuleSurface extends StatelessWidget {
           child: Center(widthFactor: 1, heightFactor: 1, child: inner),
         ),
       );
+    }
+    result = Semantics(
+      button: onTap != null,
+      enabled: onTap != null,
+      selected: selected,
+      label: semanticLabel ?? label,
+      child: result,
+    );
+    if (tooltip != null) {
+      result = Tooltip(message: tooltip!, child: result);
     }
     return result;
   }
@@ -322,6 +342,7 @@ class LocusSegmentedSwitch<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final touch = isTouchLayout(context);
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -336,28 +357,36 @@ class LocusSegmentedSwitch<T> extends StatelessWidget {
               button: true,
               selected: seg.value == selected,
               label: seg.label,
-              child: InkWell(
-                onTap: () => onChanged(seg.value),
-                borderRadius: BorderRadius.circular(AppTokens.radiusSm - 1),
-                hoverColor: AppTokens.hoverBg,
-                child: AnimatedContainer(
-                  duration: AppTokens.duration(
-                    AppTokens.motionMicro,
-                    reducedMotion: reducedMotion,
-                  ),
-                  curve: AppTokens.curveStandard,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space3,
-                    vertical: AppTokens.space1 + 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: seg.value == selected
-                        ? AppTokens.canvas
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm - 1),
-                    boxShadow: seg.value == selected
-                        ? <BoxShadow>[
-                            BoxShadow(
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: () => onChanged(seg.value),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm - 1),
+                  hoverColor: AppTokens.hoverBg,
+                  focusColor: AppTokens.accentPrimary.withValues(alpha: 0.16),
+                  child: AnimatedContainer(
+                    duration: AppTokens.duration(
+                      AppTokens.motionMicro,
+                      reducedMotion: reducedMotion,
+                    ),
+                    curve: AppTokens.curveStandard,
+                    constraints: BoxConstraints(
+                      minHeight: touch ? kMinTouchTarget - 6 : 0,
+                    ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppTokens.space3,
+                      vertical: touch ? AppTokens.space2 : AppTokens.space1 + 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: seg.value == selected
+                          ? AppTokens.canvas
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(
+                        AppTokens.radiusSm - 1,
+                      ),
+                      boxShadow: seg.value == selected
+                          ? <BoxShadow>[
+                              BoxShadow(
                               color: AppTokens.shadowColor.withValues(
                                 alpha: AppTokens.shadowColor.a * 0.45,
                               ),
@@ -395,6 +424,7 @@ class LocusSegmentedSwitch<T> extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
               ),
             ),
         ],

@@ -155,7 +155,20 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
                     Expanded(
                       child: _gamepadMode
                           ? _buildGamepadStrip(l10n)
-                          : _buildFormatStrip(l10n),
+                          : ShaderMask(
+                              shaderCallback: (bounds) => const LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: <Color>[
+                                  Colors.white,
+                                  Colors.white,
+                                  Colors.transparent,
+                                ],
+                                stops: <double>[0.0, 0.9, 1.0],
+                              ).createShader(bounds),
+                              blendMode: BlendMode.dstIn,
+                              child: _buildFormatStrip(l10n),
+                            ),
                     ),
                     const SizedBox(width: 2),
                   ],
@@ -188,7 +201,7 @@ class _MobileMarkdownGamepadState extends State<MobileMarkdownGamepad> {
                         ),
                       ),
                       child: Icon(
-                        LucideIcons.x,
+                        LucideIcons.chevronDown,
                         size: AppTokens.iconSm,
                         color: AppTokens.inkSecondary,
                       ),

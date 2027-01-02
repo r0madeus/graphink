@@ -68,7 +68,6 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
       canRedo: drawer?.canRedo ?? true,
       onDismissKeyboard: () {
         _activeMobileNoteDrawer?.dismissKeyboard();
-        controller.setEditing(false);
       },
     );
   }
@@ -86,54 +85,59 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Container(
-              height: 44,
+              height: 48,
               decoration: BoxDecoration(
                 color: AppTokens.elevated.withValues(alpha: 0.96),
                 borderRadius: BorderRadius.circular(AppTokens.radiusFull),
                 border: Border.all(color: AppTokens.borderSubtle, width: 0.75),
                 boxShadow: AppTheme.floatingShadow(),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Tooltip(
-                    message: l10n.mobileTabs,
-                    child: InkWell(
-                      key: const ValueKey<String>('mobile-tabs-pill'),
-                      borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                      onTap: () => _openTabSwitcherSheet(l10n),
-                      child: SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Center(
-                          child: Text(
-                            '$tabCount',
-                            style: AppTheme.ui(
-                              size: AppTokens.textBody,
-                              weight: FontWeight.w600,
-                              color: AppTokens.inkSecondary,
-                              tabular: true,
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Tooltip(
+                      message: l10n.mobileTabs,
+                      child: InkWell(
+                        key: const ValueKey<String>('mobile-tabs-pill'),
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusFull,
+                        ),
+                        onTap: () => _openTabSwitcherSheet(l10n),
+                        child: SizedBox(
+                          width: kMinTouchTarget,
+                          height: kMinTouchTarget,
+                          child: Center(
+                            child: Text(
+                              '$tabCount',
+                              style: AppTheme.ui(
+                                size: AppTokens.textBody,
+                                weight: FontWeight.w600,
+                                color: AppTokens.inkSecondary,
+                                tabular: true,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 2),
-                  IconButton(
-                    tooltip: l10n.ribbonSearch,
-                    iconSize: AppTokens.iconSm,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 40,
-                      minHeight: 40,
+                    const SizedBox(width: 2),
+                    IconButton(
+                      tooltip: l10n.ribbonSearch,
+                      iconSize: AppTokens.iconSm,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: kMinTouchTarget,
+                        minHeight: kMinTouchTarget,
+                      ),
+                      onPressed: () =>
+                          controller.openOverlay(WorkspaceOverlay.globalSearch),
+                      icon: const Icon(LucideIcons.search),
                     ),
-                    onPressed: () =>
-                        controller.openOverlay(WorkspaceOverlay.globalSearch),
-                    icon: const Icon(LucideIcons.search),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const Spacer(),
@@ -200,6 +204,25 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
                   icon: const Icon(LucideIcons.panelLeft),
                 ),
                 const Spacer(),
+                if (activeNote != null && !activeNote.isGhost)
+                  IconButton(
+                    key: const ValueKey<String>('mobile-header-edit-toggle'),
+                    tooltip: controller.isEditing
+                        ? l10n.statusReading
+                        : l10n.edit,
+                    iconSize: 20,
+                    constraints: const BoxConstraints(
+                      minWidth: kMinTouchTarget,
+                      minHeight: kMinTouchTarget,
+                    ),
+                    onPressed: () =>
+                        controller.setEditing(!controller.isEditing),
+                    icon: Icon(
+                      controller.isEditing
+                          ? LucideIcons.eye
+                          : LucideIcons.pencil,
+                    ),
+                  ),
                 PopupMenuButton<String>(
                   key: const ValueKey<String>('mobile-header-more'),
                   tooltip: l10n.mobileMore,
@@ -358,13 +381,16 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
           _swipeFromLeft = state.leftSidebarVisible;
           _swipeDx = 0;
           _swipeDy = 0;
-        } else if (event.position.dx <= 28) {
+        } else if (event.position.dx > 28 && event.position.dx <= 72) {
+          // Avoid the 0..28dp Android Predictive Back gesture zone while still
+          // supporting comfortable inward edge-swipes for the left drawer.
           _swipeFromLeft = true;
           _swipeStartX = event.position.dx;
           _swipeStartY = event.position.dy;
           _swipeDx = 0;
           _swipeDy = 0;
-        } else if (event.position.dx >= width - 28) {
+        } else if (event.position.dx >= width - 72 &&
+            event.position.dx < width - 28) {
           _swipeFromLeft = false;
           _swipeStartX = event.position.dx;
           _swipeStartY = event.position.dy;
@@ -473,9 +499,11 @@ extension _WorkspaceShellMobile on _WorkspaceShellState {
               child: SizedBox(
                 width: drawerWidth,
                 child: ClipRRect(
-                  borderRadius: const BorderRadius.horizontal(
-                    left: Radius.circular(AppTokens.radiusMd),
-                  ),
+                  borderRadius: fullWidthDrawer
+                      ? BorderRadius.zero
+                      : const BorderRadius.horizontal(
+                          left: Radius.circular(AppTokens.radiusMd),
+                        ),
                   child: ColoredBox(
                     color: AppTokens.surface,
                     child: SafeArea(
