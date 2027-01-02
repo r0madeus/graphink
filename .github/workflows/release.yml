@@ -440,7 +440,7 @@ jobs:
           ls -lh "$assets_dir/SHA256SUMS.txt.minisig"
 
       - name: Attest build provenance (SLSA)
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: '${{ runner.temp }}/release-assets/*'
 
