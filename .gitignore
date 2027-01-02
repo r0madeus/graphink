@@ -58,4 +58,5 @@ key.properties
 
 # Flatpak build state
 .flatpak-builder/
+.agents/
 linux/packaging/flatpak/io.github.r0madeus.Locus.local.yml
