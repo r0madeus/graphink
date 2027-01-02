@@ -22,9 +22,9 @@ class SpellIssue {
 
 /// Offline Turkish + English spell checker backed by the Rust core.
 ///
-/// Turkish uses a Hunspell `tr_TR` dictionary (MIT, wooorm/dictionaries
-/// `dictionary-tr` v2.0.0); English uses the MIT FrequencyWords `en_50k`
-/// fallback word list until a SCOWL/BSD dictionary is approved. The engine
+/// Turkish uses the Hunspell `tr_TR` dictionary (MIT, wooorm/dictionaries
+/// `dictionary-tr` v2.0.0); English uses the Hunspell `en_US` dictionary
+/// (MIT AND BSD / SCOWL, wooorm/dictionaries `dictionary-en` v4.0.0). The engine
 /// skips Markdown code/links/tags/frontmatter and returns UTF-16 offsets.
 class LocalSpellCheckService implements SpellCheckService {
   LocalSpellCheckService._();

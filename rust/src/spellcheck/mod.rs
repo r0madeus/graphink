@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use anyhow::{anyhow, Result};
-use ferrolex::{import, SuggestOptions, Suggester, WordList};
+use ferrolex::import;
 use flate2::read::GzDecoder;
 use regex::Regex;
 
@@ -13,12 +13,13 @@ use crate::doc::parser::{split_frontmatter_body, utf16_offset};
 
 const TR_AFF_GZ: &[u8] = include_bytes!("../../../assets/spellcheck/tr_TR/index.aff.gz");
 const TR_DIC_GZ: &[u8] = include_bytes!("../../../assets/spellcheck/tr_TR/index.dic.gz");
-const EN_FALLBACK_WORDS_GZ: &[u8] = include_bytes!("../../../assets/spellcheck/en_50k.txt.gz");
+const EN_AFF_GZ: &[u8] = include_bytes!("../../../assets/spellcheck/en_US/index.aff.gz");
+const EN_DIC_GZ: &[u8] = include_bytes!("../../../assets/spellcheck/en_US/index.dic.gz");
 const DEFAULT_LANGS: [&str; 2] = ["tr_TR", "en_US"];
 
 struct EngineState {
     tr: ferrolex::HunspellDictionary,
-    en: WordList,
+    en: ferrolex::HunspellDictionary,
 }
 
 static ENGINE: OnceLock<Result<EngineState, String>> = OnceLock::new();
@@ -39,22 +40,11 @@ fn initialize_engine() -> Result<&'static EngineState> {
         let tr =
             import(&tr_aff, &tr_dic).map_err(|err| format!("TR dictionary load failed: {err}"))?;
         let _ = tr.suggest_within("hukuk", Some(Duration::from_millis(1)));
-        let en_bytes = gunzip(EN_FALLBACK_WORDS_GZ, "EN word list")?;
-        let en_text = String::from_utf8(en_bytes)
-            .map_err(|err| format!("EN word list UTF-8 decode failed: {err}"))?;
-        let words: Vec<String> = en_text
-            .lines()
-            .filter_map(|line| {
-                let token = line.split_whitespace().next()?.trim();
-                if token.is_empty() {
-                    None
-                } else {
-                    Some(normalize_word(token))
-                }
-            })
-            .filter(|word| word.len() >= 2 && word.chars().all(|c| c.is_alphabetic()))
-            .collect();
-        let en = WordList::new(words).map_err(|err| format!("EN word list load failed: {err}"))?;
+        let en_aff = gunzip(EN_AFF_GZ, "EN affix")?;
+        let en_dic = gunzip(EN_DIC_GZ, "EN dictionary")?;
+        let en =
+            import(&en_aff, &en_dic).map_err(|err| format!("EN dictionary load failed: {err}"))?;
+        let _ = en.suggest_within("law", Some(Duration::from_millis(1)));
         Ok(EngineState { tr, en })
     });
     result.as_ref().map_err(|err| anyhow!(err.clone()))
@@ -146,9 +136,14 @@ fn is_known_with(
             }
         } else if lang == "en_US" {
             for candidate in candidates.iter().copied() {
-                let lower = normalize_word(candidate);
-                if engine.en.contains(&lower) || engine.en.contains(candidate) {
+                if engine.en.contains(candidate) {
                     return true;
+                }
+                if candidate.contains('’') {
+                    let ascii_apos = candidate.replace('’', "'");
+                    if engine.en.contains(&ascii_apos) {
+                        return true;
+                    }
                 }
             }
         }
@@ -182,19 +177,21 @@ pub fn suggest(
         languages.sort_by_key(|lang| if lang == "tr_TR" { 0 } else { 1 });
     }
     let mut out: Vec<String> = Vec::new();
-    let options = SuggestOptions::default().with_max_results(limit * 2);
+    let time_limit = if cfg!(debug_assertions) {
+        None
+    } else {
+        Some(Duration::from_secs(1))
+    };
     for lang in &languages {
         let suggestions = if lang == "tr_TR" {
-            let time_limit = if cfg!(debug_assertions) {
-                None
-            } else {
-                Some(Duration::from_secs(1))
-            };
             engine.tr.suggest_within(trimmed, time_limit).words
         } else if lang == "en_US" {
-            Suggester::new(&engine.en, options)
-                .suggest(normalize_word(trimmed).as_str())
-                .words
+            let query = if trimmed.contains('’') {
+                trimmed.replace('’', "'")
+            } else {
+                trimmed.to_string()
+            };
+            engine.en.suggest_within(&query, time_limit).words
         } else {
             Vec::new()
         };
@@ -393,13 +390,42 @@ mod tests {
     }
 
     #[test]
-    fn loads_turkish_hunspell_and_english_fallback() {
+    fn loads_turkish_and_english_hunspell_dictionaries() {
         initialize().unwrap();
         assert!(is_known_word("hukuk", &langs(), &[]).unwrap());
         assert!(is_known_word("kitaplar", &langs(), &[]).unwrap());
         assert!(is_known_word("law", &langs(), &[]).unwrap());
         assert!(!is_known_word("hukuukk", &langs(), &[]).unwrap());
         assert!(is_known_word("Locus", &langs(), &personal()).unwrap());
+    }
+
+    #[test]
+    fn handles_english_hunspell_morphology_contractions_and_suggestions() {
+        let en = vec!["en_US".to_string()];
+        for word in [
+            "constitutional",
+            "jurisdiction",
+            "unconstitutionally",
+            "running",
+            "doesn't",
+            "don't",
+            "don’t",
+            "court's",
+            "INDEPENDENT",
+        ] {
+            assert!(
+                is_known_word(word, &en, &[]).unwrap(),
+                "expected known in en_US: {word}"
+            );
+        }
+        assert!(!is_known_word("jurisdictin", &en, &[]).unwrap());
+        let suggestions = suggest("jurisdictin", &en, &[], 5).unwrap();
+        assert!(
+            suggestions
+                .iter()
+                .any(|s| s.eq_ignore_ascii_case("jurisdiction")),
+            "expected 'jurisdiction' in suggestions, got: {suggestions:?}"
+        );
     }
 
     #[test]

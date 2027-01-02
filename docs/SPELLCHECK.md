@@ -15,11 +15,14 @@ Locus uses an offline, local-only spellchecker implemented in the Rust core.
   Handles Turkish suffix chains (`kitaplarımızdan`, `yapabileceklerimizden`),
   consonant softening (`ağacı`) and apostrophe forms (`Türkiye'nin`,
   `İstanbul'a`).
-- **English (`en_US`):** MIT FrequencyWords `en_50k.txt.gz` fallback word list
-  (gzip-compressed and embedded into the Rust core). A
-  SCOWL/BSD `en_US` Hunspell dictionary is planned once its license (BSD/SCOWL)
-  is explicitly approved; until then `is_known_word` accepts the fallback list
-  and the API is unchanged.
+- **English (`en_US`):** Hunspell `index.aff.gz` + `index.dic.gz` from
+  `wooorm/dictionaries` `dictionary-en` v4.0.0 (`MIT AND BSD` / SCOWL, Kevin
+  Atkinson & SCOWL contributors), stored gzip-compressed under
+  `assets/spellcheck/en_US/` with `LICENSES.txt` and `LICENSE.txt`, compiled
+  into the Rust library via `include_bytes!` and decompressed lazily with
+  `flate2` on first load. Handles English morphology (`constitutional`,
+  `unconstitutionally`, `running`), contractions (`don't`, `doesn't`),
+  possessives (`court's`) and academic/legal vocabulary (`jurisdiction`).
 
 ## Flutter service
 `LocalSpellCheckService` (`lib/core/spellcheck_service.dart`) is a thin facade:

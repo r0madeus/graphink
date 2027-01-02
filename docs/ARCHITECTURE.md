@@ -269,8 +269,9 @@ First two items of the Rust module migration plan are implemented:
   check. Dart `archive` moved to dev dependencies; the `xml` dependency was
   dropped from production dependencies.
 - **Spellcheck engine → Rust:** `rust/src/spellcheck/` uses pure-Rust
-  `ferrolex` with the MIT Turkish Hunspell `tr_TR` dictionary and the MIT
-  FrequencyWords English fallback; sync FFI check/suggest with Markdown-aware
+  `ferrolex` with embedded gzipped Hunspell dictionaries for Turkish (`tr_TR`,
+  MIT `dictionary-tr`) and English (`en_US`, `MIT AND BSD` / SCOWL
+  `dictionary-en`); sync FFI check/suggest with Markdown-aware
   masking and UTF-16 offsets. `LocalSpellCheckService` keeps the Flutter
   `SpellCheckService` API; Settings has active-language chips, personal words
   persist in `.locus/spellcheck.json`, and Live Preview passes

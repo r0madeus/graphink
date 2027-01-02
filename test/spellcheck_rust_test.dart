@@ -12,7 +12,7 @@ void main() {
     await LocusCore.ensureInitialized();
   });
 
-  test('Rust Hunspell engine handles Turkish morphology and suggestions', () async {
+  test('Rust Hunspell engine handles Turkish and English morphology and suggestions', () async {
     final service = LocalSpellCheckService.instance;
     service
       ..setActiveLanguages(const ['tr_TR', 'en_US'])
@@ -28,11 +28,25 @@ void main() {
       "Türkiye'nin",
       "İstanbul'a",
       'law',
+      'constitutional',
+      'jurisdiction',
+      'unconstitutionally',
+      "doesn't",
+      "court's",
     ]) {
       expect(service.isKnownWord(word), isTrue, reason: word);
     }
     expect(service.isKnownWord('hukuukk'), isFalse);
     expect(service.suggestionsFor('hukuukk'), isNotEmpty);
+
+    // English-only mode verifies Hunspell suggestions and rejects Turkish words.
+    service.setActiveLanguages(const ['en_US']);
+    expect(service.isKnownWord('hukuk'), isFalse);
+    expect(service.isKnownWord('jurisdictin'), isFalse);
+    expect(
+      service.suggestionsFor('jurisdictin').map((s) => s.toLowerCase()),
+      contains('jurisdiction'),
+    );
 
     // Turkish-only mode must reject an English-only word.
     service.setActiveLanguages(const ['tr_TR']);
