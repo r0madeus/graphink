@@ -15,9 +15,9 @@
 
 Locus turns a plain folder of Markdown notes into a connected workspace: writing and reading, typed relations and graphs, full-text search, and an extensible module system — all on your own machine. Your vault stays a normal folder of `.md` files; there is no account, no cloud dependency and no telemetry.
 
-Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_bridge`) for vault storage, watching, graph/archive/RSS/ICS/spellcheck and search, and **QuickJS** for sandboxed local plugins. Published builds target **Linux desktop (x64)** and **Android (arm64)**.
+Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_bridge`) for vault storage, watching, graph/archive/RSS/ICS/spellcheck and search, and **QuickJS** for sandboxed local plugins. Published builds target **Linux desktop (x64)**, **Windows (x64)** and **Android (arm64)**.
 
-**Status:** Beta (see [latest release](https://github.com/r0madeus/locus/releases/latest)). Interfaces, plugin API and UI may change between minor releases. Windows support is in the source tree but is not part of official releases right now. Backup and recovery details are in [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md). See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [ACCESSIBILITY.md](ACCESSIBILITY.md) and [SECURITY.md](SECURITY.md) for how to contribute and report issues.
+**Status:** Beta (see [latest release](https://github.com/r0madeus/locus/releases/latest)). Interfaces, plugin API and UI may change between minor releases. Backup and recovery details are in [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md). See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [ACCESSIBILITY.md](ACCESSIBILITY.md) and [SECURITY.md](SECURITY.md) for how to contribute and report issues.
 
 <p align="center">
   <img src="docs/screenshots/desktop-note.png" alt="Locus desktop — reading view with properties, backlinks and local graph" width="760" />
@@ -74,6 +74,12 @@ chmod +x ./Locus-<version>-linux-x64.AppImage
 ```
 
 Both formats ship in every release. The AppImage supports signed in-app updates from GitHub Releases; the Flatpak bundle is updated by installing a newer `.flatpak` (or through Flathub once the submission in `linux/packaging/flatpak/` is accepted). See [`docs/FLATPAK.md`](docs/FLATPAK.md) for build details.
+
+### Windows (x64 installer or portable ZIP)
+
+Download `Locus-<version>-windows-x64-setup.exe` (Inno Setup installer, registers `locus://` deep links) or `Locus-<version>-windows-x64.zip` (portable) from Releases.
+
+> Windows builds are currently unsigned (no paid Authenticode certificate), so Windows Defender SmartScreen may show an "Unknown publisher" prompt on first run. Verify integrity against `SHA256SUMS.txt` and its Minisign signature before running.
 
 ### Android
 

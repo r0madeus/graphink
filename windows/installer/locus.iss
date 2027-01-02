@@ -53,5 +53,11 @@ Source: "{#MySourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdir
 Name: "{autoprograms}\Locus"; Filename: "{app}\locus.exe"
 Name: "{autodesktop}\Locus"; Filename: "{app}\locus.exe"; Tasks: desktopicon
 
+[Registry]
+Root: HKA; Subkey: "Software\Classes\locus"; ValueType: string; ValueName: ""; ValueData: "URL:Locus Protocol"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\locus"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\locus\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\locus.exe,0"
+Root: HKA; Subkey: "Software\Classes\locus\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\locus.exe"" ""%1"""
+
 [Run]
 Filename: "{app}\locus.exe"; Description: "{cm:LaunchProgram,Locus}"; Flags: nowait postinstall skipifsilent

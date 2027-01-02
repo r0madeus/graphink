@@ -3,6 +3,7 @@
 #include <dwmapi.h>
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
+#include <flutter_windows.h>
 #include <windowsx.h>
 
 #include <cstdint>
@@ -20,6 +21,7 @@ namespace {
 #endif
 
 int HitTestResizeEdge(HWND hwnd, LPARAM lparam) {
+  if (::IsZoomed(hwnd)) return HTCLIENT;
   POINT cursor = {GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
   RECT rect;
   ::GetWindowRect(hwnd, &rect);
@@ -37,6 +39,26 @@ int HitTestResizeEdge(HWND hwnd, LPARAM lparam) {
   if (right) return HTRIGHT;
   if (top) return HTTOP;
   return HTBOTTOM;
+}
+
+// Returns true when the cursor hovers the custom Flutter maximize button
+// (44x40 logical px, second from the top-right corner) so Windows 11 shows
+// the native Snap Layouts flyout.
+bool HitTestMaximizeButton(HWND hwnd, LPARAM lparam) {
+  POINT client_pt = {GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
+  if (!::ScreenToClient(hwnd, &client_pt)) return false;
+  RECT client_rect;
+  if (!::GetClientRect(hwnd, &client_rect)) return false;
+  HMONITOR monitor = ::MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+  const UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
+  const double scale = dpi > 0 ? (dpi / 96.0) : 1.0;
+  const int button_w = static_cast<int>(44.0 * scale + 0.5);
+  const int title_h = static_cast<int>(40.0 * scale + 0.5);
+  const int max_right = client_rect.right - button_w;
+  const int max_left = max_right - button_w;
+  return client_pt.y >= client_rect.top &&
+         client_pt.y < client_rect.top + title_h &&
+         client_pt.x >= max_left && client_pt.x < max_right;
 }
 
 int ResizeHitTestForName(const std::string& edge) {
@@ -232,6 +254,14 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   if (message == WM_NCHITTEST) {
     const int hit = HitTestResizeEdge(hwnd, lparam);
     if (hit != HTCLIENT) return hit;
+    if (HitTestMaximizeButton(hwnd, lparam)) return HTMAXBUTTON;
+  }
+  if (message == WM_NCLBUTTONDOWN && wparam == HTMAXBUTTON) {
+    return 0;
+  }
+  if (message == WM_NCLBUTTONUP && wparam == HTMAXBUTTON) {
+    ::ShowWindow(hwnd, ::IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE);
+    return 0;
   }
 
   // Give Flutter, including plugins, an opportunity to handle window messages.

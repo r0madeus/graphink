@@ -104,6 +104,32 @@ jobs:
       - name: Rust MCP bridge tests (Windows named pipe + DPAPI)
         run: cargo test --test mcp_core
 
+  flutter-windows:
+    name: Flutter Windows (x64 release build)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: flutter build windows
+        run: flutter build windows --release
+
   # Platform release builds run on pushes to main, PRs and manual dispatch so
   # direct pushes cannot bypass AOT verification; tag releases compile the same
   # targets in release.yml.

@@ -288,9 +288,88 @@ jobs:
           path: ${{ runner.temp }}/android-dist/*
           if-no-files-found: error
 
+  windows:
+    name: Windows Release (x64 Setup + Portable ZIP)
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows release (x64)
+        env:
+          BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+        run: flutter build windows --release --build-name="$env:BUILD_NAME" --build-number="$env:BUILD_NUMBER"
+
+      - name: Package Windows installer, portable ZIP and SHA-256
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $srcDir = (Resolve-Path "build/windows/x64/runner/Release").Path
+          $outDir = Join-Path $env:RUNNER_TEMP "windows-dist"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+          $zipName = "Locus-$env:VERSION-windows-x64.zip"
+          $zipPath = Join-Path $outDir $zipName
+          Compress-Archive -Path (Join-Path $srcDir "*") -DestinationPath $zipPath -Force
+
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue)?.Source
+          if (-not $iscc) {
+            $candidate = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (Test-Path $candidate) { $iscc = $candidate }
+          }
+          if (-not $iscc) {
+            throw "Inno Setup compiler (ISCC.exe) not found on runner."
+          }
+
+          $setupBase = "Locus-$env:VERSION-windows-x64-setup"
+          & $iscc "/DMyAppVersion=$env:VERSION" "/DMySourceDir=$srcDir" "/DMyOutputDir=$outDir" "/DMyOutputBaseFilename=$setupBase" "windows\installer\locus.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "ISCC failed with exit code $LASTEXITCODE"
+          }
+
+          $setupName = "$setupBase.exe"
+          $setupPath = Join-Path $outDir $setupName
+          if (-not (Test-Path $setupPath)) {
+            throw "Expected installer not found: $setupPath"
+          }
+
+          $hashLines = @()
+          foreach ($name in @($setupName, $zipName)) {
+            $hash = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $outDir $name)).Hash.ToLowerInvariant()
+            $hashLines += "$hash  $name"
+          }
+          [System.IO.File]::WriteAllText((Join-Path $outDir "SHA256SUMS-windows.txt"), ($hashLines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
+          Get-ChildItem $outDir
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-windows
+          path: ${{ runner.temp }}/windows-dist/*
+          if-no-files-found: error
+
   publish:
     name: Publish GitHub Release
-    needs: [prepare, linux, linux-appimage, android]
+    needs: [prepare, linux, linux-appimage, android, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
