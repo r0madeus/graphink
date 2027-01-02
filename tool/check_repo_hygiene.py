@@ -104,11 +104,19 @@ def check_flatpak_cargo_sources(errors: list[str]) -> None:
 
 
 def check_doc_links(errors: list[str]) -> None:
-    md_files = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+    md_files = [
+        ROOT / "README.md",
+        ROOT / "PRIVACY.md",
+        ROOT / "AGENTS.md",
+        ROOT / "ACCESSIBILITY.md",
+        *sorted((ROOT / "docs").glob("*.md")),
+    ]
     link_re = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
     fence_re = re.compile(r"^\s*```")
 
     for md in md_files:
+        if not md.exists():
+            continue
         in_fence = False
         for lineno, line in enumerate(md.read_text(encoding="utf-8").splitlines(), start=1):
             if fence_re.match(line):
@@ -127,6 +135,24 @@ def check_doc_links(errors: list[str]) -> None:
                 if not resolved.exists():
                     rel_md = md.relative_to(ROOT)
                     errors.append(f"{rel_md}:{lineno}: broken link -> {raw}")
+
+
+def check_docs_index_and_terms(errors: list[str]) -> None:
+    index_path = ROOT / "docs/README.md"
+    if not index_path.exists():
+        errors.append("docs/README.md is missing")
+        return
+    index_text = index_path.read_text(encoding="utf-8")
+    for doc in sorted((ROOT / "docs").glob("*.md")):
+        if doc.name == "README.md":
+            continue
+        if doc.name not in index_text:
+            errors.append(f"docs/README.md does not index docs/{doc.name}")
+
+    for md in [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]:
+        text = md.read_text(encoding="utf-8")
+        if "UX-PARITY-PLAN.md" in text:
+            errors.append(f"{md.relative_to(ROOT)}: stale reference to UX-PARITY-PLAN.md")
 
 
 def main() -> int:
@@ -149,6 +175,7 @@ def main() -> int:
     check_versions(errors)
     check_flatpak_cargo_sources(errors)
     check_doc_links(errors)
+    check_docs_index_and_terms(errors)
 
     if errors:
         print("Repo hygiene check failed:", file=sys.stderr)

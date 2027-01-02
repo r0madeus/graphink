@@ -17,7 +17,7 @@ Locus turns a plain folder of Markdown notes into a connected workspace: writing
 
 Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_bridge`) for vault storage, watching, graph/archive/RSS/ICS/spellcheck and search, and **QuickJS** for sandboxed local plugins. Published builds target **Linux desktop (x64)**, **Windows (x64)** and **Android (arm64)**.
 
-**Status:** Beta (see [latest release](https://github.com/r0madeus/locus/releases/latest)). Interfaces, plugin API and UI may change between minor releases. Backup and recovery details are in [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md). See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [ACCESSIBILITY.md](ACCESSIBILITY.md) and [SECURITY.md](SECURITY.md) for how to contribute and report issues.
+**Status:** Beta (see [latest release](https://github.com/r0madeus/locus/releases/latest) and [CHANGELOG.md](CHANGELOG.md)). Interfaces, plugin API and UI may change between minor releases. Backup and recovery details are in [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md). See [PRIVACY.md](PRIVACY.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [ACCESSIBILITY.md](ACCESSIBILITY.md) and [SECURITY.md](SECURITY.md) for privacy, contribution and reporting guidelines.
 
 <p align="center">
   <img src="docs/screenshots/desktop-note.png" alt="Locus desktop — reading view with properties, backlinks and local graph" width="760" />
@@ -146,7 +146,9 @@ flutter build linux --release
 
 After changing the Rust FFI surface in `rust/src/api/`, regenerate bindings with `flutter_rust_bridge_codegen generate`.
 
-Project docs:
+Project docs ([`docs/README.md`](docs/README.md)):
+- [`PRIVACY.md`](PRIVACY.md) — zero-telemetry policy and outbound network table
+- [`CHANGELOG.md`](CHANGELOG.md) — release history
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — community expectations and enforcement
 - [`ACCESSIBILITY.md`](ACCESSIBILITY.md) — accessibility status, known limitations and reporting
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — layer map and subsystems
@@ -164,4 +166,4 @@ Some code and documentation in this repository is written with AI coding agents 
 
 Locus is free software licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). See [`LICENSE`](LICENSE).
 
-> Previously known as Graphink — renamed in v0.12.0.
+> Previously known as Graphink — renamed in v0.12.0. Locus is an independent project and is not affiliated with or endorsed by Obsidian / Dynalist Inc.

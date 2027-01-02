@@ -80,6 +80,16 @@ The interface is available in English and Turkish.
   images do not systematically provide text alternatives; Mermaid source is
   available through the source toggle.
 
+## Audit progress (2027-01-02)
+- Added explicit `Semantics(button: true, selected: ..., label: ...)` coverage
+  to `LocusSegmentedSwitch` and `WorkspaceStatusBar` interactive metrics, plus
+  44px touch targets on `CapsuleSurface` controls (`docs/CAPSULE.md`).
+- Added `AppLifecycleState` autosave flush in `NoteDrawer` so unsaved edits are
+  preserved when assistive or mobile OS workflows background the app.
+- Remaining audit items: full keyboard focus-order traversal on complex overlays,
+  raising `inkMuted` contrast to WCAG AA 4.5:1 across all built-in themes, and
+  automated screen-reader testing on TalkBack/Orca/NVDA.
+
 ## Reporting an accessibility barrier
 
 Open an issue on the [issue tracker](https://github.com/r0madeus/locus/issues)

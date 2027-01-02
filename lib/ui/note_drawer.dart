@@ -96,7 +96,7 @@ class NoteDrawer extends StatefulWidget {
   State<NoteDrawer> createState() => NoteDrawerState();
 }
 
-class NoteDrawerState extends State<NoteDrawer> {
+class NoteDrawerState extends State<NoteDrawer> with WidgetsBindingObserver {
   final MarkdownEditingController _editorController =
       MarkdownEditingController();
   bool _focusMode = false;
@@ -223,6 +223,7 @@ class NoteDrawerState extends State<NoteDrawer> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _sourceUndoController = UndoHistoryController();
     _liveController = LiveMarkdownController();
     _lastDefaultLivePreview = widget.controller.defaultLivePreview;
@@ -245,7 +246,17 @@ class NoteDrawerState extends State<NoteDrawer> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      flushPendingChanges();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _saveTabViewState(_loadedTabKey);
     _flushPendingChanges();
     _editorController.removeListener(_onSourceControllerChanged);
@@ -295,7 +306,11 @@ class NoteDrawerState extends State<NoteDrawer> {
 
   void flushPendingChanges() {
     if (_hasUnsavedChanges && !_isSaving) {
-      unawaited(_saveEdit(exitEditMode: false));
+      _autoSaveTimer?.cancel();
+      _autoSaveTimer = null;
+      final future = _saveEdit(exitEditMode: false);
+      _pendingFlush = future;
+      unawaited(future);
     }
   }
 
