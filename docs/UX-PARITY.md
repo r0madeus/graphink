@@ -1,7 +1,7 @@
 # Locus — Obsidian UX Parity Progress
 
-Reference plan: [`docs/UX-PARITY-PLAN.md`](UX-PARITY-PLAN.md) (also stored in the vault as
-`projects/baglamsal-graf/Locus-Obsidian-UX-Parity-Plan.md`).
+Historical planning notes were kept outside the public repository; this file is the
+in-repo Obsidian UX parity tracker.
 
 Decisions in force (K8, 2026-12-26):
 - Experience parity with Obsidian is the target; visual skin stays Locus/Neomodern

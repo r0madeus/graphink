@@ -216,8 +216,7 @@ flutter_rust_bridge_codegen generate   # pinned to 2.13.0
 
 ## UI/UX parity track (2026-12-26)
 
-A new Obsidian-level UI/UX track is tracked in [`docs/UX-PARITY-PLAN.md`](UX-PARITY-PLAN.md)
-and [`docs/UX-PARITY.md`](UX-PARITY.md). U1 adds a v2 desktop workspace shell (ribbon,
+A new Obsidian-level UI/UX track is tracked in [`docs/UX-PARITY.md`](UX-PARITY.md). U1 adds a v2 desktop workspace shell (ribbon,
 left/right tabbed sidebars, resizable split panes, per-pane tabs, status bar and
 `workspace-v2.json` persistence). U2 starts the note-view upgrade with inline properties and
 edit/read toggling. U3 adds a vault manager and file explorer sorting/actions. Live Preview

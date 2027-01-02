@@ -41,6 +41,9 @@ jobs:
       - name: Check l10n keys (EN/TR)
         run: dart run tool/check_l10n.dart
 
+      - name: Check repo hygiene (versions, Flatpak cargo.json, doc links)
+        run: python3 tool/check_repo_hygiene.py
+
       - name: Install flutter_rust_bridge_codegen
         run: |
           if ! command -v flutter_rust_bridge_codegen >/dev/null 2>&1; then

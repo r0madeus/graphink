@@ -7,11 +7,17 @@
 
 <p align="center">Local-first, Obsidian-compatible knowledge backbone for Markdown vaults.</p>
 
+<p align="center">
+  <a href="https://github.com/r0madeus/locus/releases/latest"><img src="https://img.shields.io/github/v/release/r0madeus/locus?label=release&style=flat-square" alt="Latest release" /></a>
+  <a href="https://github.com/r0madeus/locus/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/r0madeus/locus/ci.yml?branch=main&label=CI&style=flat-square" alt="CI status" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square" alt="GPL-3.0-only" /></a>
+</p>
+
 Locus turns a plain folder of Markdown notes into a connected workspace: writing and reading, typed relations and graphs, full-text search, and an extensible module system — all on your own machine. Your vault stays a normal folder of `.md` files; there is no account, no cloud dependency and no telemetry.
 
-Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_bridge`) for vault storage, watching and search, and **QuickJS** for sandboxed local plugins. Published builds target **Linux desktop (x64)** and **Android (arm64)**.
+Built with **Flutter + Dart** for the UI, a native **Rust core** (`flutter_rust_bridge`) for vault storage, watching, graph/archive/RSS/ICS/spellcheck and search, and **QuickJS** for sandboxed local plugins. Published builds target **Linux desktop (x64)** and **Android (arm64)**.
 
-**Status:** Beta (0.19.0). Interfaces, plugin API and UI may change between minor releases. Windows support is in the source tree but is not part of official releases right now. Backup and recovery details are in [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md). See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [ACCESSIBILITY.md](ACCESSIBILITY.md) and [SECURITY.md](SECURITY.md) for how to contribute and report issues.
+**Status:** Beta (see [latest release](https://github.com/r0madeus/locus/releases/latest)). Interfaces, plugin API and UI may change between minor releases. Windows support is in the source tree but is not part of official releases right now. Backup and recovery details are in [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md). See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [ACCESSIBILITY.md](ACCESSIBILITY.md) and [SECURITY.md](SECURITY.md) for how to contribute and report issues.
 
 <p align="center">
   <img src="docs/screenshots/desktop-note.png" alt="Locus desktop — reading view with properties, backlinks and local graph" width="760" />
@@ -55,7 +61,7 @@ Download the latest assets from [GitHub Releases](https://github.com/r0madeus/lo
 
 ### Linux (Flatpak bundle or AppImage)
 
-<!-- Replace <version> with the release you downloaded, e.g. 0.19.0. -->
+<!-- Replace <version> with the release version you downloaded from Releases. -->
 
 ```bash
 flatpak install --user ./Locus-<version>-linux-x64.flatpak
@@ -124,6 +130,7 @@ Requirements: Flutter (Dart) toolchain, Rust toolchain, Linux desktop build depe
 flutter pub get
 tool/build_core.sh          # builds rust/target/release/librust_lib_locus.so
 dart run tool/check_l10n.dart
+python3 tool/check_repo_hygiene.py
 flutter analyze --no-fatal-infos
 flutter test                # needs the native library built above
 (cd rust && cargo test && cargo clippy --all-targets -- -D warnings)
@@ -139,6 +146,7 @@ Project docs:
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — layer map and subsystems
 - [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) — plugin API, permissions and examples
 - [`docs/MCP.md`](docs/MCP.md) — local MCP bridge, AI access modes and tools
+- [`docs/SPELLCHECK.md`](docs/SPELLCHECK.md), [`docs/RSS-ICS.md`](docs/RSS-ICS.md), [`docs/CAPSULE.md`](docs/CAPSULE.md) — spellcheck, syndication/calendar parsing and capsule UI rules
 - [`docs/UX-PARITY.md`](docs/UX-PARITY.md) — implemented Obsidian-parity checklist
 - [`docs/DATA-SAFETY.md`](docs/DATA-SAFETY.md) — backups, trash and security boundaries
 - [`docs/FLATPAK.md`](docs/FLATPAK.md), [`docs/UPDATE-SIGNING.md`](docs/UPDATE-SIGNING.md), [`docs/ANDROID_SIGNING.md`](docs/ANDROID_SIGNING.md) — packaging, updates and signing
