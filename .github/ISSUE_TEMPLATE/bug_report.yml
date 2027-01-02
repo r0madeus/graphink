@@ -10,8 +10,8 @@ body:
     id: version
     attributes:
       label: Locus version
-      description: Shown in Settings → About (for example 0.20.0+29).
-      placeholder: "0.20.0+29"
+      description: Shown in Settings → About (for example 0.20.1+30).
+      placeholder: "0.20.1+30"
     validations:
       required: true
   - type: dropdown

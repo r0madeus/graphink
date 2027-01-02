@@ -3,6 +3,9 @@
 All notable changes to Locus are documented here. Versions follow
 `vMAJOR.MINOR.PATCH` in `pubspec.yaml` / `Cargo.toml`, newest first.
 
+## 0.20.1+30 — Flatpak Offline Rust Toolchain Fix (2027-01-02)
+- **Flatpak release build:** set `RUSTUP_TOOLCHAIN=1.100.1` in the Flatpak manifest so building `locus-mcp` inside the offline sandbox uses the preinstalled minimal toolchain instead of trying to download `rustfmt`/`clippy` declared in `rust-toolchain.toml`.
+
 ## 0.20.0+29 — Local MCP Bridge, Rust Core Expansion, Calendar & UI Fluidity (2027-01-02)
 - **Local MCP bridge:** 27-tool local Model Context Protocol bridge (`locus-mcp` stdio shim + Rust MCP runtime) with read/propose/audit/undo workflows, desktop Settings controls, Windows named pipe/DPAPI support, and Flatpak app-runtime socket support (`flatpak run --command=locus-mcp`).
 - **Rust core migration (phases 1–6):** moved note lock (`PBKDF2` + `AES-256-GCM`), local secret store, sidecar/insights and note statistics, incremental concept graph construction, DOCX/Notion/ZIP/gzip archive & export path safety, Hunspell-backed Turkish/English spellcheck (`ferrolex`), and RSS/ICS/Readability parsing into Rust, dropping `pointycastle`, `xml`, and runtime `archive` from Dart.

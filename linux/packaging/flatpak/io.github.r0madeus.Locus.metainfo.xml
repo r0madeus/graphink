@@ -80,6 +80,7 @@
   </provides>
 
   <releases>
+    <release version="0.20.1" date="2027-01-02"/>
     <release version="0.20.0" date="2027-01-02"/>
     <release version="0.19.0" date="2027-01-01"/>
     <release version="0.18.0" date="2027-01-01"/>

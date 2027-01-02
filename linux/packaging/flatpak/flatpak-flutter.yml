@@ -32,6 +32,7 @@ modules:
       env:
         PUB_CACHE: /run/build/locus/.pub-cache
         PRINTING_PDFIUM_DIR: /run/build/locus/pdfium-printing
+        RUSTUP_TOOLCHAIN: '1.100.1'
     build-commands:
       - flutter build linux --release --no-pub --no-version-check --suppress-analytics
       - install -d /app/io.github.r0madeus.Locus
@@ -49,7 +50,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/r0madeus/locus.git
-        tag: v0.20.0
+        tag: v0.20.1
       - type: git
         url: https://github.com/flutter/flutter.git
         tag: 3.50.4
