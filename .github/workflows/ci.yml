@@ -32,6 +32,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.50.4"
           channel: stable
           cache: true
 
@@ -121,6 +122,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.50.4"
           channel: stable
           cache: true
 
@@ -155,6 +157,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.50.4"
           channel: stable
           cache: true
 
@@ -189,6 +192,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.50.4"
           channel: stable
           cache: true
 
@@ -234,3 +238,10 @@ jobs:
             echo "::warning::flutter build apk failed; retrying once for transient Maven/Gradle errors..."
             flutter build apk --release --target-platform android-arm64
           fi
+
+      - name: Verify Android 16 KB page-size alignment
+        run: bash tool/verify_android_16kb.sh build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Android lint (release)
+        working-directory: android
+        run: ./gradlew :app:lintRelease

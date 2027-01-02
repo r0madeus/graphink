@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_reminders">Locus hatırlatıcıları</string>
+    <string name="widget_label">Locus Hızlı İşlemler</string>
+</resources>

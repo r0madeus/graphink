@@ -146,6 +146,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.50.4"
           channel: stable
           cache: true
 
@@ -202,6 +203,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.50.4"
           channel: stable
           cache: true
 
@@ -271,6 +273,9 @@ jobs:
             flutter build apk --release --target-platform android-arm64 --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
           fi
 
+      - name: Verify Android 16 KB page-size alignment
+        run: bash tool/verify_android_16kb.sh build/app/outputs/flutter-apk/app-release.apk
+
       - name: Package APK and SHA-256
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -306,6 +311,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.50.4"
           channel: stable
           cache: true
 

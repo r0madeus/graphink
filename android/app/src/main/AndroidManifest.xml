@@ -17,6 +17,9 @@
     <application
         android:label="Locus"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:localeConfig="@xml/locales_config"
         android:enableOnBackInvokedCallback="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
@@ -66,7 +69,7 @@
         <receiver
             android:name=".LocusWidgetProvider"
             android:exported="true"
-            android:label="Locus Quick Actions">
+            android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

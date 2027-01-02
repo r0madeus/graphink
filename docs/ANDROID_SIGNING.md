@@ -44,3 +44,10 @@ storePassword=YOUR_STORE_PASSWORD
 keyAlias=locus
 keyPassword=YOUR_KEY_PASSWORD
 ```
+
+## 4. Direct-APK Permissions, 16 KB Alignment & Platform Compliance
+
+- **16 KB page-size alignment (Android 15/16+):** `rust/.cargo/config.toml` passes `-Wl,-z,max-page-size=16384` for `aarch64-linux-android`, and both `ci.yml` and `release.yml` verify the built APK with `zipalign -c -P 16 4` and `llvm-readelf -lW` (`0x4000` alignment on every `LOAD` segment of every bundled `.so`).
+- **Sideload permissions (`MANAGE_EXTERNAL_STORAGE` & `REQUEST_INSTALL_PACKAGES`):** Locus is distributed as a direct-download signed APK so vaults stay plain folders on shared storage (compatible with Obsidian and external sync tools) and in-app updates can invoke the system installer after SHA-256 + Minisign verification. If Google Play distribution is pursued later, storage access must migrate to persisted SAF tree URIs and self-updating must be omitted from the Play flavor.
+- **Per-app language & backup rules:** `res/xml/locales_config.xml` (`en`, `tr`) exposes Android 13+ per-app language selection; `data_extraction_rules.xml` and `backup_rules.xml` explicitly disable cloud backup and D2D transfer, matching `android:allowBackup="false"`.
+- **Local network inventory (Android 17+ readiness):** On Android, the local MCP bridge is disabled; only user-initiated RSS/ICS feeds and optional local-network plugins (such as `calibre-bridge`) make outbound HTTP requests. When migrating to `targetSdk = 37`, add runtime `ACCESS_LOCAL_NETWORK` handling for LAN plugin endpoints.
