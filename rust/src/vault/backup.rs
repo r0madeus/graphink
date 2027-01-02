@@ -207,11 +207,15 @@ pub fn restore_backup_zip(zip_path: &str, target_dir: &str) -> Result<RestoreInf
             if entry.encrypted() {
                 bail!("Encrypted backup entries are not supported");
             }
+            let entry_name = entry
+                .name()
+                .map(|n| n.into_owned())
+                .map_err(|err| anyhow::anyhow!("Invalid backup entry name: {err}"))?;
             if entry.is_symlink() {
-                bail!("Backup contains a symbolic link: {}", entry.name());
+                bail!("Backup contains a symbolic link: {entry_name}");
             }
-            let Some(enclosed) = strict_relative_path(entry.name()) else {
-                bail!("Backup contains an unsafe path: {}", entry.name());
+            let Some(enclosed) = strict_relative_path(&entry_name) else {
+                bail!("Backup contains an unsafe path: {entry_name}");
             };
             let out_path = staging.join(&enclosed);
             if entry.is_dir() {

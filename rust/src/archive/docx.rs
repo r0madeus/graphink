@@ -366,7 +366,10 @@ pub fn convert_docx_bytes(bytes: &[u8]) -> Result<DocxConversionResult> {
         if entry.is_dir() || entry.is_symlink() {
             continue;
         }
-        if entry.name() == "word/document.xml" {
+        let Ok(entry_name) = entry.name() else {
+            continue;
+        };
+        if entry_name.as_ref() == "word/document.xml" {
             document_index = Some(index);
             break;
         }

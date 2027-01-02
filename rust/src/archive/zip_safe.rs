@@ -56,7 +56,10 @@ pub fn read_zip_entry<R: Read>(entry: &mut ZipFile<'_, R>, max_bytes: u64) -> Re
     if entry.encrypted() {
         bail!("Encrypted ZIP entries are not supported");
     }
-    let name = entry.name().to_string();
+    let name = entry
+        .name()
+        .map(|n| n.into_owned())
+        .map_err(|err| anyhow::anyhow!("Invalid ZIP entry name: {err}"))?;
     if entry.size() > max_bytes {
         bail!("ZIP archive exceeds maximum size limit");
     }
@@ -119,10 +122,14 @@ pub fn extract_zip_bytes(bytes: &[u8], target_dir: &Path, limits: ZipLimits) -> 
         if entry.encrypted() {
             bail!("Encrypted ZIP entries are not supported");
         }
+        let entry_name = entry
+            .name()
+            .map(|n| n.into_owned())
+            .map_err(|err| anyhow::anyhow!("Invalid ZIP entry name: {err}"))?;
         if entry.is_symlink() || is_symlink_mode(entry.unix_mode()) {
-            bail!("ZIP archive contains a symbolic link: {}", entry.name());
+            bail!("ZIP archive contains a symbolic link: {entry_name}");
         }
-        let name = entry.name().replace('\\', "/");
+        let name = entry_name.replace('\\', "/");
         if name.is_empty() || name.starts_with('/') || name.starts_with("__MACOSX/") {
             continue;
         }

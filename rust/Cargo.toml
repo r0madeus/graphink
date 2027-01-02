@@ -37,7 +37,7 @@ sha2 = "0.10"
 serde_yaml_ng = "0.10"
 unicode-normalization = "0.1"
 webpki-roots = "0.26"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 # rquickjs-sys ships pre-generated bindings only for desktop targets; Android
 # bindings are generated with libclang at build time (see CI / NDK env).

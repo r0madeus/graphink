@@ -180,7 +180,10 @@ pub fn import_notion_zip(
             if entry.is_dir() || entry.is_symlink() || entry.encrypted() {
                 continue;
             }
-            let Some(safe) = safe_entry_path(entry.name()) else {
+            let Ok(entry_name) = entry.name() else {
+                continue;
+            };
+            let Some(safe) = safe_entry_path(entry_name.as_ref()) else {
                 continue;
             };
             let ext = extension_lower(&safe);

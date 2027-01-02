@@ -103,6 +103,48 @@ def check_flatpak_cargo_sources(errors: list[str]) -> None:
         )
 
 
+def check_flatpak_pubspec_sources(errors: list[str]) -> None:
+    lock_text = (ROOT / "pubspec.lock").read_text(encoding="utf-8")
+    expected: set[tuple[str, str]] = set()
+    current_name: str | None = None
+    in_hosted = False
+    for line in lock_text.splitlines():
+        m_pkg = re.match(r"^  ([a-zA-Z0-9_]+):\s*$", line)
+        if m_pkg:
+            current_name = m_pkg.group(1)
+            in_hosted = False
+            continue
+        if current_name is None:
+            continue
+        if re.match(r"^    source:\s+hosted\s*$", line):
+            in_hosted = True
+        elif in_hosted:
+            m_ver = re.match(r'^    version:\s+"([^"]+)"\s*$', line)
+            if m_ver:
+                expected.add((current_name, m_ver.group(1)))
+                current_name = None
+                in_hosted = False
+
+    pubspec_json_path = ROOT / "linux/packaging/flatpak/generated/sources/pubspec.json"
+    entries = json.loads(pubspec_json_path.read_text(encoding="utf-8"))
+    present: set[tuple[str, str]] = set()
+    url_re = re.compile(r"/archives/(?P<name>[^/]+)-(?P<ver>[^/]+)\.tar\.gz$")
+    for entry in entries:
+        url = unquote(entry.get("url", ""))
+        m = url_re.search(url)
+        if m:
+            present.add((m.group("name"), m.group("ver")))
+
+    missing = sorted(expected - present)
+    if missing:
+        sample = ", ".join(f"{n}-{v}" for n, v in missing[:8])
+        more = f" (+{len(missing) - 8} more)" if len(missing) > 8 else ""
+        errors.append(
+            f"linux/packaging/flatpak/generated/sources/pubspec.json is missing {len(missing)} "
+            f"pub package(s) from pubspec.lock: {sample}{more}"
+        )
+
+
 def check_doc_links(errors: list[str]) -> None:
     md_files = [
         ROOT / "README.md",
@@ -174,6 +216,7 @@ def main() -> int:
     errors: list[str] = []
     check_versions(errors)
     check_flatpak_cargo_sources(errors)
+    check_flatpak_pubspec_sources(errors)
     check_doc_links(errors)
     check_docs_index_and_terms(errors)
 
@@ -183,7 +226,9 @@ def main() -> int:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    print("Repo hygiene OK (versions, Flatpak cargo.json, and doc links verified).")
+    print(
+        "Repo hygiene OK (versions, Flatpak cargo.json/pubspec.json, and doc links verified)."
+    )
     return 0
 
 
