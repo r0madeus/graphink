@@ -162,7 +162,122 @@ class LocusIconButton extends StatelessWidget {
   }
 }
 
-/// Calm, borderless-at-rest pill chip for filters, toggles, and compact actions.
+/// Density tier for [CapsuleSurface].
+enum CapsuleDensity { compact, regular }
+
+/// Semantic capsule primitive for single-line floating/compact controls.
+///
+/// Capsule geometry is reserved for chips, toggles and compact actions (see
+/// `docs/CAPSULE.md`). Cards, panels, inputs, tabs, dialogs and primary buttons
+/// keep their concentric [AppTokens.radiusSm]/[AppTokens.radiusMd] corners.
+/// On touch layouts the visual capsule stays compact while the hit target
+/// expands to [kMinTouchTarget].
+class CapsuleSurface extends StatelessWidget {
+  const CapsuleSurface({
+    required this.label,
+    this.icon,
+    this.onTap,
+    this.selected = false,
+    this.destructive = false,
+    this.tooltip,
+    this.density = CapsuleDensity.regular,
+    this.semanticLabel,
+    super.key,
+  });
+
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onTap;
+  final bool selected;
+  final bool destructive;
+  final String? tooltip;
+  final CapsuleDensity density;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final touch = isTouchLayout(context);
+    final compact = density == CapsuleDensity.compact;
+    final height = touch ? 36.0 : (compact ? 28.0 : 32.0);
+    final horizontalPad = touch ? 14.0 : (compact ? 10.0 : 12.0);
+    final bg = destructive
+        ? AppTokens.signalRec.withValues(alpha: 0.14)
+        : selected
+        ? AppTokens.activeBg
+        : AppTokens.elevated.withValues(alpha: 0.65);
+    final fg = destructive
+        ? AppTokens.signalRec
+        : selected
+        ? AppTokens.accentPrimary
+        : AppTokens.inkSecondary;
+    final labelSize = compact && !touch
+        ? AppTokens.textKicker
+        : AppTokens.textMeta;
+
+    Widget result = Material(
+      color: bg,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        hoverColor: AppTokens.hoverBg,
+        child: Container(
+          height: height,
+          padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: AppTokens.iconXs, color: fg),
+                const SizedBox(width: AppTokens.space1 + 2),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.ui(
+                    size: labelSize,
+                    weight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: fg,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    result = Semantics(
+      button: onTap != null,
+      selected: selected,
+      label: semanticLabel ?? label,
+      child: result,
+    );
+    if (tooltip != null) {
+      result = Tooltip(message: tooltip!, child: result);
+    }
+    if (touch && onTap != null) {
+      final inner = result;
+      result = GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: kMinTouchTarget,
+            minHeight: kMinTouchTarget,
+          ),
+          child: Center(widthFactor: 1, heightFactor: 1, child: inner),
+        ),
+      );
+    }
+    return result;
+  }
+}
+
+/// Calm, borderless-at-rest capsule chip for filters, toggles, and compact
+/// actions.
 class LocusPillChip extends StatelessWidget {
   const LocusPillChip({
     required this.label,
@@ -181,52 +296,12 @@ class LocusPillChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final touch = isTouchLayout(context);
-    final bg = destructive
-        ? AppTokens.signalRec.withValues(alpha: 0.14)
-        : selected
-        ? AppTokens.activeBg
-        : AppTokens.elevated.withValues(alpha: 0.65);
-    final fg = destructive
-        ? AppTokens.signalRec
-        : selected
-        ? AppTokens.accentPrimary
-        : AppTokens.inkSecondary;
-
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        hoverColor: AppTokens.hoverBg,
-        child: Container(
-          constraints: BoxConstraints(minHeight: touch ? 36 : 30),
-          padding: EdgeInsets.symmetric(
-            horizontal: AppTokens.space3,
-            vertical: touch ? AppTokens.space2 : AppTokens.space1 + 2,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: AppTokens.iconXs, color: fg),
-                const SizedBox(width: AppTokens.space1 + 2),
-              ],
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.ui(
-                  size: AppTokens.textMeta,
-                  weight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: fg,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return CapsuleSurface(
+      label: label,
+      icon: icon,
+      onTap: onTap,
+      selected: selected,
+      destructive: destructive,
     );
   }
 }

@@ -661,33 +661,7 @@ class _RssReaderViewState extends State<RssReaderView> {
   }
 
   Widget _filterChip(String label, bool selected, VoidCallback onTap) {
-    return Material(
-      color: selected
-          ? AppTokens.activeBg
-          : AppTokens.elevated.withValues(alpha: 0.7),
-      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        hoverColor: AppTokens.hoverBg,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.space3,
-            vertical: AppTokens.space1 + 2,
-          ),
-          child: Text(
-            label,
-            style: AppTheme.ui(
-              size: AppTokens.textMeta,
-              color: selected
-                  ? AppTokens.accentPrimary
-                  : AppTokens.inkSecondary,
-              weight: selected ? FontWeight.w600 : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
-    );
+    return CapsuleSurface(label: label, selected: selected, onTap: onTap);
   }
 
   Widget _buildFeedSidebar(AppLocalizations l10n) {
@@ -1325,33 +1299,7 @@ class _RssReaderViewState extends State<RssReaderView> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: selected
-          ? AppTokens.activeBg
-          : AppTokens.elevated.withValues(alpha: 0.7),
-      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        hoverColor: AppTokens.hoverBg,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.space3,
-            vertical: AppTokens.space1 + 2,
-          ),
-          child: Text(
-            label,
-            style: AppTheme.ui(
-              size: AppTokens.textMeta,
-              color: selected
-                  ? AppTokens.accentPrimary
-                  : AppTokens.inkSecondary,
-              weight: selected ? FontWeight.w600 : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
-    );
+    return CapsuleSurface(label: label, selected: selected, onTap: onTap);
   }
 
   Widget _buildPodcastCard(
