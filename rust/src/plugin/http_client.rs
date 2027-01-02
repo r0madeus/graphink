@@ -228,13 +228,16 @@ pub fn execute_fetch(
     let raw = if parsed.scheme == "https" {
         let mut root_store = rustls::RootCertStore::empty();
         root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-        let config = rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
-            rustls_rustcrypto::provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .map_err(|err| format!("TLS config error: {err}"))?
-        .with_root_certificates(root_store)
-        .with_no_client_auth();
+        // `ring` is intentionally used over `aws-lc-rs` to keep Linux/Windows/Android
+        // cross-compilation free of CMake/NASM/bindgen requirements.
+        #[allow(deprecated)]
+        let crypto_provider = rustls::crypto::ring::default_provider();
+        let config =
+            rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(crypto_provider))
+                .with_safe_default_protocol_versions()
+                .map_err(|err| format!("TLS config error: {err}"))?
+                .with_root_certificates(root_store)
+                .with_no_client_auth();
         let server_name = rustls::pki_types::ServerName::try_from(parsed.host.clone())
             .map_err(|err| format!("Invalid TLS server name: {err}"))?;
         let conn = rustls::ClientConnection::new(std::sync::Arc::new(config), server_name)

@@ -39,7 +39,7 @@ Supported permissions:
 - `vault.read`, `vault.write`, `vault.create`, `vault.delete`
 - `editor.read`, `editor.write`
 - `commands`, `keybindings`, `views`, `codeblocks`, `events`, `settings`, `notifications`
-- `network`, `network:<host>` (supports both `http://` and pure-Rust TLS `https://` via `rustls` + `rustls-rustcrypto` + `webpki-roots`)
+- `network`, `network:<host>` (supports both `http://` and TLS `https://` via `rustls` + `ring` + `webpki-roots`)
 
 A plugin is never loaded until the user approves its permissions. Approval is stored per vault in `.locus/plugins/state.json`. If a plugin update requests new permissions, loading is blocked until approved.
 
