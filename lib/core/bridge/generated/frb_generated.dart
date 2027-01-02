@@ -80,7 +80,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 2021388328;
+  int get rustContentHash => -1746690111;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -585,6 +585,12 @@ abstract class RustLibApi extends BaseApi {
   Future<String> crateApiSecurityApiUnlockNote({
     required String lockedContent,
     required String password,
+  });
+
+  ThreeWayMergeResult crateApiVaultApiVaultMergeThreeWay({
+    required String base,
+    required String local,
+    required String external_,
   });
 
   void crateApiUpdateApiVerifyUpdateChecksums({
@@ -3992,6 +3998,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  ThreeWayMergeResult crateApiVaultApiVaultMergeThreeWay({
+    required String base,
+    required String local,
+    required String external_,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(base, serializer);
+          sse_encode_String(local, serializer);
+          sse_encode_String(external_, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 104,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_three_way_merge_result,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiVaultApiVaultMergeThreeWayConstMeta,
+        argValues: [base, local, external_],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVaultApiVaultMergeThreeWayConstMeta =>
+      const TaskConstMeta(
+        debugName: "vault_merge_three_way",
+        argNames: ["base", "local", "external_"],
+      );
+
+  @override
   void crateApiUpdateApiVerifyUpdateChecksums({
     required String checksums,
     required String signature,
@@ -4005,7 +4047,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 104,
+            funcId: 105,
           )!;
         },
         codec: SseCodec(
@@ -4038,7 +4080,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 105,
+              funcId: 106,
               port: port_,
             );
           },
@@ -4078,7 +4120,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 106,
+            funcId: 107,
             port: port_,
           );
         },
@@ -4608,6 +4650,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MergeHunk> dco_decode_list_merge_hunk(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_merge_hunk).toList();
+  }
+
+  @protected
   List<OutgoingLinkEntry> dco_decode_list_outgoing_link_entry(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_outgoing_link_entry).toList();
@@ -4883,6 +4931,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       kind: dco_decode_String(arr[1]),
       argsJson: dco_decode_String(arr[2]),
     );
+  }
+
+  @protected
+  MergeHunk dco_decode_merge_hunk(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return MergeHunk(
+      kind: dco_decode_merge_hunk_kind(arr[0]),
+      baseText: dco_decode_String(arr[1]),
+      localText: dco_decode_String(arr[2]),
+      externalText: dco_decode_String(arr[3]),
+    );
+  }
+
+  @protected
+  MergeHunkKind dco_decode_merge_hunk_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return MergeHunkKind.values[raw as int];
   }
 
   @protected
@@ -5345,6 +5413,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return TagCount(
       tag: dco_decode_String(arr[0]),
       count: dco_decode_i_32(arr[1]),
+    );
+  }
+
+  @protected
+  ThreeWayMergeResult dco_decode_three_way_merge_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ThreeWayMergeResult(
+      merged: dco_decode_String(arr[0]),
+      hasConflicts: dco_decode_bool(arr[1]),
+      conflictCount: dco_decode_u_32(arr[2]),
+      hunks: dco_decode_list_merge_hunk(arr[3]),
     );
   }
 
@@ -6160,6 +6242,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MergeHunk> sse_decode_list_merge_hunk(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MergeHunk>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_merge_hunk(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<OutgoingLinkEntry> sse_decode_list_outgoing_link_entry(
     SseDeserializer deserializer,
   ) {
@@ -6601,6 +6695,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_kind = sse_decode_String(deserializer);
     var var_argsJson = sse_decode_String(deserializer);
     return McpUiActionInfo(id: var_id, kind: var_kind, argsJson: var_argsJson);
+  }
+
+  @protected
+  MergeHunk sse_decode_merge_hunk(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_merge_hunk_kind(deserializer);
+    var var_baseText = sse_decode_String(deserializer);
+    var var_localText = sse_decode_String(deserializer);
+    var var_externalText = sse_decode_String(deserializer);
+    return MergeHunk(
+      kind: var_kind,
+      baseText: var_baseText,
+      localText: var_localText,
+      externalText: var_externalText,
+    );
+  }
+
+  @protected
+  MergeHunkKind sse_decode_merge_hunk_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return MergeHunkKind.values[inner];
   }
 
   @protected
@@ -7156,6 +7272,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_tag = sse_decode_String(deserializer);
     var var_count = sse_decode_i_32(deserializer);
     return TagCount(tag: var_tag, count: var_count);
+  }
+
+  @protected
+  ThreeWayMergeResult sse_decode_three_way_merge_result(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_merged = sse_decode_String(deserializer);
+    var var_hasConflicts = sse_decode_bool(deserializer);
+    var var_conflictCount = sse_decode_u_32(deserializer);
+    var var_hunks = sse_decode_list_merge_hunk(deserializer);
+    return ThreeWayMergeResult(
+      merged: var_merged,
+      hasConflicts: var_hasConflicts,
+      conflictCount: var_conflictCount,
+      hunks: var_hunks,
+    );
   }
 
   @protected
@@ -7860,6 +7993,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_merge_hunk(
+    List<MergeHunk> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_merge_hunk(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_outgoing_link_entry(
     List<OutgoingLinkEntry> self,
     SseSerializer serializer,
@@ -8242,6 +8387,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.id, serializer);
     sse_encode_String(self.kind, serializer);
     sse_encode_String(self.argsJson, serializer);
+  }
+
+  @protected
+  void sse_encode_merge_hunk(MergeHunk self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_merge_hunk_kind(self.kind, serializer);
+    sse_encode_String(self.baseText, serializer);
+    sse_encode_String(self.localText, serializer);
+    sse_encode_String(self.externalText, serializer);
+  }
+
+  @protected
+  void sse_encode_merge_hunk_kind(
+    MergeHunkKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -8661,6 +8824,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.tag, serializer);
     sse_encode_i_32(self.count, serializer);
+  }
+
+  @protected
+  void sse_encode_three_way_merge_result(
+    ThreeWayMergeResult self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.merged, serializer);
+    sse_encode_bool(self.hasConflicts, serializer);
+    sse_encode_u_32(self.conflictCount, serializer);
+    sse_encode_list_merge_hunk(self.hunks, serializer);
   }
 
   @protected

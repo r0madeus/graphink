@@ -674,19 +674,11 @@ extension NoteDrawerToolbar on NoteDrawerState {
       if (mounted && _editRevision == savedRevision) {
         _updateState(() => _hasUnsavedChanges = false);
       }
-    } on NoteSaveConflictException {
+    } on NoteSaveConflictException catch (conflict) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
         _updateState(() => _saveError = l10n.saveConflict);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppTokens.overlay,
-            content: Text(
-              l10n.saveConflict,
-              style: AppTheme.ui(size: AppTokens.textMeta),
-            ),
-          ),
-        );
+        await _handleSaveConflict(conflict, exitEditMode: exitEditMode);
       }
     } catch (err) {
       if (mounted) {
@@ -702,6 +694,99 @@ extension NoteDrawerToolbar on NoteDrawerState {
         }
       }
     }
+  }
+
+  Future<void> _handleSaveConflict(
+    NoteSaveConflictException conflict, {
+    required bool exitEditMode,
+  }) async {
+    if (!mounted || _isConflictDialogOpen) return;
+    final note = widget.controller.selectedNode?.note;
+    final base = conflict.baseContent;
+    final local = conflict.localContent ?? _composeFullDocument();
+    final external = conflict.externalContent;
+    if (note == null || base == null || external == null) {
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppTokens.overlay,
+          content: Text(
+            l10n.saveConflict,
+            style: AppTheme.ui(size: AppTokens.textMeta),
+          ),
+        ),
+      );
+      return;
+    }
+
+    _isConflictDialogOpen = true;
+    try {
+      final resolution = await NoteConflictDialog.show(
+        context,
+        noteTitle: note.title,
+        baseContent: base,
+        localContent: local,
+        externalContent: external,
+      );
+      if (!mounted || resolution == null) return;
+
+      switch (resolution.choice) {
+        case NoteConflictChoice.autoMerge:
+          final merged = resolution.mergedContent ?? local;
+          _applyResolvedDocument(merged);
+          await widget.controller.saveSelectedNote(
+            merged,
+            exitEditMode: exitEditMode,
+            overrideExpectedRawContent: external,
+          );
+          if (mounted) {
+            _updateState(() {
+              _hasUnsavedChanges = false;
+              _saveError = null;
+            });
+          }
+        case NoteConflictChoice.mergeWithMarkers:
+          final merged = resolution.mergedContent ?? local;
+          _applyResolvedDocument(merged);
+          _updateState(() {
+            _hasUnsavedChanges = true;
+            _saveError = null;
+          });
+        case NoteConflictChoice.keepLocal:
+          await widget.controller.saveSelectedNote(
+            local,
+            exitEditMode: exitEditMode,
+            overrideExpectedRawContent: external,
+          );
+          if (mounted) {
+            _updateState(() {
+              _hasUnsavedChanges = false;
+              _saveError = null;
+            });
+          }
+        case NoteConflictChoice.reloadExternal:
+          _applyResolvedDocument(external);
+          await widget.controller.reloadCurrentVault();
+          if (mounted) {
+            _updateState(() {
+              _hasUnsavedChanges = false;
+              _saveError = null;
+            });
+          }
+      }
+    } finally {
+      _isConflictDialogOpen = false;
+    }
+  }
+
+  void _applyResolvedDocument(String fullDoc) {
+    final (fm, body) = MarkdownNoteParser.splitFrontmatter(fullDoc);
+    _preservedFrontmatter = fm;
+    final nextText = _showRawFrontmatter ? fullDoc : body;
+    _loadBothControllers(
+      nextText,
+      selection: const TextSelection.collapsed(offset: 0),
+    );
   }
 
   int _countFindMatches(String query) {

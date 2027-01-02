@@ -102,7 +102,18 @@ class VaultScanner {
       expectedSha256: expectedSha,
     );
     if (writeResult.status == rust.WriteStatus.conflict) {
-      throw const NoteSaveConflictException();
+      String? externalContent;
+      try {
+        final diskRead = await core.readText(vaultId, posixRel);
+        externalContent = diskRead.content;
+      } catch (_) {
+        externalContent = null;
+      }
+      throw NoteSaveConflictException(
+        baseContent: expectedRawContent ?? note.rawContent,
+        localContent: content,
+        externalContent: externalContent,
+      );
     }
     final parsed = await core.refreshNote(vaultId, posixRel);
     if (parsed == null) {
@@ -319,5 +330,13 @@ class VaultScanner {
 
 /// Thrown when the note on disk changed since it was loaded.
 class NoteSaveConflictException implements Exception {
-  const NoteSaveConflictException();
+  const NoteSaveConflictException({
+    this.baseContent,
+    this.localContent,
+    this.externalContent,
+  });
+
+  final String? baseContent;
+  final String? localContent;
+  final String? externalContent;
 }

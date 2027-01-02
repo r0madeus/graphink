@@ -3690,4 +3690,43 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get largeNoteEnableLive => 'Canlı Önizlemeyi aç';
+
+  @override
+  String get noteConflictTitle => 'Not diskte değişti';
+
+  @override
+  String get noteConflictAutoMergeReady =>
+      'Değişiklikler çakışmıyor; otomatik birleştirilebilir.';
+
+  @override
+  String noteConflictCount(int count) {
+    return '$count çakışan bölüm bulundu.';
+  }
+
+  @override
+  String get noteConflictAutoMerge => 'Otomatik birleştir';
+
+  @override
+  String get noteConflictMergeWithMarkers => 'İşaretçilerle birleştir';
+
+  @override
+  String get noteConflictViewDiff => 'Farkı gör';
+
+  @override
+  String get noteConflictHideDiff => 'Farkı gizle';
+
+  @override
+  String get noteConflictLocalLabel => 'Yerel (senin sürümün)';
+
+  @override
+  String get noteConflictExternalLabel => 'Harici (diskteki)';
+
+  @override
+  String get splitLivePreviewBadge => 'Canlı önizleme';
+
+  @override
+  String get splitScrollSyncOn => 'Kaydırma senkronu açık';
+
+  @override
+  String get splitScrollSyncOff => 'Kaydırma senkronu kapalı';
 }

@@ -28,6 +28,7 @@ import '../state/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../update/app_updater.dart';
+import '../vault/markdown_parser.dart';
 import '../vault/mobile_vault_storage.dart';
 import '../vault/models.dart';
 import 'context_panel.dart';

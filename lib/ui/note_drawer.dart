@@ -47,6 +47,7 @@ import 'latex_math.dart';
 import 'media_player_view.dart';
 import 'mermaid_diagram.dart';
 import 'plugin_manager.dart';
+import 'note_conflict_dialog.dart';
 import 'note_stats_dialog.dart';
 import 'workspace/note_properties.dart';
 import 'markdown_editing_controller.dart';
@@ -143,6 +144,7 @@ class NoteDrawerState extends State<NoteDrawer> with WidgetsBindingObserver {
   String _slashQuery = '';
   int _activeSlashIndex = 0;
   bool _isSaving = false;
+  bool _isConflictDialogOpen = false;
   bool _hasUnsavedChanges = false;
   int _editRevision = 0;
   bool _isRenamingTitle = false;
@@ -229,6 +231,8 @@ class NoteDrawerState extends State<NoteDrawer> with WidgetsBindingObserver {
     _lastDefaultLivePreview = widget.controller.defaultLivePreview;
     _liveMode = _lastDefaultLivePreview;
     _editorController.addListener(_onSourceControllerChanged);
+    _editorScrollController.addListener(_onActivePaneScrolled);
+    _readerScrollController.addListener(_onActivePaneScrolled);
     DictionaryLookupCoordinator.instance.register(_handleDictionaryCommand);
     _liveController.addListener(_onLiveControllerChanged);
     _relationTargetController.addListener(_onRelationTargetChanged);
@@ -259,7 +263,10 @@ class NoteDrawerState extends State<NoteDrawer> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _saveTabViewState(_loadedTabKey);
     _flushPendingChanges();
+    widget.controller.clearLiveNoteDraft(_loadedNoteId);
     _editorController.removeListener(_onSourceControllerChanged);
+    _editorScrollController.removeListener(_onActivePaneScrolled);
+    _readerScrollController.removeListener(_onActivePaneScrolled);
     _liveController.removeListener(_onLiveControllerChanged);
     _relationTargetController.removeListener(_onRelationTargetChanged);
     _editorController.dispose();
@@ -905,8 +912,28 @@ class NoteDrawerState extends State<NoteDrawer> with WidgetsBindingObserver {
     _onEditorChanged();
   }
 
+  void _onActivePaneScrolled() {
+    final note = widget.controller.selectedNode?.note;
+    if (note == null || !widget.controller.splitScrollSyncEnabled) return;
+    final ctrl = widget.controller.isEditing
+        ? _editorScrollController
+        : _readerScrollController;
+    if (!ctrl.hasClients) return;
+    final max = ctrl.position.maxScrollExtent;
+    final fraction = max <= 0 ? 0.0 : (ctrl.offset / max).clamp(0.0, 1.0);
+    widget.controller.publishSplitScrollFraction(note.relativePath, fraction);
+  }
+
   void _onEditorChanged() {
     if (_isSyncingControllers || !widget.controller.isEditing) return;
+    final activeNote = widget.controller.selectedNode?.note;
+    if (activeNote != null) {
+      widget.controller.publishLiveNoteDraft(
+        activeNote.id,
+        activeNote.relativePath,
+        _composeFullDocument(),
+      );
+    }
     _maybeConvertPastedTable();
     _lastObservedSelection = _activeSelection;
     _reportMcpSelection();

@@ -1714,5 +1714,24 @@
   },
   "mcpNoActiveEditor": "No active note editor",
   "largeNoteSourceBanner": "Large note opened in Source mode for smooth editing.",
-  "largeNoteEnableLive": "Use Live Preview"
+  "largeNoteEnableLive": "Use Live Preview",
+  "noteConflictTitle": "Note changed on disk",
+  "noteConflictAutoMergeReady": "Changes do not overlap and can be merged automatically.",
+  "noteConflictCount": "{count} conflicting section(s) found.",
+  "@noteConflictCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noteConflictAutoMerge": "Auto-merge",
+  "noteConflictMergeWithMarkers": "Merge with markers",
+  "noteConflictViewDiff": "View diff",
+  "noteConflictHideDiff": "Hide diff",
+  "noteConflictLocalLabel": "Local (your version)",
+  "noteConflictExternalLabel": "External (on disk)",
+  "splitLivePreviewBadge": "Live preview",
+  "splitScrollSyncOn": "Scroll sync on",
+  "splitScrollSyncOff": "Scroll sync off"
 }

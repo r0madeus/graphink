@@ -400,7 +400,12 @@ class _NewNoteDialogState extends State<_NewNoteDialog> {
 }
 
 /// Read-only preview used by non-focused note panes in split layouts.
-class _InactiveNotePreview extends StatelessWidget {
+///
+/// Subscribes selectively to [WorkspaceController.liveNoteDraftListenable] and
+/// [WorkspaceController.splitScrollPositionListenable] so opening the same
+/// note side-by-side (Edit + Preview) updates live as you type and optionally
+/// synchronizes scroll position.
+class _InactiveNotePreview extends StatefulWidget {
   const _InactiveNotePreview({
     required this.controller,
     required this.relativePath,
@@ -410,10 +415,60 @@ class _InactiveNotePreview extends StatelessWidget {
   final String relativePath;
 
   @override
+  State<_InactiveNotePreview> createState() => _InactiveNotePreviewState();
+}
+
+class _InactiveNotePreviewState extends State<_InactiveNotePreview> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.splitScrollPositionListenable.addListener(
+      _onSplitScrollPositionChanged,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _InactiveNotePreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.splitScrollPositionListenable.removeListener(
+        _onSplitScrollPositionChanged,
+      );
+      widget.controller.splitScrollPositionListenable.addListener(
+        _onSplitScrollPositionChanged,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.splitScrollPositionListenable.removeListener(
+      _onSplitScrollPositionChanged,
+    );
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onSplitScrollPositionChanged() {
+    if (!widget.controller.splitScrollSyncEnabled) return;
+    final pos = widget.controller.splitScrollPositionListenable.value;
+    if (pos == null || pos.relativePath != widget.relativePath) return;
+    if (!_scrollController.hasClients) return;
+    final max = _scrollController.position.maxScrollExtent;
+    if (max <= 0) return;
+    final target = (max * pos.fraction).clamp(0.0, max);
+    if ((_scrollController.offset - target).abs() > 1.5) {
+      _scrollController.jumpTo(target);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final note = controller.snapshot.notes
-        .where((n) => n.relativePath == relativePath)
+    final note = widget.controller.snapshot.notes
+        .where((n) => n.relativePath == widget.relativePath)
         .firstOrNull;
     if (note == null) {
       return Center(
@@ -426,65 +481,180 @@ class _InactiveNotePreview extends StatelessWidget {
         ),
       );
     }
-    return Container(
-      color: AppTokens.canvas,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final horizontalPad = constraints.maxWidth > 820
-              ? (constraints.maxWidth - 740) / 2
-              : AppTokens.space6;
-          return SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: horizontalPad,
-              vertical: AppTokens.space6,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  note.title,
-                  style: AppTheme.heading(size: AppTokens.textDocumentTitle),
-                ),
-                const SizedBox(height: AppTokens.space4),
-                MarkdownBody(
-                  data: note.body,
-                  styleSheet: MarkdownStyleSheet(
-                    p: AppTheme.ui(
-                      size: AppTokens.textEditorDesktop,
-                      color: AppTokens.inkPrimary,
-                      height: AppTokens.editorLineHeight,
-                    ),
-                    h1: AppTheme.heading(size: 26),
-                    h2: AppTheme.heading(size: 21),
-                    h3: AppTheme.heading(size: 17.5),
-                    a: AppTheme.ui(
-                      size: AppTokens.textEditorDesktop,
-                      color: AppTokens.accentPrimary,
-                    ),
-                    code: AppTheme.mono(
-                      size: 13.5,
-                      color: AppTokens.inkPrimary,
-                    ).copyWith(backgroundColor: AppTokens.codeBg),
-                    codeblockDecoration: BoxDecoration(
-                      color: AppTokens.codeBg,
-                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                      border: Border.all(color: AppTokens.borderSubtle),
-                    ),
-                    blockquoteDecoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(
-                          color: AppTokens.borderStrong,
-                          width: 3,
-                        ),
-                      ),
+
+    final isMirroredActiveNote =
+        widget.controller.selectedNode?.note?.relativePath ==
+        widget.relativePath;
+
+    return ValueListenableBuilder<LiveNoteDraft?>(
+      valueListenable: widget.controller.liveNoteDraftListenable,
+      builder: (context, draft, _) {
+        final hasLiveDraft =
+            draft != null && draft.relativePath == widget.relativePath;
+        final bodyText = hasLiveDraft
+            ? MarkdownNoteParser.splitFrontmatter(draft.rawContent).$2
+            : note.body;
+
+        return Container(
+          color: AppTokens.canvas,
+          child: Column(
+            children: [
+              if (isMirroredActiveNote || hasLiveDraft)
+                Container(
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTokens.surface,
+                    border: Border(
+                      bottom: BorderSide(color: AppTokens.borderSubtle),
                     ),
                   ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: hasLiveDraft
+                              ? AppTokens.accentPrimary
+                              : AppTokens.inkMuted,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.space2),
+                      Text(
+                        l10n.splitLivePreviewBadge,
+                        style: AppTheme.ui(
+                          size: AppTokens.textKicker,
+                          weight: FontWeight.w600,
+                          color: AppTokens.inkSecondary,
+                        ),
+                      ),
+                      const Spacer(),
+                      ValueListenableBuilder<bool>(
+                        valueListenable:
+                            widget.controller.splitScrollSyncListenable,
+                        builder: (context, syncOn, _) {
+                          return Tooltip(
+                            message: syncOn
+                                ? l10n.splitScrollSyncOn
+                                : l10n.splitScrollSyncOff,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusXs,
+                              ),
+                              onTap: widget.controller.toggleSplitScrollSync,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppTokens.space2,
+                                  vertical: 3,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      syncOn
+                                          ? LucideIcons.link2
+                                          : LucideIcons.unlink2,
+                                      size: AppTokens.iconXs,
+                                      color: syncOn
+                                          ? AppTokens.accentPrimary
+                                          : AppTokens.inkMuted,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      syncOn
+                                          ? l10n.splitScrollSyncOn
+                                          : l10n.splitScrollSyncOff,
+                                      style: AppTheme.ui(
+                                        size: AppTokens.textKicker,
+                                        color: syncOn
+                                            ? AppTokens.accentPrimary
+                                            : AppTokens.inkMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-          );
-        },
-      ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final horizontalPad = constraints.maxWidth > 820
+                        ? (constraints.maxWidth - 740) / 2
+                        : AppTokens.space6;
+                    return SingleChildScrollView(
+                      controller: _scrollController,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPad,
+                        vertical: AppTokens.space6,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            note.title,
+                            style: AppTheme.heading(
+                              size: AppTokens.textDocumentTitle,
+                            ),
+                          ),
+                          const SizedBox(height: AppTokens.space4),
+                          MarkdownBody(
+                            data: bodyText,
+                            styleSheet: MarkdownStyleSheet(
+                              p: AppTheme.ui(
+                                size: AppTokens.textEditorDesktop,
+                                color: AppTokens.inkPrimary,
+                                height: AppTokens.editorLineHeight,
+                              ),
+                              h1: AppTheme.heading(size: 26),
+                              h2: AppTheme.heading(size: 21),
+                              h3: AppTheme.heading(size: 17.5),
+                              a: AppTheme.ui(
+                                size: AppTokens.textEditorDesktop,
+                                color: AppTokens.accentPrimary,
+                              ),
+                              code: AppTheme.mono(
+                                size: 13.5,
+                                color: AppTokens.inkPrimary,
+                              ).copyWith(backgroundColor: AppTokens.codeBg),
+                              codeblockDecoration: BoxDecoration(
+                                color: AppTokens.codeBg,
+                                borderRadius: BorderRadius.circular(
+                                  AppTokens.radiusSm,
+                                ),
+                                border: Border.all(
+                                  color: AppTokens.borderSubtle,
+                                ),
+                              ),
+                              blockquoteDecoration: BoxDecoration(
+                                border: Border(
+                                  left: BorderSide(
+                                    color: AppTokens.borderStrong,
+                                    width: 3,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

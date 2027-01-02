@@ -66,6 +66,32 @@ enum OcclusionMode { off, nodeLabels, relationLabels, both }
 
 enum TrashBehavior { vaultTrash, systemTrash, permanent }
 
+/// Live unsaved draft published by the active editor pane so split-view
+/// preview panes displaying the same note update in real time.
+class LiveNoteDraft {
+  const LiveNoteDraft({
+    required this.noteId,
+    required this.relativePath,
+    required this.rawContent,
+  });
+
+  final String noteId;
+  final String relativePath;
+  final String rawContent;
+}
+
+/// Normalized scroll position (0.0..1.0) published by the active pane for
+/// linked split-view scroll synchronization.
+class SplitScrollPosition {
+  const SplitScrollPosition({
+    required this.relativePath,
+    required this.fraction,
+  });
+
+  final String relativePath;
+  final double fraction;
+}
+
 /// Central workspace state coordinating the local Markdown vault, indexed
 /// concept graph, view mode, filters, recall occlusion, and note drawer.
 class WorkspaceController extends ChangeNotifier {
@@ -111,6 +137,70 @@ class WorkspaceController extends ChangeNotifier {
   WorkspaceOverlay _overlay = WorkspaceOverlay.none;
   final ValueNotifier<WorkspaceOverlay> _overlayNotifier =
       ValueNotifier<WorkspaceOverlay>(WorkspaceOverlay.none);
+  final ValueNotifier<LiveNoteDraft?> _liveNoteDraftNotifier =
+      ValueNotifier<LiveNoteDraft?>(null);
+  final ValueNotifier<bool> _splitScrollSyncNotifier = ValueNotifier<bool>(
+    true,
+  );
+  final ValueNotifier<SplitScrollPosition?> _splitScrollPositionNotifier =
+      ValueNotifier<SplitScrollPosition?>(null);
+
+  ValueListenable<LiveNoteDraft?> get liveNoteDraftListenable =>
+      _liveNoteDraftNotifier;
+  ValueListenable<bool> get splitScrollSyncListenable =>
+      _splitScrollSyncNotifier;
+  ValueListenable<SplitScrollPosition?> get splitScrollPositionListenable =>
+      _splitScrollPositionNotifier;
+
+  bool get splitScrollSyncEnabled => _splitScrollSyncNotifier.value;
+
+  void toggleSplitScrollSync() {
+    if (_disposed) return;
+    _splitScrollSyncNotifier.value = !_splitScrollSyncNotifier.value;
+  }
+
+  void publishLiveNoteDraft(
+    String noteId,
+    String relativePath,
+    String rawContent,
+  ) {
+    if (_disposed) return;
+    final prev = _liveNoteDraftNotifier.value;
+    if (prev != null &&
+        prev.noteId == noteId &&
+        prev.rawContent == rawContent) {
+      return;
+    }
+    _liveNoteDraftNotifier.value = LiveNoteDraft(
+      noteId: noteId,
+      relativePath: relativePath,
+      rawContent: rawContent,
+    );
+  }
+
+  void clearLiveNoteDraft([String? noteId]) {
+    if (_disposed) return;
+    final prev = _liveNoteDraftNotifier.value;
+    if (prev == null) return;
+    if (noteId == null || prev.noteId == noteId) {
+      _liveNoteDraftNotifier.value = null;
+    }
+  }
+
+  void publishSplitScrollFraction(String relativePath, double fraction) {
+    if (_disposed || !_splitScrollSyncNotifier.value) return;
+    final clamped = fraction.clamp(0.0, 1.0);
+    final prev = _splitScrollPositionNotifier.value;
+    if (prev != null &&
+        prev.relativePath == relativePath &&
+        (prev.fraction - clamped).abs() < 0.002) {
+      return;
+    }
+    _splitScrollPositionNotifier.value = SplitScrollPosition(
+      relativePath: relativePath,
+      fraction: clamped,
+    );
+  }
   final ValueNotifier<({double fontScale, bool reducedMotion})>
   _displayNotifier = ValueNotifier<({double fontScale, bool reducedMotion})>((
     fontScale: 1.0,
@@ -1053,6 +1143,9 @@ class WorkspaceController extends ChangeNotifier {
     // temporary vault immediately afterwards. Vault switches flush explicitly.
     insightsStore?.dispose();
     _overlayNotifier.dispose();
+    _liveNoteDraftNotifier.dispose();
+    _splitScrollSyncNotifier.dispose();
+    _splitScrollPositionNotifier.dispose();
     _displayNotifier.dispose();
     _statusBarNotifier.dispose();
     _shellContentNotifier.dispose();

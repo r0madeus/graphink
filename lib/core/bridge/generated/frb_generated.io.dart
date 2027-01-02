@@ -196,6 +196,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<McpUiActionInfo> dco_decode_list_mcp_ui_action_info(dynamic raw);
 
   @protected
+  List<MergeHunk> dco_decode_list_merge_hunk(dynamic raw);
+
+  @protected
   List<OutgoingLinkEntry> dco_decode_list_outgoing_link_entry(dynamic raw);
 
   @protected
@@ -291,6 +294,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   McpUiActionInfo dco_decode_mcp_ui_action_info(dynamic raw);
+
+  @protected
+  MergeHunk dco_decode_merge_hunk(dynamic raw);
+
+  @protected
+  MergeHunkKind dco_decode_merge_hunk_kind(dynamic raw);
 
   @protected
   NoteStats dco_decode_note_stats(dynamic raw);
@@ -401,6 +410,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TagCount dco_decode_tag_count(dynamic raw);
+
+  @protected
+  ThreeWayMergeResult dco_decode_three_way_merge_result(dynamic raw);
 
   @protected
   TrashResult dco_decode_trash_result(dynamic raw);
@@ -642,6 +654,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<MergeHunk> sse_decode_list_merge_hunk(SseDeserializer deserializer);
+
+  @protected
   List<OutgoingLinkEntry> sse_decode_list_outgoing_link_entry(
     SseDeserializer deserializer,
   );
@@ -761,6 +776,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   McpUiActionInfo sse_decode_mcp_ui_action_info(SseDeserializer deserializer);
+
+  @protected
+  MergeHunk sse_decode_merge_hunk(SseDeserializer deserializer);
+
+  @protected
+  MergeHunkKind sse_decode_merge_hunk_kind(SseDeserializer deserializer);
 
   @protected
   NoteStats sse_decode_note_stats(SseDeserializer deserializer);
@@ -889,6 +910,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TagCount sse_decode_tag_count(SseDeserializer deserializer);
+
+  @protected
+  ThreeWayMergeResult sse_decode_three_way_merge_result(
+    SseDeserializer deserializer,
+  );
 
   @protected
   TrashResult sse_decode_trash_result(SseDeserializer deserializer);
@@ -1189,6 +1215,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_merge_hunk(
+    List<MergeHunk> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_outgoing_link_entry(
     List<OutgoingLinkEntry> self,
     SseSerializer serializer,
@@ -1360,6 +1392,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_merge_hunk(MergeHunk self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_merge_hunk_kind(MergeHunkKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_note_stats(NoteStats self, SseSerializer serializer);
 
   @protected
@@ -1526,6 +1564,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tag_count(TagCount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_three_way_merge_result(
+    ThreeWayMergeResult self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_trash_result(TrashResult self, SseSerializer serializer);

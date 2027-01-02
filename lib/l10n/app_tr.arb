@@ -1356,5 +1356,24 @@
   "mcpScopeFolders": "Yazma kapsamı: {folders}",
   "mcpNoActiveEditor": "Etkin not düzenleyicisi yok",
   "largeNoteSourceBanner": "Büyük not akıcı yazım için Kaynak modunda açıldı.",
-  "largeNoteEnableLive": "Canlı Önizlemeyi aç"
+  "largeNoteEnableLive": "Canlı Önizlemeyi aç",
+  "noteConflictTitle": "Not diskte değişti",
+  "noteConflictAutoMergeReady": "Değişiklikler çakışmıyor; otomatik birleştirilebilir.",
+  "noteConflictCount": "{count} çakışan bölüm bulundu.",
+  "@noteConflictCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noteConflictAutoMerge": "Otomatik birleştir",
+  "noteConflictMergeWithMarkers": "İşaretçilerle birleştir",
+  "noteConflictViewDiff": "Farkı gör",
+  "noteConflictHideDiff": "Farkı gizle",
+  "noteConflictLocalLabel": "Yerel (senin sürümün)",
+  "noteConflictExternalLabel": "Harici (diskteki)",
+  "splitLivePreviewBadge": "Canlı önizleme",
+  "splitScrollSyncOn": "Kaydırma senkronu açık",
+  "splitScrollSyncOff": "Kaydırma senkronu kapalı"
 }

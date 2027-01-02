@@ -4,6 +4,7 @@ pub mod filters;
 pub mod fs_atomic;
 pub mod health;
 pub mod links;
+pub mod merge;
 pub mod ops;
 pub mod paths;
 pub mod recovery;

@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `blocking`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<VaultInfo> openVault({required String root}) =>
     RustLib.instance.api.crateApiVaultApiOpenVault(root: root);
@@ -149,6 +149,16 @@ Future<VaultHealthReport> checkVaultHealth({required String vaultId}) =>
 Stream<VaultEvent> watchVault({required String vaultId}) =>
     RustLib.instance.api.crateApiVaultApiWatchVault(vaultId: vaultId);
 
+ThreeWayMergeResult vaultMergeThreeWay({
+  required String base,
+  required String local,
+  required String external_,
+}) => RustLib.instance.api.crateApiVaultApiVaultMergeThreeWay(
+  base: base,
+  local: local,
+  external_: external_,
+);
+
 class BackupInfo {
   final String path;
   final int fileCount;
@@ -281,6 +291,39 @@ class MarkdownFileData {
           mtimeMs == other.mtimeMs;
 }
 
+class MergeHunk {
+  final MergeHunkKind kind;
+  final String baseText;
+  final String localText;
+  final String externalText;
+
+  const MergeHunk({
+    required this.kind,
+    required this.baseText,
+    required this.localText,
+    required this.externalText,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      baseText.hashCode ^
+      localText.hashCode ^
+      externalText.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MergeHunk &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          baseText == other.baseText &&
+          localText == other.localText &&
+          externalText == other.externalText;
+}
+
+enum MergeHunkKind { equal, localOnly, externalOnly, conflict }
+
 class ReadTextResult {
   final String content;
   final String sha256;
@@ -377,6 +420,37 @@ class RestoreInfo {
           path == other.path &&
           fileCount == other.fileCount &&
           totalBytes == other.totalBytes;
+}
+
+class ThreeWayMergeResult {
+  final String merged;
+  final bool hasConflicts;
+  final int conflictCount;
+  final List<MergeHunk> hunks;
+
+  const ThreeWayMergeResult({
+    required this.merged,
+    required this.hasConflicts,
+    required this.conflictCount,
+    required this.hunks,
+  });
+
+  @override
+  int get hashCode =>
+      merged.hashCode ^
+      hasConflicts.hashCode ^
+      conflictCount.hashCode ^
+      hunks.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThreeWayMergeResult &&
+          runtimeType == other.runtimeType &&
+          merged == other.merged &&
+          hasConflicts == other.hasConflicts &&
+          conflictCount == other.conflictCount &&
+          hunks == other.hunks;
 }
 
 class TrashResult {

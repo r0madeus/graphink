@@ -6928,6 +6928,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use Live Preview'**
   String get largeNoteEnableLive;
+
+  /// No description provided for @noteConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Note changed on disk'**
+  String get noteConflictTitle;
+
+  /// No description provided for @noteConflictAutoMergeReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes do not overlap and can be merged automatically.'**
+  String get noteConflictAutoMergeReady;
+
+  /// No description provided for @noteConflictCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} conflicting section(s) found.'**
+  String noteConflictCount(int count);
+
+  /// No description provided for @noteConflictAutoMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-merge'**
+  String get noteConflictAutoMerge;
+
+  /// No description provided for @noteConflictMergeWithMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge with markers'**
+  String get noteConflictMergeWithMarkers;
+
+  /// No description provided for @noteConflictViewDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'View diff'**
+  String get noteConflictViewDiff;
+
+  /// No description provided for @noteConflictHideDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide diff'**
+  String get noteConflictHideDiff;
+
+  /// No description provided for @noteConflictLocalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Local (your version)'**
+  String get noteConflictLocalLabel;
+
+  /// No description provided for @noteConflictExternalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'External (on disk)'**
+  String get noteConflictExternalLabel;
+
+  /// No description provided for @splitLivePreviewBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Live preview'**
+  String get splitLivePreviewBadge;
+
+  /// No description provided for @splitScrollSyncOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll sync on'**
+  String get splitScrollSyncOn;
+
+  /// No description provided for @splitScrollSyncOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll sync off'**
+  String get splitScrollSyncOff;
 }
 
 class _AppLocalizationsDelegate

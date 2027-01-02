@@ -3683,4 +3683,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get largeNoteEnableLive => 'Use Live Preview';
+
+  @override
+  String get noteConflictTitle => 'Note changed on disk';
+
+  @override
+  String get noteConflictAutoMergeReady =>
+      'Changes do not overlap and can be merged automatically.';
+
+  @override
+  String noteConflictCount(int count) {
+    return '$count conflicting section(s) found.';
+  }
+
+  @override
+  String get noteConflictAutoMerge => 'Auto-merge';
+
+  @override
+  String get noteConflictMergeWithMarkers => 'Merge with markers';
+
+  @override
+  String get noteConflictViewDiff => 'View diff';
+
+  @override
+  String get noteConflictHideDiff => 'Hide diff';
+
+  @override
+  String get noteConflictLocalLabel => 'Local (your version)';
+
+  @override
+  String get noteConflictExternalLabel => 'External (on disk)';
+
+  @override
+  String get splitLivePreviewBadge => 'Live preview';
+
+  @override
+  String get splitScrollSyncOn => 'Scroll sync on';
+
+  @override
+  String get splitScrollSyncOff => 'Scroll sync off';
 }

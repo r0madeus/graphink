@@ -54,6 +54,30 @@ pub struct ReadTextResult {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MergeHunkKind {
+    Equal,
+    LocalOnly,
+    ExternalOnly,
+    Conflict,
+}
+
+#[derive(Clone, Debug)]
+pub struct MergeHunk {
+    pub kind: MergeHunkKind,
+    pub base_text: String,
+    pub local_text: String,
+    pub external_text: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct ThreeWayMergeResult {
+    pub merged: String,
+    pub has_conflicts: bool,
+    pub conflict_count: u32,
+    pub hunks: Vec<MergeHunk>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WriteStatus {
     Written,
     Unchanged,
@@ -245,4 +269,9 @@ pub async fn check_vault_health(vault_id: String) -> Result<VaultHealthReport> {
 
 pub fn watch_vault(vault_id: String, sink: StreamSink<VaultEvent>) -> Result<()> {
     watch_vault_impl(&vault_id, sink)
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn vault_merge_three_way(base: String, local: String, external: String) -> ThreeWayMergeResult {
+    vault::merge::merge_three_way(&base, &local, &external)
 }

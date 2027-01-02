@@ -707,10 +707,16 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
   Future<void> saveSelectedNote(
     String updatedContent, {
     bool exitEditMode = true,
+    String? overrideExpectedRawContent,
   }) async {
     final note = selectedNode?.note;
     if (note == null) return;
-    await saveNoteById(note.id, updatedContent, exitEditMode: exitEditMode);
+    await saveNoteById(
+      note.id,
+      updatedContent,
+      exitEditMode: exitEditMode,
+      overrideExpectedRawContent: overrideExpectedRawContent,
+    );
   }
 
   /// Persists edited Markdown content for a specific note [noteId], even if
@@ -720,10 +726,12 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     String noteId,
     String updatedContent, {
     bool exitEditMode = false,
+    String? overrideExpectedRawContent,
   }) async {
     final note = _snapshot.notes.where((n) => n.id == noteId).firstOrNull;
     if (note == null) return;
-    if (note.rawContent == updatedContent) {
+    if (overrideExpectedRawContent == null &&
+        note.rawContent == updatedContent) {
       if (exitEditMode && _selectedNodeId == noteId && _isEditing) {
         _isEditing = false;
         _notify();
@@ -736,9 +744,10 @@ extension WorkspaceControllerVaultOps on WorkspaceController {
     final diskContent = sessionPassword == null
         ? updatedContent
         : await NoteLockService.lock(updatedContent, sessionPassword);
-    final expectedRaw = sessionPassword == null
-        ? null
-        : (_lockedDiskRaw[noteId] ?? note.rawContent);
+    final expectedRaw = overrideExpectedRawContent ??
+        (sessionPassword == null
+            ? null
+            : (_lockedDiskRaw[noteId] ?? note.rawContent));
     final savedNote = await scanner.saveNote(
       note: note,
       content: diskContent,

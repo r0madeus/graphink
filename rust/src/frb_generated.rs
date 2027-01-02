@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2021388328;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1746690111;
 
 // Section: executor
 
@@ -3987,6 +3987,42 @@ fn wire__crate__api__security_api__unlock_note_impl(
         },
     )
 }
+fn wire__crate__api__vault_api__vault_merge_three_way_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "vault_merge_three_way",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_base = <String>::sse_decode(&mut deserializer);
+            let api_local = <String>::sse_decode(&mut deserializer);
+            let api_external = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::vault_api::vault_merge_three_way(
+                    api_base,
+                    api_local,
+                    api_external,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__update_api__verify_update_checksums_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -4796,6 +4832,18 @@ impl SseDecode for Vec<crate::api::mcp_api::McpUiActionInfo> {
     }
 }
 
+impl SseDecode for Vec<crate::api::vault_api::MergeHunk> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::vault_api::MergeHunk>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::note_api::OutgoingLinkEntry> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5254,6 +5302,36 @@ impl SseDecode for crate::api::mcp_api::McpUiActionInfo {
             id: var_id,
             kind: var_kind,
             args_json: var_argsJson,
+        };
+    }
+}
+
+impl SseDecode for crate::api::vault_api::MergeHunk {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::vault_api::MergeHunkKind>::sse_decode(deserializer);
+        let mut var_baseText = <String>::sse_decode(deserializer);
+        let mut var_localText = <String>::sse_decode(deserializer);
+        let mut var_externalText = <String>::sse_decode(deserializer);
+        return crate::api::vault_api::MergeHunk {
+            kind: var_kind,
+            base_text: var_baseText,
+            local_text: var_localText,
+            external_text: var_externalText,
+        };
+    }
+}
+
+impl SseDecode for crate::api::vault_api::MergeHunkKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::vault_api::MergeHunkKind::Equal,
+            1 => crate::api::vault_api::MergeHunkKind::LocalOnly,
+            2 => crate::api::vault_api::MergeHunkKind::ExternalOnly,
+            3 => crate::api::vault_api::MergeHunkKind::Conflict,
+            _ => unreachable!("Invalid variant for MergeHunkKind: {}", inner),
         };
     }
 }
@@ -5856,6 +5934,22 @@ impl SseDecode for crate::api::note_api::TagCount {
     }
 }
 
+impl SseDecode for crate::api::vault_api::ThreeWayMergeResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_merged = <String>::sse_decode(deserializer);
+        let mut var_hasConflicts = <bool>::sse_decode(deserializer);
+        let mut var_conflictCount = <u32>::sse_decode(deserializer);
+        let mut var_hunks = <Vec<crate::api::vault_api::MergeHunk>>::sse_decode(deserializer);
+        return crate::api::vault_api::ThreeWayMergeResult {
+            merged: var_merged,
+            has_conflicts: var_hasConflicts,
+            conflict_count: var_conflictCount,
+            hunks: var_hunks,
+        };
+    }
+}
+
 impl SseDecode for crate::api::vault_api::TrashResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -6191,8 +6285,8 @@ fn pde_ffi_dispatcher_primary_impl(
             wire__crate__api__note_api__unlinked_mentions_impl(port, ptr, rust_vec_len, data_len)
         }
         103 => wire__crate__api__security_api__unlock_note_impl(port, ptr, rust_vec_len, data_len),
-        105 => wire__crate__api__vault_api__watch_vault_impl(port, ptr, rust_vec_len, data_len),
-        106 => wire__crate__api__vault_api__write_note_impl(port, ptr, rust_vec_len, data_len),
+        106 => wire__crate__api__vault_api__watch_vault_impl(port, ptr, rust_vec_len, data_len),
+        107 => wire__crate__api__vault_api__write_note_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6272,7 +6366,8 @@ fn pde_ffi_dispatcher_sync_impl(
         98 => {
             wire__crate__api__spellcheck_api__spellcheck_suggest_impl(ptr, rust_vec_len, data_len)
         }
-        104 => {
+        104 => wire__crate__api__vault_api__vault_merge_three_way_impl(ptr, rust_vec_len, data_len),
+        105 => {
             wire__crate__api__update_api__verify_update_checksums_impl(ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -6990,6 +7085,52 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::mcp_api::McpUiActionInfo>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::vault_api::MergeHunk {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.base_text.into_into_dart().into_dart(),
+            self.local_text.into_into_dart().into_dart(),
+            self.external_text.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::vault_api::MergeHunk
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::vault_api::MergeHunk>
+    for crate::api::vault_api::MergeHunk
+{
+    fn into_into_dart(self) -> crate::api::vault_api::MergeHunk {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::vault_api::MergeHunkKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Equal => 0.into_dart(),
+            Self::LocalOnly => 1.into_dart(),
+            Self::ExternalOnly => 2.into_dart(),
+            Self::Conflict => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::vault_api::MergeHunkKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::vault_api::MergeHunkKind>
+    for crate::api::vault_api::MergeHunkKind
+{
+    fn into_into_dart(self) -> crate::api::vault_api::MergeHunkKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::note_api::NoteStats {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -7656,6 +7797,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::note_api::TagCount>
     for crate::api::note_api::TagCount
 {
     fn into_into_dart(self) -> crate::api::note_api::TagCount {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::vault_api::ThreeWayMergeResult {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.merged.into_into_dart().into_dart(),
+            self.has_conflicts.into_into_dart().into_dart(),
+            self.conflict_count.into_into_dart().into_dart(),
+            self.hunks.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::vault_api::ThreeWayMergeResult
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::vault_api::ThreeWayMergeResult>
+    for crate::api::vault_api::ThreeWayMergeResult
+{
+    fn into_into_dart(self) -> crate::api::vault_api::ThreeWayMergeResult {
         self
     }
 }
@@ -8334,6 +8498,16 @@ impl SseEncode for Vec<crate::api::mcp_api::McpUiActionInfo> {
     }
 }
 
+impl SseEncode for Vec<crate::api::vault_api::MergeHunk> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::vault_api::MergeHunk>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::note_api::OutgoingLinkEntry> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8651,6 +8825,34 @@ impl SseEncode for crate::api::mcp_api::McpUiActionInfo {
         <String>::sse_encode(self.id, serializer);
         <String>::sse_encode(self.kind, serializer);
         <String>::sse_encode(self.args_json, serializer);
+    }
+}
+
+impl SseEncode for crate::api::vault_api::MergeHunk {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::vault_api::MergeHunkKind>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.base_text, serializer);
+        <String>::sse_encode(self.local_text, serializer);
+        <String>::sse_encode(self.external_text, serializer);
+    }
+}
+
+impl SseEncode for crate::api::vault_api::MergeHunkKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::vault_api::MergeHunkKind::Equal => 0,
+                crate::api::vault_api::MergeHunkKind::LocalOnly => 1,
+                crate::api::vault_api::MergeHunkKind::ExternalOnly => 2,
+                crate::api::vault_api::MergeHunkKind::Conflict => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -9051,6 +9253,16 @@ impl SseEncode for crate::api::note_api::TagCount {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.tag, serializer);
         <i32>::sse_encode(self.count, serializer);
+    }
+}
+
+impl SseEncode for crate::api::vault_api::ThreeWayMergeResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.merged, serializer);
+        <bool>::sse_encode(self.has_conflicts, serializer);
+        <u32>::sse_encode(self.conflict_count, serializer);
+        <Vec<crate::api::vault_api::MergeHunk>>::sse_encode(self.hunks, serializer);
     }
 }
 
